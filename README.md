@@ -1,6 +1,7 @@
-# Page Builder (personal)
+# Kumi
 
-A local visual builder that writes plain UIkit markup and compiles to a static site. No Eleventy.
+Kumi (組み, "to put together") is a local visual page builder that writes plain UIkit markup and compiles to a static site. No Eleventy.
+
 
     npm start                          # editor at http://localhost:4000 (uses ./site)
     npm start -- sites/patchdex        # edit a different site folder
