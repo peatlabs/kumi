@@ -3,12 +3,15 @@ import { buildDataScripts, listTables, readTable, writeTable, deleteTable } from
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 import { ROOT, SITE, DIST, loadSite, renderPage, readJson, writeJson, listDir } from './lib/render.mjs';
+import { listSites, addSite, updateSite, removeSite, activate, initActive } from './lib/sites.mjs';
 import { schemaForClient } from './lib/elements.mjs';
 import { compileTheme, THEME_GROUPS } from './lib/styles.mjs';
 import { build } from './build.mjs';
 
-const PORT = process.env.PORT || 4000;
+let PORT = process.env.PORT || 4000;
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.avif': 'image/avif', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.mp4': 'video/mp4', '.webm': 'video/webm', '.pdf': 'application/pdf' };
 const FONT_EXT = /\.(woff2?|ttf|otf)$/i;
 const IMG_EXT = /\.(png|jpe?g|gif|webp|avif|svg|ico|mp4|webm|pdf)$/i;
@@ -91,10 +94,18 @@ const PREVIEW_SCRIPT = `<style>[data-pb-id]{cursor:default}[data-pb-id].pb-hover
 })();
 </script>`;
 
+// Ask the user for a folder: Electron supplies a native dialog; otherwise macOS's own chooser via AppleScript.
+async function pickFolder(prompt = 'Choose a folder') {
+  if (globalThis.__kumiPickFolder) return globalThis.__kumiPickFolder(prompt);
+  if (process.platform !== 'darwin') return null;
+  return new Promise((ok) => execFile('osascript', ['-e', `POSIX path of (choose folder with prompt ${JSON.stringify(prompt)})`], (err, out) => ok(err ? null : out.trim().replace(/\/$/, '') || null)));
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host}`);
     let p = url.pathname;
+    let m;
 
     // ── Live site: the saved pages rendered exactly as built (no editor wrapper), fresh on every load ──
     if (p === '/live' || p.startsWith('/live/')) {
@@ -111,8 +122,27 @@ const server = http.createServer(async (req, res) => {
       p = sub;   // assets: /live/css/…, /live/js/… share the normal routes below
     }
 
+    // ── Sites (the list Kumi manages) ───────────────
+    if (p === '/api/sites' && req.method === 'GET') return send(res, 200, { ...listSites(), current: SITE });
+    if (p === '/api/sites' && req.method === 'POST') {
+      try { const s = addSite(await json(req)); return send(res, 200, { ok: true, site: s, ...listSites() }); } catch (e) { return send(res, 400, { error: e.message }); }
+    }
+    if (p === '/api/pick-folder' && req.method === 'POST') {
+      const { prompt } = await json(req);
+      return send(res, 200, { path: await pickFolder(prompt) });
+    }
+    if ((m = p.match(/^\/api\/sites\/([\w-]+)(\/activate)?$/))) {
+      try {
+        if (m[2] && req.method === 'POST') { activate(m[1]); return send(res, 200, { ok: true }); }
+        if (req.method === 'PUT') return send(res, 200, { ok: true, site: updateSite(m[1], await json(req)), ...listSites() });
+        if (req.method === 'DELETE') { removeSite(m[1]); return send(res, 200, { ok: true, ...listSites() }); }
+      } catch (e) { return send(res, 400, { error: e.message }); }
+    }
+    if (p.startsWith('/api/') && !SITE && p !== '/api/state') return send(res, 409, { error: 'No site is open. Add or choose a site first.' });
+
     // ── API ─────────────────────────────────────────
     if (p === '/api/state' && req.method === 'GET') {
+      if (!SITE) return send(res, 200, { noSite: true, ...listSites(), schema: schemaForClient(), themeGroups: THEME_GROUPS });
       const site = loadSite();
       return send(res, 200, {
         schema: schemaForClient(),
@@ -124,11 +154,12 @@ const server = http.createServer(async (req, res) => {
         presets: { site: readJson(path.join(SITE, 'presets.json'), []), global: readJson(path.join(ROOT, 'presets.json'), []) },
         layouts: readJson(path.join(SITE, 'layouts.json'), []),
         sitePath: SITE,
+        output: DIST,
+        sites: listSites(),
         themeGroups: THEME_GROUPS,
       });
     }
 
-    let m;
     if ((m = p.match(/^\/api\/doc\/(page|header|footer)(?:\/(.+))?$/))) {
       const [, kind, slugRaw] = m;
       const file = kind === 'page' ? pagePath(safeSlug(decodeURIComponent(slugRaw || ''))) : path.join(SITE, 'partials', `${kind}.json`);
@@ -265,4 +296,16 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, '127.0.0.1', () => console.log(`Page builder → http://localhost:${PORT}\nSite folder: ${SITE}`));
+// Start listening. Port 0 picks a free port (used by the desktop app); returns the port actually used.
+export function startServer(port = PORT) {
+  return new Promise((ok, fail) => {
+    server.once('error', fail);
+    server.listen(Number(port), '127.0.0.1', () => { PORT = server.address().port; ok(PORT); });
+  });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const arg = process.argv[2] && !process.argv[2].startsWith('-') ? process.argv[2] : process.env.KUMI_SITE || null;
+  initActive(arg);
+  startServer().then((port) => console.log(`Kumi → http://localhost:${port}\nSite folder: ${SITE || '(none yet)'}`));
+}

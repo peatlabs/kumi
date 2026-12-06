@@ -1,0 +1,86 @@
+// The Sites screen: the list of sites Kumi manages, each with a source folder (what you edit)
+// and an output folder (the built files you upload or push).
+export function openSites({ api, h, toast, dirty, forced = false }) {
+  const ov = document.createElement('div');
+  ov.id = 'sites-ov';
+  document.body.appendChild(ov);
+  let data = null, mode = 'list', editing = null;
+
+  const close = () => ov.remove();
+  const pick = async (prompt) => (await api('/api/pick-folder', { method: 'POST', body: JSON.stringify({ prompt }) })).path;
+
+  async function load() { data = await api('/api/sites'); draw(); }
+
+  function draw() {
+    const rows = data.sites.map((s) => `<div class="srow ${s.id === data.active ? 'on' : ''}" data-id="${h(s.id)}">
+      <div class="sinfo"><b>${h(s.name)}</b>${s.id === data.active ? ' <span class="pill">open</span>' : ''}${!s.exists ? ' <span class="pill bad">folder missing</span>' : ''}
+        <small>Edit: ${h(s.source)}</small><small>Build to: ${h(s.output)}</small></div>
+      <div class="sbtn">${s.id === data.active ? '' : `<button class="btn small primary" data-a="open" ${s.exists ? '' : 'disabled'}>Open</button>`}<button class="btn small" data-a="edit">Settings</button><button class="btn small" data-a="remove">Remove</button></div>
+    </div>`).join('') || '<div class="empty">No sites yet. Create a new site or add a folder you already have.</div>';
+    const form = mode === 'list' ? '' : formHtml();
+    ov.innerHTML = `<div class="sites-win" role="dialog" aria-label="Sites">
+      <header><b>Your sites</b><span class="grow"></span>${forced && !data.sites.length ? '' : '<button class="btn small" data-a="close">✕</button>'}</header>
+      <div class="sbody">${mode === 'list' ? `<div class="slist">${rows}</div><div class="sfoot"><button class="btn primary" data-a="new">+ New site</button><button class="btn" data-a="existing">Add existing folder</button></div>
+      <p class="hint">Removing a site only takes it off this list. Your files are never deleted.</p>` : form}</div></div>`;
+  }
+
+  function formHtml() {
+    const s = editing || {};
+    const isNew = mode === 'new', isEdit = mode === 'edit';
+    const title = isNew ? 'New site' : isEdit ? `Settings: ${h(s.name)}` : 'Add an existing site folder';
+    return `<form id="sform" autocomplete="off">
+      <h3>${title}</h3>
+      <label>Name<input name="name" value="${h(s.name || '')}" placeholder="My site" required></label>
+      <label>Source folder <small>(where Kumi keeps this site's pages, media and settings)</small>
+        <span class="row2"><input name="source" value="${h(s.source || '')}" placeholder="/Users/you/Sites/my-site" required><button class="btn small" type="button" data-pick="source">Choose…</button></span></label>
+      <label>Output folder <small>(where the finished site is built, ready to upload or push)</small>
+        <span class="row2"><input name="output" value="${h(s.output || '')}" placeholder="Leave empty to use “dist” inside the source folder"><button class="btn small" type="button" data-pick="output">Choose…</button></span></label>
+      ${isNew ? '<p class="hint">If the source folder is empty or doesn\'t exist yet, Kumi creates a starter site there.</p>' : ''}
+      ${isEdit ? '<p class="hint">Changing the output folder doesn\'t move files that were already built.</p>' : ''}
+      <div class="sfoot"><button class="btn" type="button" data-a="back">Back</button><button class="btn primary" type="submit">${isEdit ? 'Save' : isNew ? 'Create site' : 'Add site'}</button></div>
+      <div class="err" id="serr"></div></form>`;
+  }
+
+  ov.addEventListener('click', async (e) => {
+    const a = e.target.closest('[data-a]')?.dataset.a;
+    const id = e.target.closest('.srow')?.dataset.id;
+    const pk = e.target.closest('[data-pick]');
+    if (pk) {
+      const f = pk.dataset.pick, form = ov.querySelector('#sform');
+      const p = await pick(f === 'source' ? 'Choose the site\'s source folder' : 'Choose the output folder');
+      if (p) { form.elements[f].value = p; if (f === 'source' && !form.elements.name.value) form.elements.name.value = p.split('/').pop(); }
+      else toast('Type the folder path, or use a Mac app to choose it.', false);
+      return;
+    }
+    if (a === 'close') return close();
+    if (a === 'back') { mode = 'list'; return draw(); }
+    if (a === 'new' || a === 'existing') { mode = a; editing = null; return draw(); }
+    if (a === 'edit') { mode = 'edit'; editing = data.sites.find((s) => s.id === id); return draw(); }
+    if (a === 'open') {
+      if (dirty() && !confirm('You have unsaved changes in the open site. Open another site anyway?')) return;
+      try { await api(`/api/sites/${id}/activate`, { method: 'POST' }); location.reload(); } catch (err) { toast(h(err.message), true); }
+    }
+    if (a === 'remove') {
+      const s = data.sites.find((x) => x.id === id);
+      if (!confirm(`Remove “${s.name}” from Kumi's list?\n\nYour files stay where they are.`)) return;
+      try { await api(`/api/sites/${id}`, { method: 'DELETE' }); if (id === data.active) return location.reload(); await load(); } catch (err) { toast(h(err.message), true); }
+    }
+  });
+
+  ov.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target.elements, err = ov.querySelector('#serr');
+    const body = { name: f.name.value.trim(), source: f.source.value.trim(), output: f.output.value.trim() || undefined };
+    try {
+      if (mode === 'edit') { await api(`/api/sites/${editing.id}`, { method: 'PUT', body: JSON.stringify(body) }); if (editing.id === data.active) return location.reload(); }
+      else {
+        const r = await api('/api/sites', { method: 'POST', body: JSON.stringify({ ...body, create: mode === 'new' }) });
+        if (!data.active || forced) { await api(`/api/sites/${r.site.id}/activate`, { method: 'POST' }); return location.reload(); }
+      }
+      mode = 'list'; await load();
+    } catch (x) { err.textContent = x.message; }
+  });
+
+  load();
+  return { close };
+}

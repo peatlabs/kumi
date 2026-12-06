@@ -3,9 +3,16 @@
 Kumi (組み, "to put together") is a local visual page builder that writes plain UIkit markup and compiles to a static site. No Eleventy.
 
 
-    npm start                          # editor at http://localhost:4000 (uses ./site)
-    npm start -- sites/patchdex        # edit a different site folder
-    npm run build -- sites/patchdex    # compile without the editor → <site>/dist
+    npm run app                        # the desktop app (Electron): window with the editor
+    npm start                          # same editor in your browser at http://localhost:4000
+    npm start -- ~/Sites/my-site       # open (and remember) a specific site folder
+    npm run build -- ~/Sites/my-site   # compile without the editor
+
+## Sites
+Kumi manages any number of sites. Click the site name at the top left → **Your sites** to create a new site, add an existing folder, switch, or change a site's folders.
+Each site has a **source folder** (pages, media, settings: what you edit) and an **output folder** (the built, uploadable site). The list lives in Kumi's own app-data folder
+(`~/Library/Application Support/Kumi/sites.json`), not inside any site. Removing a site only removes it from the list.
+Building never deletes files it didn't write, so the output folder can be a git repository (`.git`, `CNAME` and other files are left alone).
 
 ## A site folder contains
 - `pages/*.json`          one file per page (section → row → column → elements)

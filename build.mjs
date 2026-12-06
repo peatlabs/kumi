@@ -1,14 +1,37 @@
 // Compiles site/ into a static website in dist/.  Run directly (`npm run build`) or via the editor.
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { ROOT, SITE, DIST, loadSite, renderPage } from './lib/render.mjs';
+import { initActive } from './lib/sites.mjs';
 import { compileTheme } from './lib/styles.mjs';
 import { buildDataScripts } from './lib/data.mjs';
 
+// Copy the freshly built files into the output folder. Only files Kumi wrote before are ever deleted,
+// so the output can safely be a git repository or a folder with other files (.git, CNAME, ...).
+function syncOutput(stage, out) {
+  const walk = (d, base = '') => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name), path.join(base, e.name)) : [path.join(base, e.name)]));
+  const files = walk(stage);
+  const mf = path.join(SITE, '.kumi', 'manifest.json');
+  let old = [];
+  try { old = JSON.parse(fs.readFileSync(mf, 'utf8')).files || []; } catch {}
+  fs.mkdirSync(out, { recursive: true });
+  for (const f of files) {
+    const to = path.join(out, f), from = path.join(stage, f);
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    if (!fs.existsSync(to) || !fs.readFileSync(to).equals(fs.readFileSync(from))) fs.copyFileSync(from, to);   // unchanged files keep their timestamp
+  }
+  const keep = new Set(files);
+  for (const f of old) if (!keep.has(f)) fs.rmSync(path.join(out, f), { force: true });
+  fs.mkdirSync(path.dirname(mf), { recursive: true });
+  fs.writeFileSync(mf, JSON.stringify({ built: new Date().toISOString(), files }, null, 2));
+  return files;
+}
+
 export async function build() {
-  const dist = DIST;
-  fs.rmSync(dist, { recursive: true, force: true });
+  if (!SITE) throw new Error('No site is open.');
+  const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'kumi-build-'));
   fs.mkdirSync(path.join(dist, 'css'), { recursive: true });
   fs.mkdirSync(path.join(dist, 'js'), { recursive: true });
 
@@ -38,12 +61,15 @@ export async function build() {
     fs.writeFileSync(path.join(dist, out), html);
     written.push(out);
   }
-  return { dist, pages: written, warnings: [...new Set(warnings)] };
+  const files = syncOutput(dist, DIST);
+  fs.rmSync(dist, { recursive: true, force: true });
+  return { dist: DIST, pages: written, files: files.length, warnings: [...new Set(warnings)] };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  initActive(process.argv[2] && !process.argv[2].startsWith('-') ? process.argv[2] : null);
   build().then((r) => {
     console.log(`Built ${r.pages.length} page(s) → ${r.dist}`);
     r.warnings.forEach((w) => console.warn('warning:', w));
-  });
+  }).catch((e) => { console.error(e.message); process.exit(1); });
 }

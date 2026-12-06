@@ -1,6 +1,7 @@
 // Page Builder editor (vanilla JS, no build step).
 import { mountDataEditor } from '/editor/data-editor.js';
 import { openTableEditor, blankData } from '/editor/table-editor.js';
+import { openSites } from '/editor/sites-panel.js';
 const $ = (s, el = document) => el.querySelector(s);
 const h = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
@@ -1076,10 +1077,15 @@ async function buildSite() {
 function renderAll() { renderTree(); renderPanel(); }
 
 /* ───────── boot ───────── */
+const showSites = (forced = false) => openSites({ api, h, toast, dirty: () => S.dirty, forced });
 async function boot() {
   const st = await api('/api/state');
+  $('#siteBtn').onclick = () => showSites();
+  if (st.noSite) { document.title = 'Kumi'; return showSites(true); }
+  const cur = st.sites?.sites.find((x) => x.id === st.sites.active);
+  if (cur) { $('#siteBtn').textContent = `▣ ${cur.name} ▾`; document.title = `${cur.name} · Kumi`; }
   Object.assign(S, { schema: st.schema, settings: st.settings, menus: st.menus, pages: st.pages, media: st.media, fontFiles: st.fonts, presets: st.presets, layouts: st.layouts || [], sitePath: st.sitePath, themeGroups: st.themeGroups });
-  $('.brand').title = `Site folder: ${st.sitePath}`;
+  $('#siteBtn').title = `Site folder: ${st.sitePath}\nBuilds to: ${st.output}`;
   setupDnd();
   setupPanel();
   const setW = (w) => { document.documentElement.style.setProperty('--treew', `${Math.max(220, Math.min(720, w))}px`); };

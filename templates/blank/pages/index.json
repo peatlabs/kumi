@@ -1,0 +1,150 @@
+{
+  "title": "Home",
+  "slug": "index",
+  "description": "",
+  "layout": [
+    {
+      "id": "a1",
+      "type": "section",
+      "props": {
+        "style": "primary",
+        "padding": "xlarge",
+        "text_color": "light"
+      },
+      "children": [
+        {
+          "id": "a2",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "a3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "a4",
+                  "type": "headline",
+                  "props": {
+                    "title": "{{company}}",
+                    "title_element": "h1",
+                    "style": "heading-xlarge",
+                    "margin": "default"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "a5",
+                  "type": "text",
+                  "props": {
+                    "content": "{{tagline}}",
+                    "text_size": "lead",
+                    "text_align": "center"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "a6",
+                  "type": "button",
+                  "props": {
+                    "text_align": "center"
+                  },
+                  "children": [
+                    {
+                      "id": "a7",
+                      "type": "button_item",
+                      "props": {
+                        "content": "About us",
+                        "link": "/about",
+                        "style": "default"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "b1",
+      "type": "section",
+      "props": {
+        "style": "default",
+        "padding": ""
+      },
+      "children": [
+        {
+          "id": "b2",
+          "type": "row",
+          "props": {
+            "width": "default",
+            "column_gap": "large"
+          },
+          "children": [
+            {
+              "id": "b3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-1"
+              },
+              "children": [
+                {
+                  "id": "b4",
+                  "type": "grid",
+                  "props": {
+                    "columns": "3",
+                    "gap": "medium"
+                  },
+                  "children": [
+                    {
+                      "id": "b5",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Design",
+                        "content": "Clean UIkit layouts, built visually.",
+                        "link": "/about",
+                        "link_text": "Learn more"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "b6",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Build",
+                        "content": "Compiled to static HTML, CSS and JS.",
+                        "link": "/about",
+                        "link_text": "Learn more"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "b7",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Ship",
+                        "content": "Host it anywhere.",
+                        "link": "/about",
+                        "link_text": "Learn more"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+{
+  "main": [{ "label": "Home", "href": "/" }],
+  "footer": [{ "label": "Home", "href": "/" }]
+}

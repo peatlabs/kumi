@@ -1,0 +1,14 @@
+{
+  "layout": [
+    { "id": "f1", "type": "section", "props": { "style": "secondary", "padding": "small", "text_color": "light" }, "children": [
+      { "id": "f2", "type": "row", "props": {}, "children": [
+        { "id": "f3", "type": "column", "props": { "width_default": "1-1", "width_medium": "1-2" }, "children": [
+          { "id": "f4", "type": "text", "props": { "content": "© {{year}} {{company}}. All rights reserved.", "margin": "remove" }, "children": [] }
+        ] },
+        { "id": "f5", "type": "column", "props": { "width_default": "1-1", "width_medium": "1-2" }, "children": [
+          { "id": "f6", "type": "menu", "props": { "menu": "footer", "style": "subnav", "text_align": "right", "margin": "remove" }, "children": [] }
+        ] }
+      ] }
+    ] }
+  ]
+}
