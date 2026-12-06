@@ -1,0 +1,268 @@
+// Local editor server:  npm start  →  http://localhost:4000
+import { buildDataScripts, listTables, readTable, writeTable, deleteTable } from './lib/data.mjs';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { ROOT, SITE, DIST, loadSite, renderPage, readJson, writeJson, listDir } from './lib/render.mjs';
+import { schemaForClient } from './lib/elements.mjs';
+import { compileTheme, THEME_GROUPS } from './lib/styles.mjs';
+import { build } from './build.mjs';
+
+const PORT = process.env.PORT || 4000;
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.avif': 'image/avif', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.mp4': 'video/mp4', '.webm': 'video/webm', '.pdf': 'application/pdf' };
+const FONT_EXT = /\.(woff2?|ttf|otf)$/i;
+const IMG_EXT = /\.(png|jpe?g|gif|webp|avif|svg|ico|mp4|webm|pdf)$/i;
+
+const send = (res, code, body, type = 'application/json') => {
+  res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+  res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
+};
+const readBody = (req) => new Promise((ok, fail) => {
+  const chunks = [];
+  req.on('data', (c) => chunks.push(c));
+  req.on('end', () => ok(Buffer.concat(chunks)));
+  req.on('error', fail);
+});
+const json = async (req) => JSON.parse((await readBody(req)).toString() || '{}');
+
+// Only allow simple file names / slugs — keeps all writes inside site/.
+const safeSlug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9/_-]+/g, '-').replace(/^-+|-+$/g, '').replace(/\/{2,}/g, '/');
+const safeFile = (s) => path.basename(String(s || '')).replace(/[^\w.\- ]+/g, '_');
+const pagePath = (slug) => path.join(SITE, 'pages', `${slug.replace(/\//g, '__')}.json`);
+
+function listMedia() {
+  const dir = path.join(SITE, 'media');
+  fs.mkdirSync(dir, { recursive: true });
+  return fs.readdirSync(dir).filter((f) => IMG_EXT.test(f)).sort().map((f) => ({ name: f, path: `media/${f}`, size: fs.statSync(path.join(dir, f)).size }));
+}
+
+function serveFile(res, file) {
+  if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return send(res, 404, 'Not found', 'text/plain');
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+  fs.createReadStream(file).pipe(res);
+}
+const within = (base, rel) => {
+  const f = path.join(base, decodeURIComponent(rel));
+  return f.startsWith(base + path.sep) || f === base ? f : null;
+};
+
+const PREVIEW_SCRIPT = `<style>[data-pb-id]{cursor:default}[data-pb-id].pb-hover{outline:1px dashed #1e87f0;outline-offset:-1px}[data-pb-id].pb-sel{outline:2px solid #1e87f0!important;outline-offset:-2px}
+#pb-bar{position:absolute;z-index:99999;display:none;background:#fff;border-radius:4px;box-shadow:0 1px 6px rgba(0,0,0,.35);font:12px/1 -apple-system,sans-serif;white-space:nowrap;overflow:hidden}
+#pb-bar b{display:inline-block;padding:7px 8px;background:#1e87f0;color:#fff;font-weight:600}
+#pb-bar button{border:0;background:#fff;color:#333;cursor:pointer;padding:6px 8px;font-size:14px;line-height:1}
+#pb-bar button:hover{background:#e8f2fd;color:#1e87f0}</style>
+<script>
+(function(){
+  var sel=null,cur=null,bar=document.createElement('div');
+  bar.id='pb-bar';bar.innerHTML='<b></b><button data-a="select" title="Edit">\u270E</button><button data-a="dup" title="Duplicate">\u29C9</button><button data-a="save" title="Save to library">\u2606</button><button data-a="hide" title="Hide / show">\u25C9</button><button data-a="tree" title="Show in tree">\u2316</button><button data-a="del" title="Delete">\u2715</button>';
+  document.body.appendChild(bar);
+  function mark(id){document.querySelectorAll('.pb-sel').forEach(function(e){e.classList.remove('pb-sel')});sel=id;if(!id)return;var e=document.querySelector('[data-pb-id="'+id+'"]');if(e)e.classList.add('pb-sel');}
+  function place(t){var r=t.getBoundingClientRect(),w=bar.offsetWidth;bar.style.display='block';bar.firstChild.textContent=t.getAttribute('data-pb-label')||'';var x=Math.max(2,Math.min(r.right-bar.offsetWidth-2,innerWidth-bar.offsetWidth-2));bar.style.left=(x+scrollX)+'px';bar.style.top=(Math.max(r.top,0)+scrollY+2)+'px';}
+  bar.addEventListener('click',function(ev){var b=ev.target.closest('button');if(b&&cur){ev.stopPropagation();parent.postMessage({pb:'action',act:b.getAttribute('data-a'),id:cur.getAttribute('data-pb-id')},'*');if(b.getAttribute('data-a')==='del')bar.style.display='none';}});
+  var LIVE='[uk-switcher]>*,[uk-tab]>*,[uk-accordion] .uk-accordion-title,[uk-toggle],[uk-slideshow] [uk-slideshow-item],[uk-slidenav-previous],[uk-slidenav-next],[uk-slider] .uk-slidenav,.uk-dotnav>*,.uk-slider-nav>*,.uk-subnav>*[uk-switcher],.uk-offcanvas-close,.uk-close,[uk-navbar-toggle-icon],.uk-navbar-toggle';
+  document.addEventListener('click',function(ev){
+    if(bar.contains(ev.target))return;
+    if(ev.target.closest('[contenteditable]'))return;
+    var t=ev.target.closest('[data-pb-id]');
+    if(t)parent.postMessage({pb:'select',id:t.getAttribute('data-pb-id')},'*');
+    // UIkit controls (tabs, accordion titles, toggles, slideshow arrows) keep working so layouts can be tried out.
+    if(ev.target.closest(LIVE))return;
+    var a=ev.target.closest('a[href]');
+    if(a){
+      var href=a.getAttribute('href')||'';
+      if(href.indexOf('#pb-nav:')===0)parent.postMessage({pb:'nav',href:href.slice(8)},'*');
+      else if(href.charAt(0)==='#'&&href.length>1){var el=document.getElementById(href.slice(1));if(el)el.scrollIntoView({behavior:'smooth'});}
+      else if(href!=='#'&&!/^(https?:|mailto:|tel:)/i.test(href))parent.postMessage({pb:'nav',href:href},'*');
+    }
+    ev.preventDefault();ev.stopPropagation();
+  },true);
+  document.addEventListener('mouseover',function(ev){if(bar.contains(ev.target))return;document.querySelectorAll('.pb-hover').forEach(function(e){e.classList.remove('pb-hover')});var t=ev.target.closest('[data-pb-id]');if(t){t.classList.add('pb-hover');cur=t;place(t);}else{bar.style.display='none';cur=null;}});
+  document.addEventListener('submit',function(e){e.preventDefault()},true);
+  document.addEventListener('dblclick',function(ev){var t=ev.target.closest('[data-pb-id]');if(t&&!ev.target.closest('[contenteditable]'))parent.postMessage({pb:'dblclick',id:t.getAttribute('data-pb-id')},'*');},true);
+  function edit(id){var e=document.querySelector('[data-pb-id="'+id+'"]');if(!e)return;bar.style.display='none';e.setAttribute('contenteditable','true');e.style.outline='2px solid #1e87f0';e.style.cursor='text';e.focus();var r=document.createRange();r.selectNodeContents(e);r.collapse(false);var s=getSelection();s.removeAllRanges();s.addRange(r);
+    var done=false;function fin(save){if(done)return;done=true;e.removeAttribute('contenteditable');e.style.outline='';e.style.cursor='';parent.postMessage({pb:'edited',id:id,html:save?e.innerHTML:null},'*');}
+    e.addEventListener('blur',function(){fin(true)});
+    e.addEventListener('keydown',function(k){if(k.key==='Escape'){e.blur();}else if(k.key==='Enter'&&(e.tagName==='H1'||/^H[1-6]$/.test(e.tagName)||k.metaKey)){k.preventDefault();e.blur();}});
+    e.addEventListener('paste',function(p){p.preventDefault();document.execCommand('insertText',false,(p.clipboardData||window.clipboardData).getData('text/plain'));});
+    e.addEventListener('keydown',function(k){if((k.metaKey||k.ctrlKey)&&k.key==='k'){k.preventDefault();var u=prompt('Link URL (empty to remove):');if(u===null)return;document.execCommand(u?'createLink':'unlink',false,u);}});
+  }
+  window.addEventListener('message',function(ev){if(ev.data&&ev.data.pb==='edit'){edit(ev.data.id);return;}if(ev.data&&ev.data.pb==='select'){mark(ev.data.id);var e=document.querySelector('[data-pb-id="'+ev.data.id+'"]');if(e&&ev.data.scroll){var r=e.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)e.scrollIntoView({block:'center',behavior:'smooth'});}}});
+  window.addEventListener('load',function(){var y=window.__pbScroll;if(y)scrollTo(0,y);parent.postMessage({pb:'loaded'},'*');});
+})();
+</script>`;
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, `http://${req.headers.host}`);
+    let p = url.pathname;
+
+    // ── Live site: the saved pages rendered exactly as built (no editor wrapper), fresh on every load ──
+    if (p === '/live' || p.startsWith('/live/')) {
+      const sub = p.slice(5) || '/';
+      const pm = sub.match(/^\/([\w-]*?)(?:\.html)?$/);
+      if (pm && !/^\/(css|js|fonts|media)\//.test(sub)) {
+        const site = loadSite();
+        const slug = pm[1] || 'index';
+        const page = site.pages.find((x) => x.slug === slug);
+        if (!page) return send(res, 404, 'No such page', 'text/plain');
+        const out = renderPage(site, page, { editor: false, root: '/live/' });
+        return send(res, 200, out.html, 'text/html; charset=utf-8');
+      }
+      p = sub;   // assets: /live/css/…, /live/js/… share the normal routes below
+    }
+
+    // ── API ─────────────────────────────────────────
+    if (p === '/api/state' && req.method === 'GET') {
+      const site = loadSite();
+      return send(res, 200, {
+        schema: schemaForClient(),
+        settings: site.settings,
+        menus: site.menus,
+        pages: site.pages.map((x) => ({ slug: x.slug, title: x.title })),
+        media: listMedia(),
+        fonts: listDir('fonts', FONT_EXT),
+        presets: { site: readJson(path.join(SITE, 'presets.json'), []), global: readJson(path.join(ROOT, 'presets.json'), []) },
+        layouts: readJson(path.join(SITE, 'layouts.json'), []),
+        sitePath: SITE,
+        themeGroups: THEME_GROUPS,
+      });
+    }
+
+    let m;
+    if ((m = p.match(/^\/api\/doc\/(page|header|footer)(?:\/(.+))?$/))) {
+      const [, kind, slugRaw] = m;
+      const file = kind === 'page' ? pagePath(safeSlug(decodeURIComponent(slugRaw || ''))) : path.join(SITE, 'partials', `${kind}.json`);
+      if (req.method === 'GET') return send(res, 200, readJson(file, { layout: [] }));
+      if (req.method === 'PUT') {
+        const doc = await json(req);
+        if (kind === 'page') doc.slug = safeSlug(doc.slug || slugRaw);
+        writeJson(file, doc);
+        return send(res, 200, { ok: true });
+      }
+      if (req.method === 'DELETE' && kind === 'page') {
+        if (safeSlug(slugRaw) === 'index') return send(res, 400, { error: 'The home page cannot be deleted.' });
+        fs.rmSync(file, { force: true });
+        return send(res, 200, { ok: true });
+      }
+    }
+
+    if (p === '/api/pages' && req.method === 'POST') {
+      const { title, slug } = await json(req);
+      const s = safeSlug(slug || title);
+      if (!s) return send(res, 400, { error: 'Slug required' });
+      if (fs.existsSync(pagePath(s))) return send(res, 400, { error: 'A page with that slug exists.' });
+      writeJson(pagePath(s), { title: title || s, slug: s, description: '', layout: [] });
+      return send(res, 200, { ok: true, slug: s });
+    }
+
+    if (p === '/api/settings' && req.method === 'PUT') {
+      const body = await json(req);
+      writeJson(path.join(SITE, 'settings.json'), body);
+      try {
+        await compileTheme(body);
+        return send(res, 200, { ok: true });
+      } catch (e) {
+        return send(res, 200, { ok: true, lessError: `${e.message} (line ${e.line ?? '?'})` });
+      }
+    }
+    if (p === '/api/presets' && req.method === 'PUT') {
+      const { site, global } = await json(req);
+      writeJson(path.join(SITE, 'presets.json'), site || []);
+      writeJson(path.join(ROOT, 'presets.json'), global || []);
+      return send(res, 200, { ok: true });
+    }
+    if (p === '/api/layouts' && req.method === 'PUT') {
+      writeJson(path.join(SITE, 'layouts.json'), (await json(req)) || []);
+      return send(res, 200, { ok: true });
+    }
+    if (p === '/api/data' && req.method === 'GET') return send(res, 200, { tables: listTables(SITE) });
+    if ((m = p.match(/^\/api\/data\/([a-z0-9-]+)$/))) {
+      try {
+        if (req.method === 'GET') return send(res, 200, readTable(SITE, m[1]));
+        if (req.method === 'PUT') { const b = await json(req); return send(res, 200, { ok: true, warnings: writeTable(SITE, m[1], b) }); }
+        if (req.method === 'DELETE') { deleteTable(SITE, m[1]); return send(res, 200, { ok: true }); }
+      } catch (e) { return send(res, 400, { error: e.message }); }
+    }
+    if (p === '/api/fonts' && req.method === 'POST') {
+      const name = safeFile(url.searchParams.get('name'));
+      if (!FONT_EXT.test(name)) return send(res, 400, { error: 'Use .woff2, .woff, .ttf or .otf files.' });
+      fs.mkdirSync(path.join(SITE, 'fonts'), { recursive: true });
+      fs.writeFileSync(path.join(SITE, 'fonts', name), await readBody(req));
+      return send(res, 200, { ok: true, fonts: listDir('fonts', FONT_EXT) });
+    }
+    if (p.startsWith('/api/fonts/') && req.method === 'DELETE') {
+      fs.rmSync(path.join(SITE, 'fonts', safeFile(decodeURIComponent(p.slice(11)))), { force: true });
+      return send(res, 200, { ok: true, fonts: listDir('fonts', FONT_EXT) });
+    }
+
+    if (p === '/api/menus' && req.method === 'PUT') {
+      writeJson(path.join(SITE, 'menus.json'), await json(req));
+      return send(res, 200, { ok: true });
+    }
+
+    if (p === '/api/render' && req.method === 'POST') {
+      const { kind, doc } = await json(req);
+      const site = loadSite();
+      let page = doc;
+      if (kind === 'header') {
+        site.header = doc;
+        page = { title: 'Header', slug: '__header', layout: [] };
+      } else if (kind === 'footer') {
+        site.footer = doc;
+        page = { title: 'Footer', slug: '__footer', layout: [] };
+      }
+      const out = renderPage(site, page, { editor: true });
+      const scroll = Number(url.searchParams.get('y')) || 0;
+      const html = out.html.replace('</body>', `<script>window.__pbScroll=${scroll}</script>${PREVIEW_SCRIPT}\n</body>`).replace('<head>', `<head>\n<base href="http://localhost:${PORT}/">`);
+      return send(res, 200, { html, warnings: out.warnings });
+    }
+
+    if (p === '/api/build' && req.method === 'POST') {
+      try {
+        return send(res, 200, { ok: true, ...(await build()) });
+      } catch (e) {
+        return send(res, 500, { error: e.message });
+      }
+    }
+
+    if (p === '/api/media' && req.method === 'POST') {
+      const name = safeFile(url.searchParams.get('name'));
+      if (!IMG_EXT.test(name)) return send(res, 400, { error: 'Unsupported file type.' });
+      fs.mkdirSync(path.join(SITE, 'media'), { recursive: true });
+      fs.writeFileSync(path.join(SITE, 'media', name), await readBody(req));
+      return send(res, 200, { ok: true, media: listMedia() });
+    }
+    if (p.startsWith('/api/media/') && req.method === 'DELETE') {
+      fs.rmSync(path.join(SITE, 'media', safeFile(decodeURIComponent(p.slice(11)))), { force: true });
+      return send(res, 200, { ok: true, media: listMedia() });
+    }
+
+    // ── Static ──────────────────────────────────────
+    if (p === '/' || p === '/editor' || p === '/editor/') return serveFile(res, path.join(ROOT, 'editor/index.html'));
+    if (p.startsWith('/editor/')) return serveFile(res, within(path.join(ROOT, 'editor'), p.slice(8)) || '');
+    if (p.startsWith('/css/') && p !== '/css/theme.css') return serveFile(res, within(path.join(SITE, 'css'), p.slice(5)) || '');
+    if (p.startsWith('/fonts/')) return serveFile(res, within(path.join(SITE, 'fonts'), p.slice(7)) || '');
+    if ((m = p.match(/^\/js\/data-(.+)\.js$/)) && buildDataScripts(SITE)[m[1]]) return send(res, 200, buildDataScripts(SITE)[m[1]].js, 'application/javascript; charset=utf-8');
+    if (p.startsWith('/js/') && !p.startsWith('/js/uikit')) return serveFile(res, within(path.join(SITE, 'js'), p.slice(4)) || '');
+    if (p === '/css/theme.css') {
+      try {
+        return send(res, 200, await compileTheme(), 'text/css; charset=utf-8');
+      } catch (e) {
+        return send(res, 200, `/* Less error: ${e.message} */`, 'text/css');
+      }
+    }
+    if (p.startsWith('/js/uikit')) return serveFile(res, path.join(ROOT, 'node_modules/uikit/dist/js', path.basename(p)));
+    if (p.startsWith('/media/')) return serveFile(res, within(path.join(SITE, 'media'), p.slice(7)) || '');
+    if (p.startsWith('/dist/')) {
+      let f = within(DIST, p.slice(6)) || '';
+      if (f && fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
+      return serveFile(res, f);
+    }
+    send(res, 404, 'Not found', 'text/plain');
+  } catch (e) {
+    console.error(e);
+    send(res, 500, { error: e.message });
+  }
+});
+
+server.listen(PORT, '127.0.0.1', () => console.log(`Page builder → http://localhost:${PORT}\nSite folder: ${SITE}`));

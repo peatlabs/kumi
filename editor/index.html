@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page Builder</title>
+<link rel="stylesheet" href="/editor/editor.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="brand">▣ Page&nbsp;Builder</div>
+    <select id="docSelect" title="Page / header / footer"></select>
+    <button id="newPage" class="btn ghost" title="New page">+ Page</button>
+    <button id="delPage" class="btn ghost" title="Delete this page">Delete</button>
+    <span class="sep"></span>
+    <button id="undo" class="btn ghost" title="Undo (⌘Z)">↶</button>
+    <button id="redo" class="btn ghost" title="Redo (⇧⌘Z)">↷</button>
+    <span class="sep"></span>
+    <div class="seg" id="devices">
+      <button data-w="100%" class="on" title="Desktop">Desktop</button>
+      <button data-w="820px" title="Tablet">Tablet</button>
+      <button data-w="390px" title="Mobile">Mobile</button>
+    </div>
+    <span class="grow"></span>
+    <span id="status"></span>
+    <button id="openSettings" class="btn ghost">⚙ Site settings</button>
+    <button id="openLive" class="btn ghost" title="Open the saved page as it will be built, in its own tab">Live ↗</button>
+    <button id="save" class="btn">Save</button>
+    <button id="build" class="btn primary">Build site</button>
+  </header>
+  <aside id="tree"></aside>
+  <div id="splitter" title="Drag to resize (double-click to reset)"></div>
+  <main id="stage"><div id="frameWrap"><iframe id="preview" title="Preview"></iframe></div></main>
+  <aside id="panel"></aside>
+</div>
+<div id="modal" hidden></div>
+<div id="toast" hidden></div>
+<script type="module" src="/editor/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1185 @@
+// Page Builder editor (vanilla JS, no build step).
+import { mountDataEditor } from '/editor/data-editor.js';
+import { openTableEditor, blankData } from '/editor/table-editor.js';
+const $ = (s, el = document) => el.querySelector(s);
+const h = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
+
+const S = {
+  schema: {}, settings: {}, menus: {}, pages: [], media: [], fontFiles: [], presets: { site: [], global: [] }, layouts: [], clip: null, sitePath: '', themeGroups: [],
+  kind: 'page', slug: 'index', doc: { layout: [] },
+  sel: null, dirty: false, hist: [], fut: [], collapsed: new Set(), expanded: new Set(), tab: 'content', drag: null,
+};
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: opts.body && typeof opts.body === 'string' ? { 'Content-Type': 'application/json' } : undefined });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+const put = (path, body) => api(path, { method: 'PUT', body: JSON.stringify(body) });
+
+function toast(msg, bad = false, ms = 3500) {
+  const t = $('#toast');
+  t.innerHTML = msg;
+  t.className = bad ? 'bad' : '';
+  t.hidden = false;
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => (t.hidden = true), ms);
+}
+
+/* ───────── document helpers ───────── */
+const root = () => S.doc.layout;
+function find(id, list = root(), parent = null) {
+  for (let i = 0; i < list.length; i++) {
+    if (list[i].id === id) return { node: list[i], parent, list, index: i };
+    const r = find(id, list[i].children || [], list[i]);
+    if (r) return r;
+  }
+  return null;
+}
+const def = (type) => S.schema[type] || { title: type, fields: {}, defaults: {}, accepts: [], placeholder: [] };
+const accepts = (type) => (type === 'root' ? ['section'] : def(type).accepts);
+const canContain = (parentType, childType) => accepts(parentType).includes(childType);
+const isContainer = (type) => accepts(type).length > 0;
+
+function makeNode(type, props = {}) {
+  const d = def(type);
+  if (type === 'table_builder' && !props.data) props = { ...props, data: blankData() };
+  return { id: uid(), type, props: { ...props }, children: (d.placeholder || []).map((t) => makeNode(t)) };
+}
+function cloneNode(n) {
+  return { ...JSON.parse(JSON.stringify(n)), id: uid(), children: (n.children || []).map(cloneNode) };
+}
+function contains(node, id) {
+  return (node.children || []).some((c) => c.id === id || contains(c, id));
+}
+
+/* ───────── history / dirty ───────── */
+function change(fn, coalesce) {
+  const now = Date.now();
+  if (!(coalesce && S.lastCo === coalesce && now - S.lastCoAt < 900)) {
+    S.hist.push(JSON.stringify(S.doc));
+    if (S.hist.length > 120) S.hist.shift();
+    S.fut = [];
+  }
+  S.lastCo = coalesce || null;
+  S.lastCoAt = now;
+  fn();
+  setDirty(true);
+  renderTree();
+  schedulePreview();
+}
+function undo() {
+  if (!S.hist.length) return;
+  S.fut.push(JSON.stringify(S.doc));
+  S.doc = JSON.parse(S.hist.pop());
+  afterHistory();
+}
+function redo() {
+  if (!S.fut.length) return;
+  S.hist.push(JSON.stringify(S.doc));
+  S.doc = JSON.parse(S.fut.pop());
+  afterHistory();
+}
+function afterHistory() {
+  if (S.sel && !find(S.sel)) S.sel = null;
+  setDirty(true);
+  renderAll();
+  schedulePreview();
+}
+function setDirty(v) {
+  S.dirty = v;
+  const el = $('#status');
+  el.textContent = v ? '● Unsaved changes' : 'Saved';
+  el.className = v ? 'dirty' : '';
+}
+
+/* ───────── tree ───────── */
+const snippet = (n) => {
+  const p = n.props || {};
+  const raw = p.title || p.content || p.logo_text || p.menu || p.src || p.icon || '';
+  return String(raw).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+};
+
+const itemLabel = (n, i) => {
+  const p = n.props || {};
+  const raw = p.name || p.title || p.nav_label || p.content || p.src || '';
+  return String(raw).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || `${def(n.type).title} ${i + 1}`;
+};
+const ICON = { section: '▤', row: '☰', column: '▯', headline: '═', text: '≡', image: '▣', button: '▭', divider: '─', icon: '★', list: '☷', accordion: '☰', grid: '▦', navbar: '▬', menu: '≣', html: '‹›', switcher: '⊟', slideshow: '▶', gallery: '▦', video: '▷', table: '▦', code: '‹›', panel: '▢', overlay: '◪', placeholder: '▨' };
+const icon = (t) => ICON[t] || '▫';
+
+function renderTree() {
+  const el = $('#tree');
+  const title = S.kind === 'page' ? 'Layout' : S.kind === 'header' ? 'Header' : 'Footer';
+  const rows = [];
+  const gap = (parentId, index, parentType) => (accepts(parentType).length ? `<div class="gap" data-gap="${parentId || ''}" data-index="${index}"><button tabindex="-1" aria-label="Add here"><i>+</i><span>${parentType === 'root' ? 'Add Section' : 'Add'}</span></button></div>` : '');
+  // A row with a single column is just a wrapper: hide it and show the column's elements directly.
+  const flat = (n) => n.type === 'row' && (n.children || []).length === 1 && n.children[0].type === 'column';
+  const walk = (list, depth, parentType, parentId) => {
+    if (parentType === 'root') rows.push(gap(null, 0, 'root'));
+    list.forEach((n, i) => {
+      const d = def(n.type);
+      const kids = n.children || [];
+      const open = d.item ? S.expanded.has(n.id) : !S.collapsed.has(n.id);
+      // Items without their own elements (accordion, list, grid... items) live in the right-hand panel only.
+      if (d.item && !isContainer(n.type)) return;
+      if (flat(n)) {
+        const col = kids[0];
+        if (!(col.children || []).length) rows.push(gap(col.id, 0, 'column'));
+        else if (!S.collapsed.has(col.id)) { rows.push(gap(col.id, 0, 'column')); walk(col.children, depth, 'column', col.id); }
+        return;
+      }
+      if (n.type === 'row') {
+        const fr = kids.map((c) => { const m = String(c.props?.width_medium || '').match(/^(\d+)-(\d+)$/); return `minmax(0,${m ? (m[1] / m[2]).toFixed(3) : 1}fr)`; });
+        rows.push(`<div class="rowgrid ${S.sel === n.id ? 'sel' : ''}" data-rowid="${n.id}" style="grid-template-columns:${fr.join(' ')}">`);
+        kids.forEach((col) => {
+          rows.push(`<div class="colcell ${S.sel === col.id ? 'sel' : ''}" data-colid="${col.id}" title="${h(col.props?.name || 'Column')}">`);
+          rows.push(gap(col.id, 0, 'column'));
+          walk(col.children || [], depth + 1, 'column', col.id);
+          rows.push('</div>');
+        });
+        rows.push('</div>');
+        rows.push(gap(parentId, i + 1, parentType));
+        return;
+      }
+      const kind = n.type === 'section' ? 'sec' : isContainer(n.type) && !d.item ? 'cont' : 'el';
+      let label = n.props?.name || d.title, meta = n.props?.name ? d.title : snippet(n);
+      if (n.type === 'row') { label = n.props?.name || 'Row'; meta = `${kids.length} columns`; }
+      if (n.type === 'column') { const sib = find(n.id)?.list || []; label = n.props?.name || `Column ${sib.indexOf(n) + 1}`; meta = n.props?.width_medium ? n.props.width_medium.replace('-', '/') : ''; }
+      if (n.type === 'section') rows.push('<div class="secbox">');
+      if (d.item) { label = itemLabel(n, (find(n.id)?.list || []).indexOf(n)); meta = kids.length ? `${kids.length} element${kids.length > 1 ? 's' : ''}` : 'empty'; }
+      const hid = !!n.props?.hidden;
+      rows.push(`<div class="trow ${kind} ${d.item ? 'item' : ''} ${S.sel === n.id ? 'sel' : ''} ${hid ? 'hid' : ''}" data-id="${n.id}" ${d.item ? '' : 'draggable="true"'}>
+        <span class="tw" data-act="toggle">${kids.length || d.item ? (open ? '▾' : '▸') : ''}</span>
+        <span class="ti" ${d.item ? 'title="This item\'s content is elements"' : ''}>${kind === 'sec' ? '' : d.item ? '⊞' : icon(n.type)}</span>
+        <span class="tt">${h(label)}</span><span class="tm">${h(meta)}</span>
+        <span class="acts">
+          <button data-act="edit" title="Edit">✎</button>
+          ${isContainer(n.type) ? '<button data-act="add" title="Add inside">+</button>' : ''}
+          <button data-act="dup" title="Duplicate">⧉</button>
+          <button data-act="preset" title="Save to library">☆</button>
+          <button data-act="del" title="Delete">✕</button>
+        </span><button class="eye ${hid ? 'on' : ''}" data-act="hide" title="${hid ? 'Hidden: click to show' : 'Hide'}">◉</button></div>`);
+      if (open && (kids.length || d.item)) {
+        rows.push(`<div class="kids d${depth % 4}">`);
+        if (d.item && !kids.length) rows.push(gap(n.id, 0, n.type));
+        walk(kids, depth + 1, n.type, n.id);
+        rows.push('</div>');
+      }
+      if (n.type === 'section') rows.push('</div>');
+      rows.push(gap(parentId, i + 1, parentType));
+    });
+  };
+  walk(root(), 0, 'root', null);
+  el.innerHTML = `<div class="pane-head"><span class="grow">${title}</span><button class="btn small" id="libBtn">Library</button><button class="btn small" id="addRoot">+ Section</button></div>
+    ${rows.join('') || '<div class="empty">Nothing here yet. Add a section to start.</div>'}`;
+}
+
+function nodeActions(e) {
+  const rowEl = e.target.closest('.trow');
+  if (!rowEl) return;
+  const id = rowEl.dataset.id;
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  const info = find(id);
+  if (act === 'toggle') {
+    const set = def(info.node.type).item ? S.expanded : S.collapsed;
+    set.has(id) ? set.delete(id) : set.add(id);
+    return renderTree();
+  }
+  if (act === 'hide') return toggleHide(id);
+  if (act === 'del') {
+    change(() => info.list.splice(info.index, 1));
+    if (S.sel === id || (info.node && contains(info.node, S.sel))) S.sel = null;
+    return renderAll();
+  }
+  if (act === 'dup') {
+    const copy = cloneNode(info.node);
+    change(() => info.list.splice(info.index + 1, 0, copy));
+    return select(copy.id);
+  }
+  if (act === 'edit') return select(id);
+  if (act === 'add') return addInto(id);
+  if (act === 'preset') return savePreset(info.node);
+  select(id, { scroll: true });
+}
+
+function toggleHide(id) {
+  const n = find(id).node;
+  change(() => { n.props ||= {}; if (n.props.hidden) delete n.props.hidden; else n.props.hidden = true; });
+  renderPanel();
+}
+
+async function addInto(parentId, index) {
+  const parent = parentId ? find(parentId).node : null;
+  const ptype = parent ? parent.type : 'root';
+  const types = accepts(ptype);
+  if (!types.length) return;
+  let node;
+  if (ptype === 'root') {
+    const saved = [...S.layouts.filter((l) => l.type === 'section').map((l) => ({ name: l.name, node: l.node })), ...presetsFor(['section']).map((x) => ({ name: x.name, node: x.node }))];
+    if (!saved.length) node = makeNode('section');
+    else {
+      const i = await pickSaved(saved);
+      if (i == null) return;
+      node = i === 'empty' ? makeNode('section') : cloneNode(saved[i].node);
+    }
+  } else {
+    const type = types.length === 1 && def(types[0]).item ? types[0] : await pickType(ptype, types);
+    if (!type) return;
+    if (type.startsWith('preset:')) {
+      const [, scope, pid] = type.split(':');
+      node = cloneNode(S.presets[scope].find((x) => x.id === pid).node);
+    } else node = type === 'row' ? await makeRow() : makeNode(type);
+  }
+  if (!node) return;
+  change(() => {
+    const list = parent ? (parent.children ||= []) : root();
+    list.splice(index ?? list.length, 0, node);
+  });
+  S.collapsed.delete(parentId);
+  select(node.id, { scroll: true });
+}
+
+// Small window: empty section or one of the saved sections.
+async function pickSaved(saved) {
+  const m = modal('Add section', `<div class="picker"><button data-i="empty"><b>Empty section</b><small>Start from scratch</small></button>${saved.map((x, i) => `<button data-i="${i}">${h(x.name)}<small>Saved section</small></button>`).join('')}</div>`, { buttons: [] });
+  const r = await new Promise((res) => { m.onclick = (e) => { const b = e.target.closest('[data-i]'); if (b) res(b.dataset.i === 'empty' ? 'empty' : +b.dataset.i); else if (e.target.id === 'modal' || e.target.closest('[data-close]')) res(null); }; });
+  closeModal();
+  return r;
+}
+
+const LAYOUTS = [
+  ['Whole', ['1-1']], ['Halves', ['1-2', '1-2']], ['Thirds', ['1-3', '1-3', '1-3']], ['Quarters', ['1-4', '1-4', '1-4', '1-4']], ['Fifths', ['1-5', '1-5', '1-5', '1-5', '1-5']], ['Sixths', ['1-6', '1-6', '1-6', '1-6', '1-6', '1-6']],
+  ['Thirds 2-1', ['2-3', '1-3']], ['Thirds 1-2', ['1-3', '2-3']], ['Quarters 3-1', ['3-4', '1-4']], ['Quarters 1-3', ['1-4', '3-4']], ['Quarters 2-1-1', ['1-2', '1-4', '1-4']], ['Quarters 1-1-2', ['1-4', '1-4', '1-2']], ['Quarters 1-2-1', ['1-4', '1-2', '1-4']],
+  ['Fifths 2-3', ['2-5', '3-5']], ['Fifths 3-2', ['3-5', '2-5']], ['Fifths 1-4', ['1-5', '4-5']], ['Fifths 4-1', ['4-5', '1-5']], ['Fifths 3-1-1', ['3-5', '1-5', '1-5']], ['Fifths 1-1-3', ['1-5', '1-5', '3-5']], ['Fifths 1-3-1', ['1-5', '3-5', '1-5']], ['Fifths 2-1-1-1', ['2-5', '1-5', '1-5', '1-5']], ['Fifths 1-1-1-2', ['1-5', '1-5', '1-5', '2-5']],
+  ['Sixths 1-5', ['1-6', '5-6']], ['Sixths 5-1', ['5-6', '1-6']],
+];
+const layoutBars = (ws) => `<div class="bars">${ws.map((w) => { const [a, b] = w.split('-'); return `<i style="flex:${a / b}"></i>`; }).join('')}</div>`;
+const layoutName = (cols) => { const ws = cols.map((c) => c.props?.width_medium || '1-1').join(','); return (LAYOUTS.find(([, w]) => w.join(',') === ws) || [cols.length === 1 ? 'Whole' : 'Custom'])[0]; };
+async function pickLayout(title = 'Choose row layout') {
+  const body = `<div class="layouts">${LAYOUTS.map(([n, l], i) => `<button data-i="${i}">${layoutBars(l)}<small>${n}</small></button>`).join('')}</div>`;
+  const root_ = modal(title, body, { buttons: [] });
+  const i = await new Promise((res) => { root_.onclick = (e) => { const b = e.target.closest('[data-i]'); if (b) res(+b.dataset.i); else if (e.target.id === 'modal' || e.target.closest('[data-close]')) res(null); }; });
+  closeModal();
+  return i == null ? null : LAYOUTS[i][1];
+}
+const colProps = (ws, w) => ({ width_default: '1-1', width_medium: ws.length === 1 ? '' : w });
+// Re-flow an existing row to a new layout. Columns that no longer exist hand their elements to the last remaining column.
+async function changeLayout(rowId) {
+  const ws = await pickLayout('Change row layout');
+  if (!ws) return;
+  change(() => {
+    const row = find(rowId).node, old = row.children || [];
+    const cols = ws.map((w, i) => { const c = old[i] || makeNode('column'); c.props = { ...c.props, ...colProps(ws, w) }; return c; });
+    old.slice(ws.length).forEach((c) => (cols[cols.length - 1].children ||= []).push(...(c.children || [])));
+    row.children = cols;
+  });
+  renderAll();
+}
+
+const GROUP_LABEL = { layout: 'Layout', basic: 'Basic', multiple: 'Multiple items', navigation: 'Navigation' };
+const presetsFor = (types) => ['site', 'global'].flatMap((scope) => S.presets[scope].filter((x) => types.includes(x.node.type)).map((x) => ({ ...x, scope })));
+
+async function pickType(ptype, types) {
+  const groups = {};
+  for (const t of types) (groups[def(t).group || 'other'] ||= []).push(t);
+  const draw = () => {
+    const pre = presetsFor(types);
+    return Object.entries(groups).map(([g, ts]) => `<div class="group-title">${GROUP_LABEL[g] || g}</div><div class="picker">${ts.map((t) => `<button data-t="${t}">${h(def(t).title)}</button>`).join('')}</div>`).join('')
+      + (pre.length ? `<div class="group-title">My presets</div><div class="picker">${pre.map((x) => `<button data-t="preset:${x.scope}:${x.id}">${h(x.name)}<small>${h(def(x.node.type).title)} · ${x.scope === 'global' ? 'all sites' : 'this site'} <span data-pdel="${x.scope}:${x.id}" title="Delete preset" style="float:right;color:var(--danger)">✕</span></small></button>`).join('')}</div>` : '');
+  };
+  const root_ = modal(ptype === 'root' ? 'Add section' : `Add to ${def(ptype).title}`, `<div id="pk">${draw()}</div>`, { buttons: [] });
+  const t = await new Promise((res) => {
+    root_.onclick = async (e) => {
+      const del = e.target.closest('[data-pdel]');
+      if (del) {
+        e.stopPropagation();
+        const [scope, pid] = del.dataset.pdel.split(':');
+        if (!confirm('Delete this preset?')) return;
+        S.presets[scope] = S.presets[scope].filter((x) => x.id !== pid);
+        await put('/api/presets', S.presets);
+        $('#pk').innerHTML = draw();
+        return;
+      }
+      const b = e.target.closest('[data-t]');
+      if (b) res(b.dataset.t);
+      else if (e.target.id === 'modal' || e.target.closest('[data-close]')) res(null);
+    };
+  });
+  closeModal();
+  return t;
+}
+
+// Sections go to the layout library; any other element is a preset. Both are site-wide.
+async function savePreset(node) {
+  const isSec = node.type === 'section';
+  const m = modal(isSec ? 'Save section to library' : 'Save as preset', `<div class="fields" style="padding:0"><div class="field"><label class="lbl">Name</label><input id="pname" value="${h(node.props?.name || def(node.type).title)}"></div></div>`, { buttons: [['Cancel', 'cancel'], ['Save', 'save', 'primary']] });
+  const go = await new Promise((res) => { m.onclick = (e) => { if (e.target.dataset.a === 'save') res(true); else if (e.target === m || e.target.closest('[data-close]') || e.target.dataset.a === 'cancel') res(false); }; });
+  if (!go) return closeModal();
+  const name = $('#pname').value.trim() || def(node.type).title;
+  closeModal();
+  const copy = JSON.parse(JSON.stringify(node));
+  if (isSec) {
+    S.layouts.push({ id: uid(), name, type: 'section', node: copy, modified: new Date().toISOString() });
+    await put('/api/layouts', S.layouts);
+  } else {
+    S.presets.site.push({ id: uid(), name, node: copy });
+    await put('/api/presets', S.presets);
+  }
+  toast(`Saved “${h(name)}” to the library`);
+}
+
+/* ───────── library: My Layouts (sections + pages) and My Presets (elements) ───────── */
+const download = (name, data) => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+const slugName = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'item';
+
+async function openLibrary(tab = 'layouts') {
+  let mode = 'replace';
+  const when = (x) => (x ? new Date(x).toLocaleString() : '–');
+  const draw = () => {
+    const tabs = `<div class="stabs"><button data-tab="layouts" class="${tab === 'layouts' ? 'on' : ''}">My Layouts</button><button data-tab="presets" class="${tab === 'presets' ? 'on' : ''}">My Presets</button></div>`;
+    const items = tab === 'layouts' ? S.layouts : S.presets.site;
+    const list = items.length ? `<table class="lib"><tr><th>Name</th><th>Type</th><th>Modified</th><th></th></tr>${items.map((x) => `<tr><td>${h(x.name)}</td><td>${tab === 'layouts' ? (x.type === 'page' ? 'Layout (page)' : 'Section') : h(def(x.node.type).title)}</td><td>${when(x.modified)}</td><td class="r">${tab === 'layouts' ? `<button class="btn small" data-ins="${x.id}">Insert</button> ` : ''}<button class="btn small" data-dl="${x.id}">Download</button> <button class="btn small danger" data-rm="${x.id}">Delete</button></td></tr>`).join('')}</table>` : `<div class="empty">Nothing saved yet.</div>`;
+    const modeSel = tab === 'layouts' ? `<select id="libMode" style="width:auto"><option value="replace">Replace layout</option><option value="top">Insert at the top</option><option value="bottom">Insert at the bottom</option></select>` : '';
+    return `${tabs}<div class="libbar"><button class="btn" data-a="upload">Upload</button><button class="btn" data-a="dlall">Download all</button><span class="grow"></span>${tab === 'layouts' ? '<button class="btn primary" data-a="savepage">Save this page</button><button class="btn primary" data-a="savesel" title="Select a section first">Save selected section</button>' : ''}</div>${list}<div class="libfoot">${modeSel}</div>`;
+  };
+  const m = modal('Library', '<div id="lib"></div>', { wide: true, buttons: [] });
+  const paint = () => { $('#lib').innerHTML = draw(); if ($('#libMode')) $('#libMode').value = mode; };
+  paint();
+  const persist = () => (tab === 'layouts' ? put('/api/layouts', S.layouts) : put('/api/presets', S.presets));
+  const fileIn = document.createElement('input');
+  fileIn.type = 'file'; fileIn.accept = '.json,application/json';
+  fileIn.onchange = async () => {
+    try {
+      const data = JSON.parse(await fileIn.files[0].text());
+      const arr = (Array.isArray(data) ? data : data.items || [data]).map((x) => ({ ...x, id: uid() }));
+      if (tab === 'layouts') S.layouts.push(...arr.filter((x) => x.type)); else S.presets.site.push(...arr.filter((x) => x.node));
+      await persist(); paint(); toast(`Imported ${arr.length}`);
+    } catch (err) { toast(`Import failed: ${err.message}`, true); }
+    fileIn.value = '';
+  };
+  m.onclick = async (e) => {
+    if (e.target.id === 'modal' || e.target.closest('[data-close]')) return closeModal();
+    if ($('#libMode')) mode = $('#libMode').value;
+    const t = e.target.closest('[data-tab]');
+    if (t) { tab = t.dataset.tab; return paint(); }
+    const items = tab === 'layouts' ? S.layouts : S.presets.site;
+    const get = (k) => items.find((x) => x.id === e.target.closest(`[${k}]`)?.getAttribute(k));
+    const a = e.target.dataset.a;
+    if (a === 'upload') return fileIn.click();
+    if (a === 'dlall') return download(`my-${tab}.json`, items);
+    if (a === 'savepage' || a === 'savesel') {
+      const node = a === 'savesel' ? (S.sel && find(S.sel)?.node.type === 'section' ? find(S.sel).node : null) : null;
+      if (a === 'savesel' && !node) return toast('Select a section in the tree first.', true);
+      const name = prompt(a === 'savepage' ? 'Name for this page layout:' : 'Name for this section:', a === 'savepage' ? S.doc.title || S.slug : node.props?.name || 'Section');
+      if (!name) return;
+      S.layouts.push(a === 'savepage' ? { id: uid(), name, type: 'page', layout: JSON.parse(JSON.stringify(root())), modified: new Date().toISOString() } : { id: uid(), name, type: 'section', node: JSON.parse(JSON.stringify(node)), modified: new Date().toISOString() });
+      await persist(); return paint();
+    }
+    const dl = get('data-dl');
+    if (dl) return download(`${slugName(dl.name)}.json`, dl);
+    const rm = get('data-rm');
+    if (rm) { if (!confirm(`Delete “${rm.name}”?`)) return; const i = items.indexOf(rm); items.splice(i, 1); await persist(); return paint(); }
+    const ins = get('data-ins');
+    if (ins) {
+      const nodes = (ins.type === 'page' ? ins.layout : [ins.node]).map(cloneNode);
+      change(() => { if (mode === 'replace') S.doc.layout = nodes; else if (mode === 'top') root().unshift(...nodes); else root().push(...nodes); });
+      S.sel = null; renderAll(); closeModal(); toast(`Inserted “${h(ins.name)}”`);
+    }
+  };
+}
+
+async function makeRow() {
+  const ws = await pickLayout();
+  if (!ws) return null;
+  const row = makeNode('row');
+  row.children = ws.map((w) => makeNode('column', colProps(ws, w)));
+  return row;
+}
+
+/* drag & drop in the tree */
+function setupDnd() {
+  const tree = $('#tree');
+  tree.addEventListener('dragstart', (e) => {
+    const r = e.target.closest('.trow');
+    if (!r) return;
+    S.drag = { id: r.dataset.id };
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', r.dataset.id);
+  });
+  const clear = () => tree.querySelectorAll('.drop-before,.drop-after,.drop-inside').forEach((x) => x.classList.remove('drop-before', 'drop-after', 'drop-inside'));
+  const zone = (e, r) => {
+    const b = r.getBoundingClientRect();
+    const y = (e.clientY - b.top) / b.height;
+    return y < 0.28 ? 'before' : y > 0.72 ? 'after' : 'inside';
+  };
+  // Resolve where a drop would land, or null when not allowed.
+  const target = (e) => {
+    const r = e.target.closest('.trow');
+    if (!r || !S.drag) return null;
+    const dragged = find(S.drag.id);
+    if (!dragged || r.dataset.id === S.drag.id || contains(dragged.node, r.dataset.id)) return null;
+    const t = find(r.dataset.id);
+    let z = zone(e, r);
+    if (z === 'inside' && !canContain(t.node.type, dragged.node.type)) z = 'after';
+    const parentType = z === 'inside' ? t.node.type : t.parent ? t.parent.type : 'root';
+    if (!canContain(parentType, dragged.node.type)) return null;
+    return { r, t, z, dragged };
+  };
+  tree.addEventListener('dragover', (e) => {
+    const d = target(e);
+    clear();
+    if (!d) return;
+    e.preventDefault();
+    d.r.classList.add(`drop-${d.z}`);
+  });
+  tree.addEventListener('dragleave', (e) => { if (!tree.contains(e.relatedTarget)) clear(); });
+  tree.addEventListener('dragend', () => { S.drag = null; clear(); });
+  tree.addEventListener('drop', (e) => {
+    const d = target(e);
+    clear();
+    if (!d) return;
+    e.preventDefault();
+    change(() => {
+      const from = find(S.drag.id);
+      from.list.splice(from.index, 1);
+      const t = find(d.t.node.id);
+      if (d.z === 'inside') (t.node.children ||= []).push(from.node);
+      else t.list.splice(t.index + (d.z === 'after' ? 1 : 0), 0, from.node);
+    });
+    S.drag = null;
+  });
+}
+
+/* ───────── settings panel ───────── */
+function select(id, { scroll = false } = {}) {
+  S.sel = id;
+  // Reveal the selection in the tree: open every collapsed parent.
+  for (let p = id && find(id)?.parent; p; p = find(p.id)?.parent) { S.expanded.add(p.id); S.collapsed.delete(p.id); }
+  renderTree();
+  renderPanel();
+  postSelect(scroll);
+  $('#tree .trow.sel')?.scrollIntoView({ block: 'nearest' });
+}
+function postSelect(scroll) {
+  $('#preview').contentWindow?.postMessage({ pb: 'select', id: S.sel, scroll }, '*');
+}
+
+const effective = (node, k) => (k in (node.props || {}) ? node.props[k] : def(node.type).defaults?.[k] ?? '');
+function visible(node, f) {
+  if (!f.showIf) return true;
+  return Object.entries(f.showIf).every(([k, v]) => {
+    const cur = effective(node, k);
+    return Array.isArray(v) ? v.includes(cur) : v === '*' ? !!cur : v === '' ? !cur : cur === v;
+  });
+}
+
+function fieldHtml(node, k, f) {
+  const v = effective(node, k);
+  const id = `f_${k}`;
+  const varBtn = ['text', 'textarea', 'link'].includes(f.type) ? `<button type="button" class="varbtn" data-var="${k}" title="Insert a {{variable}}">{{ }}</button>` : '';
+  const lbl = `<label class="lbl" for="${id}"><span>${h(f.label)}</span>${varBtn}</label>`;
+  let input = '';
+  switch (f.type) {
+    case 'action':
+      return `<div class="field"><button class="btn primary" type="button" data-action="${h(f.action)}" style="width:100%">${h(f.label)}</button></div>`;
+    case 'select':
+      input = `<select id="${id}" data-k="${k}">${f.options.map(([l, val]) => `<option value="${h(val)}" ${String(v) === String(val) ? 'selected' : ''}>${h(l)}</option>`).join('')}</select>`;
+      break;
+    case 'checkbox':
+      return `<div class="field check"><label><input type="checkbox" id="${id}" data-k="${k}" ${v ? 'checked' : ''}> ${h(f.label)}</label></div>`;
+    case 'textarea':
+      input = `<textarea id="${id}" data-k="${k}" rows="${f.rows || 4}" class="${f.mono ? 'mono' : ''}">${h(v)}</textarea>`;
+      break;
+    case 'number':
+      input = `<input type="number" id="${id}" data-k="${k}" value="${h(v)}">`;
+      break;
+    case 'color':
+      input = `<div class="row2"><input type="color" data-k="${k}" data-color value="${/^#[0-9a-f]{6}$/i.test(v) ? v : '#ffffff'}"><input id="${id}" data-k="${k}" value="${h(v)}" placeholder="none"></div>`;
+      break;
+    case 'image':
+      input = `<div class="row2">${v ? `<img class="thumb" src="/${h(v)}" alt="">` : ''}<input id="${id}" data-k="${k}" value="${h(v)}" placeholder="media/…"><button class="btn small" type="button" data-pick="${k}">Choose</button></div>`;
+      break;
+    case 'link':
+      input = `<input id="${id}" data-k="${k}" value="${h(v)}" list="pagelist" placeholder="/page, https://…, #anchor">`;
+      break;
+    case 'menu':
+      input = `<select id="${id}" data-k="${k}">${Object.keys(S.menus).map((m) => `<option ${v === m ? 'selected' : ''}>${h(m)}</option>`).join('')}</select>`;
+      break;
+    default:
+      input = `<input id="${id}" data-k="${k}" value="${h(v)}">`;
+  }
+  return `<div class="field">${lbl}${input}</div>`;
+}
+
+function renderPanel() {
+  const el = $('#panel');
+  const info = S.sel && find(S.sel);
+  if (!info) {
+    if (S.kind !== 'page') {
+      el.innerHTML = `<div class="pane-head">${S.kind === 'header' ? 'Header' : 'Footer'}</div><div class="empty">This is the shared ${S.kind}. It is included on every page. Select an element in the layout or preview to edit it. Put a <b>Navbar</b> element in the header for your menu.</div>`;
+      return;
+    }
+    const p = S.doc;
+    el.innerHTML = `<div class="pane-head">Page settings</div><div class="fields">
+      <div class="field"><label class="lbl">Title</label><input data-page="title" value="${h(p.title)}"></div>
+      <div class="field"><label class="lbl">Slug</label><input data-page="slug" value="${h(p.slug)}" ${p.slug === 'index' ? 'disabled' : ''}><div class="hint">Folder name in the built site. “index” is the home page.</div></div>
+      <div class="field"><label class="lbl">Full browser title (optional)</label><input data-page="pageTitle" value="${h(p.pageTitle || '')}"><div class="hint">Overrides “Title – Site title”.</div></div>
+      <div class="field"><label class="lbl">Meta description</label><textarea data-page="description" rows="3">${h(p.description)}</textarea></div>
+      <div class="field"><label class="lbl">Page scripts (one path per line, e.g. js/table.js)</label><textarea class="mono" data-page="scripts" rows="3">${h(p.scripts || '')}</textarea></div>
+      <div class="field check"><label><input type="checkbox" data-page-chk="showHeader" ${p.showHeader !== false ? 'checked' : ''}> Show shared header</label></div>
+      <div class="field check"><label><input type="checkbox" data-page-chk="showFooter" ${p.showFooter !== false ? 'checked' : ''}> Show shared footer</label></div>
+      <div class="hint">Click anything in the preview, or an item in the layout tree, to edit it.</div></div>`;
+    return;
+  }
+  const node = info.node;
+  const d = def(node.type);
+  const entries = Object.entries(d.fields).filter(([, f]) => visible(node, f));
+  const tabs = [...new Set(entries.map(([, f]) => f.tab || 'content'))];
+  if (!tabs.includes(S.tab)) S.tab = tabs[0] || 'content';
+  const LABEL = { content: 'Content', settings: 'Settings', advanced: 'Advanced' };
+  const par = d.item && info.parent;
+  el.innerHTML = `<div class="pane-head">${par ? `<button class="btn small" id="backParent" title="Back to ${h(def(par.type).title)}">← ${h(def(par.type).title)}</button>` : ''}<span class="grow">${h(par ? itemLabel(node, info.index) : d.title)}</span><button class="eye big ${node.props?.hidden ? 'on' : ''}" data-hide title="${node.props?.hidden ? 'Hidden: click to show' : 'Hide'}">◉</button><button class="btn small" id="presetBtn" title="Save this and everything inside it as a preset">☆ Preset</button></div>
+    ${tabs.length > 1 ? `<div class="tabs">${tabs.map((t) => `<button data-tab="${t}" class="${t === S.tab ? 'on' : ''}">${LABEL[t] || t}</button>`).join('')}</div>` : ''}
+    <div class="fields">${node.type === 'row' && S.tab === 'settings' ? `<div class="layoutbox">${layoutBars((node.children || []).map((c) => c.props?.width_medium || '1-1'))}<small>${layoutName(node.children || [])}</small><button class="btn small" id="changeLayout">Change layout</button></div>` : ''}${entries.filter(([, f]) => (f.tab || 'content') === S.tab).map(([k, f]) => fieldHtml(node, k, f)).join('') || '<div class="hint">No settings.</div>'}
+    ${d.accepts?.some((t) => def(t).item) ? itemsHtml(node, d) : ''}
+    ${d.item && isContainer(node.type) && S.tab === 'content' ? contentHtml(node) : ''}</div>
+    <datalist id="pagelist">${S.pages.map((p) => `<option value="${p.slug === 'index' ? '/' : '/' + p.slug}">${h(p.title)}</option>`).join('')}</datalist>`;
+}
+
+function itemsHtml(node, d) {
+  const kids = node.children || [];
+  const t = def(d.accepts[0]).title.toLowerCase();
+  return `<div class="field"><label class="lbl">Items</label><div class="itemlist" data-parent="${node.id}">${kids.map((c, i) => `<div class="irow ${c.props?.hidden ? 'hid' : ''}" draggable="true" data-iid="${c.id}"><span class="grip" title="Drag to reorder">⠿</span><span class="il">${h(itemLabel(c, i))}</span><span class="ia"><button data-iact="hide" class="eye ${c.props?.hidden ? 'on' : ''}" title="Hide">◉</button><button data-iact="dup" title="Duplicate">⧉</button><button data-iact="del" title="Delete">✕</button></span></div>`).join('') || '<div class="hint">No items yet.</div>'}</div><button class="btn" id="addItem" style="margin-top:8px">+ Add ${h(t)}</button></div>`;
+}
+function contentHtml(node) {
+  const kids = node.children || [];
+  return `<div class="field"><label class="lbl">Elements in this item</label><div class="itemlist" data-parent="${node.id}">${kids.map((c, i) => `<div class="irow ${c.props?.hidden ? 'hid' : ''}" data-iid="${c.id}"><span class="grip">${icon(c.type)}</span><span class="il">${h(def(c.type).title)} <small>${h(snippet(c))}</small></span><span class="ia"><button data-iact="hide" class="eye ${c.props?.hidden ? 'on' : ''}">◉</button><button data-iact="del">✕</button></span></div>`).join('') || '<div class="hint">Empty. Add elements, or use the “+” in the tree.</div>'}</div><button class="btn" id="addContent" style="margin-top:8px">+ Add element</button></div>`;
+}
+
+function setProp(node, k, value, coalesce) {
+  change(() => {
+    node.props ||= {};
+    node.props[k] = value;
+  }, coalesce || `${node.id}.${k}`);
+}
+
+function setupPanel() {
+  const el = $('#panel');
+  let dragId = null;
+  el.addEventListener('dragstart', (e) => { const r = e.target.closest('[data-iid]'); if (r && r.draggable) { dragId = r.dataset.iid; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); } });
+  el.addEventListener('dragover', (e) => {
+    const r = e.target.closest('[data-iid]');
+    el.querySelectorAll('.idrop').forEach((x) => x.classList.remove('idrop', 'before', 'after'));
+    if (!dragId || !r || r.dataset.iid === dragId || r.parentElement !== el.querySelector(`.itemlist [data-iid="${dragId}"]`)?.parentElement) return;
+    e.preventDefault();
+    const b = r.getBoundingClientRect();
+    r.classList.add('idrop', e.clientY < b.top + b.height / 2 ? 'before' : 'after');
+  });
+  el.addEventListener('drop', (e) => {
+    const r = e.target.closest('[data-iid]');
+    if (!dragId || !r || r.dataset.iid === dragId) return;
+    e.preventDefault();
+    const after = r.classList.contains('after');
+    el.querySelectorAll('.idrop').forEach((x) => x.classList.remove('idrop', 'before', 'after'));
+    const from = find(dragId);
+    change(() => {
+      from.list.splice(from.index, 1);
+      const t = find(r.dataset.iid);
+      t.list.splice(t.index + (after ? 1 : 0), 0, from.node);
+    });
+    dragId = null;
+    renderPanel();
+  });
+  el.addEventListener('dragend', () => { dragId = null; el.querySelectorAll('.idrop').forEach((x) => x.classList.remove('idrop', 'before', 'after')); });
+  const onField = (e) => {
+    const t = e.target;
+    if (t.dataset.page) {
+      change(() => (S.doc[t.dataset.page] = t.value), `page.${t.dataset.page}`);
+      if (t.dataset.page === 'title') refreshDocSelect();
+      return;
+    }
+    if (t.dataset.pageChk) return change(() => (S.doc[t.dataset.pageChk] = t.checked));
+    const k = t.dataset.k;
+    if (!k || !S.sel) return;
+    const node = find(S.sel).node;
+    const f = def(node.type).fields[k];
+    let val = t.type === 'checkbox' ? t.checked : t.value;
+    if (f?.type === 'number') val = val === '' ? '' : Number(val);
+    setProp(node, k, val);
+    if (t.hasAttribute('data-color')) {
+      const txt = el.querySelector(`input[data-k="${k}"]:not([data-color])`);
+      if (txt) txt.value = val;
+    } else if (f?.type === 'color') {
+      const c = el.querySelector(`input[data-k="${k}"][data-color]`);
+      if (c && /^#[0-9a-f]{6}$/i.test(val)) c.value = val;
+    }
+  };
+  el.addEventListener('input', onField);
+  // Selects / checkboxes / images may change which fields are visible.
+  el.addEventListener('change', (e) => {
+    if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox' || e.target.dataset.k === 'image' || e.target.dataset.k === 'src') renderPanel();
+    else if (e.target.dataset.k && def(find(S.sel)?.node.type).fields[e.target.dataset.k]?.type === 'image') renderPanel();
+  });
+  el.addEventListener('click', async (e) => {
+    const tab = e.target.closest('[data-tab]');
+    if (tab) { S.tab = tab.dataset.tab; return renderPanel(); }
+    if (e.target.id === 'addItem' || e.target.id === 'addContent') return addInto(S.sel);
+    if (e.target.id === 'backParent') return select(find(S.sel).parent.id);
+    if (e.target.closest('[data-hide]')) return toggleHide(S.sel);
+    const ib = e.target.closest('[data-iact]');
+    const ir = e.target.closest('[data-iid]');
+    if (ir) {
+      const info = find(ir.dataset.iid);
+      if (ib) {
+        const a = ib.dataset.iact;
+        if (a === 'hide') { toggleHide(info.node.id); return; }
+        if (a === 'dup') { const c = cloneNode(info.node); change(() => info.list.splice(info.index + 1, 0, c)); return renderPanel(); }
+        if (a === 'del') { change(() => info.list.splice(info.index, 1)); return renderPanel(); }
+      }
+      return select(info.node.id);
+    }
+    if (e.target.closest('[data-action="table"]')) return editTable(S.sel);
+    if (e.target.id === 'changeLayout') return changeLayout(S.sel);
+    if (e.target.id === 'presetBtn') return savePreset(find(S.sel).node);
+    const pick = e.target.closest('[data-pick]');
+    if (pick) {
+      const v = await pickMedia();
+      if (v) { setProp(find(S.sel).node, pick.dataset.pick, v); renderPanel(); }
+      return;
+    }
+    const vb = e.target.closest('[data-var]');
+    if (vb) {
+      const inp = el.querySelector(`[data-k="${vb.dataset.var}"]`);
+      const name = await pickVariable();
+      if (name == null) return;
+      const s = inp.selectionStart ?? inp.value.length;
+      const e2 = inp.selectionEnd ?? s;
+      inp.value = inp.value.slice(0, s) + `{{${name}}}` + inp.value.slice(e2);
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      inp.focus();
+    }
+  });
+}
+
+/* ───────── modals & pickers ───────── */
+function modal(title, bodyHtml, { wide = false, buttons = [['Close', 'close']] } = {}) {
+  const m = $('#modal');
+  m.hidden = false;
+  m.innerHTML = `<div class="dlg ${wide ? 'wide' : ''}" role="dialog" aria-label="${h(title)}"><header><span class="grow">${h(title)}</span><button class="btn small" data-close>✕</button></header><div class="body">${bodyHtml}</div>${buttons.length ? `<footer>${buttons.map(([l, a, cls]) => `<button class="btn ${cls || ''}" data-a="${a}">${h(l)}</button>`).join('')}</footer>` : ''}</div>`;
+  m.onclick = (e) => { if (e.target === m || e.target.closest('[data-close]')) closeModal(); };
+  return m;
+}
+const closeModal = () => { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; m.onclick = null; };
+
+function variablesList() {
+  const builtins = ['year', 'site.title', 'page.title'];
+  return [...Object.keys(S.settings.variables || {}), ...builtins];
+}
+function pickVariable() {
+  const vars = variablesList();
+  const m = modal('Insert variable', `<div class="picker">${vars.map((v) => `<button data-v="${h(v)}">{{${h(v)}}}<small>${h(String((S.settings.variables || {})[v] ?? (v === 'year' ? new Date().getFullYear() : '')).slice(0, 36))}</small></button>`).join('')}</div><p class="hint">Variables are defined under ⚙ Site settings → Variables.</p>`, { buttons: [] });
+  return new Promise((res) => {
+    m.onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) { closeModal(); res(b.dataset.v); } else if (e.target === m || e.target.closest('[data-close]')) { closeModal(); res(null); } };
+  });
+}
+
+function mediaGrid(selectable) {
+  const isImg = (f) => /\.(png|jpe?g|gif|webp|avif|svg|ico)$/i.test(f);
+  return `<div class="dropzone" id="dz">Drop files here or <label style="color:var(--accent);cursor:pointer;text-decoration:underline">browse<input type="file" id="upl" multiple hidden></label><br><small>Files are stored in <code>site/media/</code> and copied to the built site.</small></div>
+  <div class="media-grid">${S.media.map((f) => `<div class="m" data-path="${h(f.path)}">${isImg(f.name) ? `<img src="/${h(f.path)}" alt="" loading="lazy">` : `<div class="ph">${h(f.name.split('.').pop())}</div>`}<div class="nm" title="${h(f.name)}">${h(f.name)}</div><button class="x" data-del="${h(f.name)}" title="Delete">✕</button></div>`).join('') || '<div class="empty">No media yet.</div>'}</div>`;
+}
+async function upload(files) {
+  for (const f of files) {
+    const r = await fetch(`/api/media?name=${encodeURIComponent(f.name)}`, { method: 'POST', body: f });
+    const d = await r.json();
+    if (!r.ok) toast(d.error || 'Upload failed', true);
+    else S.media = d.media;
+  }
+}
+function wireMedia(root_, onPick) {
+  const refresh = () => { root_.querySelector('.mg-wrap').innerHTML = mediaGrid(!!onPick); wire(); };
+  const wire = () => {
+    const dz = root_.querySelector('#dz');
+    root_.querySelector('#upl').onchange = async (e) => { await upload(e.target.files); refresh(); };
+    dz.ondragover = (e) => { e.preventDefault(); dz.classList.add('over'); };
+    dz.ondragleave = () => dz.classList.remove('over');
+    dz.ondrop = async (e) => { e.preventDefault(); dz.classList.remove('over'); await upload(e.dataTransfer.files); refresh(); };
+    root_.querySelectorAll('.m').forEach((m) => {
+      m.onclick = async (e) => {
+        const del = e.target.closest('[data-del]');
+        if (del) {
+          if (!confirm(`Delete ${del.dataset.del}?`)) return;
+          S.media = (await api(`/api/media/${encodeURIComponent(del.dataset.del)}`, { method: 'DELETE' })).media;
+          return refresh();
+        }
+        if (onPick) onPick(m.dataset.path);
+        else navigator.clipboard?.writeText(m.dataset.path).then(() => toast(`Copied ${m.dataset.path}`));
+      };
+    });
+  };
+  wire();
+}
+function pickMedia() {
+  const m = modal('Choose media', `<div class="mg-wrap">${mediaGrid(true)}</div>`, { wide: true, buttons: [] });
+  return new Promise((res) => {
+    wireMedia(m, (p) => { closeModal(); res(p); });
+    m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) res(null); });
+  });
+}
+
+/* ───────── site settings (variables, theme, menus, media) ───────── */
+const menuToText = (items = [], depth = 0) => items.map((i) => `${'  '.repeat(depth)}${i.label} | ${i.href || ''}\n${menuToText(i.children, depth + 1)}`).join('');
+function textToMenu(text) {
+  const out = [];
+  let last = null;
+  for (const line of text.split('\n')) {
+    if (!line.trim()) continue;
+    const depth = Math.min(1, Math.floor((line.match(/^ */)[0].length) / 2));
+    const [label, href = ''] = line.trim().split('|').map((s) => s.trim());
+    const item = { label, href };
+    if (depth === 0 || !last) { out.push(item); last = item; } else (last.children ||= []).push(item);
+  }
+  return out;
+}
+
+const WEIGHTS = { thin: 100, hairline: 100, extralight: 200, ultralight: 200, light: 300, regular: 400, normal: 400, book: 400, medium: 500, semibold: 600, demibold: 600, bold: 700, extrabold: 800, ultrabold: 800, heavy: 800, black: 900 };
+function guessFont(file) {
+  const base = file.replace(/\.[^.]+$/, '');
+  let weight = 400, style = 'normal';
+  const parts = base.split(/[-_ ]+|(?<=[a-z])(?=[A-Z])/).filter(Boolean);
+  const fam = [];
+  for (const part of parts) {
+    const low = part.toLowerCase();
+    if (/^\d{3}$/.test(low) && +low % 100 === 0) weight = +low;
+    else if (low === 'italic' || low === 'oblique') style = 'italic';
+    else if (WEIGHTS[low]) weight = WEIGHTS[low];
+    else if (/^(latin|ext|variable|vf)$/.test(low)) continue;
+    else fam.push(part[0].toUpperCase() + part.slice(1));
+  }
+  return { file, family: fam.join(' ') || base, weight, style, preload: false };
+}
+
+function openSettings(tab = 'site') {
+  const work = { settings: JSON.parse(JSON.stringify(S.settings)), menus: JSON.parse(JSON.stringify(S.menus)), menuSel: Object.keys(S.menus)[0] || 'main' };
+  const ws = work.settings;
+  ws.snippets ||= [];
+  if (ws.headCode?.trim()) { ws.snippets.push({ id: uid(), name: 'Extra head code', enabled: true, location: 'head', code: ws.headCode }); ws.headCode = ''; }
+  if (ws.footCode?.trim()) { ws.snippets.push({ id: uid(), name: 'Extra end-of-body code', enabled: true, location: 'body', code: ws.footCode }); ws.footCode = ''; }
+  ws.fonts = (ws.fonts || []).filter((f) => S.fontFiles.includes(f.file));
+  for (const f of S.fontFiles) if (!ws.fonts.some((x) => x.file === f)) ws.fonts.push(guessFont(f));
+  const TABS = [['site', 'Site'], ['vars', 'Variables'], ['fonts', 'Fonts'], ['scripts', 'Scripts & tracking'], ['theme', 'Theme'], ['menus', 'Menus'], ['media', 'Media'], ['data', 'Data']];
+  const m = modal('Site settings', '', { wide: true, buttons: [['Cancel', 'cancel'], ['Save settings', 'save', 'primary']] });
+  const body = m.querySelector('.body');
+  m.querySelector('.dlg').insertBefore(Object.assign(document.createElement('div'), { className: 'stabs', innerHTML: TABS.map(([k, l]) => `<button data-st="${k}">${l}</button>`).join('') }), body);
+
+  const draw = () => {
+    m.querySelectorAll('[data-st]').forEach((b) => b.classList.toggle('on', b.dataset.st === tab));
+    const s = work.settings;
+    const foot = m.querySelector('footer');
+    if (foot) foot.style.display = tab === 'data' ? 'none' : '';
+    if (tab === 'data') {
+      body.innerHTML = '';
+      mountDataEditor(body, { api, put, toast, h, S });
+      return;
+    }
+    if (tab === 'site') {
+      body.innerHTML = `<div class="fields" style="padding:0;max-width:640px">
+        <div class="field"><label class="lbl">Site title</label><input data-s="title" value="${h(s.title)}"></div>
+        <div class="field"><label class="lbl">Language</label><input data-s="lang" value="${h(s.lang)}"></div>
+        <div class="field"><label class="lbl">Mode</label><select data-s="mode"><option value="light" ${s.mode !== 'dark' ? 'selected' : ''}>Light</option><option value="dark" ${s.mode === 'dark' ? 'selected' : ''}>Dark (whole site inverse; set colors under Theme → Dark mode colors)</option></select></div>
+        <div class="field"><label class="lbl">Page URLs</label><select data-s="urlStyle"><option value="folders" ${s.urlStyle !== 'flat' ? 'selected' : ''}>Folders — about/index.html</option><option value="flat" ${s.urlStyle === 'flat' ? 'selected' : ''}>Flat files — about.html</option></select></div>
+        <div class="field"><label class="lbl">Favicon</label><input data-s="favicon" value="${h(s.favicon || '')}" placeholder="media/favicon.png"></div>
+        <div class="field check"><label><input type="checkbox" data-sc="prettyUrls" ${s.prettyUrls ? 'checked' : ''}> Pretty URLs (link to <code>/about/</code> instead of <code>about/index.html</code>; needs a web server)</label></div></div>`;
+    } else if (tab === 'fonts') {
+      const fonts = s.fonts || [];
+      body.innerHTML = `<p class="hint" style="margin-top:0">Upload font files (.woff2 preferred, also .woff, .ttf, .otf). They are stored in <code>fonts/</code>, copied to the built site and loaded from your own domain (no Google request). Then pick them by name under Theme → Fonts. Set the family name and weight for each file; files with the same family name become one family.</p>
+        <div class="dropzone" id="fdz">Drop font files here or <label style="color:var(--accent);cursor:pointer;text-decoration:underline">browse<input type="file" id="fupl" multiple hidden accept=".woff2,.woff,.ttf,.otf"></label></div>
+        ${fonts.map((f, i) => `<div class="kv" style="grid-template-columns:1.2fr 1.2fr 90px 100px 70px 30px"><span title="${h(f.file)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${h(f.file)}</span>
+          <input data-fn="${i}:family" value="${h(f.family)}" placeholder="Family name">
+          <input data-fn="${i}:weight" value="${h(f.weight)}" title="One weight (400) or a range for variable fonts (300 700)" placeholder="400">
+          <select data-fn="${i}:style"><option ${f.style !== 'italic' ? 'selected' : ''}>normal</option><option ${f.style === 'italic' ? 'selected' : ''}>italic</option></select>
+          <label title="Preload this font for faster first paint"><input type="checkbox" data-fn="${i}:preload" ${f.preload ? 'checked' : ''} style="width:auto"> preload</label>
+          <button class="btn small danger" data-fdel="${h(f.file)}">✕</button></div>`).join('') || '<div class="empty">No fonts installed.</div>'}`;
+      const up = async (files) => {
+        for (const file of files) {
+          const r = await fetch(`/api/fonts?name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file });
+          const d = await r.json();
+          if (!r.ok) toast(d.error || 'Upload failed', true);
+          else S.fontFiles = d.fonts;
+        }
+        for (const f of S.fontFiles) if (!work.settings.fonts.some((x) => x.file === f)) work.settings.fonts.push(guessFont(f));
+        draw();
+      };
+      body.querySelector('#fupl').onchange = (e) => up(e.target.files);
+      const dz = body.querySelector('#fdz');
+      dz.ondragover = (e) => { e.preventDefault(); dz.classList.add('over'); };
+      dz.ondragleave = () => dz.classList.remove('over');
+      dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove('over'); up(e.dataTransfer.files); };
+    } else if (tab === 'scripts') {
+      const sn = s.snippets || [];
+      body.innerHTML = `<p class="hint" style="margin-top:0">Tracking and external scripts. Each one can be switched off or deleted on its own. They are added to the built site only, never to the editor preview. If you add analytics, make sure your privacy page says so.</p>
+        ${sn.map((x, i) => `<div class="snip" style="border:1px solid var(--line);border-radius:6px;padding:10px;margin-bottom:10px">
+          <div class="row2" style="align-items:center;margin-bottom:6px"><label style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" data-sn="${i}:enabled" ${x.enabled !== false ? 'checked' : ''} style="width:auto"> On</label>
+          <input data-sn="${i}:name" value="${h(x.name || '')}" placeholder="Name (e.g. GoatCounter)">
+          <select data-sn="${i}:location" style="width:150px"><option value="head" ${x.location === 'head' ? 'selected' : ''}>In &lt;head&gt;</option><option value="body" ${x.location !== 'head' ? 'selected' : ''}>End of &lt;body&gt;</option></select>
+          <button class="btn small danger" data-sndel="${i}">Delete</button></div>
+          <textarea class="mono" rows="3" data-sn="${i}:code" placeholder="&lt;script …&gt;&lt;/script&gt;">${h(x.code || '')}</textarea></div>`).join('') || '<div class="empty">No scripts yet.</div>'}
+        <div class="row2"><button class="btn" data-snadd="blank">+ Custom snippet</button><button class="btn" data-snadd="goatcounter">+ GoatCounter</button><button class="btn" data-snadd="plausible">+ Plausible</button></div>`;
+    } else if (tab === 'vars') {
+      const vars = Object.entries(s.variables || {});
+      body.innerHTML = `<p class="hint" style="margin-top:0">Use <code>{{name}}</code> in any text, link or title field. Built in: <code>{{year}}</code>, <code>{{site.title}}</code>, <code>{{page.title}}</code>.</p>
+        <div id="kvs">${vars.map(([k, v], i) => `<div class="kv"><input data-vk="${i}" value="${h(k)}" placeholder="name"><input data-vv="${i}" value="${h(v)}" placeholder="value"><button class="btn small" data-vdel="${i}">✕</button></div>`).join('')}</div>
+        <button class="btn" id="addVar">+ Add variable</button>`;
+    } else if (tab === 'theme') {
+      const th = s.theme || (s.theme = {});
+      const families = [...new Set((s.fonts || []).map((f) => f.family))];
+      body.innerHTML = `<datalist id="fontstacks">${families.map((f) => `<option value="&quot;${h(f)}&quot;, sans-serif">${h(f)}</option>`).join('')}<option value="Georgia, 'Times New Roman', serif">Georgia (system serif)</option><option value="ui-monospace, Menlo, Consolas, monospace">System monospace</option></datalist><p class="hint" style="margin-top:0">UIkit Less variables. Leave blank to keep the UIkit default. Values can reference other variables (e.g. <code>@global-primary-background</code>).</p>
+        ${S.themeGroups.map((g) => `<div class="group-title">${h(g.group)}</div>${g.vars.map(([name, label, type, dflt]) => `<div class="theme-row"><div class="nm">${h(label)}<small>${h(name)}</small></div><div class="row2">${type === 'color' ? `<input type="color" data-tc="${h(name)}" value="${/^#[0-9a-f]{6}$/i.test(th[name] || dflt) ? th[name] || dflt : '#ffffff'}">` : ''}<input data-t="${h(name)}" value="${h(th[name] || '')}" placeholder="${h(dflt)}" ${type === 'font' ? 'list="fontstacks"' : ''}></div></div>`).join('')}`).join('')}
+        <div class="group-title">Other variables</div><textarea class="mono" rows="4" id="extraVars" placeholder="@card-title-font-size: 1.5rem;">${h(Object.entries(th).filter(([k]) => !S.themeGroups.some((g) => g.vars.some((v) => v[0] === k))).map(([k, v]) => `${k}: ${v};`).join('\n'))}</textarea>
+        <div class="group-title">Custom Less (added after UIkit — hooks, extra rules)</div><textarea class="mono" rows="8" data-s="customLess">${h(s.customLess || '')}</textarea><div class="err" id="lessErr"></div>`;
+    } else if (tab === 'menus') {
+      body.innerHTML = `<div class="row2" style="margin-bottom:10px"><select id="menuSel" style="max-width:220px">${Object.keys(work.menus).map((n) => `<option ${n === work.menuSel ? 'selected' : ''}>${h(n)}</option>`).join('')}</select><button class="btn small" id="newMenu">+ New menu</button><button class="btn small danger" id="delMenu">Delete menu</button></div>
+        <textarea class="mono" id="menuText" rows="14" placeholder="Home | /">${h(menuToText(work.menus[work.menuSel] || []))}</textarea>
+        <p class="hint">One item per line: <code>Label | link</code>. Indent a line by two spaces to make it a sub-item. Internal pages use <code>/slug</code> (home is <code>/</code>).</p>`;
+    } else if (tab === 'media') {
+      body.innerHTML = `<div class="mg-wrap">${mediaGrid(false)}</div>`;
+      wireMedia(body, null);
+    }
+  };
+  draw();
+
+  m.onclick = async (e) => {
+    const st = e.target.closest('[data-st]');
+    if (st) { tab = st.dataset.st; return draw(); }
+    if (e.target === m || e.target.closest('[data-close]') || e.target.dataset.a === 'cancel') {
+      if (S.dataDirty && !confirm('A data table has unsaved changes. Close anyway?')) return;
+      S.dataDirty = false;
+      return closeModal();
+    }
+    if (e.target.id === 'addVar') { (work.settings.variables ||= {})[`var${Object.keys(work.settings.variables).length + 1}`] = ''; return draw(); }
+    const vd = e.target.closest('[data-vdel]');
+    if (vd) { const ks = Object.keys(work.settings.variables); delete work.settings.variables[ks[+vd.dataset.vdel]]; return draw(); }
+    const fd = e.target.closest('[data-fdel]');
+    if (fd) {
+      if (!confirm(`Delete font file ${fd.dataset.fdel}?`)) return;
+      S.fontFiles = (await api(`/api/fonts/${encodeURIComponent(fd.dataset.fdel)}`, { method: 'DELETE' })).fonts;
+      work.settings.fonts = work.settings.fonts.filter((x) => x.file !== fd.dataset.fdel);
+      return draw();
+    }
+    const sa = e.target.closest('[data-snadd]');
+    if (sa) {
+      const T = {
+        blank: { name: 'Custom snippet', location: 'body', code: '' },
+        goatcounter: { name: 'GoatCounter', location: 'body', code: '<script data-goatcounter="https://YOURCODE.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>' },
+        plausible: { name: 'Plausible', location: 'head', code: '<script defer data-domain="example.com" src="https://plausible.io/js/script.js"></script>' },
+      }[sa.dataset.snadd];
+      (work.settings.snippets ||= []).push({ id: uid(), enabled: true, ...T });
+      return draw();
+    }
+    const sd = e.target.closest('[data-sndel]');
+    if (sd) { work.settings.snippets.splice(+sd.dataset.sndel, 1); return draw(); }
+    if (e.target.id === 'newMenu') { const n = prompt('Menu name (letters, no spaces):'); if (n) { work.menus[n.replace(/\s+/g, '-')] = []; work.menuSel = n.replace(/\s+/g, '-'); draw(); } return; }
+    if (e.target.id === 'delMenu') { if (confirm(`Delete menu “${work.menuSel}”?`)) { delete work.menus[work.menuSel]; work.menuSel = Object.keys(work.menus)[0] || 'main'; draw(); } return; }
+    if (e.target.dataset.a === 'save') {
+      collectExtra();
+      S.settings = work.settings;
+      S.menus = work.menus;
+      try {
+        const r = await put('/api/settings', S.settings);
+        await put('/api/menus', S.menus);
+        if (r.lessError) { tab = 'theme'; draw(); body.querySelector('#lessErr').textContent = r.lessError; return toast('Saved, but the Less has an error — see Theme tab.', true, 6000); }
+        closeModal();
+        toast('Settings saved');
+        renderPanel();
+        schedulePreview(true);
+      } catch (err) { toast(err.message, true); }
+    }
+  };
+  const collectExtra = () => {
+    const ex = body.querySelector('#extraVars');
+    if (!ex) return;
+    const th = work.settings.theme || {};
+    for (const k of Object.keys(th)) if (!S.themeGroups.some((g) => g.vars.some((v) => v[0] === k))) delete th[k];
+    for (const line of ex.value.split('\n')) { const mm = line.match(/^\s*(@[\w-]+)\s*:\s*(.+?);?\s*$/); if (mm) th[mm[1]] = mm[2]; }
+  };
+  m.addEventListener('input', (e) => {
+    const t = e.target, s = work.settings;
+    if (t.dataset.fn) { const [i, k] = t.dataset.fn.split(':'); s.fonts[+i][k] = t.type === 'checkbox' ? t.checked : t.value; }
+    if (t.dataset.sn) { const [i, k] = t.dataset.sn.split(':'); s.snippets[+i][k] = t.type === 'checkbox' ? t.checked : t.value; }
+    if (t.dataset.s) s[t.dataset.s] = t.value;
+    if (t.dataset.sc) s[t.dataset.sc] = t.checked;
+    if (t.dataset.vk != null || t.dataset.vv != null) {
+      const rows = [...body.querySelectorAll('.kv')];
+      s.variables = {};
+      rows.forEach((r) => { const [k, v] = r.querySelectorAll('input'); if (k.value.trim()) s.variables[k.value.trim()] = v.value; });
+    }
+    if (t.dataset.t) { (s.theme ||= {})[t.dataset.t] = t.value; const c = body.querySelector(`[data-tc="${t.dataset.t}"]`); if (c && /^#[0-9a-f]{6}$/i.test(t.value)) c.value = t.value; }
+    if (t.dataset.tc) { (s.theme ||= {})[t.dataset.tc] = t.value; body.querySelector(`[data-t="${t.dataset.tc}"]`).value = t.value; }
+    if (t.id === 'menuText') work.menus[work.menuSel] = textToMenu(t.value);
+  });
+  m.addEventListener('change', (e) => { if (e.target.id === 'menuSel') { work.menuSel = e.target.value; draw(); } });
+}
+
+/* ───────── inline text editing (headline + text) ───────── */
+const INLINE = { headline: 'title', text: 'content' };
+function editTable(id) {
+  const n = find(id).node;
+  openTableEditor({
+    data: n.props?.data, headerRows: +effective(n, 'header_rows') || 0, headerCols: +effective(n, 'header_cols') || 0, pickMedia, h,
+    onApply: (data) => { change(() => { n.props ||= {}; n.props.data = data; }); renderPanel(); },
+  });
+}
+function inlineEdit(id) {
+  const n = find(id).node, key = INLINE[n.type];
+  if (n.type === 'table_builder') { select(id); return editTable(id); }
+  if (!key) return select(id);
+  const src = String(effective(n, key));
+  const md = n.type === 'text' && effective(n, 'format') === 'markdown';
+  // Keep it safe: anything the round trip could mangle is edited in the panel instead.
+  const unsafe = /\{\{/.test(src) || (md && /[<|{]|!\[/.test(src));
+  select(id);
+  if (unsafe) return toast('This text uses variables or advanced markup, so edit it in the panel on the right.');
+  $('#preview').contentWindow.postMessage({ pb: 'edit', id }, '*');
+}
+function inlineSave(id, html) {
+  const n = find(id).node, key = INLINE[n.type];
+  const md = n.type === 'text' && effective(n, 'format') === 'markdown';
+  let v = html.replace(/<div>/g, '<p>').replace(/<\/div>/g, '</p>').replace(/<br\s*\/?>\s*$/, '').replace(/&nbsp;/g, ' ');
+  if (n.type === 'headline') v = v.replace(/<\/?(p|div)>/g, '');
+  if (md) v = htmlToMarkdown(v);
+  if (v === String(effective(n, key))) return;
+  change(() => { n.props[key] = v; }, `inline-${id}`);
+  renderPanel();
+}
+function htmlToMarkdown(html) {
+  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
+  const walk = (node, list = 0) => [...node.childNodes].map((c) => {
+    if (c.nodeType === 3) return c.textContent;
+    if (c.nodeType !== 1) return '';
+    const inner = () => walk(c, list);
+    switch (c.tagName) {
+      case 'STRONG': case 'B': return `**${inner()}**`;
+      case 'EM': case 'I': return `*${inner()}*`;
+      case 'CODE': return `\`${inner()}\``;
+      case 'A': return `[${inner()}](${c.getAttribute('href') || ''})`;
+      case 'BR': return '  \n';
+      case 'P': return `${inner()}\n\n`;
+      case 'H2': case 'H3': case 'H4': case 'H5': case 'H6': return `${'#'.repeat(+c.tagName[1])} ${inner()}\n\n`;
+      case 'UL': return `${[...c.children].map((li) => `- ${walk(li)}`).join('\n')}\n\n`;
+      case 'OL': return `${[...c.children].map((li, i) => `${i + 1}. ${walk(li)}`).join('\n')}\n\n`;
+      default: return inner();
+    }
+  }).join('');
+  return walk(doc.body).replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/* ───────── preview ───────── */
+let previewTimer;
+function schedulePreview(now = false) {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(refreshPreview, now ? 0 : 220);
+}
+async function refreshPreview() {
+  const frame = $('#preview');
+  let y = 0;
+  try { y = frame.contentWindow.scrollY || 0; } catch {}
+  try {
+    const r = await api(`/api/render?y=${Math.round(y)}`, { method: 'POST', body: JSON.stringify({ kind: S.kind, doc: S.kind === 'page' ? S.doc : { layout: S.doc.layout } }) });
+    frame.srcdoc = r.html;
+    if (r.warnings?.length) $('#status').title = r.warnings.join('\n');
+  } catch (e) {
+    toast(`Preview error: ${e.message}`, true);
+  }
+}
+
+/* ───────── documents ───────── */
+function refreshDocSelect() {
+  const cur = S.kind === 'page' ? `page:${S.slug}` : S.kind;
+  $('#docSelect').innerHTML = `<optgroup label="Pages">${S.pages.map((p) => `<option value="page:${h(p.slug)}">${h(S.kind === 'page' && p.slug === S.slug ? S.doc.title || p.title : p.title)}${p.slug === 'index' ? ' (home)' : ''}</option>`).join('')}</optgroup><optgroup label="Shared"><option value="header">Header</option><option value="footer">Footer</option></optgroup>`;
+  $('#docSelect').value = cur;
+  $('#delPage').style.display = S.kind === 'page' && S.slug !== 'index' ? '' : 'none';
+}
+
+// Menu / link clicked in the preview: go to that page (asking about unsaved changes first).
+async function navigateTo(href) {
+  const [path, hash = ''] = String(href).split('#');
+  const slug = path.replace(/^\/+|\/+$/g, '').replace(/\.html$/, '') || 'index';
+  const page = S.pages.find((p) => p.slug === slug);
+  if (!page) return toast(`No page for “${h(href)}” yet.`, true);
+  if (S.kind === 'page' && S.slug === slug) {
+    if (hash) $('#preview').contentWindow.document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
+  if (S.dirty) {
+    const m = modal('Unsaved changes', `<p>Save your changes to this ${S.kind} before opening “${h(page.title)}”?</p>`, { buttons: [['Cancel', 'cancel'], ['Discard', 'discard'], ['Save and open', 'save', 'primary']] });
+    const a = await new Promise((res) => { m.onclick = (e) => { const x = e.target.dataset.a; if (x) res(x); else if (e.target === m || e.target.closest('[data-close]')) res('cancel'); }; });
+    closeModal();
+    if (a === 'cancel') return;
+    if (a === 'save') await save();
+  }
+  await openDoc(`page:${slug}`);
+  if (hash) setTimeout(() => $('#preview').contentWindow.document.getElementById(hash)?.scrollIntoView(), 500);
+}
+
+async function openDoc(value) {
+  const [kind, slug] = value.split(':');
+  S.kind = kind;
+  S.slug = slug || kind;
+  S.doc = await api(`/api/doc/${kind}${kind === 'page' ? '/' + encodeURIComponent(slug) : ''}`);
+  S.doc.layout ||= [];
+  S.sel = null; S.hist = []; S.fut = [];
+  setDirty(false);
+  refreshDocSelect();
+  renderAll();
+  refreshPreview();
+}
+
+async function save() {
+  try {
+    if (S.kind === 'page') {
+      const oldSlug = S.slug;
+      S.doc.slug = S.doc.slug || oldSlug;
+      await put(`/api/doc/page/${encodeURIComponent(oldSlug)}`, S.doc);
+      if (S.doc.slug !== oldSlug) {
+        await api(`/api/doc/page/${encodeURIComponent(oldSlug)}`, { method: 'DELETE' });
+        S.slug = S.doc.slug;
+      }
+      const st = await api('/api/state');
+      S.pages = st.pages;
+    } else await put(`/api/doc/${S.kind}`, S.doc);
+    setDirty(false);
+    refreshDocSelect();
+    toast('Saved');
+  } catch (e) { toast(e.message, true); }
+}
+
+async function buildSite() {
+  if (S.dirty) await save();
+  $('#build').disabled = true;
+  try {
+    const r = await api('/api/build', { method: 'POST' });
+    const w = r.warnings?.length ? `<br><small>${r.warnings.map(h).join('<br>')}</small>` : '';
+    toast(`Built ${r.pages.length} page(s) → <code>dist/</code> · <a href="/dist/" target="_blank">Open built site</a>${w}`, false, 9000);
+  } catch (e) { toast(`Build failed: ${e.message}`, true, 8000); }
+  $('#build').disabled = false;
+}
+
+function renderAll() { renderTree(); renderPanel(); }
+
+/* ───────── boot ───────── */
+async function boot() {
+  const st = await api('/api/state');
+  Object.assign(S, { schema: st.schema, settings: st.settings, menus: st.menus, pages: st.pages, media: st.media, fontFiles: st.fonts, presets: st.presets, layouts: st.layouts || [], sitePath: st.sitePath, themeGroups: st.themeGroups });
+  $('.brand').title = `Site folder: ${st.sitePath}`;
+  setupDnd();
+  setupPanel();
+  const setW = (w) => { document.documentElement.style.setProperty('--treew', `${Math.max(220, Math.min(720, w))}px`); };
+  setW(+localStorage.getItem('pb-treew') || 300);
+  $('#splitter').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    $('#splitter').setPointerCapture(e.pointerId);
+    document.body.classList.add('resizing');
+    const mv = (m) => setW(m.clientX);
+    const up = (u) => { $('#splitter').removeEventListener('pointermove', mv); $('#splitter').removeEventListener('pointerup', up); document.body.classList.remove('resizing'); localStorage.setItem('pb-treew', Math.round($('#tree').getBoundingClientRect().width)); };
+    $('#splitter').addEventListener('pointermove', mv); $('#splitter').addEventListener('pointerup', up);
+  });
+  $('#splitter').addEventListener('dblclick', () => { setW(300); localStorage.setItem('pb-treew', 300); });
+
+  $('#tree').addEventListener('click', (e) => {
+    if (e.target.id === 'addRoot') return addInto(null);
+    if (e.target.id === 'libBtn') return openLibrary();
+    const g = e.target.closest('.gap');
+    if (g) return addInto(g.dataset.gap || null, +g.dataset.index);
+    if (!e.target.closest('.trow')) {
+      const c = e.target.closest('.colcell');
+      if (c) return select(c.dataset.colid);
+      const r = e.target.closest('.rowgrid');
+      if (r) return select(r.dataset.rowid);
+    }
+    nodeActions(e);
+  });
+  $('#docSelect').addEventListener('change', async (e) => {
+    if (S.dirty && !confirm('You have unsaved changes. Switch anyway?')) { refreshDocSelect(); return; }
+    openDoc(e.target.value);
+  });
+  $('#newPage').onclick = async () => {
+    const title = prompt('New page title:');
+    if (!title) return;
+    try {
+      const r = await api('/api/pages', { method: 'POST', body: JSON.stringify({ title }) });
+      S.pages = (await api('/api/state')).pages;
+      await openDoc(`page:${r.slug}`);
+    } catch (e) { toast(e.message, true); }
+  };
+  $('#delPage').onclick = async () => {
+    if (!confirm(`Delete page “${S.doc.title}”? This cannot be undone.`)) return;
+    await api(`/api/doc/page/${encodeURIComponent(S.slug)}`, { method: 'DELETE' });
+    S.pages = (await api('/api/state')).pages;
+    openDoc('page:index');
+  };
+  $('#undo').onclick = undo;
+  $('#redo').onclick = redo;
+  $('#save').onclick = save;
+  $('#build').onclick = buildSite;
+  $('#openLive').onclick = () => window.open(`/live/${S.kind === 'page' ? S.slug : 'index'}.html`, 'pb-live');
+  $('#openSettings').onclick = () => openSettings();
+  $('#devices').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    $('#devices .on').classList.remove('on');
+    b.classList.add('on');
+    $('#frameWrap').style.width = b.dataset.w;
+  });
+
+  window.addEventListener('message', (e) => {
+    if (e.data?.pb === 'select' && e.data.id && find(e.data.id)) select(e.data.id);
+    if (e.data?.pb === 'loaded') postSelect(false);
+    if (e.data?.pb === 'nav') navigateTo(e.data.href);
+    if (e.data?.pb === 'dblclick' && find(e.data.id)) inlineEdit(e.data.id);
+    if (e.data?.pb === 'edited' && e.data.html != null && find(e.data.id)) inlineSave(e.data.id, e.data.html);
+    if (e.data?.pb === 'action' && find(e.data.id)) {
+      const info = find(e.data.id), id = e.data.id;
+      if (e.data.act === 'select') select(id);
+      else if (e.data.act === 'tree') select(id, { scroll: true });
+      else if (e.data.act === 'dup') { const c = cloneNode(info.node); change(() => info.list.splice(info.index + 1, 0, c)); select(c.id); }
+      else if (e.data.act === 'save') savePreset(info.node);
+      else if (e.data.act === 'hide') toggleHide(id);
+      else if (e.data.act === 'del') { change(() => info.list.splice(info.index, 1)); if (S.sel === id || contains(info.node, S.sel)) S.sel = null; renderAll(); }
+    }
+  });
+  window.addEventListener('keydown', (e) => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+    const mod = e.metaKey || e.ctrlKey;
+    if (mod && e.key === 's') { e.preventDefault(); save(); }
+    else if (mod && e.key === 'z' && !typing) { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+    else if (mod && e.key === 'c' && !typing && S.sel && !getSelection().toString()) { S.clip = JSON.stringify(find(S.sel).node); toast('Copied'); }
+    else if (mod && e.key === 'v' && !typing && S.clip) {
+      e.preventDefault();
+      const n = cloneNode(JSON.parse(S.clip));
+      const t = S.sel && find(S.sel);
+      change(() => {
+        if (t && canContain(t.node.type, n.type)) (t.node.children ||= []).push(n);
+        else if (t && canContain(t.parent ? t.parent.type : 'root', n.type)) t.list.splice(t.index + 1, 0, n);
+        else if (n.type === 'section') root().push(n);
+        else return toast('Nowhere to paste that here.', true);
+      });
+      select(n.id, { scroll: true });
+    }
+    else if (mod && e.key === 'd' && !typing && S.sel) { e.preventDefault(); const i = find(S.sel); const c = cloneNode(i.node); change(() => i.list.splice(i.index + 1, 0, c)); select(c.id); }
+    else if ((e.key === 'Delete' || e.key === 'Backspace') && !typing && S.sel && $('#modal').hidden) { e.preventDefault(); const i = find(S.sel); change(() => i.list.splice(i.index, 1)); S.sel = null; renderAll(); }
+    else if (e.key === 'Escape' && !$('#modal').hidden) closeModal();
+  });
+  window.addEventListener('beforeunload', (e) => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+  await openDoc('page:index');
+}
+boot().catch((e) => { document.body.insertAdjacentHTML('afterbegin', `<pre style="color:#c00;padding:20px">${h(e.stack)}</pre>`); });

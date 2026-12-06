@@ -1,0 +1,11 @@
+node_modules
+dist
+.cache
+.DS_Store
+*.zip
+# Sites are separate projects (each can be its own repository). Not part of the builder.
+/site/
+/sites/
+# Local editor settings
+.claude/settings.local.json
+.claude/
