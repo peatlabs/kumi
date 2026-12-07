@@ -98,6 +98,15 @@ function setDirty(v) {
   const el = $('#status');
   el.textContent = v ? '● Unsaved changes' : 'Saved';
   el.className = v ? 'dirty' : '';
+  const rv = $('#revert'); if (rv) rv.hidden = !v;
+}
+// Throw away unsaved changes to the open page / header / footer and load it again from disk.
+async function revertDoc() {
+  if (!S.dirty) return;
+  const m = modal('Discard changes?', `<p>Throw away the unsaved changes to this ${S.kind} and go back to the last saved version?</p>`, { buttons: [['Keep editing', 'cancel'], ['Discard changes', 'discard', 'primary']] });
+  const a = await new Promise((res) => { m.onclick = (e) => { const x = e.target.dataset.a; if (x) res(x); else if (e.target === m || e.target.closest('[data-close]')) res('cancel'); }; });
+  closeModal();
+  if (a === 'discard') await openDoc(S.kind === 'page' ? `page:${S.slug}` : S.kind);
 }
 
 /* ───────── tree ───────── */
@@ -1336,6 +1345,7 @@ async function boot() {
   $('#undo').onclick = undo;
   $('#redo').onclick = redo;
   $('#save').onclick = save;
+  $('#revert').onclick = revertDoc;
   $('#build').onclick = buildSite;
   $('#publish').onclick = async () => { if (S.dirty) await save(); openPublish({ api, h, toast }); };
   $('#openLive').onclick = () => window.open(`/live/${S.kind === 'page' ? S.slug : 'index'}.html`, 'pb-live');

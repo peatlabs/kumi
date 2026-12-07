@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { ROOT, SITE, DIST, loadSite, renderPage, readJson, writeJson, listDir } from './lib/render.mjs';
+import { ROOT, SITE, DIST, loadSite, renderPage, readJson, writeJson, listDir, migrateDoc } from './lib/render.mjs';
 import { listSites, addSite, updateSite, removeSite, activate, initActive, getSite } from './lib/sites.mjs';
 import * as publisher from './lib/publish.mjs';
 import { schemaForClient } from './lib/elements.mjs';
@@ -183,7 +183,7 @@ const server = http.createServer(async (req, res) => {
     if ((m = p.match(/^\/api\/doc\/(page|header|footer)(?:\/(.+))?$/))) {
       const [, kind, slugRaw] = m;
       const file = kind === 'page' ? pagePath(safeSlug(decodeURIComponent(slugRaw || ''))) : path.join(SITE, 'partials', `${kind}.json`);
-      if (req.method === 'GET') return send(res, 200, readJson(file, { layout: [] }));
+      if (req.method === 'GET') return send(res, 200, migrateDoc(readJson(file, { layout: [] })));
       if (req.method === 'PUT') {
         const doc = await json(req);
         if (kind === 'page') doc.slug = safeSlug(doc.slug || slugRaw);

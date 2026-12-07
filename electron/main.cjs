@@ -27,6 +27,11 @@ function createWindow() {
   // Links that leave the editor (and the "Live" view) open in your normal browser.
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(`http://127.0.0.1:${port}/`)) { e.preventDefault(); shell.openExternal(url); } });
+  // The editor warns about unsaved changes when the window closes or reloads. Ask in a normal dialog, with a way out.
+  win.webContents.on('will-prevent-unload', (e) => {
+    const choice = dialog.showMessageBoxSync(win, { type: 'question', buttons: ['Keep editing', 'Discard changes'], defaultId: 0, cancelId: 0, message: 'You have unsaved changes.', detail: 'Quit or reload anyway and lose them?' });
+    if (choice === 1) e.preventDefault();   // preventDefault here lets the window close
+  });
   win.on('closed', () => { win = null; });
 }
 
