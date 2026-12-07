@@ -1,0 +1,106 @@
+{
+  "title": "Privacy policy",
+  "description": "A plain-language privacy policy to edit. You must review and edit it before it can be saved.",
+  "layout": [
+    {
+      "id": "t5",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t4",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "Privacy policy",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "Last updated: {{year}}",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ta",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t9",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t8",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "t6",
+                  "type": "panel",
+                  "props": {
+                    "title": "Read this before you publish",
+                    "title_element": "h2",
+                    "style": "card-default",
+                    "content": "<p><strong>This is a generic starting point, not legal advice.</strong> It cannot know what your site actually does. Read every section, replace everything marked <mark>[like this]</mark> with the truth about your site, delete what does not apply, and add anything that is missing. If your site collects personal information beyond a simple contact email, or you are unsure what the law requires of you, ask a qualified professional. By publishing this page you take responsibility for what it says. Delete this box when you are done.</p>"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t7",
+                  "type": "text",
+                  "props": {
+                    "content": "<h2>Who we are</h2><p>This website is run by {{company}}. You can reach us at <a href=\"mailto:{{email}}\">{{email}}</a>. <mark>[Add your legal name, postal address and, if you have one, a company or registration number.]</mark></p><h2>What information we collect</h2><p>We try to collect as little as we can. Depending on how you use this site, that may include:</p><ul><li><strong>Information you send us.</strong> If you email us or use a contact form, we receive your name, email address and whatever you choose to write. <mark>[Remove or change this if you have no contact form or email link.]</mark></li><li><strong>Basic visit statistics.</strong> We count visits to understand which pages are useful. <mark>[Name your analytics tool, for example GoatCounter, and describe what it records. Say whether it uses cookies and whether it stores IP addresses. Check the tool's own privacy documentation so this is accurate.]</mark></li><li><strong>Technical information.</strong> Our web host may keep standard server logs, such as your IP address, browser type and the pages requested, for security and to keep the site running. <mark>[Name your host and say how long logs are kept, if you know.]</mark></li></ul><h2>Cookies and similar technologies</h2><p><mark>[Choose one and delete the other.]</mark></p><p><mark>[Option A:]</mark> This site does not set cookies or store anything on your device.</p><p><mark>[Option B:]</mark> This site uses the following cookies or similar storage: <mark>[list each one, what it is for and how long it lasts]</mark>. You can change or withdraw your choice at any time using the cookie settings link in the footer.</p><h2>How we use your information</h2><ul><li>To reply to your messages and provide what you asked for.</li><li>To understand how the site is used and improve it.</li><li>To keep the site secure and working.</li></ul><p>We do not sell your personal information. <mark>[Change this if it is not true.]</mark></p><h2>Why we are allowed to use it (the legal basis)</h2><p>If the GDPR applies to you, we rely on: your <strong>consent</strong> (where we ask for it), our <strong>legitimate interests</strong> in running and improving a simple website, and <strong>steps you ask us to take</strong> before or under an agreement with us. <mark>[Remove this section if it does not apply to your audience, or confirm it with a professional.]</mark></p><h2>Who we share it with</h2><p>We share information only with services that help us run the site, and only as needed: <mark>[list your web host, analytics tool, email provider and any others]</mark>. We may also share information if the law requires it.</p><h2>Where your information is stored</h2><p><mark>[Say where your host and tools are based. If information leaves the European Economic Area or the UK, say what protections apply.]</mark></p><h2>How long we keep it</h2><p>We keep messages for as long as we need them to deal with your request, and then delete them. <mark>[Give a real period, for example 12 months, and any other retention times.]</mark></p><h2>Your rights</h2><p>Depending on where you live, you may have the right to ask us to: see the information we hold about you, correct it, delete it, restrict or object to how we use it, give it to you in a portable format, and withdraw consent you have given. To use any of these rights, email <a href=\"mailto:{{email}}\">{{email}}</a>. You also have the right to complain to your local data protection authority.</p><h2>Other websites and embedded content</h2><p>This site may link to other websites or embed content such as videos or maps. Those services have their own privacy practices, and we are not responsible for them. <mark>[List any embeds you use, or delete this section.]</mark></p><h2>Children</h2><p>This site is not aimed at children under 16 and we do not knowingly collect their information.</p><h2>Security</h2><p>We take reasonable steps to protect information, but no website or email can be guaranteed to be completely secure.</p><h2>Changes to this policy</h2><p>If we change this policy we will update the date at the top of the page.</p><h2>Contact</h2><p>Questions about this policy or your information? Email <a href=\"mailto:{{email}}\">{{email}}</a>.</p>"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "review": true,
+  "id": "privacy",
+  "name": "Privacy policy (starter)",
+  "metaDescription": "How {{company}} handles your information.",
+  "slug": "privacy"
+}

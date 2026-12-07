@@ -1,6 +1,6 @@
 {
   "title": "Privacy policy",
-  "description": "A plain text page for privacy, terms or similar.",
+  "description": "A plain text page for terms or similar. For privacy, use the privacy policy starter.",
   "layout": [
     {
       "id": "t5",
@@ -88,7 +88,7 @@
     }
   ],
   "id": "legal",
-  "name": "Legal (privacy / terms)",
+  "name": "Plain legal text",
   "metaDescription": "How we handle your information.",
   "slug": "privacy"
 }

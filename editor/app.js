@@ -1291,6 +1291,7 @@ async function openDoc(value) {
   S.slug = slug || kind;
   S.doc = await api(`/api/doc/${kind}${kind === 'page' ? '/' + encodeURIComponent(slug) : ''}`);
   S.doc.layout ||= [];
+  S.reviewSig = S.doc.review ? JSON.stringify(S.doc.layout) : null;   // a starter template page: unchanged means not reviewed yet
   S.sel = null; S.hist = []; S.fut = [];
   setDirty(false);
   refreshDocSelect();
@@ -1298,8 +1299,20 @@ async function openDoc(value) {
   refreshPreview();
 }
 
+// A starter template page (such as the privacy policy) can't be saved until it has been edited at least a little.
+async function reviewNotice() {
+  const m = modal('Edit this page before saving', `<p>This page is a <b>generic starting point</b>, not legal advice. It doesn't know what your site really does.</p><p>Read it through, replace everything marked <mark>[in brackets]</mark>, remove what doesn't apply and add what's missing. Change at least something, then save. Once you publish it, you are responsible for what it says.</p>`, { buttons: [['OK, I\'ll edit it', 'ok', 'primary']] });
+  await new Promise((res) => { m.onclick = (e) => { if (e.target.dataset.a === 'ok' || e.target === m || e.target.closest('[data-close]')) res(); }; });
+  closeModal();
+}
+
 async function save() {
   try {
+    if (S.kind === 'page' && S.doc.review) {
+      if (JSON.stringify(S.doc.layout) === S.reviewSig) { await reviewNotice(); return; }
+      delete S.doc.review;
+      S.reviewSig = null;
+    }
     if (S.kind === 'page') {
       const oldSlug = S.slug;
       S.doc.slug = S.doc.slug || oldSlug;

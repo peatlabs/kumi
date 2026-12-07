@@ -217,6 +217,7 @@ const server = http.createServer(async (req, res) => {
       const doc = { title: title || s, slug: s, description: tpl?.metaDescription || '', layout: tpl?.layout || [] };
       if (tpl && tpl.showHeader === false) doc.showHeader = false;
       if (tpl && tpl.showFooter === false) doc.showFooter = false;
+      if (tpl && tpl.review) doc.review = true;   // a generic starter (e.g. a privacy policy): must be edited before it can be saved
       writeJson(pagePath(s), doc);
       return send(res, 200, { ok: true, slug: s });
     }

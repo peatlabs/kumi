@@ -58,6 +58,7 @@ export async function build() {
     const flat = site.settings.urlStyle === 'flat';
     const depth = slug === 'index' ? 0 : flat ? slug.split('/').length - 1 : slug.split('/').length;
     const { html, warnings: w, lint } = renderPage(site, page, { root: '../'.repeat(depth) });
+    if (page.review) warnings.push(`${page.slug}: this page is still an unedited starter template (open it, read it and edit it before you publish).`);
     warnings.push(...w.map((x) => `${page.slug}: ${x}`), ...lint.map((x) => `${page.slug} (accessibility): ${x}`));
     const out = slug === 'index' ? 'index.html' : flat ? `${slug}.html` : `${slug}/index.html`;
     fs.mkdirSync(path.dirname(path.join(dist, out)), { recursive: true });
