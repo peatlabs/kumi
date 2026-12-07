@@ -51,19 +51,19 @@ const within = (base, rel) => {
   return f.startsWith(base + path.sep) || f === base ? f : null;
 };
 
-const PREVIEW_SCRIPT = `<style>[data-pb-id]{cursor:default}[data-pb-id].pb-hover{outline:1px dashed #1e87f0;outline-offset:-1px}[data-pb-id].pb-sel{outline:2px solid #1e87f0!important;outline-offset:-2px}
+const PREVIEW_SCRIPT = `<style>[data-pb-id]{cursor:default}[data-pb-id].pb-hover{outline:1px dashed #1e87f0;outline-offset:-1px}[data-pb-shared].pb-hover{outline:1px dashed #1e87f0;outline-offset:-1px}[data-pb-id].pb-sel{outline:2px solid #1e87f0!important;outline-offset:-2px}
 #pb-bar{position:absolute;z-index:99999;display:none;background:#fff;border-radius:4px;box-shadow:0 1px 6px rgba(0,0,0,.35);font:12px/1 -apple-system,sans-serif;white-space:nowrap;overflow:hidden}
 #pb-bar b{display:inline-block;padding:7px 8px;background:#1e87f0;color:#fff;font-weight:600}
 #pb-bar button{border:0;background:#fff;color:#333;cursor:pointer;padding:6px 8px;font-size:14px;line-height:1}
-#pb-bar button:hover{background:#e8f2fd;color:#1e87f0}</style>
+#pb-bar.pb-only-edit button:not([data-a=select]){display:none}#pb-bar button:hover{background:#e8f2fd;color:#1e87f0}</style>
 <script>
 (function(){
   var sel=null,cur=null,bar=document.createElement('div');
   bar.id='pb-bar';bar.innerHTML='<b></b><button data-a="select" title="Edit">\u270E</button><button data-a="dup" title="Duplicate">\u29C9</button><button data-a="save" title="Save to library">\u2606</button><button data-a="hide" title="Hide / show">\u25C9</button><button data-a="tree" title="Show in tree">\u2316</button><button data-a="del" title="Delete">\u2715</button>';
   document.body.appendChild(bar);
   function mark(id){document.querySelectorAll('.pb-sel').forEach(function(e){e.classList.remove('pb-sel')});sel=id;if(!id)return;var e=document.querySelector('[data-pb-id="'+id+'"]');if(e)e.classList.add('pb-sel');}
-  function place(t){var r=t.getBoundingClientRect(),w=bar.offsetWidth;bar.style.display='block';bar.firstChild.textContent=t.getAttribute('data-pb-label')||'';var x=Math.max(2,Math.min(r.right-bar.offsetWidth-2,innerWidth-bar.offsetWidth-2));bar.style.left=(x+scrollX)+'px';bar.style.top=(Math.max(r.top,0)+scrollY+2)+'px';}
-  bar.addEventListener('click',function(ev){var b=ev.target.closest('button');if(b&&cur){ev.stopPropagation();parent.postMessage({pb:'action',act:b.getAttribute('data-a'),id:cur.getAttribute('data-pb-id')},'*');if(b.getAttribute('data-a')==='del')bar.style.display='none';}});
+  function place(t){var r=t.getBoundingClientRect(),w=bar.offsetWidth;bar.style.display='block';bar.firstChild.textContent=t.getAttribute('data-pb-label')||'';var x=Math.max(2,Math.min(r.right-bar.offsetWidth-2,innerWidth-bar.offsetWidth-2));bar.style.left=(x+scrollX)+'px';var bh=bar.offsetHeight,small=r.width<w+24;var ty=Math.max(r.top,0)+2;if(small){ty=r.top-bh;if(ty<0)ty=r.bottom;if(r.width<w+24)x=Math.max(2,Math.min(r.left,innerWidth-w-2));bar.style.left=(x+scrollX)+'px';}bar.style.top=(ty+scrollY)+'px';}
+  bar.addEventListener('click',function(ev){var b=ev.target.closest('button');if(b&&cur&&cur.hasAttribute('data-pb-shared')){ev.stopPropagation();parent.postMessage({pb:'shared',kind:cur.getAttribute('data-pb-shared')},'*');return;}if(b&&cur){ev.stopPropagation();parent.postMessage({pb:'action',act:b.getAttribute('data-a'),id:cur.getAttribute('data-pb-id')},'*');if(b.getAttribute('data-a')==='del')bar.style.display='none';}});
   var LIVE='[uk-switcher]>*,[uk-tab]>*,[uk-accordion] .uk-accordion-title,[uk-toggle],[uk-slideshow] [uk-slideshow-item],[uk-slidenav-previous],[uk-slidenav-next],[uk-slider] .uk-slidenav,.uk-dotnav>*,.uk-slider-nav>*,.uk-subnav>*[uk-switcher],.uk-offcanvas-close,.uk-close,[uk-navbar-toggle-icon],.uk-navbar-toggle';
   document.addEventListener('click',function(ev){
     if(bar.contains(ev.target))return;
@@ -82,9 +82,9 @@ const PREVIEW_SCRIPT = `<style>[data-pb-id]{cursor:default}[data-pb-id].pb-hover
     }
     ev.preventDefault();ev.stopPropagation();
   },true);
-  document.addEventListener('mouseover',function(ev){if(bar.contains(ev.target))return;document.querySelectorAll('.pb-hover').forEach(function(e){e.classList.remove('pb-hover')});var t=ev.target.closest('[data-pb-id]');if(t){t.classList.add('pb-hover');cur=t;place(t);}else{bar.style.display='none';cur=null;}});
+  document.addEventListener('mouseover',function(ev){if(bar.contains(ev.target))return;document.querySelectorAll('.pb-hover').forEach(function(e){e.classList.remove('pb-hover')});var t=ev.target.closest('[data-pb-id]');var sh=!t&&ev.target.closest('[data-pb-shared]');if(t||sh){t=t||sh;t.classList.add('pb-hover');cur=t;bar.classList.toggle('pb-only-edit',!!sh);place(t);}else{bar.style.display='none';cur=null;}});
   document.addEventListener('submit',function(e){e.preventDefault()},true);
-  document.addEventListener('dblclick',function(ev){var t=ev.target.closest('[data-pb-id]');if(t&&!ev.target.closest('[contenteditable]'))parent.postMessage({pb:'dblclick',id:t.getAttribute('data-pb-id')},'*');},true);
+  document.addEventListener('dblclick',function(ev){var sh=ev.target.closest('[data-pb-shared]');if(sh&&!ev.target.closest('[data-pb-id]')){parent.postMessage({pb:'shared',kind:sh.getAttribute('data-pb-shared')},'*');return;}var t=ev.target.closest('[data-pb-id]');if(t&&!ev.target.closest('[contenteditable]'))parent.postMessage({pb:'dblclick',id:t.getAttribute('data-pb-id')},'*');},true);
   function edit(id){var e=document.querySelector('[data-pb-id="'+id+'"]');if(!e)return;bar.style.display='none';e.setAttribute('contenteditable','true');e.style.outline='2px solid #1e87f0';e.style.cursor='text';e.focus();var r=document.createRange();r.selectNodeContents(e);r.collapse(false);var s=getSelection();s.removeAllRanges();s.addRange(r);
     var done=false;function fin(save){if(done)return;done=true;e.removeAttribute('contenteditable');e.style.outline='';e.style.cursor='';parent.postMessage({pb:'edited',id:id,html:save?e.innerHTML:null},'*');}
     e.addEventListener('blur',function(){fin(true)});

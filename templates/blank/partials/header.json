@@ -1,9 +1,12 @@
 {
   "layout": [
     { "id": "h1", "type": "section", "props": { "style": "", "padding": "remove" }, "children": [
-      { "id": "h2", "type": "row", "props": {}, "children": [
-        { "id": "h3", "type": "column", "props": { "width_default": "1-1" }, "children": [
-          { "id": "h4", "type": "navbar", "props": {}, "children": [] }
+      { "id": "h2", "type": "row", "props": { "vertical_align": "middle" }, "children": [
+        { "id": "h3", "type": "column", "props": { "width_default": "expand" }, "children": [
+          { "id": "h4", "type": "site_title", "props": {}, "children": [] }
+        ] },
+        { "id": "h5", "type": "column", "props": { "width_default": "auto" }, "children": [
+          { "id": "h6", "type": "navbar", "props": { "show_logo": false, "transparent": true }, "children": [] }
         ] }
       ] }
     ] }

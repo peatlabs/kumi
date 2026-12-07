@@ -112,7 +112,7 @@ async function revertDoc() {
 /* ───────── tree ───────── */
 const snippet = (n) => {
   const p = n.props || {};
-  const raw = p.title || p.content || p.logo_text || p.menu || p.src || p.icon || '';
+  const raw = p.title || p.content || p.text || p.logo_text || p.menu || p.src || p.icon || '';
   return String(raw).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
 };
 
@@ -121,7 +121,7 @@ const itemLabel = (n, i) => {
   const raw = p.name || p.title || p.nav_label || p.content || p.src || '';
   return String(raw).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || `${def(n.type).title} ${i + 1}`;
 };
-const ICON = { section: '▤', row: '☰', column: '▯', headline: '═', text: '≡', image: '▣', button: '▭', divider: '─', icon: '★', list: '☷', accordion: '☰', grid: '▦', navbar: '▬', menu: '≣', html: '‹›', switcher: '⊟', slideshow: '▶', gallery: '▦', video: '▷', table: '▦', code: '‹›', panel: '▢', overlay: '◪', placeholder: '▨' };
+const ICON = { section: '▤', row: '☰', column: '▯', headline: '═', text: '≡', image: '▣', button: '▭', divider: '─', icon: '★', list: '☷', accordion: '☰', grid: '▦', navbar: '▬', site_title: 'T', logo: '◐', menu: '≣', html: '‹›', switcher: '⊟', slideshow: '▶', gallery: '▦', video: '▷', table: '▦', code: '‹›', panel: '▢', overlay: '◪', placeholder: '▨' };
 const icon = (t) => ICON[t] || '▫';
 
 const leftTabs = () => `<div class="ltabs"><button data-ltab="layout" class="${S.left === 'layout' ? 'on' : ''}">Layout</button><button data-ltab="style" class="${S.left === 'style' ? 'on' : ''}">Style${S.styleDraft ? ' •' : ''}</button></div>`;
@@ -557,9 +557,9 @@ function fieldHtml(node, k, f) {
       input = `<select id="${id}" data-k="${k}">${Object.keys(S.menus).map((m) => `<option ${v === m ? 'selected' : ''}>${h(m)}</option>`).join('')}</select>`;
       break;
     default:
-      input = `<input id="${id}" data-k="${k}" value="${h(v)}">`;
+      input = `<input id="${id}" data-k="${k}" value="${h(v)}"${f.placeholder ? ` placeholder="${h(f.placeholder === '@title' ? S.settings.title || '' : f.placeholder)}"` : ''}>`;
   }
-  return `<div class="field">${lbl}${input}</div>`;
+  return `<div class="field">${lbl}${input}${f.hint ? `<div class="hint">${h(f.hint)}</div>` : ''}</div>`;
 }
 
 function renderPanel() {
@@ -848,6 +848,7 @@ function openSettings(tab = 'site') {
         <div class="field"><label class="lbl">Language</label><input data-s="lang" value="${h(s.lang)}"></div>
         <div class="field"><label class="lbl">Mode</label><select data-s="mode"><option value="light" ${s.mode !== 'dark' ? 'selected' : ''}>Light</option><option value="dark" ${s.mode === 'dark' ? 'selected' : ''}>Dark (whole site inverse; set colors under Theme → Dark mode colors)</option></select></div>
         <div class="field"><label class="lbl">Page URLs</label><select data-s="urlStyle"><option value="folders" ${s.urlStyle !== 'flat' ? 'selected' : ''}>Folders — about/index.html</option><option value="flat" ${s.urlStyle === 'flat' ? 'selected' : ''}>Flat files — about.html</option></select></div>
+        <div class="field"><label class="lbl">Site logo</label><input data-s="logo" value="${h(s.logo || '')}" placeholder="media/logo.svg"><div class="hint">Used by every <b>Logo</b> element (e.g. in the header). Put the file in <code>media/</code> and enter its path. SVG or PNG.</div></div>
         <div class="field"><label class="lbl">Favicon</label><input data-s="favicon" value="${h(s.favicon || '')}" placeholder="media/favicon.png"><div class="hint">Point this at one square PNG (512×512 or larger) in <code>media/</code> and the build makes the .ico, 32/192/512 px and Apple touch icons and adds the tags. Any other file (svg, ico) is linked as-is.</div></div>
         <div class="field"><label class="lbl">Favicon background</label><input data-s="faviconBg" value="${h(s.faviconBg || '')}" placeholder="#20202b (blank keeps transparency)"></div>
         <div class="field"><label class="lbl">Favicon padding (%)</label><input data-s="faviconPad" type="number" min="0" max="30" value="${h(s.faviconPad || '')}" placeholder="0"><div class="hint">Margin around the artwork inside the icon. The Apple touch icon is always opaque (white if no background is set).</div></div>
@@ -989,7 +990,7 @@ function openSettings(tab = 'site') {
 }
 
 /* ───────── inline text editing (headline + text) ───────── */
-const INLINE = { headline: 'title', text: 'content' };
+const INLINE = { headline: 'title', text: 'content', site_title: 'text' };
 function editTable(id) {
   const n = find(id).node;
   openTableEditor({
@@ -1001,7 +1002,7 @@ function inlineEdit(id) {
   const n = find(id).node, key = INLINE[n.type];
   if (n.type === 'table_builder') { select(id); return editTable(id); }
   if (!key) return select(id);
-  const src = String(effective(n, key));
+  const src = n.type === 'site_title' ? 'x' : String(effective(n, key));
   const md = n.type === 'text' && effective(n, 'format') === 'markdown';
   // Keep it safe: anything the round trip could mangle is edited in the panel instead.
   const unsafe = /\{\{/.test(src) || (md && /[<|{]|!\[/.test(src));
@@ -1012,6 +1013,14 @@ function inlineEdit(id) {
 function inlineSave(id, html) {
   const n = find(id).node, key = INLINE[n.type];
   const md = n.type === 'text' && effective(n, 'format') === 'markdown';
+  if (n.type === 'site_title') {   // plain text; leaving it unchanged keeps it attached to the Site title setting
+    const t = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
+    if (!t || t === String(S.settings.title || '').trim() && !String(n.props?.text || '').trim()) return;
+    if (t === String(n.props?.text || '')) return;
+    change(() => { n.props ||= {}; n.props.text = t; }, `inline-${id}`);
+    renderPanel();
+    return;
+  }
   let v = html.replace(/<div>/g, '<p>').replace(/<\/div>/g, '</p>').replace(/<br\s*\/?>\s*$/, '').replace(/&nbsp;/g, ' ');
   if (n.type === 'headline') v = v.replace(/<\/?(p|div)>/g, '');
   if (md) v = htmlToMarkdown(v);
@@ -1363,6 +1372,10 @@ async function boot() {
     if (e.data?.pb === 'loaded') { postSelect(false); applyLiveCss(); }
     if (e.data?.pb === 'hover') showTip(e.data);
     if (e.data?.pb === 'nav') navigateTo(e.data.href);
+    if (e.data?.pb === 'shared' && (e.data.kind === 'header' || e.data.kind === 'footer')) {
+      if (S.dirty && !confirm('You have unsaved changes. Switch anyway?')) return;
+      openDoc(e.data.kind);
+    }
     if (e.data?.pb === 'dblclick' && find(e.data.id)) inlineEdit(e.data.id);
     if (e.data?.pb === 'edited' && e.data.html != null && find(e.data.id)) inlineSave(e.data.id, e.data.html);
     if (e.data?.pb === 'action' && find(e.data.id)) {

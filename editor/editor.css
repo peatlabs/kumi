@@ -337,3 +337,8 @@ tm-more[inline]::before { content: '⋯ ' attr(label) ' · inline link'; }
 .trow:hover { --rb: #f3f6fa; } .trow.el:hover { --rb: #f1f4f8; } .trow.item { --rb: #f4f7fb; } .trow.sel, .trow.el.sel { --rb: var(--accent-soft); }
 .trow .acts { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); padding: 2px 2px 2px 22px; background: linear-gradient(90deg, transparent, var(--rb) 20px); border-radius: 0 5px 5px 0; }
 .trow.sec { --rb: #fbfcfd; } .trow.sec:hover { --rb: #f3f6fa; } .trow.sec.sel { --rb: var(--accent-soft); }
+
+/* Style panel: label on the left, field beside it (fonts and long values keep the label on top) */
+.srow2 { display: grid; grid-template-columns: minmax(70px, 40%) minmax(0, 1fr); align-items: center; column-gap: 8px; }
+.srow2 > label { margin: 0; line-height: 1.25; }
+.srow2.stack { grid-template-columns: 1fr; row-gap: 2px; } .srow2.stack > label { margin-bottom: 2px; }
