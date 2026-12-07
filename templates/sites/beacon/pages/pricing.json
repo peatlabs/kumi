@@ -1,0 +1,252 @@
+{
+  "title": "Pricing",
+  "description": "Simple, honest pricing.",
+  "layout": [
+    {
+      "id": "t5",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t4",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "Pricing",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "Start free. Upgrade when you are ready. Cancel any time.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tg",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tb",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "ta",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t9",
+                  "type": "headline",
+                  "props": {
+                    "title": "",
+                    "title_element": "h2",
+                    "text_align": "center"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tf",
+          "type": "row",
+          "props": {
+            "column_gap": "medium",
+            "match": true,
+            "width": "large"
+          },
+          "children": [
+            {
+              "id": "tc",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3"
+              },
+              "children": [
+                {
+                  "id": "t6",
+                  "type": "panel",
+                  "props": {
+                    "title": "Starter",
+                    "meta": "$0 / month",
+                    "content": "<p>For trying things out.</p><ul class=\"uk-list uk-list-divider\"><li>1 project</li><li>Basic features</li><li>Community support</li></ul>",
+                    "link": "/contact",
+                    "link_text": "Choose plan",
+                    "style": "card-default",
+                    "link_style": "primary"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "td",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3"
+              },
+              "children": [
+                {
+                  "id": "t7",
+                  "type": "panel",
+                  "props": {
+                    "title": "Pro",
+                    "meta": "$12 / month",
+                    "content": "<p>For individuals and small teams.</p><ul class=\"uk-list uk-list-divider\"><li>Unlimited projects</li><li>All features</li><li>Priority support</li><li>Version history</li></ul>",
+                    "link": "/contact",
+                    "link_text": "Start free trial",
+                    "style": "card-primary",
+                    "link_style": "default"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "te",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3"
+              },
+              "children": [
+                {
+                  "id": "t8",
+                  "type": "panel",
+                  "props": {
+                    "title": "Team",
+                    "meta": "$29 / month",
+                    "content": "<p>For growing companies.</p><ul class=\"uk-list uk-list-divider\"><li>Everything in Pro</li><li>Roles and permissions</li><li>Single sign-on</li><li>Dedicated onboarding</li></ul>",
+                    "link": "/contact",
+                    "link_text": "Choose plan",
+                    "style": "card-default",
+                    "link_style": "primary"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "to",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tn",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "tm",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "th",
+                  "type": "headline",
+                  "props": {
+                    "title": "Pricing questions",
+                    "title_element": "h2",
+                    "text_align": "center"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tl",
+                  "type": "accordion",
+                  "props": {
+                    "open_first": true,
+                    "collapsible": true
+                  },
+                  "children": [
+                    {
+                      "id": "ti",
+                      "type": "accordion_item",
+                      "props": {
+                        "title": "Can I change plans later?",
+                        "content": "<p>Yes. Upgrade or downgrade whenever you like, and we will adjust the next invoice.</p>"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tj",
+                      "type": "accordion_item",
+                      "props": {
+                        "title": "Is there a free trial?",
+                        "content": "<p>Every paid plan starts with a 14 day trial. No credit card needed.</p>"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tk",
+                      "type": "accordion_item",
+                      "props": {
+                        "title": "Do you offer discounts?",
+                        "content": "<p>Yes, for non-profits, students and annual billing. Just ask.</p>"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "slug": "pricing"
+}

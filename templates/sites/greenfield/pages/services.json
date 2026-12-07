@@ -1,0 +1,385 @@
+{
+  "title": "Services",
+  "description": "What we do.",
+  "layout": [
+    {
+      "id": "t5",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t4",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "Our services",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "Clear scope, fair prices and no surprises.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "td",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tc",
+          "type": "row",
+          "props": {
+            "column_gap": "medium",
+            "match": true
+          },
+          "children": [
+            {
+              "id": "t7",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3"
+              },
+              "children": [
+                {
+                  "id": "t6",
+                  "type": "panel",
+                  "props": {
+                    "title": "Consultation",
+                    "meta": "From $90",
+                    "content": "<p>A short session to understand what you need and recommend the best way forward.</p>",
+                    "link": "/contact",
+                    "link_text": "Ask about this",
+                    "style": "card-default"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "t9",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3"
+              },
+              "children": [
+                {
+                  "id": "t8",
+                  "type": "panel",
+                  "props": {
+                    "title": "Standard service",
+                    "meta": "From $240",
+                    "content": "<p>Our most popular option, covering everything for a typical job.</p>",
+                    "link": "/contact",
+                    "link_text": "Ask about this",
+                    "style": "card-default"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "tb",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3"
+              },
+              "children": [
+                {
+                  "id": "ta",
+                  "type": "panel",
+                  "props": {
+                    "title": "Full project",
+                    "meta": "Custom quote",
+                    "content": "<p>Planned and managed from start to finish, with a single point of contact.</p>",
+                    "link": "/contact",
+                    "link_text": "Ask about this",
+                    "style": "card-default"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tu",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tg",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "tf",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "te",
+                  "type": "headline",
+                  "props": {
+                    "title": "How we work",
+                    "title_element": "h2",
+                    "text_align": "center"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tt",
+          "type": "row",
+          "props": {
+            "column_gap": "large"
+          },
+          "children": [
+            {
+              "id": "tk",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3"
+              },
+              "children": [
+                {
+                  "id": "th",
+                  "type": "headline",
+                  "props": {
+                    "title": "01",
+                    "title_element": "div",
+                    "style": "heading-medium",
+                    "color": "primary",
+                    "margin": "remove"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "ti",
+                  "type": "headline",
+                  "props": {
+                    "title": "Talk",
+                    "title_element": "h3",
+                    "style": "h4",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tj",
+                  "type": "text",
+                  "props": {
+                    "content": "We listen first and ask plenty of questions.",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "to",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3"
+              },
+              "children": [
+                {
+                  "id": "tl",
+                  "type": "headline",
+                  "props": {
+                    "title": "02",
+                    "title_element": "div",
+                    "style": "heading-medium",
+                    "color": "primary",
+                    "margin": "remove"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tm",
+                  "type": "headline",
+                  "props": {
+                    "title": "Quote",
+                    "title_element": "h3",
+                    "style": "h4",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tn",
+                  "type": "text",
+                  "props": {
+                    "content": "You get a clear, fixed price in writing.",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "ts",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3"
+              },
+              "children": [
+                {
+                  "id": "tp",
+                  "type": "headline",
+                  "props": {
+                    "title": "03",
+                    "title_element": "div",
+                    "style": "heading-medium",
+                    "color": "primary",
+                    "margin": "remove"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tq",
+                  "type": "headline",
+                  "props": {
+                    "title": "Deliver",
+                    "title_element": "h3",
+                    "style": "h4",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tr",
+                  "type": "text",
+                  "props": {
+                    "content": "We do the work and check in along the way.",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t11",
+      "type": "section",
+      "props": {
+        "style": "primary",
+        "padding": "large",
+        "text_color": "light"
+      },
+      "children": [
+        {
+          "id": "t10",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "tz",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "tv",
+                  "type": "headline",
+                  "props": {
+                    "title": "Ready to book?",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tw",
+                  "type": "text",
+                  "props": {
+                    "content": "Request a free quote today.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "ty",
+                  "type": "button",
+                  "props": {
+                    "margin": "default"
+                  },
+                  "children": [
+                    {
+                      "id": "tx",
+                      "type": "button_item",
+                      "props": {
+                        "content": "Request a quote",
+                        "link": "/contact",
+                        "style": "default"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "slug": "services"
+}

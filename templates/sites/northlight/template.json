@@ -1,0 +1,12 @@
+{
+  "id": "northlight",
+  "name": "Studio portfolio",
+  "description": "A confident, editorial site for a design studio, agency or freelancer, with a project grid.",
+  "accent": "#e4572e",
+  "pages": [
+    "Home",
+    "Work",
+    "About",
+    "Contact"
+  ]
+}

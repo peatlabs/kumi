@@ -1,0 +1,82 @@
+{
+  "title": "Coming soon",
+  "description": "A single centered message with a signup button.",
+  "layout": [
+    {
+      "id": "t7",
+      "type": "section",
+      "props": {
+        "style": "primary",
+        "padding": "xlarge",
+        "text_color": "light",
+        "height": "viewport",
+        "vertical_align": "middle"
+      },
+      "children": [
+        {
+          "id": "t6",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t5",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "Something new is coming",
+                    "title_element": "h1",
+                    "style": "heading-2xlarge"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "{{company}} is getting ready to launch. Leave your email and we will let you know the moment it is live.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t4",
+                  "type": "button",
+                  "props": {
+                    "margin": "default"
+                  },
+                  "children": [
+                    {
+                      "id": "t3",
+                      "type": "button_item",
+                      "props": {
+                        "content": "Notify me",
+                        "link": "mailto:{{email}}?subject=Notify%20me",
+                        "style": "primary"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "showHeader": false,
+  "showFooter": false,
+  "id": "coming-soon",
+  "name": "Coming soon",
+  "metaDescription": "Something new is on the way.",
+  "slug": "coming-soon"
+}

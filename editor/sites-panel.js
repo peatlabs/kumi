@@ -1,15 +1,16 @@
+import { cardsHtml } from './templates-ui.js';
 // The Sites screen: the list of sites Kumi manages, each with a source folder (what you edit)
 // and an output folder (the built files you upload or push).
 export function openSites({ api, h, toast, dirty, forced = false }) {
   const ov = document.createElement('div');
   ov.id = 'sites-ov';
   document.body.appendChild(ov);
-  let data = null, mode = 'list', editing = null;
+  let data = null, mode = 'list', editing = null, tpls = null, tplSel = '';
 
   const close = () => ov.remove();
   const pick = async (prompt) => (await api('/api/pick-folder', { method: 'POST', body: JSON.stringify({ prompt }) })).path;
 
-  async function load() { data = await api('/api/sites'); draw(); }
+  async function load() { data = await api('/api/sites'); try { tpls = (await api('/api/templates')).sites; } catch { tpls = []; } draw(); }
 
   function draw() {
     const rows = data.sites.map((s) => `<div class="srow ${s.id === data.active ? 'on' : ''}" data-id="${h(s.id)}">
@@ -35,6 +36,7 @@ export function openSites({ api, h, toast, dirty, forced = false }) {
         <span class="row2"><input name="source" value="${h(s.source || '')}" placeholder="/Users/you/Sites/my-site" required><button class="btn small" type="button" data-pick="source">Choose…</button></span></label>
       <label>Output folder <small>(where the finished site is built, ready to upload or push)</small>
         <span class="row2"><input name="output" value="${h(s.output || '')}" placeholder="Leave empty to use “dist” inside the source folder"><button class="btn small" type="button" data-pick="output">Choose…</button></span></label>
+      ${isNew && tpls?.length ? `<div class="lbl2">Start from</div>${cardsHtml(tpls, tplSel, h, { blank: true })}` : ''}
       ${isNew ? '<p class="hint">If the source folder is empty or doesn\'t exist yet, Kumi creates a starter site there.</p>' : ''}
       ${isEdit ? '<p class="hint">Changing the output folder doesn\'t move files that were already built.</p>' : ''}
       ${isEdit ? publishHtml(s) : ''}
@@ -65,11 +67,12 @@ export function openSites({ api, h, toast, dirty, forced = false }) {
     ov.querySelectorAll('.pub-sftp').forEach((x) => (x.style.display = m === 'sftp' ? '' : 'none'));
     ov.querySelectorAll('.pub-ftp').forEach((x) => (x.style.display = m === 'ftp' ? '' : 'none'));
   };
-  ov.addEventListener('change', (e) => { if (e.target.name === 'pmethod') syncPub(); });
+  ov.addEventListener('change', (e) => { if (e.target.name === 'pmethod') syncPub(); if (e.target.name === 'tpl') { tplSel = e.target.value; ov.querySelectorAll('.tcard').forEach((c) => c.classList.toggle('on', c.querySelector('input').checked)); } });
   const afterDraw = draw;
   draw = function () { afterDraw(); syncPub(); if (mode === 'edit' && editing) api(`/api/sites/${editing.id}/secret`).then((r) => { const el = ov.querySelector('#pwstate'); if (el) el.textContent = r.has ? '(saved ✓)' : '(none saved)'; }).catch(() => {}); };
 
   ov.addEventListener('click', async (e) => {
+    if (e.target.name === 'tpl') return;
     const a = e.target.closest('[data-a]')?.dataset.a;
     const id = e.target.closest('.srow')?.dataset.id;
     const pk = e.target.closest('[data-pick]');
@@ -105,7 +108,7 @@ export function openSites({ api, h, toast, dirty, forced = false }) {
         if (f.ppass.value) await api(`/api/sites/${editing.id}/secret`, { method: 'PUT', body: JSON.stringify({ password: f.ppass.value, account: f.puser.value.trim() }) });
         await api(`/api/sites/${editing.id}`, { method: 'PUT', body: JSON.stringify(body) }); if (editing.id === data.active) return location.reload(); }
       else {
-        const r = await api('/api/sites', { method: 'POST', body: JSON.stringify({ ...body, create: mode === 'new' }) });
+        const r = await api('/api/sites', { method: 'POST', body: JSON.stringify({ ...body, create: mode === 'new', template: mode === 'new' ? tplSel : '' }) });
         if (!data.active || forced) { await api(`/api/sites/${r.site.id}/activate`, { method: 'POST' }); return location.reload(); }
       }
       mode = 'list'; await load();

@@ -1,0 +1,62 @@
+{
+  "layout": [
+    {
+      "id": "t6",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "remove"
+      },
+      "children": [
+        {
+          "id": "t5",
+          "type": "row",
+          "props": {
+            "vertical_align": "middle"
+          },
+          "children": [
+            {
+              "id": "t2",
+              "type": "column",
+              "props": {
+                "width_default": "expand"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "logo",
+                  "props": {
+                    "height": "40",
+                    "link": "/"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "t4",
+              "type": "column",
+              "props": {
+                "width_default": "auto"
+              },
+              "children": [
+                {
+                  "id": "t3",
+                  "type": "navbar",
+                  "props": {
+                    "menu": "main",
+                    "show_logo": false,
+                    "transparent": true,
+                    "cta_label": "Start free trial",
+                    "cta_link": "/pricing"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

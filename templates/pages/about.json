@@ -1,0 +1,588 @@
+{
+  "title": "About",
+  "description": "Story, values and a short team section.",
+  "layout": [
+    {
+      "id": "t5",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t4",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "About {{company}}",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "A small team with a simple idea.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tc",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tb",
+          "type": "row",
+          "props": {
+            "column_gap": "large",
+            "vertical_align": "middle"
+          },
+          "children": [
+            {
+              "id": "t9",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-2",
+                "vertical_align": "middle",
+                "order_first": false
+              },
+              "children": [
+                {
+                  "id": "t7",
+                  "type": "headline",
+                  "props": {
+                    "title": "Our story",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t8",
+                  "type": "text",
+                  "props": {
+                    "content": "We started {{company}} because we were tired of doing things the hard way. What began as a side project is now a company that customers rely on every day."
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "ta",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-2"
+              },
+              "children": [
+                {
+                  "id": "t6",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Team photo",
+                    "note": "",
+                    "ratio": "3-2",
+                    "frame": true
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tt",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tf",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "te",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "td",
+                  "type": "headline",
+                  "props": {
+                    "title": "What we believe",
+                    "title_element": "h2",
+                    "text_align": "center"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ts",
+          "type": "row",
+          "props": {
+            "column_gap": "large",
+            "row_gap": "large"
+          },
+          "children": [
+            {
+              "id": "tj",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "tg",
+                  "type": "icon",
+                  "props": {
+                    "icon": "heart",
+                    "ratio": "2",
+                    "color": "primary"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "th",
+                  "type": "headline",
+                  "props": {
+                    "title": "People first",
+                    "title_element": "h3",
+                    "style": "h4",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "ti",
+                  "type": "text",
+                  "props": {
+                    "content": "Good work comes from people who feel looked after.",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "tn",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "tk",
+                  "type": "icon",
+                  "props": {
+                    "icon": "check",
+                    "ratio": "2",
+                    "color": "primary"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tl",
+                  "type": "headline",
+                  "props": {
+                    "title": "Do it properly",
+                    "title_element": "h3",
+                    "style": "h4",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tm",
+                  "type": "text",
+                  "props": {
+                    "content": "We would rather do fewer things and do them well.",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "tr",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "to",
+                  "type": "icon",
+                  "props": {
+                    "icon": "world",
+                    "ratio": "2",
+                    "color": "primary"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tp",
+                  "type": "headline",
+                  "props": {
+                    "title": "Be a good neighbor",
+                    "title_element": "h3",
+                    "style": "h4",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tq",
+                  "type": "text",
+                  "props": {
+                    "content": "We care about the community around us.",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t1e",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tw",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "tv",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "tu",
+                  "type": "headline",
+                  "props": {
+                    "title": "Meet the team",
+                    "title_element": "h2",
+                    "text_align": "center"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t1d",
+          "type": "row",
+          "props": {
+            "column_gap": "medium",
+            "row_gap": "large"
+          },
+          "children": [
+            {
+              "id": "t10",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-4",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "tx",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Photo: Alex Morgan",
+                    "note": "",
+                    "ratio": "1-1",
+                    "frame": false
+                  },
+                  "children": []
+                },
+                {
+                  "id": "ty",
+                  "type": "headline",
+                  "props": {
+                    "title": "Alex Morgan",
+                    "title_element": "h3",
+                    "style": "h5",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tz",
+                  "type": "text",
+                  "props": {
+                    "content": "Founder",
+                    "color": "muted",
+                    "margin": "remove"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "t14",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-4",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "t11",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Photo: Sam Rivera",
+                    "note": "",
+                    "ratio": "1-1",
+                    "frame": false
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t12",
+                  "type": "headline",
+                  "props": {
+                    "title": "Sam Rivera",
+                    "title_element": "h3",
+                    "style": "h5",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t13",
+                  "type": "text",
+                  "props": {
+                    "content": "Design lead",
+                    "color": "muted",
+                    "margin": "remove"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "t18",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-4",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "t15",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Photo: Jordan Lee",
+                    "note": "",
+                    "ratio": "1-1",
+                    "frame": false
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t16",
+                  "type": "headline",
+                  "props": {
+                    "title": "Jordan Lee",
+                    "title_element": "h3",
+                    "style": "h5",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t17",
+                  "type": "text",
+                  "props": {
+                    "content": "Engineering",
+                    "color": "muted",
+                    "margin": "remove"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "t1c",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-4",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "t19",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Photo: Taylor Kim",
+                    "note": "",
+                    "ratio": "1-1",
+                    "frame": false
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t1a",
+                  "type": "headline",
+                  "props": {
+                    "title": "Taylor Kim",
+                    "title_element": "h3",
+                    "style": "h5",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t1b",
+                  "type": "text",
+                  "props": {
+                    "content": "Customer care",
+                    "color": "muted",
+                    "margin": "remove"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t1l",
+      "type": "section",
+      "props": {
+        "style": "primary",
+        "padding": "large",
+        "text_color": "light"
+      },
+      "children": [
+        {
+          "id": "t1k",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t1j",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1f",
+                  "type": "headline",
+                  "props": {
+                    "title": "Want to work with us?",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t1g",
+                  "type": "text",
+                  "props": {
+                    "content": "We would love to hear from you.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t1i",
+                  "type": "button",
+                  "props": {
+                    "margin": "default"
+                  },
+                  "children": [
+                    {
+                      "id": "t1h",
+                      "type": "button_item",
+                      "props": {
+                        "content": "Get in touch",
+                        "link": "/contact",
+                        "style": "default"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "id": "about",
+  "name": "About",
+  "metaDescription": "About {{company}}.",
+  "slug": "about"
+}

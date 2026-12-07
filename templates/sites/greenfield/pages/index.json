@@ -1,0 +1,686 @@
+{
+  "title": "Home",
+  "description": "Friendly, reliable local service.",
+  "layout": [
+    {
+      "id": "ta",
+      "type": "section",
+      "props": {
+        "style": "secondary",
+        "padding": "large",
+        "text_color": "light"
+      },
+      "children": [
+        {
+          "id": "t9",
+          "type": "row",
+          "props": {
+            "column_gap": "large",
+            "vertical_align": "middle"
+          },
+          "children": [
+            {
+              "id": "t6",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-2",
+                "vertical_align": "middle"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "Honest work, done right the first time",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "{{tagline}} Serving the neighborhood for over 15 years.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t5",
+                  "type": "button",
+                  "props": {
+                    "margin": "default"
+                  },
+                  "children": [
+                    {
+                      "id": "t3",
+                      "type": "button_item",
+                      "props": {
+                        "content": "Book a visit",
+                        "link": "/contact",
+                        "style": "default"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t4",
+                      "type": "button_item",
+                      "props": {
+                        "content": "Call {{phone}}",
+                        "link": "tel:{{phone}}",
+                        "style": "text"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "t8",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-2"
+              },
+              "children": [
+                {
+                  "id": "t7",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Team photo",
+                    "note": "Friendly photo of the team at work",
+                    "ratio": "3-2",
+                    "frame": true
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ts",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "te",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "td",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "tb",
+                  "type": "headline",
+                  "props": {
+                    "title": "Our services",
+                    "title_element": "h2",
+                    "text_align": "center"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tc",
+                  "type": "text",
+                  "props": {
+                    "content": "Everything you need, from a quick fix to a full project.",
+                    "text_align": "center",
+                    "text_color": "",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tr",
+          "type": "row",
+          "props": {
+            "column_gap": "large",
+            "row_gap": "large"
+          },
+          "children": [
+            {
+              "id": "ti",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "tf",
+                  "type": "icon",
+                  "props": {
+                    "icon": "home",
+                    "ratio": "2",
+                    "color": "primary"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tg",
+                  "type": "headline",
+                  "props": {
+                    "title": "Residential",
+                    "title_element": "h3",
+                    "style": "h4",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "th",
+                  "type": "text",
+                  "props": {
+                    "content": "Careful, tidy work in your home, on your schedule.",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "tm",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "tj",
+                  "type": "icon",
+                  "props": {
+                    "icon": "settings",
+                    "ratio": "2",
+                    "color": "primary"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tk",
+                  "type": "headline",
+                  "props": {
+                    "title": "Maintenance",
+                    "title_element": "h3",
+                    "style": "h4",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tl",
+                  "type": "text",
+                  "props": {
+                    "content": "Regular visits to keep small problems small.",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "tq",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "tn",
+                  "type": "icon",
+                  "props": {
+                    "icon": "future",
+                    "ratio": "2",
+                    "color": "primary"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "to",
+                  "type": "headline",
+                  "props": {
+                    "title": "Emergency call-outs",
+                    "title_element": "h3",
+                    "style": "h4",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tp",
+                  "type": "text",
+                  "props": {
+                    "content": "Same-day help when something cannot wait.",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t13",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t12",
+          "type": "row",
+          "props": {
+            "column_gap": "large",
+            "vertical_align": "middle"
+          },
+          "children": [
+            {
+              "id": "t10",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-2",
+                "vertical_align": "middle",
+                "order_first": false
+              },
+              "children": [
+                {
+                  "id": "tu",
+                  "type": "headline",
+                  "props": {
+                    "title": "Why neighbors choose us",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tv",
+                  "type": "text",
+                  "props": {
+                    "content": "We show up on time, explain the options in plain language and leave things cleaner than we found them."
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tz",
+                  "type": "list",
+                  "props": {
+                    "style": "bullet",
+                    "margin": "default"
+                  },
+                  "children": [
+                    {
+                      "id": "tw",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Free, no-pressure quotes"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tx",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Fully licensed and insured"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "ty",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Fixed prices, no surprises"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "t11",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-2"
+              },
+              "children": [
+                {
+                  "id": "tt",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Work in progress",
+                    "note": "Photo of a finished job",
+                    "ratio": "4-3",
+                    "frame": true
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t1f",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t1e",
+          "type": "row",
+          "props": {
+            "column_gap": "large"
+          },
+          "children": [
+            {
+              "id": "t19",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-2"
+              },
+              "children": [
+                {
+                  "id": "t14",
+                  "type": "headline",
+                  "props": {
+                    "title": "Opening hours",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t18",
+                  "type": "description_list",
+                  "props": {
+                    "style": "divider"
+                  },
+                  "children": [
+                    {
+                      "id": "t15",
+                      "type": "description_list_item",
+                      "props": {
+                        "title": "Monday to Friday",
+                        "content": "8:00 to 17:30"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t16",
+                      "type": "description_list_item",
+                      "props": {
+                        "title": "Saturday",
+                        "content": "9:00 to 14:00"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t17",
+                      "type": "description_list_item",
+                      "props": {
+                        "title": "Sunday",
+                        "content": "Closed"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "t1d",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-2"
+              },
+              "children": [
+                {
+                  "id": "t1a",
+                  "type": "headline",
+                  "props": {
+                    "title": "Find us",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t1b",
+                  "type": "text",
+                  "props": {
+                    "content": "{{address}}"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t1c",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Map",
+                    "note": "Embed a map here",
+                    "ratio": "4-3",
+                    "frame": true
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t1q",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t1i",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t1h",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1g",
+                  "type": "headline",
+                  "props": {
+                    "title": "What customers say",
+                    "title_element": "h2",
+                    "text_align": "center"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t1p",
+          "type": "row",
+          "props": {
+            "column_gap": "medium",
+            "match": true
+          },
+          "children": [
+            {
+              "id": "t1k",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3"
+              },
+              "children": [
+                {
+                  "id": "t1j",
+                  "type": "panel",
+                  "props": {
+                    "title": "",
+                    "content": "<p>“Quick, friendly and the price was exactly what they quoted.”</p><p class=\"uk-text-meta\">Anna R., homeowner</p>",
+                    "style": "card-default",
+                    "padding": ""
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "t1m",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3"
+              },
+              "children": [
+                {
+                  "id": "t1l",
+                  "type": "panel",
+                  "props": {
+                    "title": "",
+                    "content": "<p>“They arrived within the hour and fixed it properly.”</p><p class=\"uk-text-meta\">Tom H., landlord</p>",
+                    "style": "card-default",
+                    "padding": ""
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "t1o",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3"
+              },
+              "children": [
+                {
+                  "id": "t1n",
+                  "type": "panel",
+                  "props": {
+                    "title": "",
+                    "content": "<p>“Third time using them. Never disappointed.”</p><p class=\"uk-text-meta\">Sara L., customer</p>",
+                    "style": "card-default",
+                    "padding": ""
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t1x",
+      "type": "section",
+      "props": {
+        "style": "primary",
+        "padding": "large",
+        "text_color": "light"
+      },
+      "children": [
+        {
+          "id": "t1w",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t1v",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1r",
+                  "type": "headline",
+                  "props": {
+                    "title": "Need a hand?",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t1s",
+                  "type": "text",
+                  "props": {
+                    "content": "Get in touch for a free, no-obligation quote.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t1u",
+                  "type": "button",
+                  "props": {
+                    "margin": "default"
+                  },
+                  "children": [
+                    {
+                      "id": "t1t",
+                      "type": "button_item",
+                      "props": {
+                        "content": "Request a quote",
+                        "link": "/contact",
+                        "style": "default"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "slug": "index"
+}

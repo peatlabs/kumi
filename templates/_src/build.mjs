@@ -1,0 +1,254 @@
+// Generates the starter templates (run: node templates/_src/build.mjs).
+//   templates/sites/<id>/   a whole starter site (settings, menus, header, footer, pages, logo)
+//   templates/pages/<id>.json   a single page you can add to any site
+// The copy is made-up and the pictures are Placeholder elements, so nothing here needs real images.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+let n = 0;
+const reset = () => { n = 0; };
+const id = () => `t${(++n).toString(36)}`;
+const el = (type, props = {}, children = []) => ({ id: id(), type, props, children });
+
+// ── building blocks ─────────────────────────────────────────────
+const H = (title, o = {}) => el('headline', { title, title_element: 'h2', ...o });
+const T = (content, o = {}) => el('text', { content, ...o });
+const P = (title, note = '', ratio = '16-9', o = {}) => el('placeholder', { title, note, ratio, frame: true, ...o });
+const BTN = (...b) => el('button', { margin: 'default' }, b.map(([content, link, style = 'primary'], i) => el('button_item', { content, link, style })));
+const COL = (kids, o = {}) => el('column', { width_default: '1-1', ...o }, kids);
+const ROW = (cols, o = {}) => el('row', o, cols);
+const SEC = (rows, o = {}) => el('section', { style: '', padding: 'large', ...o }, rows);
+const centered = (kids, o = {}, rowWidth = 'small') => SEC([ROW([COL(kids, { text_align: 'center' })], { width: rowWidth })], o);
+const cols = (items, o = {}, per = '1-3') => ROW(items.map((k) => COL(Array.isArray(k) ? k : [k], { width_medium: per, width_small: per === '1-4' ? '1-2' : '' })), { column_gap: 'large', ...o });
+
+const intro = (title, lead) => [H(title, { text_align: 'center' }), ...(lead ? [T(lead, { text_align: 'center', text_color: '', color: 'muted' })] : [])];
+const sectionHead = (title, lead) => centered(intro(title, lead), { padding: 'large', remove_bottom: true }, 'small');
+
+const feature = (icon, title, text) => [el('icon', { icon, ratio: '2', color: 'primary' }), el('headline', { title, title_element: 'h3', style: 'h4', margin: 'small' }), T(text, { color: 'muted' })];
+const featureGrid = (title, lead, items, o = {}) => SEC([
+  ...(title ? [ROW([COL(intro(title, lead), { text_align: 'center' })], { width: 'small' })] : []),
+  ROW(items.map((f) => COL(feature(...f), { width_medium: items.length === 4 ? '1-4' : '1-3', width_small: '1-2' })), { column_gap: 'large', row_gap: 'large' }),
+], { padding: 'large', ...o });
+
+const steps = (title, items) => SEC([
+  ROW([COL(intro(title), { text_align: 'center' })], { width: 'small' }),
+  ROW(items.map(([t, x], i) => COL([el('headline', { title: String(i + 1).padStart(2, '0'), title_element: 'div', style: 'heading-medium', color: 'primary', margin: 'remove' }), el('headline', { title: t, title_element: 'h3', style: 'h4', margin: 'small' }), T(x, { color: 'muted' })], { width_medium: '1-3' })), { column_gap: 'large' }),
+], { style: 'muted', padding: 'large' });
+
+const split = (title, text, bullets, ph, { reverse = false, style = '', cta } = {}) => SEC([
+  ROW([
+    COL([H(title, { title_element: 'h2' }), T(text), ...(bullets ? [el('list', { style: 'bullet', margin: 'default' }, bullets.map((c) => el('list_item', { content: c })))] : []), ...(cta ? [BTN(cta)] : [])], { width_medium: '1-2', vertical_align: 'middle', order_first: reverse }),
+    COL([ph], { width_medium: '1-2' }),
+  ], { column_gap: 'large', vertical_align: 'middle' }),
+], { style, padding: 'large' });
+
+const stats = (items) => SEC([ROW(items.map(([v, l]) => COL([el('headline', { title: v, title_element: 'div', style: 'heading-large', color: 'primary', margin: 'remove', text_align: 'center' }), T(l, { text_align: 'center', color: 'muted' })], { width_medium: `1-${items.length}`, width_small: '1-2' })), { column_gap: 'large' })], { padding: 'default' });
+
+const quotes = (title, items) => SEC([
+  ROW([COL(intro(title), { text_align: 'center' })], { width: 'small' }),
+  ROW(items.map(([q, who, role]) => COL([el('panel', { title: '', content: `<p>“${q}”</p><p class="uk-text-meta">${who}, ${role}</p>`, style: 'card-default', padding: '' })], { width_medium: '1-3' })), { column_gap: 'medium', match: true }),
+], { style: 'muted', padding: 'large' });
+
+const cta = (title, text, buttons, o = {}) => centered([H(title, { title_element: 'h2' }), T(text, { text_size: 'lead' }), BTN(...buttons)], { style: 'primary', padding: 'large', text_color: 'light', ...o });
+
+const faq = (title, items) => SEC([ROW([COL([...intro(title), el('accordion', { open_first: true, collapsible: true }, items.map(([q, a]) => el('accordion_item', { title: q, content: `<p>${a}</p>` })))])], { width: 'small' })], { padding: 'large' });
+
+const tier = (name, price, per, blurb, feats, link, featured) => el('panel', { title: name, meta: `${price} ${per}`, content: `<p>${blurb}</p><ul class="uk-list uk-list-divider">${feats.map((f) => `<li>${f}</li>`).join('')}</ul>`, link, link_text: featured ? 'Start free trial' : 'Choose plan', style: featured ? 'card-primary' : 'card-default', link_style: featured ? 'default' : 'primary' });
+const pricing = (title, lead, tiers) => SEC([ROW([COL(intro(title, lead), { text_align: 'center' })], { width: 'small' }), ROW(tiers.map((t) => COL([t], { width_medium: '1-3' })), { column_gap: 'medium', match: true, width: 'large' })], { padding: 'large' });
+
+const person = (name, role) => [P(`Photo: ${name}`, '', '1-1', { frame: false }), el('headline', { title: name, title_element: 'h3', style: 'h5', margin: 'small' }), T(role, { color: 'muted', margin: 'remove' })];
+const team = (title, lead, people) => SEC([ROW([COL(intro(title, lead), { text_align: 'center' })], { width: 'small' }), ROW(people.map(([a, b]) => COL(person(a, b), { width_medium: '1-4', width_small: '1-2' })), { column_gap: 'medium', row_gap: 'large' })], { padding: 'large' });
+
+const projects = (items, per = '1-3') => SEC([ROW(items.map(([t, kind]) => COL([P(`Project image`, '', '4-3', { frame: false }), el('headline', { title: t, title_element: 'h3', style: 'h5', margin: 'small' }), T(kind, { color: 'muted', margin: 'remove' })], { width_medium: per, width_small: '1-2' })), { column_gap: 'medium', row_gap: 'large' })], { padding: 'large' });
+
+const page = (title, description, layout, extra = {}) => ({ title, description, layout, ...extra });
+const pageHeader = (title, lead) => centered([el('headline', { title, title_element: 'h1', style: 'heading-large' }), ...(lead ? [T(lead, { text_size: 'lead' })] : [])], { style: 'muted', padding: 'large' });
+
+const contactBlock = (extra = []) => SEC([ROW([
+  COL([H('Send us a message', { title_element: 'h2' }), T('Tell us a little about what you need and we will get back to you within one working day.'), BTN(['Email {{email}}', 'mailto:{{email}}'])], { width_medium: '1-2' }),
+  COL([H('Where to find us', { title_element: 'h2' }), el('description_list', { style: 'divider' }, [
+    el('description_list_item', { title: 'Email', content: '{{email}}' }),
+    el('description_list_item', { title: 'Phone', content: '{{phone}}' }),
+    el('description_list_item', { title: 'Address', content: '{{address}}' }),
+    ...extra,
+  ])], { width_medium: '1-2' }),
+], { column_gap: 'large' })], { padding: 'large' });
+
+// ── page library (each can be a standalone page template) ───────
+const PAGES = {
+  'home-product': { name: 'Home: product launch', description: 'Hero with a screenshot, feature grid, how it works, quotes and a call to action.', slug: 'index', build: () => page('Home', 'The product that makes your day shorter.', [
+    SEC([ROW([COL([el('headline', { title: 'Do more of what matters, with less busywork', title_element: 'h1', style: 'heading-large' }), T('{{company}} brings your plans, files and teammates into one calm place, so nothing slips through the cracks.', { text_size: 'lead' }), BTN(['Start free trial', '/pricing', 'default'], ['See how it works', '/features', 'text'])], { width_medium: '1-2', vertical_align: 'middle' }), COL([P('Product screenshot', 'App window, 2000 x 1097', 'app')], { width_medium: '1-2' })], { column_gap: 'large', vertical_align: 'middle' })], { style: 'primary', text_color: 'light', padding: 'large' }),
+    centered([T('Trusted by teams at', { color: 'muted', text_align: 'center', margin: 'small' }), T('<strong>Acme</strong> &nbsp;·&nbsp; <strong>Globex</strong> &nbsp;·&nbsp; <strong>Initech</strong> &nbsp;·&nbsp; <strong>Umbrella</strong> &nbsp;·&nbsp; <strong>Hooli</strong>', { color: 'muted', text_align: 'center' })], { padding: 'small' }, 'default'),
+    featureGrid('Everything in one place', 'Simple tools that work together, so you can stop switching tabs.', [['bolt', 'Fast by design', 'Open, search and share in a blink. Nothing to wait for.'], ['lock', 'Private by default', 'Your work stays yours, protected with sensible defaults.'], ['users', 'Built for teams', 'Invite people, assign work and see progress at a glance.'], ['cloud-upload', 'Always in sync', 'Start on your laptop, finish on your phone.'], ['settings', 'Make it yours', 'Flexible settings that fit the way you already work.'], ['world', 'Works anywhere', 'Online or off, wherever you happen to be.']]),
+    steps('How it works', [['Create', 'Start with a template or a blank page in a few clicks.'], ['Collaborate', 'Invite your team and work on it together, live.'], ['Ship', 'Publish or share when it is ready. That is it.']]),
+    quotes('People like it', [['It replaced three tools for us and everyone actually uses it.', 'Maya Chen', 'Operations lead'], ['Setup took an afternoon. We have not looked back.', 'Jonas Weber', 'Founder'], ['Calm, quick and easy to explain to new hires.', 'Priya Nair', 'Product manager']]),
+    cta('Ready when you are', 'Free for 14 days. No credit card needed.', [['Start free trial', '/pricing', 'default']]),
+  ]) },
+
+  'home-studio': { name: 'Home: studio portfolio', description: 'Big statement hero, selected work grid, services and a contact call to action.', slug: 'index', build: () => page('Home', 'An independent design studio.', [
+    SEC([ROW([COL([el('headline', { title: 'We design brands and websites with a point of view.', title_element: 'h1', style: 'heading-xlarge' }), T('{{company}} is a small studio making thoughtful identities, sites and products for people we believe in.', { text_size: 'lead', color: 'muted' }), BTN(['See our work', '/work', 'primary'], ['Get in touch', '/contact', 'text'])], { width_medium: '2-3' })])], { padding: 'xlarge' }),
+    projects([['Harbor Coffee Roasters', 'Brand identity'], ['Fieldnotes App', 'Product design'], ['Lumen Architects', 'Website'], ['The Night Library', 'Packaging'], ['Oak & Ember', 'Brand identity'], ['Meridian Health', 'Website']]),
+    SEC([ROW([COL([el('headline', { title: 'What we do', title_element: 'h2' })], { width_medium: '1-3' }), COL([el('list', { style: 'hyphen', size: 'large', divider: true }, ['Brand strategy and identity', 'Websites and web apps', 'Packaging and print', 'Art direction and photography'].map((c) => el('list_item', { content: c })))], { width_medium: '2-3' })], { column_gap: 'large' })], { style: 'muted', padding: 'large' }),
+    stats([['12', 'years in practice'], ['140+', 'projects shipped'], ['9', 'awards'], ['4', 'people, one dog']]),
+    cta('Have a project in mind?', 'We take on a handful of new projects each quarter.', [['Start a conversation', '/contact', 'default']], { style: 'secondary' }),
+  ]) },
+
+  'home-business': { name: 'Home: small business', description: 'Friendly hero with a booking button, services, reasons to choose you, hours and reviews.', slug: 'index', build: () => page('Home', 'Friendly, reliable local service.', [
+    SEC([ROW([COL([el('headline', { title: 'Honest work, done right the first time', title_element: 'h1', style: 'heading-large' }), T('{{tagline}} Serving the neighborhood for over 15 years.', { text_size: 'lead' }), BTN(['Book a visit', '/contact', 'default'], ['Call {{phone}}', 'tel:{{phone}}', 'text'])], { width_medium: '1-2', vertical_align: 'middle' }), COL([P('Team photo', 'Friendly photo of the team at work', '3-2')], { width_medium: '1-2' })], { column_gap: 'large', vertical_align: 'middle' })], { style: 'secondary', text_color: 'light', padding: 'large' }),
+    featureGrid('Our services', 'Everything you need, from a quick fix to a full project.', [['home', 'Residential', 'Careful, tidy work in your home, on your schedule.'], ['settings', 'Maintenance', 'Regular visits to keep small problems small.'], ['future', 'Emergency call-outs', 'Same-day help when something cannot wait.']]),
+    split('Why neighbors choose us', 'We show up on time, explain the options in plain language and leave things cleaner than we found them.', ['Free, no-pressure quotes', 'Fully licensed and insured', 'Fixed prices, no surprises'], P('Work in progress', 'Photo of a finished job', '4-3'), { style: 'muted' }),
+    SEC([ROW([COL([H('Opening hours', { title_element: 'h2' }), el('description_list', { style: 'divider' }, [['Monday to Friday', '8:00 to 17:30'], ['Saturday', '9:00 to 14:00'], ['Sunday', 'Closed']].map(([a, b]) => el('description_list_item', { title: a, content: b })))], { width_medium: '1-2' }), COL([H('Find us', { title_element: 'h2' }), T('{{address}}'), P('Map', 'Embed a map here', '4-3')], { width_medium: '1-2' })], { column_gap: 'large' })], { padding: 'large' }),
+    quotes('What customers say', [['Quick, friendly and the price was exactly what they quoted.', 'Anna R.', 'homeowner'], ['They arrived within the hour and fixed it properly.', 'Tom H.', 'landlord'], ['Third time using them. Never disappointed.', 'Sara L.', 'customer']]),
+    cta('Need a hand?', 'Get in touch for a free, no-obligation quote.', [['Request a quote', '/contact', 'default']]),
+  ]) },
+
+  features: { name: 'Features', description: 'Alternating feature sections with screenshots.', slug: 'features', build: () => page('Features', 'What {{company}} can do.', [
+    pageHeader('Features', 'Everything you need to plan, build and share.'),
+    split('Plan without the chaos', 'Turn loose ideas into clear plans. Boards, lists and timelines all show the same work, so everyone sees the same picture.', ['Boards, lists and timelines', 'Reminders that are not annoying', 'Templates for repeat work'], P('Screenshot: planning', '', '4-3')),
+    split('Work together, live', 'Comment, assign and edit side by side. No more version-of-the-file-final-v2.', ['Real-time editing', 'Comments and mentions', 'Roles and permissions'], P('Screenshot: collaboration', '', '4-3'), { reverse: true, style: 'muted' }),
+    split('Share when it is ready', 'Publish a page, send a link or export a file. You decide who sees what, and for how long.', ['Share links with passwords', 'Export to PDF and CSV', 'Activity history'], P('Screenshot: sharing', '', '4-3')),
+    featureGrid('And plenty more', '', [['bell', 'Notifications', 'Only the ones you actually want.'], ['search', 'Powerful search', 'Find anything in a few keystrokes.'], ['database', 'Integrations', 'Connect the tools you already use.']], { style: 'muted' }),
+    cta('See it for yourself', 'Free for 14 days. No credit card needed.', [['Start free trial', '/pricing', 'default']]),
+  ]) },
+
+  pricing: { name: 'Pricing', description: 'Three plan cards with a featured plan, plus a short FAQ.', slug: 'pricing', build: () => page('Pricing', 'Simple, honest pricing.', [
+    pageHeader('Pricing', 'Start free. Upgrade when you are ready. Cancel any time.'),
+    pricing('', '', [
+      tier('Starter', '$0', '/ month', 'For trying things out.', ['1 project', 'Basic features', 'Community support'], '/contact', false),
+      tier('Pro', '$12', '/ month', 'For individuals and small teams.', ['Unlimited projects', 'All features', 'Priority support', 'Version history'], '/contact', true),
+      tier('Team', '$29', '/ month', 'For growing companies.', ['Everything in Pro', 'Roles and permissions', 'Single sign-on', 'Dedicated onboarding'], '/contact', false),
+    ]),
+    faq('Pricing questions', [['Can I change plans later?', 'Yes. Upgrade or downgrade whenever you like, and we will adjust the next invoice.'], ['Is there a free trial?', 'Every paid plan starts with a 14 day trial. No credit card needed.'], ['Do you offer discounts?', 'Yes, for non-profits, students and annual billing. Just ask.']]),
+  ]) },
+
+  faq: { name: 'FAQ', description: 'A header and an accordion of questions.', slug: 'faq', build: () => page('FAQ', 'Answers to common questions.', [
+    pageHeader('Frequently asked questions', 'Cannot find what you need? Get in touch and we will help.'),
+    faq('', [['How do I get started?', 'Create an account, pick a template and you are up and running in a few minutes.'], ['Can I import my existing work?', 'Yes. You can import from the most common formats, and our team can help with larger moves.'], ['Is my data safe?', 'We encrypt your data in transit and at rest, and you can export or delete it whenever you like.'], ['What if I need help?', 'Email us any time. We reply within one working day, usually much sooner.'], ['Can I cancel?', 'Of course. There are no contracts, and you can cancel in a couple of clicks.']]),
+    cta('Still have questions?', 'We are happy to help.', [['Contact us', '/contact', 'default']]),
+  ]) },
+
+  about: { name: 'About', description: 'Story, values and a short team section.', slug: 'about', build: () => page('About', 'About {{company}}.', [
+    pageHeader('About {{company}}', 'A small team with a simple idea.'),
+    split('Our story', 'We started {{company}} because we were tired of doing things the hard way. What began as a side project is now a company that customers rely on every day.', null, P('Team photo', '', '3-2')),
+    featureGrid('What we believe', '', [['heart', 'People first', 'Good work comes from people who feel looked after.'], ['check', 'Do it properly', 'We would rather do fewer things and do them well.'], ['world', 'Be a good neighbor', 'We care about the community around us.']], { style: 'muted' }),
+    team('Meet the team', '', [['Alex Morgan', 'Founder'], ['Sam Rivera', 'Design lead'], ['Jordan Lee', 'Engineering'], ['Taylor Kim', 'Customer care']]),
+    cta('Want to work with us?', 'We would love to hear from you.', [['Get in touch', '/contact', 'default']]),
+  ]) },
+
+  services: { name: 'Services', description: 'Service cards, a process and a call to action.', slug: 'services', build: () => page('Services', 'What we do.', [
+    pageHeader('Our services', 'Clear scope, fair prices and no surprises.'),
+    SEC([ROW([['Consultation', 'A short session to understand what you need and recommend the best way forward.', 'From $90'], ['Standard service', 'Our most popular option, covering everything for a typical job.', 'From $240'], ['Full project', 'Planned and managed from start to finish, with a single point of contact.', 'Custom quote']].map(([t, x, p]) => COL([el('panel', { title: t, meta: p, content: `<p>${x}</p>`, link: '/contact', link_text: 'Ask about this', style: 'card-default' })], { width_medium: '1-3' })), { column_gap: 'medium', match: true })], { padding: 'large' }),
+    steps('How we work', [['Talk', 'We listen first and ask plenty of questions.'], ['Quote', 'You get a clear, fixed price in writing.'], ['Deliver', 'We do the work and check in along the way.']]),
+    cta('Ready to book?', 'Request a free quote today.', [['Request a quote', '/contact', 'default']]),
+  ]) },
+
+  work: { name: 'Portfolio / work', description: 'A grid of project cards with image placeholders.', slug: 'work', build: () => page('Work', 'Selected projects.', [
+    pageHeader('Selected work', 'A few things we are proud of.'),
+    projects([['Harbor Coffee Roasters', 'Brand identity'], ['Fieldnotes App', 'Product design'], ['Lumen Architects', 'Website'], ['The Night Library', 'Packaging'], ['Oak & Ember', 'Brand identity'], ['Meridian Health', 'Website'], ['Kite & Co.', 'Campaign'], ['Salt Studio', 'Website'], ['Bright Pantry', 'Packaging']]),
+    cta('Like what you see?', 'Tell us about your project.', [['Start a conversation', '/contact', 'default']], { style: 'secondary' }),
+  ]) },
+
+  team: { name: 'Team', description: 'A grid of team members with photo placeholders.', slug: 'team', build: () => page('Team', 'Meet the team.', [
+    pageHeader('The team', 'The people behind {{company}}.'),
+    team('', '', [['Alex Morgan', 'Founder'], ['Sam Rivera', 'Design lead'], ['Jordan Lee', 'Engineering'], ['Taylor Kim', 'Customer care'], ['Casey Patel', 'Operations'], ['Robin Ellis', 'Marketing'], ['Drew Ortiz', 'Support'], ['Quinn Baker', 'Finance']]),
+  ]) },
+
+  contact: { name: 'Contact', description: 'Contact details, opening hours and an email button.', slug: 'contact', build: () => page('Contact', 'Get in touch.', [
+    pageHeader('Contact us', 'We usually reply within one working day.'),
+    contactBlock([el('description_list_item', { title: 'Hours', content: 'Mon to Fri, 9:00 to 17:00' })]),
+    SEC([ROW([COL([P('Map', 'Embed a map of your location here', '16-9')])], { width: 'large' })], { padding: 'default', remove_top: true }),
+  ]) },
+
+  legal: { name: 'Legal (privacy / terms)', description: 'A plain text page for privacy, terms or similar.', slug: 'privacy', build: () => page('Privacy policy', 'How we handle your information.', [
+    pageHeader('Privacy policy', 'Last updated: {{year}}'),
+    SEC([ROW([COL([T('<h2>What we collect</h2><p>This is placeholder text. Replace it with a description of the information you collect, such as contact details sent through your forms.</p><h2>How we use it</h2><p>Explain how you use that information, who you share it with and how long you keep it.</p><h2>Your choices</h2><p>Explain how people can ask to see, correct or delete their information.</p><h2>Contact</h2><p>Questions? Email <a href="mailto:{{email}}">{{email}}</a>.</p>')])], { width: 'small' })], { padding: 'large' }),
+  ]) },
+
+  'coming-soon': { name: 'Coming soon', description: 'A single centered message with a signup button.', slug: 'coming-soon', build: () => page('Coming soon', 'Something new is on the way.', [
+    centered([el('headline', { title: 'Something new is coming', title_element: 'h1', style: 'heading-2xlarge' }), T('{{company}} is getting ready to launch. Leave your email and we will let you know the moment it is live.', { text_size: 'lead' }), BTN(['Notify me', 'mailto:{{email}}?subject=Notify%20me', 'primary'])], { style: 'primary', text_color: 'light', padding: 'xlarge', height: 'viewport', vertical_align: 'middle' }),
+  ], { showHeader: false, showFooter: false }) },
+
+  '404': { name: '404 (page not found)', description: 'A friendly message with a link back home.', slug: '404', build: () => page('Page not found', 'That page does not exist.', [
+    centered([el('headline', { title: '404', title_element: 'h1', style: 'heading-2xlarge', color: 'primary' }), H('We could not find that page', { title_element: 'h2' }), T('It may have moved, or the link might be wrong.'), BTN(['Back to home', '/', 'primary'])], { padding: 'xlarge' }),
+  ]) },
+};
+
+// ── logos (fake, as SVG) ────────────────────────────────────────
+const svg = (mark, color) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 56" role="img" aria-label="__NAME__"><title>__NAME__</title>${mark}<text x="64" y="37" font-family="-apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="26" font-weight="700" fill="${color}" letter-spacing="-.3">__NAME__</text></svg>\n`;
+const LOGOS = {
+  beacon: svg('<circle cx="28" cy="28" r="24" fill="#4f46e5"/><path d="M28 12v14l10 10" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28" cy="28" r="3.5" fill="#fff"/>', '#0f172a'),
+  northlight: svg('<rect x="6" y="6" width="44" height="44" fill="#111"/><path d="M6 50L50 6" stroke="#e4572e" stroke-width="7"/><circle cx="38" cy="38" r="6" fill="#fff"/>', '#111'),
+  greenfield: svg('<path d="M28 4C46 8 54 26 44 44 36 52 18 52 10 42 4 30 12 10 28 4Z" fill="#1f7a5c"/><path d="M14 46C22 34 30 26 40 16" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>', '#17332b'),
+};
+
+// ── site templates ──────────────────────────────────────────────
+const link = (label, href, children) => ({ label, href, ...(children ? { children } : {}) });
+const SITES = {
+  beacon: {
+    name: 'Product launch', description: 'A modern landing site for an app or SaaS product: hero with screenshot, features, pricing and FAQ.', accent: '#4f46e5', logo: LOGOS.beacon, brand: 'Beacon',
+    settings: { title: 'Beacon', variables: { company: 'Beacon', tagline: 'Plans, files and people in one calm place.', email: 'hello@example.com', phone: '(555) 010-2030', address: '123 Market Street, Springfield' }, theme: { '@global-primary-background': '#4f46e5', '@global-link-color': '#4f46e5', '@global-link-hover-color': '#3730a3', '@global-secondary-background': '#0f172a', '@global-muted-background': '#f5f6fb', '@base-heading-font-weight': '600', '@navbar-nav-item-text-transform': 'none', '@navbar-nav-item-font-size': '0.95rem' } },
+    pages: [['home-product', 'Home'], ['features', 'Features'], ['pricing', 'Pricing'], ['faq', 'FAQ'], ['contact', 'Contact']], cta: ['Start free trial', '/pricing'],
+  },
+  northlight: {
+    name: 'Studio portfolio', description: 'A confident, editorial site for a design studio, agency or freelancer, with a project grid.', accent: '#e4572e', logo: LOGOS.northlight, brand: 'Northlight',
+    settings: { title: 'Northlight', variables: { company: 'Northlight', tagline: 'Brands and websites with a point of view.', email: 'studio@example.com', phone: '(555) 010-4400', address: '48 Mill Lane, Portland' }, theme: { '@global-primary-background': '#e4572e', '@global-link-color': '#e4572e', '@global-link-hover-color': '#b8401d', '@global-secondary-background': '#111111', '@global-muted-background': '#f6f4f1', '@base-heading-font-family': "Georgia, 'Times New Roman', serif", '@base-heading-font-weight': '400', '@navbar-nav-item-text-transform': 'none' } },
+    pages: [['home-studio', 'Home'], ['work', 'Work'], ['about', 'About'], ['contact', 'Contact']], cta: ['Start a project', '/contact'],
+  },
+  greenfield: {
+    name: 'Small business', description: 'A warm, trustworthy site for a local service business: services, reasons to choose you, hours and reviews.', accent: '#1f7a5c', logo: LOGOS.greenfield, brand: 'Greenfield',
+    settings: { title: 'Greenfield', variables: { company: 'Greenfield', tagline: 'Friendly, reliable help for your home and garden.', email: 'hello@example.com', phone: '(555) 010-7788', address: '9 Orchard Road, Springfield' }, theme: { '@global-primary-background': '#1f7a5c', '@global-link-color': '#1f7a5c', '@global-link-hover-color': '#155a43', '@global-secondary-background': '#17332b', '@global-muted-background': '#f3f7f4', '@navbar-nav-item-text-transform': 'none' } },
+    pages: [['home-business', 'Home'], ['services', 'Services'], ['about', 'About'], ['contact', 'Contact']], cta: ['Book a visit', '/contact'],
+  },
+};
+
+const w = (file, data) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, typeof data === 'string' ? data : JSON.stringify(data, null, 2) + '\n'); };
+const slugOf = (key) => PAGES[key].slug;
+
+function header(spec) {
+  reset();
+  return { layout: [SEC([ROW([
+    COL([el('logo', { height: '40', link: '/' })], { width_default: 'expand' }),
+    COL([el('navbar', { menu: 'main', show_logo: false, transparent: true, cta_label: spec.cta[0], cta_link: spec.cta[1] })], { width_default: 'auto' }),
+  ], { vertical_align: 'middle' })], { style: '', padding: 'remove' })] };
+}
+function footer(spec) {
+  reset();
+  return { layout: [SEC([
+    ROW([
+      COL([el('logo', { height: '32', link: '/' }), T('{{tagline}}', { color: 'muted' })], { width_medium: '1-2' }),
+      COL([el('headline', { title: 'Pages', title_element: 'div', style: 'h5' }), el('menu', { menu: 'footer', style: 'nav-default' })], { width_medium: '1-4', width_small: '1-2' }),
+      COL([el('headline', { title: 'Contact', title_element: 'div', style: 'h5' }), T('{{email}}<br>{{phone}}<br>{{address}}', { color: 'muted' })], { width_medium: '1-4', width_small: '1-2' }),
+    ], { column_gap: 'large' }),
+    ROW([COL([T('© {{year}} {{company}}. All rights reserved.', { margin: 'remove', color: 'muted' })], { width_default: '1-1' })], { }),
+  ], { style: 'secondary', padding: 'large', text_color: 'light' })] };
+}
+
+fs.rmSync(path.join(ROOT, 'sites'), { recursive: true, force: true });
+fs.rmSync(path.join(ROOT, 'pages'), { recursive: true, force: true });
+
+for (const [sid, spec] of Object.entries(SITES)) {
+  const dir = path.join(ROOT, 'sites', sid);
+  w(path.join(dir, 'template.json'), { id: sid, name: spec.name, description: spec.description, accent: spec.accent, pages: spec.pages.map(([k, t]) => t) });
+  w(path.join(dir, 'settings.json'), { lang: 'en', urlStyle: 'flat', prettyUrls: false, logo: 'media/logo.svg', ...spec.settings, customLess: '', headCode: '', footCode: '' });
+  w(path.join(dir, 'menus.json'), {
+    main: spec.pages.map(([k, t]) => link(t, k.startsWith('home') ? '/' : `/${slugOf(k)}`)),
+    footer: spec.pages.map(([k, t]) => link(t, k.startsWith('home') ? '/' : `/${slugOf(k)}`)),
+  });
+  w(path.join(dir, 'partials/header.json'), header(spec));
+  w(path.join(dir, 'partials/footer.json'), footer(spec));
+  w(path.join(dir, 'media/logo.svg'), spec.logo.replaceAll('__NAME__', spec.brand));
+  for (const [key, title] of spec.pages) {
+    reset();
+    const p = PAGES[key].build();
+    const slug = key.startsWith('home') ? 'index' : PAGES[key].slug;
+    w(path.join(dir, 'pages', `${slug}.json`), { ...p, title, slug });
+  }
+}
+for (const [key, def] of Object.entries(PAGES)) {
+  reset();
+  const p = def.build();
+  w(path.join(ROOT, 'pages', `${key}.json`), { ...p, id: key, name: def.name, metaDescription: p.description, description: def.description, slug: def.slug });
+}
+console.log('templates written:', Object.keys(SITES).length, 'sites,', Object.keys(PAGES).length, 'pages');

@@ -1,0 +1,94 @@
+{
+  "title": "Privacy policy",
+  "description": "A plain text page for privacy, terms or similar.",
+  "layout": [
+    {
+      "id": "t5",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t4",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "Privacy policy",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "Last updated: {{year}}",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t9",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t8",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t7",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "t6",
+                  "type": "text",
+                  "props": {
+                    "content": "<h2>What we collect</h2><p>This is placeholder text. Replace it with a description of the information you collect, such as contact details sent through your forms.</p><h2>How we use it</h2><p>Explain how you use that information, who you share it with and how long you keep it.</p><h2>Your choices</h2><p>Explain how people can ask to see, correct or delete their information.</p><h2>Contact</h2><p>Questions? Email <a href=\"mailto:{{email}}\">{{email}}</a>.</p>"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "id": "legal",
+  "name": "Legal (privacy / terms)",
+  "metaDescription": "How we handle your information.",
+  "slug": "privacy"
+}

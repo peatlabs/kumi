@@ -1,0 +1,27 @@
+{
+  "lang": "en",
+  "urlStyle": "flat",
+  "prettyUrls": false,
+  "logo": "media/logo.svg",
+  "title": "Beacon",
+  "variables": {
+    "company": "Beacon",
+    "tagline": "Plans, files and people in one calm place.",
+    "email": "hello@example.com",
+    "phone": "(555) 010-2030",
+    "address": "123 Market Street, Springfield"
+  },
+  "theme": {
+    "@global-primary-background": "#4f46e5",
+    "@global-link-color": "#4f46e5",
+    "@global-link-hover-color": "#3730a3",
+    "@global-secondary-background": "#0f172a",
+    "@global-muted-background": "#f5f6fb",
+    "@base-heading-font-weight": "600",
+    "@navbar-nav-item-text-transform": "none",
+    "@navbar-nav-item-font-size": "0.95rem"
+  },
+  "customLess": "",
+  "headCode": "",
+  "footCode": ""
+}

@@ -128,6 +128,12 @@ const server = http.createServer(async (req, res) => {
     }
 
     // ── Sites (the list Kumi manages) ───────────────
+    if (p === '/api/templates' && req.method === 'GET') {
+      const sd = path.join(ROOT, 'templates/sites'), pd = path.join(ROOT, 'templates/pages');
+      const sites = fs.existsSync(sd) ? fs.readdirSync(sd).filter((d) => fs.existsSync(path.join(sd, d, 'template.json'))).map((d) => ({ ...readJson(path.join(sd, d, 'template.json')), home: readJson(path.join(sd, d, 'pages/index.json'), { layout: [] }).layout })) : [];
+      const pages = fs.existsSync(pd) ? fs.readdirSync(pd).filter((f) => f.endsWith('.json')).map((f) => { const t = readJson(path.join(pd, f)); return { id: t.id, name: t.name, description: t.description, layout: t.layout }; }) : [];
+      return send(res, 200, { sites, pages });
+    }
     if (p === '/api/sites' && req.method === 'GET') return send(res, 200, { ...listSites(), current: SITE });
     if (p === '/api/sites' && req.method === 'POST') {
       try { const s = addSite(await json(req)); return send(res, 200, { ok: true, site: s, ...listSites() }); } catch (e) { return send(res, 400, { error: e.message }); }
@@ -198,11 +204,20 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p === '/api/pages' && req.method === 'POST') {
-      const { title, slug } = await json(req);
+      const { title, slug, template } = await json(req);
+      let tpl = null;
+      if (template) {
+        if (!/^[\w-]+$/.test(template)) return send(res, 400, { error: 'Unknown template.' });
+        tpl = readJson(path.join(ROOT, 'templates/pages', `${template}.json`), null);
+        if (!tpl) return send(res, 400, { error: 'Unknown template.' });
+      }
       const s = safeSlug(slug || title);
       if (!s) return send(res, 400, { error: 'Slug required' });
       if (fs.existsSync(pagePath(s))) return send(res, 400, { error: 'A page with that slug exists.' });
-      writeJson(pagePath(s), { title: title || s, slug: s, description: '', layout: [] });
+      const doc = { title: title || s, slug: s, description: tpl?.metaDescription || '', layout: tpl?.layout || [] };
+      if (tpl && tpl.showHeader === false) doc.showHeader = false;
+      if (tpl && tpl.showFooter === false) doc.showFooter = false;
+      writeJson(pagePath(s), doc);
       return send(res, 200, { ok: true, slug: s });
     }
 

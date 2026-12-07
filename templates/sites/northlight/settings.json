@@ -1,0 +1,27 @@
+{
+  "lang": "en",
+  "urlStyle": "flat",
+  "prettyUrls": false,
+  "logo": "media/logo.svg",
+  "title": "Northlight",
+  "variables": {
+    "company": "Northlight",
+    "tagline": "Brands and websites with a point of view.",
+    "email": "studio@example.com",
+    "phone": "(555) 010-4400",
+    "address": "48 Mill Lane, Portland"
+  },
+  "theme": {
+    "@global-primary-background": "#e4572e",
+    "@global-link-color": "#e4572e",
+    "@global-link-hover-color": "#b8401d",
+    "@global-secondary-background": "#111111",
+    "@global-muted-background": "#f6f4f1",
+    "@base-heading-font-family": "Georgia, 'Times New Roman', serif",
+    "@base-heading-font-weight": "400",
+    "@navbar-nav-item-text-transform": "none"
+  },
+  "customLess": "",
+  "headCode": "",
+  "footCode": ""
+}

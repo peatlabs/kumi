@@ -1,0 +1,674 @@
+{
+  "title": "Home",
+  "description": "An independent design studio.",
+  "layout": [
+    {
+      "id": "t8",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "xlarge"
+      },
+      "children": [
+        {
+          "id": "t7",
+          "type": "row",
+          "props": {},
+          "children": [
+            {
+              "id": "t6",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "2-3"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "We design brands and websites with a point of view.",
+                    "title_element": "h1",
+                    "style": "heading-xlarge"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "{{company}} is a small studio making thoughtful identities, sites and products for people we believe in.",
+                    "text_size": "lead",
+                    "color": "muted"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t5",
+                  "type": "button",
+                  "props": {
+                    "margin": "default"
+                  },
+                  "children": [
+                    {
+                      "id": "t3",
+                      "type": "button_item",
+                      "props": {
+                        "content": "See our work",
+                        "link": "/work",
+                        "style": "primary"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t4",
+                      "type": "button_item",
+                      "props": {
+                        "content": "Get in touch",
+                        "link": "/contact",
+                        "style": "text"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ty",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tx",
+          "type": "row",
+          "props": {
+            "column_gap": "medium",
+            "row_gap": "large"
+          },
+          "children": [
+            {
+              "id": "tc",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "t9",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Project image",
+                    "note": "",
+                    "ratio": "4-3",
+                    "frame": false
+                  },
+                  "children": []
+                },
+                {
+                  "id": "ta",
+                  "type": "headline",
+                  "props": {
+                    "title": "Harbor Coffee Roasters",
+                    "title_element": "h3",
+                    "style": "h5",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tb",
+                  "type": "text",
+                  "props": {
+                    "content": "Brand identity",
+                    "color": "muted",
+                    "margin": "remove"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "tg",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "td",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Project image",
+                    "note": "",
+                    "ratio": "4-3",
+                    "frame": false
+                  },
+                  "children": []
+                },
+                {
+                  "id": "te",
+                  "type": "headline",
+                  "props": {
+                    "title": "Fieldnotes App",
+                    "title_element": "h3",
+                    "style": "h5",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tf",
+                  "type": "text",
+                  "props": {
+                    "content": "Product design",
+                    "color": "muted",
+                    "margin": "remove"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "tk",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "th",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Project image",
+                    "note": "",
+                    "ratio": "4-3",
+                    "frame": false
+                  },
+                  "children": []
+                },
+                {
+                  "id": "ti",
+                  "type": "headline",
+                  "props": {
+                    "title": "Lumen Architects",
+                    "title_element": "h3",
+                    "style": "h5",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tj",
+                  "type": "text",
+                  "props": {
+                    "content": "Website",
+                    "color": "muted",
+                    "margin": "remove"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "to",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "tl",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Project image",
+                    "note": "",
+                    "ratio": "4-3",
+                    "frame": false
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tm",
+                  "type": "headline",
+                  "props": {
+                    "title": "The Night Library",
+                    "title_element": "h3",
+                    "style": "h5",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tn",
+                  "type": "text",
+                  "props": {
+                    "content": "Packaging",
+                    "color": "muted",
+                    "margin": "remove"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "ts",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "tp",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Project image",
+                    "note": "",
+                    "ratio": "4-3",
+                    "frame": false
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tq",
+                  "type": "headline",
+                  "props": {
+                    "title": "Oak & Ember",
+                    "title_element": "h3",
+                    "style": "h5",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tr",
+                  "type": "text",
+                  "props": {
+                    "content": "Brand identity",
+                    "color": "muted",
+                    "margin": "remove"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "tw",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "tt",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Project image",
+                    "note": "",
+                    "ratio": "4-3",
+                    "frame": false
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tu",
+                  "type": "headline",
+                  "props": {
+                    "title": "Meridian Health",
+                    "title_element": "h3",
+                    "style": "h5",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tv",
+                  "type": "text",
+                  "props": {
+                    "content": "Website",
+                    "color": "muted",
+                    "margin": "remove"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t18",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t17",
+          "type": "row",
+          "props": {
+            "column_gap": "large"
+          },
+          "children": [
+            {
+              "id": "t10",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3"
+              },
+              "children": [
+                {
+                  "id": "tz",
+                  "type": "headline",
+                  "props": {
+                    "title": "What we do",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "t16",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "2-3"
+              },
+              "children": [
+                {
+                  "id": "t15",
+                  "type": "list",
+                  "props": {
+                    "style": "hyphen",
+                    "size": "large",
+                    "divider": true
+                  },
+                  "children": [
+                    {
+                      "id": "t11",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Brand strategy and identity"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t12",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Websites and web apps"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t13",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Packaging and print"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t14",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Art direction and photography"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t1m",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "default"
+      },
+      "children": [
+        {
+          "id": "t1l",
+          "type": "row",
+          "props": {
+            "column_gap": "large"
+          },
+          "children": [
+            {
+              "id": "t1b",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-4",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "t19",
+                  "type": "headline",
+                  "props": {
+                    "title": "12",
+                    "title_element": "div",
+                    "style": "heading-large",
+                    "color": "primary",
+                    "margin": "remove",
+                    "text_align": "center"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t1a",
+                  "type": "text",
+                  "props": {
+                    "content": "years in practice",
+                    "text_align": "center",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "t1e",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-4",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "t1c",
+                  "type": "headline",
+                  "props": {
+                    "title": "140+",
+                    "title_element": "div",
+                    "style": "heading-large",
+                    "color": "primary",
+                    "margin": "remove",
+                    "text_align": "center"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t1d",
+                  "type": "text",
+                  "props": {
+                    "content": "projects shipped",
+                    "text_align": "center",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "t1h",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-4",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "t1f",
+                  "type": "headline",
+                  "props": {
+                    "title": "9",
+                    "title_element": "div",
+                    "style": "heading-large",
+                    "color": "primary",
+                    "margin": "remove",
+                    "text_align": "center"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t1g",
+                  "type": "text",
+                  "props": {
+                    "content": "awards",
+                    "text_align": "center",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "t1k",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-4",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "t1i",
+                  "type": "headline",
+                  "props": {
+                    "title": "4",
+                    "title_element": "div",
+                    "style": "heading-large",
+                    "color": "primary",
+                    "margin": "remove",
+                    "text_align": "center"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t1j",
+                  "type": "text",
+                  "props": {
+                    "content": "people, one dog",
+                    "text_align": "center",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t1t",
+      "type": "section",
+      "props": {
+        "style": "secondary",
+        "padding": "large",
+        "text_color": "light"
+      },
+      "children": [
+        {
+          "id": "t1s",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t1r",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1n",
+                  "type": "headline",
+                  "props": {
+                    "title": "Have a project in mind?",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t1o",
+                  "type": "text",
+                  "props": {
+                    "content": "We take on a handful of new projects each quarter.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t1q",
+                  "type": "button",
+                  "props": {
+                    "margin": "default"
+                  },
+                  "children": [
+                    {
+                      "id": "t1p",
+                      "type": "button_item",
+                      "props": {
+                        "content": "Start a conversation",
+                        "link": "/contact",
+                        "style": "default"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "slug": "index"
+}

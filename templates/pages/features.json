@@ -1,0 +1,609 @@
+{
+  "title": "Features",
+  "description": "Alternating feature sections with screenshots.",
+  "layout": [
+    {
+      "id": "t5",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t4",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "Features",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "Everything you need to plan, build and share.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tg",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tf",
+          "type": "row",
+          "props": {
+            "column_gap": "large",
+            "vertical_align": "middle"
+          },
+          "children": [
+            {
+              "id": "td",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-2",
+                "vertical_align": "middle",
+                "order_first": false
+              },
+              "children": [
+                {
+                  "id": "t7",
+                  "type": "headline",
+                  "props": {
+                    "title": "Plan without the chaos",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t8",
+                  "type": "text",
+                  "props": {
+                    "content": "Turn loose ideas into clear plans. Boards, lists and timelines all show the same work, so everyone sees the same picture."
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tc",
+                  "type": "list",
+                  "props": {
+                    "style": "bullet",
+                    "margin": "default"
+                  },
+                  "children": [
+                    {
+                      "id": "t9",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Boards, lists and timelines"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "ta",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Reminders that are not annoying"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tb",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Templates for repeat work"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "te",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-2"
+              },
+              "children": [
+                {
+                  "id": "t6",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Screenshot: planning",
+                    "note": "",
+                    "ratio": "4-3",
+                    "frame": true
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tr",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tq",
+          "type": "row",
+          "props": {
+            "column_gap": "large",
+            "vertical_align": "middle"
+          },
+          "children": [
+            {
+              "id": "to",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-2",
+                "vertical_align": "middle",
+                "order_first": true
+              },
+              "children": [
+                {
+                  "id": "ti",
+                  "type": "headline",
+                  "props": {
+                    "title": "Work together, live",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tj",
+                  "type": "text",
+                  "props": {
+                    "content": "Comment, assign and edit side by side. No more version-of-the-file-final-v2."
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tn",
+                  "type": "list",
+                  "props": {
+                    "style": "bullet",
+                    "margin": "default"
+                  },
+                  "children": [
+                    {
+                      "id": "tk",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Real-time editing"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tl",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Comments and mentions"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tm",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Roles and permissions"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "tp",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-2"
+              },
+              "children": [
+                {
+                  "id": "th",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Screenshot: collaboration",
+                    "note": "",
+                    "ratio": "4-3",
+                    "frame": true
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t12",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t11",
+          "type": "row",
+          "props": {
+            "column_gap": "large",
+            "vertical_align": "middle"
+          },
+          "children": [
+            {
+              "id": "tz",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-2",
+                "vertical_align": "middle",
+                "order_first": false
+              },
+              "children": [
+                {
+                  "id": "tt",
+                  "type": "headline",
+                  "props": {
+                    "title": "Share when it is ready",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tu",
+                  "type": "text",
+                  "props": {
+                    "content": "Publish a page, send a link or export a file. You decide who sees what, and for how long."
+                  },
+                  "children": []
+                },
+                {
+                  "id": "ty",
+                  "type": "list",
+                  "props": {
+                    "style": "bullet",
+                    "margin": "default"
+                  },
+                  "children": [
+                    {
+                      "id": "tv",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Share links with passwords"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tw",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Export to PDF and CSV"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tx",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Activity history"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "t10",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-2"
+              },
+              "children": [
+                {
+                  "id": "ts",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Screenshot: sharing",
+                    "note": "",
+                    "ratio": "4-3",
+                    "frame": true
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t1j",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t15",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t14",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t13",
+                  "type": "headline",
+                  "props": {
+                    "title": "And plenty more",
+                    "title_element": "h2",
+                    "text_align": "center"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t1i",
+          "type": "row",
+          "props": {
+            "column_gap": "large",
+            "row_gap": "large"
+          },
+          "children": [
+            {
+              "id": "t19",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "t16",
+                  "type": "icon",
+                  "props": {
+                    "icon": "bell",
+                    "ratio": "2",
+                    "color": "primary"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t17",
+                  "type": "headline",
+                  "props": {
+                    "title": "Notifications",
+                    "title_element": "h3",
+                    "style": "h4",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t18",
+                  "type": "text",
+                  "props": {
+                    "content": "Only the ones you actually want.",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "t1d",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "t1a",
+                  "type": "icon",
+                  "props": {
+                    "icon": "search",
+                    "ratio": "2",
+                    "color": "primary"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t1b",
+                  "type": "headline",
+                  "props": {
+                    "title": "Powerful search",
+                    "title_element": "h3",
+                    "style": "h4",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t1c",
+                  "type": "text",
+                  "props": {
+                    "content": "Find anything in a few keystrokes.",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "t1h",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "t1e",
+                  "type": "icon",
+                  "props": {
+                    "icon": "database",
+                    "ratio": "2",
+                    "color": "primary"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t1f",
+                  "type": "headline",
+                  "props": {
+                    "title": "Integrations",
+                    "title_element": "h3",
+                    "style": "h4",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t1g",
+                  "type": "text",
+                  "props": {
+                    "content": "Connect the tools you already use.",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t1q",
+      "type": "section",
+      "props": {
+        "style": "primary",
+        "padding": "large",
+        "text_color": "light"
+      },
+      "children": [
+        {
+          "id": "t1p",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t1o",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1k",
+                  "type": "headline",
+                  "props": {
+                    "title": "See it for yourself",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t1l",
+                  "type": "text",
+                  "props": {
+                    "content": "Free for 14 days. No credit card needed.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t1n",
+                  "type": "button",
+                  "props": {
+                    "margin": "default"
+                  },
+                  "children": [
+                    {
+                      "id": "t1m",
+                      "type": "button_item",
+                      "props": {
+                        "content": "Start free trial",
+                        "link": "/pricing",
+                        "style": "default"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "id": "features",
+  "name": "Features",
+  "metaDescription": "What {{company}} can do.",
+  "slug": "features"
+}

@@ -1,0 +1,25 @@
+{
+  "lang": "en",
+  "urlStyle": "flat",
+  "prettyUrls": false,
+  "logo": "media/logo.svg",
+  "title": "Greenfield",
+  "variables": {
+    "company": "Greenfield",
+    "tagline": "Friendly, reliable help for your home and garden.",
+    "email": "hello@example.com",
+    "phone": "(555) 010-7788",
+    "address": "9 Orchard Road, Springfield"
+  },
+  "theme": {
+    "@global-primary-background": "#1f7a5c",
+    "@global-link-color": "#1f7a5c",
+    "@global-link-hover-color": "#155a43",
+    "@global-secondary-background": "#17332b",
+    "@global-muted-background": "#f3f7f4",
+    "@navbar-nav-item-text-transform": "none"
+  },
+  "customLess": "",
+  "headCode": "",
+  "footCode": ""
+}

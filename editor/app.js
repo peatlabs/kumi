@@ -4,6 +4,7 @@ import { openTableEditor, blankData } from '/editor/table-editor.js';
 import { openSites } from '/editor/sites-panel.js';
 import { openPublish } from '/editor/publish-panel.js';
 import { richField, mountRich } from '/editor/rich-text.js';
+import { cardsHtml } from '/editor/templates-ui.js';
 import { styleHtml, settingsFor, paintWells } from '/editor/style-panel.js';
 const $ = (s, el = document) => el.querySelector(s);
 const h = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -113,8 +114,9 @@ async function revertDoc() {
 const snippet = (n) => {
   const p = n.props || {};
   const raw = p.title || p.content || p.text || p.logo_text || p.menu || p.src || p.icon || '';
-  return String(raw).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+  return decodeEntities(String(raw).replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim().slice(0, 80);
 };
+const decodeEntities = (t) => { const e = document.createElement('textarea'); e.innerHTML = t; return e.value; };
 
 const itemLabel = (n, i) => {
   const p = n.props || {};
@@ -124,6 +126,12 @@ const itemLabel = (n, i) => {
 const ICON = { section: '▤', row: '☰', column: '▯', headline: '═', text: '≡', image: '▣', button: '▭', divider: '─', icon: '★', list: '☷', accordion: '☰', grid: '▦', navbar: '▬', site_title: 'T', logo: '◐', menu: '≣', html: '‹›', switcher: '⊟', slideshow: '▶', gallery: '▦', video: '▷', table: '▦', code: '‹›', panel: '▢', overlay: '◪', placeholder: '▨' };
 const icon = (t) => ICON[t] || '▫';
 // colour of an element's icon chip in the tree: by kind of element
+// columns that add up to more than one line wrap, like the page does (six 1/3 columns are two rows of three)
+function wrapCols(kids, fr) {
+  const m = String(kids[0]?.props?.width_medium || '').match(/^(\d+)-(\d+)$/);
+  const per = m ? Math.round(+m[2] / +m[1]) : 0;
+  return per > 1 && kids.length > per ? `repeat(${Math.min(per, 4)},minmax(0,1fr))` : fr.join(' ');
+}
 const MEDIA = new Set(['image', 'video', 'gallery', 'slideshow', 'slider', 'overlay', 'overlay_slider', 'icon']);
 const tone = (n) => {
   if (MEDIA.has(n.type)) return 'teal';
@@ -171,7 +179,7 @@ function renderTree() {
       }
       if (n.type === 'row') {
         const fr = kids.map((c) => { const m = String(c.props?.width_medium || '').match(/^(\d+)-(\d+)$/); return `minmax(0,${m ? (m[1] / m[2]).toFixed(3) : 1}fr)`; });
-        rows.push(`<div class="rowgrid ${S.sel === n.id ? 'sel' : ''}" data-rowid="${n.id}" style="grid-template-columns:${fr.join(' ')}">`);
+        rows.push(`<div class="rowgrid ${S.sel === n.id ? 'sel' : ''}" data-rowid="${n.id}" style="grid-template-columns:${wrapCols(kids, fr)}">`);
         kids.forEach((col) => {
           const wm = String(col.props?.width_medium || '').replace('-', '/');
           rows.push(`<div class="colcell ${S.sel === col.id ? 'sel' : ''}" data-colid="${col.id}" title="${h(col.props?.name || 'Column')}">`);
@@ -1348,13 +1356,27 @@ async function boot() {
     openDoc(e.target.value);
   });
   $('#newPage').onclick = async () => {
-    const title = prompt('New page title:');
-    if (!title) return;
-    try {
-      const r = await api('/api/pages', { method: 'POST', body: JSON.stringify({ title }) });
-      S.pages = (await api('/api/state')).pages;
-      await openDoc(`page:${r.slug}`);
-    } catch (e) { toast(e.message, true); }
+    let tpls = [];
+    try { tpls = (await api('/api/templates')).pages; } catch {}
+    let sel = '';
+    const m = modal('New page', `<form id="npForm"><label class="lbl">Page title<input id="npTitle" placeholder="About us" autofocus></label>
+      <div class="lbl" style="margin-top:12px">Start from</div><div id="npCards">${cardsHtml(tpls, sel, h, { blank: true })}</div><div class="err" id="npErr"></div></form>`, { wide: true, buttons: [['Create page', 'ok']] });
+    const title = m.querySelector('#npTitle');
+    m.addEventListener('change', (e) => { if (e.target.name === 'tpl') { sel = e.target.value; m.querySelectorAll('.tcard').forEach((c) => c.classList.toggle('on', c.querySelector('input').checked)); const t = tpls.find((x) => x.id === sel); if (t && !title.value.trim()) title.placeholder = t.name.replace(/^Home: /, ''); } });
+    const create = async () => {
+      const t = tpls.find((x) => x.id === sel);
+      const name = title.value.trim() || (t ? t.name.replace(/^Home: /, '').replace(/ \(.*/, '') : '');
+      if (!name) { m.querySelector('#npErr').textContent = 'Give the page a title.'; return; }
+      try {
+        const r = await api('/api/pages', { method: 'POST', body: JSON.stringify({ title: name, template: sel || undefined }) });
+        S.pages = (await api('/api/state')).pages;
+        closeModal();
+        await openDoc(`page:${r.slug}`);
+      } catch (e) { m.querySelector('#npErr').textContent = e.message; }
+    };
+    m.querySelector('#npForm').onsubmit = (e) => { e.preventDefault(); create(); };
+    m.querySelector('[data-a="ok"]').onclick = create;
+    title.focus();
   };
   $('#delPage').onclick = async () => {
     if (!confirm(`Delete page “${S.doc.title}”? This cannot be undone.`)) return;

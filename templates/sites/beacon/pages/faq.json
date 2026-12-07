@@ -1,0 +1,215 @@
+{
+  "title": "FAQ",
+  "description": "Answers to common questions.",
+  "layout": [
+    {
+      "id": "t5",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t4",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "Frequently asked questions",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "Cannot find what you need? Get in touch and we will help.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tf",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "te",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "td",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "t6",
+                  "type": "headline",
+                  "props": {
+                    "title": "",
+                    "title_element": "h2",
+                    "text_align": "center"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tc",
+                  "type": "accordion",
+                  "props": {
+                    "open_first": true,
+                    "collapsible": true
+                  },
+                  "children": [
+                    {
+                      "id": "t7",
+                      "type": "accordion_item",
+                      "props": {
+                        "title": "How do I get started?",
+                        "content": "<p>Create an account, pick a template and you are up and running in a few minutes.</p>"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t8",
+                      "type": "accordion_item",
+                      "props": {
+                        "title": "Can I import my existing work?",
+                        "content": "<p>Yes. You can import from the most common formats, and our team can help with larger moves.</p>"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t9",
+                      "type": "accordion_item",
+                      "props": {
+                        "title": "Is my data safe?",
+                        "content": "<p>We encrypt your data in transit and at rest, and you can export or delete it whenever you like.</p>"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "ta",
+                      "type": "accordion_item",
+                      "props": {
+                        "title": "What if I need help?",
+                        "content": "<p>Email us any time. We reply within one working day, usually much sooner.</p>"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tb",
+                      "type": "accordion_item",
+                      "props": {
+                        "title": "Can I cancel?",
+                        "content": "<p>Of course. There are no contracts, and you can cancel in a couple of clicks.</p>"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tm",
+      "type": "section",
+      "props": {
+        "style": "primary",
+        "padding": "large",
+        "text_color": "light"
+      },
+      "children": [
+        {
+          "id": "tl",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "tk",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "tg",
+                  "type": "headline",
+                  "props": {
+                    "title": "Still have questions?",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "th",
+                  "type": "text",
+                  "props": {
+                    "content": "We are happy to help.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tj",
+                  "type": "button",
+                  "props": {
+                    "margin": "default"
+                  },
+                  "children": [
+                    {
+                      "id": "ti",
+                      "type": "button_item",
+                      "props": {
+                        "content": "Contact us",
+                        "link": "/contact",
+                        "style": "default"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "slug": "faq"
+}

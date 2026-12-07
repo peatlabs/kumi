@@ -1,0 +1,86 @@
+{
+  "title": "Page not found",
+  "description": "A friendly message with a link back home.",
+  "layout": [
+    {
+      "id": "t8",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "xlarge"
+      },
+      "children": [
+        {
+          "id": "t7",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t6",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "404",
+                    "title_element": "h1",
+                    "style": "heading-2xlarge",
+                    "color": "primary"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "headline",
+                  "props": {
+                    "title": "We could not find that page",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t3",
+                  "type": "text",
+                  "props": {
+                    "content": "It may have moved, or the link might be wrong."
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t5",
+                  "type": "button",
+                  "props": {
+                    "margin": "default"
+                  },
+                  "children": [
+                    {
+                      "id": "t4",
+                      "type": "button_item",
+                      "props": {
+                        "content": "Back to home",
+                        "link": "/",
+                        "style": "primary"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "id": "404",
+  "name": "404 (page not found)",
+  "metaDescription": "That page does not exist.",
+  "slug": "404"
+}

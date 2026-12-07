@@ -1,0 +1,451 @@
+{
+  "title": "Team",
+  "description": "A grid of team members with photo placeholders.",
+  "layout": [
+    {
+      "id": "t5",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t4",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "The team",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "The people behind {{company}}.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t16",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t8",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t7",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t6",
+                  "type": "headline",
+                  "props": {
+                    "title": "",
+                    "title_element": "h2",
+                    "text_align": "center"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t15",
+          "type": "row",
+          "props": {
+            "column_gap": "medium",
+            "row_gap": "large"
+          },
+          "children": [
+            {
+              "id": "tc",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-4",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "t9",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Photo: Alex Morgan",
+                    "note": "",
+                    "ratio": "1-1",
+                    "frame": false
+                  },
+                  "children": []
+                },
+                {
+                  "id": "ta",
+                  "type": "headline",
+                  "props": {
+                    "title": "Alex Morgan",
+                    "title_element": "h3",
+                    "style": "h5",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tb",
+                  "type": "text",
+                  "props": {
+                    "content": "Founder",
+                    "color": "muted",
+                    "margin": "remove"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "tg",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-4",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "td",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Photo: Sam Rivera",
+                    "note": "",
+                    "ratio": "1-1",
+                    "frame": false
+                  },
+                  "children": []
+                },
+                {
+                  "id": "te",
+                  "type": "headline",
+                  "props": {
+                    "title": "Sam Rivera",
+                    "title_element": "h3",
+                    "style": "h5",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tf",
+                  "type": "text",
+                  "props": {
+                    "content": "Design lead",
+                    "color": "muted",
+                    "margin": "remove"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "tk",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-4",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "th",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Photo: Jordan Lee",
+                    "note": "",
+                    "ratio": "1-1",
+                    "frame": false
+                  },
+                  "children": []
+                },
+                {
+                  "id": "ti",
+                  "type": "headline",
+                  "props": {
+                    "title": "Jordan Lee",
+                    "title_element": "h3",
+                    "style": "h5",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tj",
+                  "type": "text",
+                  "props": {
+                    "content": "Engineering",
+                    "color": "muted",
+                    "margin": "remove"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "to",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-4",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "tl",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Photo: Taylor Kim",
+                    "note": "",
+                    "ratio": "1-1",
+                    "frame": false
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tm",
+                  "type": "headline",
+                  "props": {
+                    "title": "Taylor Kim",
+                    "title_element": "h3",
+                    "style": "h5",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tn",
+                  "type": "text",
+                  "props": {
+                    "content": "Customer care",
+                    "color": "muted",
+                    "margin": "remove"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "ts",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-4",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "tp",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Photo: Casey Patel",
+                    "note": "",
+                    "ratio": "1-1",
+                    "frame": false
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tq",
+                  "type": "headline",
+                  "props": {
+                    "title": "Casey Patel",
+                    "title_element": "h3",
+                    "style": "h5",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tr",
+                  "type": "text",
+                  "props": {
+                    "content": "Operations",
+                    "color": "muted",
+                    "margin": "remove"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "tw",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-4",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "tt",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Photo: Robin Ellis",
+                    "note": "",
+                    "ratio": "1-1",
+                    "frame": false
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tu",
+                  "type": "headline",
+                  "props": {
+                    "title": "Robin Ellis",
+                    "title_element": "h3",
+                    "style": "h5",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tv",
+                  "type": "text",
+                  "props": {
+                    "content": "Marketing",
+                    "color": "muted",
+                    "margin": "remove"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "t10",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-4",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "tx",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Photo: Drew Ortiz",
+                    "note": "",
+                    "ratio": "1-1",
+                    "frame": false
+                  },
+                  "children": []
+                },
+                {
+                  "id": "ty",
+                  "type": "headline",
+                  "props": {
+                    "title": "Drew Ortiz",
+                    "title_element": "h3",
+                    "style": "h5",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tz",
+                  "type": "text",
+                  "props": {
+                    "content": "Support",
+                    "color": "muted",
+                    "margin": "remove"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "t14",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-4",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "t11",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Photo: Quinn Baker",
+                    "note": "",
+                    "ratio": "1-1",
+                    "frame": false
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t12",
+                  "type": "headline",
+                  "props": {
+                    "title": "Quinn Baker",
+                    "title_element": "h3",
+                    "style": "h5",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t13",
+                  "type": "text",
+                  "props": {
+                    "content": "Finance",
+                    "color": "muted",
+                    "margin": "remove"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "id": "team",
+  "name": "Team",
+  "metaDescription": "Meet the team.",
+  "slug": "team"
+}
