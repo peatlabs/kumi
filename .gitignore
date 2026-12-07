@@ -9,3 +9,4 @@ dist
 # Local editor settings
 .claude/settings.local.json
 .claude/
+release

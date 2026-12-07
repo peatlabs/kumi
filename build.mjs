@@ -68,7 +68,7 @@ export async function build() {
   return { dist: DIST, pages: written, files: files.length, speed, warnings: [...new Set(warnings)] };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   initActive(process.argv[2] && !process.argv[2].startsWith('-') ? process.argv[2] : null);
   build().then((r) => {
     console.log(`Built ${r.pages.length} page(s) → ${r.dist}`);

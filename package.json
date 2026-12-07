@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node server.mjs",
     "build": "node build.mjs",
-    "app": "electron ."
+    "app": "electron .",
+    "package": "electron-packager . Kumi --platform=darwin --arch=arm64 --out=release --overwrite --no-asar --prune=true --ignore='^/(release|dist|site|sites|\\.claude|\\.git|.*\\.zip)'"
   },
   "dependencies": {
     "basic-ftp": "^6.2.6",
@@ -19,6 +20,7 @@
     "uikit": "^3.25.31"
   },
   "devDependencies": {
+    "@electron/packager": "^20.3.1",
     "electron": "^45.6.1"
   },
   "main": "electron/main.cjs"
