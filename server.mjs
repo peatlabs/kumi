@@ -9,7 +9,7 @@ import { ROOT, SITE, DIST, loadSite, renderPage, readJson, writeJson, listDir } 
 import { listSites, addSite, updateSite, removeSite, activate, initActive, getSite } from './lib/sites.mjs';
 import * as publisher from './lib/publish.mjs';
 import { schemaForClient } from './lib/elements.mjs';
-import { compileTheme, THEME_GROUPS } from './lib/styles.mjs';
+import { compileTheme, compileThemeWithValues, THEME_GROUPS } from './lib/styles.mjs';
 import { build } from './build.mjs';
 
 let PORT = process.env.PORT || 4000;
@@ -206,7 +206,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p === '/api/theme-preview' && req.method === 'POST') {   // compile unsaved style settings for the live preview
-      try { return send(res, 200, { css: await compileTheme(await json(req)) }); } catch (e) { return send(res, 200, { error: `${e.message} (line ${e.line ?? '?'})` }); }
+      try { return send(res, 200, await compileThemeWithValues(await json(req))); } catch (e) { return send(res, 200, { error: `${e.message} (line ${e.line ?? '?'})` }); }
     }
     if (p === '/api/settings' && req.method === 'PUT') {
       const body = await json(req);

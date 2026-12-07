@@ -4,7 +4,7 @@ import { openTableEditor, blankData } from '/editor/table-editor.js';
 import { openSites } from '/editor/sites-panel.js';
 import { openPublish } from '/editor/publish-panel.js';
 import { richField, mountRich } from '/editor/rich-text.js';
-import { styleHtml, settingsFor } from '/editor/style-panel.js';
+import { styleHtml, settingsFor, paintWells } from '/editor/style-panel.js';
 const $ = (s, el = document) => el.querySelector(s);
 const h = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
@@ -121,6 +121,15 @@ function renderStyle() {
   const keep = el.scrollTop;
   el.innerHTML = leftTabs() + styleHtml(S, h, S.styleDraft, S.openGroups);
   el.scrollTop = keep;
+  paintWells(el, S.themeVals);
+  if (!S.themeVals) loadThemeVals();
+}
+// What every style variable currently evaluates to (resolved by the server's Less compile): used for the color wells and placeholders.
+async function loadThemeVals() {
+  try {
+    const r = await api('/api/theme-preview', { method: 'POST', body: JSON.stringify(S.styleDraft || S.settings) });
+    if (r.values) { S.themeVals = r.values; if (S.left === 'style') paintWells($('#tree'), S.themeVals); }
+  } catch {}
 }
 function renderTree() {
   if (S.left === 'style') return renderStyle();
@@ -1042,7 +1051,7 @@ async function liveCompile() {
   try {
     const r = await api('/api/theme-preview', { method: 'POST', body: JSON.stringify(S.styleDraft) });
     const err = $('#styleErr');
-    if (r.error) { if (err) err.textContent = r.error; } else { if (err) err.textContent = ''; S.liveCss = r.css; applyLiveCss(); }
+    if (r.error) { if (err) err.textContent = r.error; } else { if (err) err.textContent = ''; S.liveCss = r.css; if (r.values) { S.themeVals = r.values; if (S.left === 'style') paintWells($('#tree'), S.themeVals); } applyLiveCss(); }
   } catch (e) { toast(`Style preview failed: ${e.message}`, true); }
   liveBusy = false;
   if (livePending) { livePending = false; liveCompile(); }
@@ -1071,14 +1080,14 @@ function setupStyle() {
       readExtra(d);
       try {
         const r = await put('/api/settings', d);
-        S.settings = d; S.styleDraft = null; S.liveCss = null;
+        S.settings = d; S.styleDraft = null; S.liveCss = null; S.themeVals = null;
         if (r.lessError) { renderStyle(); $('#styleErr').textContent = r.lessError; return toast('Saved, but the Less has an error.', true, 6000); }
         toast('Style saved'); renderStyle(); schedulePreview(true);
       } catch (err) { toast(err.message, true); }
     }
     if (e.target.id === 'styleRevert') {
       if (!confirm('Discard your unsaved style changes?')) return;
-      S.styleDraft = null; S.liveCss = null; renderStyle(); schedulePreview(true);
+      S.styleDraft = null; S.liveCss = null; S.themeVals = null; renderStyle(); schedulePreview(true);
     }
   });
   tree.addEventListener('input', (e) => {
@@ -1089,7 +1098,7 @@ function setupStyle() {
       th[t.dataset.sv] = t.value;
       const c = tree.querySelector(`[data-svc="${CSS.escape(t.dataset.sv)}"]`); if (c && /^#[0-9a-f]{6}$/i.test(t.value)) c.value = t.value;
     } else if (t.dataset.svc) {
-      th[t.dataset.svc] = t.value;
+      th[t.dataset.svc] = t.value; t.style.opacity = 1;
       const x = tree.querySelector(`[data-sv="${CSS.escape(t.dataset.svc)}"]`); if (x) x.value = t.value;
     } else if (t.id === 'sExtra') readExtra(d);
     else if (t.id === 'sLess') d.customLess = t.value;
