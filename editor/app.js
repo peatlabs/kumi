@@ -1146,6 +1146,20 @@ function schedulePreview(now = false) {
   clearTimeout(previewTimer);
   previewTimer = setTimeout(refreshPreview, now ? 0 : 220);
 }
+// A rebuilt preview must not snap every switcher back to its first tab (that hid whatever you were editing, and made undo look broken):
+// copy the tab each switcher is on in the current preview into the new HTML before it is shown.
+function keepSwitchers(frame, next) {
+  let old; try { old = frame.contentDocument; } catch { return; }
+  if (!old?.body) return;
+  for (const panel of old.querySelectorAll('ul.uk-switcher[id]')) {
+    const idx = [...panel.children].findIndex((c) => c.classList.contains('uk-active'));
+    const np = next.getElementById(panel.id);
+    if (idx < 0 || !np || idx >= np.children.length) continue;
+    [...np.children].forEach((c, i) => c.classList.toggle('uk-active', i === idx));
+    const nav = [...next.querySelectorAll('[uk-tab],[uk-switcher]')].find((n) => (n.getAttribute('uk-tab') || n.getAttribute('uk-switcher') || '').includes(`connect: #${panel.id}`));
+    if (nav) [...nav.children].forEach((c, i) => c.classList.toggle('uk-active', i === idx));
+  }
+}
 async function refreshPreview() {
   const frame = $('#preview');
   let y = 0;
@@ -1155,6 +1169,7 @@ async function refreshPreview() {
     // Update in place when only the page body changed (no reload, so no flash and no scroll jump while typing).
     // Anything else (styles, scripts, first load) still reloads the frame.
     const next = new DOMParser().parseFromString(r.html, 'text/html');
+    keepSwitchers(frame, next);
     const scripts = [...next.body.querySelectorAll('script')].map((x) => x.outerHTML).filter((x) => !x.includes('__pbScroll')).join('');
     const sig = next.head.innerHTML + '\u0000' + scripts;
     const doc = frame.contentDocument;
@@ -1165,7 +1180,7 @@ async function refreshPreview() {
       postSelect(false);
     } else {
       frame.dataset.sig = sig;
-      frame.srcdoc = r.html;
+      frame.srcdoc = '<!DOCTYPE html>\n' + next.documentElement.outerHTML;
     }
     if (r.warnings?.length) $('#status').title = r.warnings.join('\n');
   } catch (e) {
