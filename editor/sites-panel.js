@@ -20,7 +20,7 @@ export function openSites({ api, h, toast, dirty, forced = false }) {
     </div>`).join('') || '<div class="empty">No sites yet. Create a new site or add a folder you already have.</div>';
     const form = mode === 'list' ? '' : formHtml();
     ov.innerHTML = `<div class="sites-win" role="dialog" aria-label="Sites">
-      <header><b>Your sites</b><span class="grow"></span>${forced && !data.sites.length ? '' : '<button class="btn small" data-a="close">✕</button>'}</header>
+      <header><b>Your sites</b><span class="grow"></span>${forced ? '' : '<button class="btn small" data-a="close">✕</button>'}</header>
       <div class="sbody">${mode === 'list' ? `<div class="slist">${rows}</div><div class="sfoot"><button class="btn primary" data-a="new">+ New site</button><button class="btn" data-a="existing">Add existing folder</button></div>
       <p class="hint">Removing a site only takes it off this list. Your files are never deleted.</p>` : form}</div></div>`;
   }
