@@ -331,3 +331,9 @@ tm-more[inline]::before { content: '⋯ ' attr(label) ' · inline link'; }
 .cwell { display: inline-block; flex: none; width: 30px; height: 26px; border: 1px solid #c8ccd2; border-radius: 4px; overflow: hidden; background: repeating-conic-gradient(#bbb 0 25%, #fff 0 50%) 0 0 / 8px 8px; }
 .cwell input[type=color] { width: 100%; height: 100%; padding: 0; border: 0; background: none; display: block; }
 .cwell input[type=color]::-webkit-color-swatch-wrapper { padding: 0; } .cwell input[type=color]::-webkit-color-swatch { border: 0; }
+
+/* Row action buttons sit on top of the row's text (fading it) instead of pushing out past the sidebar edge */
+.trow { --rb: #fff; }
+.trow:hover { --rb: #f3f6fa; } .trow.el:hover { --rb: #f1f4f8; } .trow.item { --rb: #f4f7fb; } .trow.sel, .trow.el.sel { --rb: var(--accent-soft); }
+.trow .acts { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); padding: 2px 2px 2px 22px; background: linear-gradient(90deg, transparent, var(--rb) 20px); border-radius: 0 5px 5px 0; }
+.trow.sec { --rb: #fbfcfd; } .trow.sec:hover { --rb: #f3f6fa; } .trow.sec.sel { --rb: var(--accent-soft); }
