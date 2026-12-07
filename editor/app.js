@@ -1146,14 +1146,14 @@ function setupStyle() {
       readExtra(d);
       try {
         const r = await put('/api/settings', d);
-        S.settings = d; S.styleDraft = null; S.liveCss = null; S.themeVals = null;
+        S.settings = d; S.styleDraft = null; S.liveCss = null; S.themeVals = null; $('#preview').dataset.sig = '';
         if (r.lessError) { renderStyle(); $('#styleErr').textContent = r.lessError; return toast('Saved, but the Less has an error.', true, 6000); }
         toast('Style saved'); renderStyle(); schedulePreview(true);
       } catch (err) { toast(err.message, true); }
     }
     if (e.target.id === 'styleRevert') {
       if (!confirm('Discard your unsaved style changes?')) return;
-      S.styleDraft = null; S.liveCss = null; S.themeVals = null; renderStyle(); schedulePreview(true);
+      S.styleDraft = null; S.liveCss = null; S.themeVals = null; $('#preview').dataset.sig = ''; renderStyle(); schedulePreview(true);
     }
   });
   tree.addEventListener('input', (e) => {
