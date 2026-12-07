@@ -3,11 +3,42 @@
 const BLOCKS = /<(p|ul|ol|h[1-6]|div|blockquote|table|figure)[\s>]/i;
 let lastTab = 'visual';
 
+// Curated UIkit classes for the Style menu. scope 'span' wraps the selected text; scope 'block' styles the paragraph.
+// Items in one group replace each other (you can't be both Badge and Label).
+const STYLES = [
+  { label: 'Text color', scope: 'span', group: 'color', items: [['Muted', 'uk-text-muted'], ['Emphasis', 'uk-text-emphasis'], ['Primary', 'uk-text-primary'], ['Secondary', 'uk-text-secondary'], ['Success', 'uk-text-success'], ['Warning', 'uk-text-warning'], ['Danger', 'uk-text-danger']] },
+  { label: 'Badge and label', scope: 'span', group: 'tag', items: [['Badge', 'uk-badge'], ['Label', 'uk-label'], ['Label · success', 'uk-label uk-label-success'], ['Label · warning', 'uk-label uk-label-warning'], ['Label · danger', 'uk-label uk-label-danger']] },
+  { label: 'Size', scope: 'span', group: 'size', items: [['Small', 'uk-text-small'], ['Large', 'uk-text-large'], ['Lead', 'uk-text-lead'], ['Meta', 'uk-text-meta']] },
+  { label: 'Weight', scope: 'span', group: 'weight', items: [['Bold', 'uk-text-bold'], ['Light', 'uk-text-light']] },
+  { label: 'Letter case', scope: 'span', group: 'case', items: [['Uppercase', 'uk-text-uppercase'], ['Capitalize', 'uk-text-capitalize'], ['Lowercase', 'uk-text-lowercase']] },
+  { label: 'Wrapping', scope: 'span', group: 'wrap', items: [['Keep on one line', 'uk-text-nowrap'], ['Break long words', 'uk-text-break']] },
+  { label: 'Paragraph size', scope: 'block', group: 'bsize', items: [['Lead paragraph', 'uk-text-lead'], ['Meta text', 'uk-text-meta'], ['Small text', 'uk-text-small'], ['Large text', 'uk-text-large']] },
+  { label: 'Paragraph spacing', scope: 'block', group: 'bspace', items: [['No space above', 'uk-margin-remove-top'], ['No space below', 'uk-margin-remove-bottom'], ['More space above', 'uk-margin-medium-top'], ['More space below', 'uk-margin-medium-bottom']] },
+];
+const NAME = {};
+STYLES.forEach((g) => g.items.forEach(([n, c]) => { if (!c.includes(' ')) NAME[c] = n; }));
+Object.assign(NAME, { 'uk-label-success': 'Success', 'uk-label-warning': 'Warning', 'uk-label-danger': 'Danger' });
+const ALL_CLASSES = [...new Set(STYLES.flatMap((g) => g.items.flatMap(([, c]) => c.split(' '))).concat(['uk-text-center', 'uk-text-right', 'uk-text-justify', 'uk-margin-small-top', 'uk-margin-small-bottom', 'uk-margin-large-top', 'uk-margin-large-bottom', 'uk-text-top', 'uk-text-middle', 'uk-text-bottom', 'uk-text-background', 'uk-heading-bullet', 'uk-link-muted', 'uk-link-text', 'uk-link-reset', 'uk-icon-link', 'uk-text-truncate']))];
+const groupClasses = (g) => [...new Set(g.items.flatMap(([, c]) => c.split(' ')))];
+const styleSelect = (inline) => `<select class="rte-style" title="Style: wrap the selected text in a span with UIkit classes"><option value="">Style</option>${STYLES.map((g, gi) => (inline && g.scope === 'block' ? '' : `<optgroup label="${g.label}">${g.items.map(([n], ii) => `<option value="${gi}.${ii}">${n}</option>`).join('')}</optgroup>`)).join('')}</select>`;
+const BLOCK_SEL = 'p, h1, h2, h3, h4, h5, h6, li, blockquote';
+
 export const displayHtml = (s = '', inline = false) => {
   if (!s.trim()) return '';
   if (inline || BLOCKS.test(s)) return s;
   return s.trim().split(/\n{2,}/).map((p) => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
 };
+
+// Two neighbouring spans with exactly the same classes become one.
+function mergeSpans(root) {
+  root.querySelectorAll('span[class]').forEach((el) => {
+    let n = el.nextSibling;
+    while (el.isConnected && n && n.nodeType === 1 && n.nodeName === 'SPAN' && n.className === el.className) {
+      if (n.hasAttribute('data-rte-sel')) el.setAttribute('data-rte-sel', '1');
+      el.append(...n.childNodes); n.remove(); n = el.nextSibling;
+    }
+  });
+}
 
 // Clean up what the browser's editing commands produce.
 function tidy(html, inline = false) {
@@ -22,8 +53,11 @@ function tidy(html, inline = false) {
   });
   d.querySelectorAll('tm-more').forEach((el) => el.removeAttribute('contenteditable'));
   if (inline) d.querySelectorAll('p, div').forEach((el) => { el.replaceWith(...el.childNodes, document.createElement('br')); });
-  d.querySelectorAll('font, span:not([class])').forEach((el) => el.replaceWith(...el.childNodes));
   d.querySelectorAll('[class=""]').forEach((el) => el.removeAttribute('class'));
+  d.querySelectorAll('[data-rte-sel]').forEach((el) => el.removeAttribute('data-rte-sel'));
+  d.querySelectorAll('font, span:not([class])').forEach((el) => el.replaceWith(...el.childNodes));
+  mergeSpans(d);
+  d.querySelectorAll('span[class]').forEach((el) => { if (!el.textContent && !el.querySelector('img, br')) el.remove(); });
   if (!d.textContent.trim() && !d.querySelector('img, hr, iframe')) return '';
   if (inline) return d.innerHTML.replace(/(<br>)+$/, '').trim();
   return d.innerHTML.replace(/<p><br><\/p>/g, '').replace(/<\/(p|ul|ol|h[1-6]|blockquote|div)>(?=<)/g, '</$1>\n').trim();
@@ -65,11 +99,13 @@ export function richField({ id, k, value, rows = 8, h, inline = false, more = fa
   const bar = (inline ? BTN.filter((b, i, a) => b === '|' ? a[i - 1] !== '|' && i < a.length - 1 && INLINE_CMDS.has(a[i + 1]?.[0]) : INLINE_CMDS.has(b[0])) : BTN).concat(more && !inline ? ['|', ['more', '⋯', 'Read more: hide everything after this point behind a Read More link or button (one per field)']] : []).map((b) => (b === '|' ? '<span class="rte-sep"></span>' : `<button type="button" class="rte-btn${b[3] ? ` rte-${b[3]}` : ''}" data-cmd="${b[0]}" title="${b[2]}">${b[1]}</button>`)).join('');
   return `<div class="rte${inline ? ' inline' : ''}" data-rte="${k}" data-mode="${lastTab}" ${inline ? 'data-inline="1"' : ''}>
     <div class="rte-tabs"><button type="button" data-rtab="visual">Visual</button><button type="button" data-rtab="code">HTML</button><span class="grow"></span><button type="button" class="rte-full" data-cmd="fullscreen" title="Full screen">⛶</button></div>
-    <div class="rte-bar">${inline ? '' : `<select class="rte-block" title="Paragraph style"><option value="p">Paragraph</option>${[2, 3, 4, 5, 6].map((n) => `<option value="h${n}">Heading ${n}</option>`).join('')}</select>`}${bar}
+    <div class="rte-bar">${inline ? '' : `<select class="rte-block" title="Paragraph style"><option value="p">Paragraph</option>${[2, 3, 4, 5, 6].map((n) => `<option value="h${n}">Heading ${n}</option>`).join('')}</select>`}${styleSelect(inline)}${bar}
       <select class="rte-chars" title="Special character"><option value="">Ω</option>${['©', '®', '™', '–', '—', '…', '•', '°', '±', '×', '÷', '½', '¼', '¾', '€', '£', '¥', '→', '←', '&nbsp;'].map((c) => `<option value="${c === '&nbsp;' ? ' ' : c}">${c === '&nbsp;' ? 'non-breaking space' : c}</option>`).join('')}</select></div>
+    <div class="rte-sbar" hidden><b class="sb-k"></b><span class="sb-chips"></span><input class="sb-add" list="rte-classes" placeholder="+ add class" autocomplete="off" spellcheck="false"><button type="button" class="btn small" data-sb="add">Add</button><span class="grow"></span><button type="button" class="btn small" data-sb="clear"></button></div>
     <div class="rte-area" contenteditable="true" spellcheck="true" style="min-height:${inline ? 1.6 : rows * 1.5}em">${displayHtml(value, inline)}</div>
     <textarea id="${id}" data-k="${k}" rows="${inline ? 2 : rows}" class="mono rte-code">${h(value)}</textarea>
     ${more && !inline ? POPUP : ''}
+    <datalist id="rte-classes">${ALL_CLASSES.map((c) => `<option value="${c}">`).join('')}</datalist>
   </div>`;
 }
 
@@ -97,6 +133,111 @@ export function mountRich(root, { pickMedia }) {
       while (n && n !== area && !(n.nodeType === 1 && /^(P|H[1-6]|BLOCKQUOTE|LI)$/.test(n.nodeName))) n = n.parentNode;
       blockSel.value = n && /^H[2-6]$/.test(n.nodeName) ? n.nodeName.toLowerCase() : 'p';
     };
+
+    // ── Style menu and the class bar ──
+    const bar = box.querySelector('.rte-sbar'), chips = bar.querySelector('.sb-chips'), addIn = bar.querySelector('.sb-add');
+    let cur = null, msgTimer = 0;   // cur: the span (or paragraph) the bar is editing
+    const elOf = (n) => (n.nodeType === 3 ? n.parentNode : n);
+    const targetAt = () => {
+      const s = getSelection();
+      if (!s.rangeCount || !area.contains(s.anchorNode)) return null;
+      const r = s.getRangeAt(0), a = elOf(r.startContainer), b = elOf(r.endContainer);
+      const sa = a.closest('span[class]'), sb = b.closest('span[class]');
+      if (sa && sa === sb && area.contains(sa) && !sa.closest('tm-more')) return sa;
+      const ba = a.closest(BLOCK_SEL);
+      return !inline && ba && ba === b.closest(BLOCK_SEL) && area.contains(ba) && ba.classList.length ? ba : null;
+    };
+    const drawBar = () => {
+      if (!cur || !cur.isConnected) { cur = null; bar.hidden = true; return; }
+      const isSpan = cur.nodeName === 'SPAN';
+      bar.querySelector('.sb-k').textContent = isSpan ? 'Span' : 'Paragraph';
+      bar.querySelector('[data-sb=clear]').textContent = isSpan ? 'Remove span' : 'Clear classes';
+      chips.innerHTML = [...cur.classList].map((c) => `<span class="sb-chip" title="${c}">${NAME[c] || c}<button type="button" data-sb="del" data-c="${c}" aria-label="Remove ${c}">×</button></span>`).join('');
+      bar.hidden = false;
+    };
+    const syncBar = () => { if (bar.contains(document.activeElement) && document.activeElement === addIn) return; cur = targetAt(); drawBar(); };
+    const say = (msg) => { chips.innerHTML = `<span class="sb-msg">${msg}</span>`; bar.querySelector('.sb-k').textContent = ''; bar.querySelector('[data-sb=clear]').textContent = ''; bar.hidden = false; clearTimeout(msgTimer); msgTimer = setTimeout(() => { cur = targetAt(); drawBar(); }, 2200); };
+    document.addEventListener('selectionchange', () => { if (box.dataset.mode === 'visual' && area.contains(getSelection().anchorNode)) syncBar(); });
+    const unwrap = (el) => el.replaceWith(...el.childNodes);
+    // the text pieces inside the selection (split at the edges so each one is wholly selected)
+    const pieces = (r) => {
+      const root = r.commonAncestorContainer.nodeType === 3 ? r.commonAncestorContainer.parentNode : r.commonAncestorContainer;
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [];
+      while (w.nextNode()) { const n = w.currentNode; if (r.intersectsNode(n) && n.nodeValue.length && !n.parentNode.closest('tm-more')) nodes.push(n); }
+      const made = [];
+      nodes.forEach((n) => {
+        let st = 0, en = n.nodeValue.length;
+        if (n === r.startContainer) st = r.startOffset;
+        if (n === r.endContainer) en = r.endOffset;
+        if (en <= st) return;
+        let mid = n;
+        if (st > 0) mid = n.splitText(st);
+        if (en - st < mid.nodeValue.length) mid.splitText(en - st);
+        if (!mid.nodeValue.trim() && (mid.parentNode === area || /^(UL|OL|TABLE|TBODY|TR)$/.test(mid.parentNode.nodeName))) return;
+        made.push(mid);
+      });
+      return made;
+    };
+    const reselect = () => {
+      const m = area.querySelectorAll('[data-rte-sel]');
+      if (!m.length) return null;
+      const r = document.createRange(); r.setStartBefore(m[0]); r.setEndAfter(m[m.length - 1]);
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      m.forEach((x) => x.removeAttribute('data-rte-sel'));
+      return r;
+    };
+    const applyStyle = (value) => {
+      const [gi, ii] = value.split('.').map(Number), g = STYLES[gi], classes = g.items[ii][1].split(' '), gc = groupClasses(g);
+      restore();
+      const s = getSelection(); if (!s.rangeCount) return;
+      let r = s.getRangeAt(0);
+      const flip = (el) => {   // toggle: all there → remove; otherwise swap out the group's others and add
+        if (classes.every((c) => el.classList.contains(c))) el.classList.remove(...classes);
+        else { el.classList.remove(...gc); el.classList.add(...classes); }
+        if (!el.classList.length) { el.removeAttribute('class'); if (el.nodeName === 'SPAN') unwrap(el); }
+      };
+      if (g.scope === 'block') {
+        const blocks = [...area.querySelectorAll(BLOCK_SEL)].filter((b) => r.intersectsNode(b) && !b.querySelector(BLOCK_SEL));
+        if (!blocks.length) return say('Click in a paragraph first.');
+        const all = blocks.every((b) => classes.every((c) => b.classList.contains(c)));
+        blocks.forEach((b) => { if (all) b.classList.remove(...classes); else { b.classList.remove(...gc); b.classList.add(...classes); } if (!b.classList.length) b.removeAttribute('class'); });
+      } else {
+        const inSpan = targetAt();
+        const covers = inSpan && inSpan.nodeName === 'SPAN' && (r.collapsed || r.toString().trim() === inSpan.textContent.trim());
+        if (covers) flip(inSpan);
+        else if (r.collapsed) return say('Select some text first.');
+        else {
+          const ps = pieces(r);
+          // text that already sits alone in a styled span reuses that span; the rest gets a new one
+          const host = (t) => (t.parentNode.nodeName === 'SPAN' && t.parentNode.classList.length && t.parentNode.childNodes.length === 1 ? t.parentNode : null);
+          const allHave = ps.length && ps.every((t) => host(t) && classes.every((c) => host(t).classList.contains(c)));
+          ps.forEach((t) => {
+            let el = host(t);
+            if (allHave) { el.classList.remove(...classes); if (!el.classList.length) { el.removeAttribute('class'); el.replaceWith(el.firstChild); } return; }
+            if (!el) { el = document.createElement('span'); t.replaceWith(el); el.appendChild(t); }
+            el.classList.remove(...gc); el.classList.add(...classes); el.setAttribute('data-rte-sel', '1');
+          });
+          mergeSpans(area);
+          r = reselect() || r;
+        }
+      }
+      push(); cur = targetAt(); drawBar();
+    };
+    box.querySelector('.rte-style').addEventListener('change', (e) => { const v = e.target.value; e.target.value = ''; if (v) applyStyle(v); });
+    bar.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
+    const addClasses = () => {
+      const toks = addIn.value.split(/[\s,]+/).filter((t) => /^[A-Za-z_][\w-]*$/.test(t));
+      if (cur && toks.length) { cur.classList.add(...toks); push(); }
+      addIn.value = ''; drawBar();
+    };
+    addIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addClasses(); } });
+    bar.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-sb]'); if (!b || !cur) return;
+      const a = b.dataset.sb;
+      if (a === 'add') return addClasses();
+      if (a === 'del') { cur.classList.remove(b.dataset.c); if (!cur.classList.length) { cur.removeAttribute('class'); if (cur.nodeName === 'SPAN') { unwrap(cur); cur = null; } } push(); return drawBar(); }
+      if (a === 'clear') { if (cur.nodeName === 'SPAN') unwrap(cur); else cur.removeAttribute('class'); cur = null; push(); return drawBar(); }
+    });
 
     area.addEventListener('input', push);
     area.addEventListener('keyup', () => { save(); syncBlock(); });
@@ -133,6 +274,11 @@ export function mountRich(root, { pickMedia }) {
         const src = await pickMedia();
         if (src) exec('insertHTML', `<img src="${src}" alt="">`);
         return;
+      }
+      if (c === 'removeFormat') {
+        restore();
+        const r = getSelection().rangeCount ? getSelection().getRangeAt(0) : null;
+        if (r) area.querySelectorAll('span[class]').forEach((x) => { if (r.intersectsNode(x)) x.replaceWith(...x.childNodes); });
       }
       exec(c);
     });

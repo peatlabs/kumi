@@ -411,3 +411,26 @@ button.libcard { text-align: left; font: inherit; width: 100%; } button.libcard:
 .layouts.compact .more { display: flex; align-items: center; justify-content: center; }
 @container (max-width: 96px) { .colcell .colh .cn { display: none; } .colcell .colh .cw::before { content: none; } .colcell .colh { text-align: center; } .colh .cw { font-size: 10px; } }
 .colh .cw::before { content: ' · '; }
+
+/* Rich text: Style menu, class bar, and a rough preview of the UIkit classes */
+.rte-style { height: 28px; width: auto !important; margin: 0 !important; font-size: 13px; max-width: 86px; }
+.rte-sbar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 5px 8px; border-bottom: 1px solid var(--line); background: #f3f8ff; font-size: 12px; }
+.rte-sbar[hidden] { display: none; }
+.rte-sbar .sb-k { color: #1e5bb8; font-weight: 600; }
+.rte-sbar .sb-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.sb-chip { display: inline-flex; align-items: center; gap: 2px; background: #fff; border: 1px solid #b9c4d3; border-radius: 12px; padding: 1px 3px 1px 8px; }
+.sb-chip button { border: 0; background: none; cursor: pointer; color: #888; font-size: 14px; line-height: 1; padding: 0 4px; border-radius: 50%; } .sb-chip button:hover { color: #c0392b; background: #fde8e6; }
+.sb-msg { color: #555; }
+.rte-sbar .sb-add { width: 120px !important; margin: 0 !important; height: 24px; font-size: 12px; }
+.rte[data-mode="code"] .rte-sbar { display: none; }
+.rte-area span[class] { border-bottom: 1px dotted #7aa7e0; }
+.rte-area .uk-text-muted { color: #999; } .rte-area .uk-text-emphasis { color: #111; } .rte-area .uk-text-primary { color: #1e87f0; } .rte-area .uk-text-secondary { color: #222; }
+.rte-area .uk-text-success { color: #32d296; } .rte-area .uk-text-warning { color: #faa05a; } .rte-area .uk-text-danger { color: #f0506e; }
+.rte-area .uk-text-bold { font-weight: 700; } .rte-area .uk-text-light { font-weight: 300; }
+.rte-area .uk-text-uppercase { text-transform: uppercase; } .rte-area .uk-text-capitalize { text-transform: capitalize; } .rte-area .uk-text-lowercase { text-transform: lowercase; }
+.rte-area .uk-text-small { font-size: .875em; } .rte-area .uk-text-large { font-size: 1.5em; line-height: 1.5; } .rte-area .uk-text-lead { font-size: 1.5em; line-height: 1.5; color: #333; } .rte-area .uk-text-meta { font-size: .875em; color: #999; }
+.rte-area .uk-badge, .rte-area .uk-label { display: inline-block; padding: 0 8px; border-radius: 500px; background: #1e87f0; color: #fff; font-size: .8em; line-height: 1.6; }
+.rte-area .uk-label { border-radius: 2px; text-transform: uppercase; font-size: .8em; }
+.rte-area .uk-label-success { background: #32d296; } .rte-area .uk-label-warning { background: #faa05a; } .rte-area .uk-label-danger { background: #f0506e; }
+.rte-area .uk-margin-remove-top { margin-top: 0; } .rte-area .uk-margin-remove-bottom { margin-bottom: 0; }
+.rte-area .uk-margin-medium-top { margin-top: 1.5em; } .rte-area .uk-margin-medium-bottom { margin-bottom: 1.5em; }
