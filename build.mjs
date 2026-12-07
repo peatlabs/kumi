@@ -7,6 +7,7 @@ import { ROOT, SITE, DIST, loadSite, renderPage } from './lib/render.mjs';
 import { initActive } from './lib/sites.mjs';
 import { compileTheme } from './lib/styles.mjs';
 import { buildDataScripts } from './lib/data.mjs';
+import { optimize } from './lib/optimize.mjs';
 
 // Copy the freshly built files into the output folder. Only files Kumi wrote before are ever deleted,
 // so the output can safely be a git repository or a folder with other files (.git, CNAME, ...).
@@ -61,9 +62,10 @@ export async function build() {
     fs.writeFileSync(path.join(dist, out), html);
     written.push(out);
   }
+  const speed = await optimize(dist, site.settings, warnings);
   const files = syncOutput(dist, DIST);
   fs.rmSync(dist, { recursive: true, force: true });
-  return { dist: DIST, pages: written, files: files.length, warnings: [...new Set(warnings)] };
+  return { dist: DIST, pages: written, files: files.length, speed, warnings: [...new Set(warnings)] };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
