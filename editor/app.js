@@ -3,6 +3,7 @@ import { mountDataEditor } from '/editor/data-editor.js';
 import { openTableEditor, blankData } from '/editor/table-editor.js';
 import { openSites } from '/editor/sites-panel.js';
 import { openPublish } from '/editor/publish-panel.js';
+import { richField, mountRich } from '/editor/rich-text.js';
 const $ = (s, el = document) => el.querySelector(s);
 const h = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
@@ -499,6 +500,7 @@ function fieldHtml(node, k, f) {
     case 'checkbox':
       return `<div class="field check"><label><input type="checkbox" id="${id}" data-k="${k}" ${v ? 'checked' : ''}> ${h(f.label)}</label></div>`;
     case 'textarea':
+      if (f.rich && effective(node, 'format') !== 'markdown') { input = richField({ id, k, value: v, rows: f.rows || 8, h }); break; }
       input = `<textarea id="${id}" data-k="${k}" rows="${f.rows || 4}" class="${f.mono ? 'mono' : ''}">${h(v)}</textarea>`;
       break;
     case 'number':
@@ -555,6 +557,7 @@ function renderPanel() {
     ${d.accepts?.some((t) => def(t).item) ? itemsHtml(node, d) : ''}
     ${d.item && isContainer(node.type) && S.tab === 'content' ? contentHtml(node) : ''}</div>
     <datalist id="pagelist">${S.pages.map((p) => `<option value="${p.slug === 'index' ? '/' : '/' + p.slug}">${h(p.title)}</option>`).join('')}</datalist>`;
+  mountRich(el, { pickMedia });
 }
 
 function itemsHtml(node, d) {
@@ -663,6 +666,7 @@ function setupPanel() {
       const inp = el.querySelector(`[data-k="${vb.dataset.var}"]`);
       const name = await pickVariable();
       if (name == null) return;
+      if (inp.closest('.rte')?._insert?.(`{{${name}}}`)) return;
       const s = inp.selectionStart ?? inp.value.length;
       const e2 = inp.selectionEnd ?? s;
       inp.value = inp.value.slice(0, s) + `{{${name}}}` + inp.value.slice(e2);
