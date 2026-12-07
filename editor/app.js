@@ -123,6 +123,13 @@ const itemLabel = (n, i) => {
 };
 const ICON = { section: '▤', row: '☰', column: '▯', headline: '═', text: '≡', image: '▣', button: '▭', divider: '─', icon: '★', list: '☷', accordion: '☰', grid: '▦', navbar: '▬', site_title: 'T', logo: '◐', menu: '≣', html: '‹›', switcher: '⊟', slideshow: '▶', gallery: '▦', video: '▷', table: '▦', code: '‹›', panel: '▢', overlay: '◪', placeholder: '▨' };
 const icon = (t) => ICON[t] || '▫';
+// colour of an element's icon chip in the tree: by kind of element
+const MEDIA = new Set(['image', 'video', 'gallery', 'slideshow', 'slider', 'overlay', 'overlay_slider', 'icon']);
+const tone = (n) => {
+  if (MEDIA.has(n.type)) return 'teal';
+  const g = def(n.type).group;
+  return g === 'multiple' ? 'purple' : g === 'navigation' ? 'amber' : g === 'layout' ? 'coral' : 'blue';
+};
 
 const leftTabs = () => `<div class="ltabs"><button data-ltab="layout" class="${S.left === 'layout' ? 'on' : ''}">Layout</button><button data-ltab="style" class="${S.left === 'style' ? 'on' : ''}">Style${S.styleDraft ? ' •' : ''}</button></div>`;
 function renderStyle() {
@@ -166,7 +173,9 @@ function renderTree() {
         const fr = kids.map((c) => { const m = String(c.props?.width_medium || '').match(/^(\d+)-(\d+)$/); return `minmax(0,${m ? (m[1] / m[2]).toFixed(3) : 1}fr)`; });
         rows.push(`<div class="rowgrid ${S.sel === n.id ? 'sel' : ''}" data-rowid="${n.id}" style="grid-template-columns:${fr.join(' ')}">`);
         kids.forEach((col) => {
+          const wm = String(col.props?.width_medium || '').replace('-', '/');
           rows.push(`<div class="colcell ${S.sel === col.id ? 'sel' : ''}" data-colid="${col.id}" title="${h(col.props?.name || 'Column')}">`);
+          rows.push(`<div class="colh">${h(col.props?.name || `Column ${kids.indexOf(col) + 1}`)}${wm ? ` · ${h(wm)}` : ''}</div>`);
           rows.push(gap(col.id, 0, 'column'));
           walk(col.children || [], depth + 1, 'column', col.id);
           rows.push('</div>');
@@ -179,13 +188,13 @@ function renderTree() {
       let label = n.props?.name || d.title, meta = n.props?.name ? d.title : snippet(n);
       if (n.type === 'row') { label = n.props?.name || 'Row'; meta = `${kids.length} columns`; }
       if (n.type === 'column') { const sib = find(n.id)?.list || []; label = n.props?.name || `Column ${sib.indexOf(n) + 1}`; meta = n.props?.width_medium ? n.props.width_medium.replace('-', '/') : ''; }
-      if (n.type === 'section') rows.push('<div class="secbox">');
+      if (n.type === 'section') { meta = n.props?.style ? String(n.props.style) : 'No style'; rows.push(`<div class="secbox st-${h(n.props?.style || 'none')}">`); }
       if (d.item) { label = itemLabel(n, (find(n.id)?.list || []).indexOf(n)); meta = kids.length ? `${kids.length} element${kids.length > 1 ? 's' : ''}` : 'empty'; }
       const hid = !!n.props?.hidden;
       rows.push(`<div class="trow ${kind} ${d.item ? 'item' : ''} ${S.sel === n.id ? 'sel' : ''} ${hid ? 'hid' : ''}" data-id="${n.id}" ${d.item ? '' : 'draggable="true"'}>
         <span class="tw" data-act="toggle">${kids.length || d.item ? (open ? '▾' : '▸') : ''}</span>
-        <span class="ti" ${d.item ? 'title="This item\'s content is elements"' : ''}>${kind === 'sec' ? '' : d.item ? '⊞' : icon(n.type)}</span>
-        <span class="tt">${h(label)}</span><span class="tm">${h(meta)}</span>
+        <span class="ti ${kind === 'sec' ? '' : 'tg-' + (d.item ? 'purple' : tone(n))}" ${d.item ? 'title="This item\'s content is elements"' : ''}>${kind === 'sec' ? '' : d.item ? '⊞' : icon(n.type)}</span>
+        <span class="tb"><b class="tt">${h(label)}</b>${meta ? `<span class="tm">${h(meta)}</span>` : ''}</span>
         <span class="acts">
           <button data-act="edit" title="Edit">✎</button>
           ${isContainer(n.type) ? '<button data-act="add" title="Add inside">+</button>' : ''}
@@ -204,7 +213,8 @@ function renderTree() {
     });
   };
   walk(root(), 0, 'root', null);
-  el.innerHTML = `${leftTabs()}<div class="pane-head"><span class="grow">${title}</span><button class="btn small" id="libBtn">Library</button><button class="btn small" id="addRoot">+ Section</button></div>
+  el.classList.toggle('noprev', localStorage.getItem('pb-treeprev') === '0');
+  el.innerHTML = `${leftTabs()}<div class="pane-head"><span class="grow">${title}</span><button class="btn small" id="prevBtn" title="Show or hide the text preview on each card">Aa</button><button class="btn small" id="libBtn">Library</button><button class="btn small" id="addRoot">+ Section</button></div>
     ${rows.join('') || '<div class="empty">Nothing here yet. Add a section to start.</div>'}`;
 }
 
@@ -1322,6 +1332,7 @@ async function boot() {
   $('#tree').addEventListener('click', (e) => {
     if (e.target.id === 'addRoot') return addInto(null);
     if (e.target.id === 'libBtn') return openLibrary();
+    if (e.target.id === 'prevBtn') { localStorage.setItem('pb-treeprev', localStorage.getItem('pb-treeprev') === '0' ? '1' : '0'); return renderTree(); }
     const g = e.target.closest('.gap');
     if (g) return addInto(g.dataset.gap || null, +g.dataset.index);
     if (!e.target.closest('.trow')) {
