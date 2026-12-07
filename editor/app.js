@@ -500,7 +500,7 @@ function fieldHtml(node, k, f) {
     case 'checkbox':
       return `<div class="field check"><label><input type="checkbox" id="${id}" data-k="${k}" ${v ? 'checked' : ''}> ${h(f.label)}</label></div>`;
     case 'textarea':
-      if (f.rich && effective(node, 'format') !== 'markdown') { input = richField({ id, k, value: v, rows: f.rows || 8, h }); break; }
+      if (f.rich && effective(node, 'format') !== 'markdown') { input = richField({ id, k, value: v, rows: f.rows || 8, h, inline: f.rich === 'inline', more: !!f.more }); break; }
       input = `<textarea id="${id}" data-k="${k}" rows="${f.rows || 4}" class="${f.mono ? 'mono' : ''}">${h(v)}</textarea>`;
       break;
     case 'offset': {
