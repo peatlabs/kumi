@@ -5,7 +5,7 @@
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; background: var(--bg); }
-#app { display: grid; grid-template-rows: 46px 1fr; grid-template-columns: var(--treew, 300px) 1fr 340px; height: 100vh; }
+#app { display: grid; grid-template-rows: 46px 1fr; grid-template-columns: var(--treew, 300px) 1fr var(--panelw, 340px); height: 100vh; }
 #topbar { grid-column: 1 / -1; background: var(--top); color: #fff; display: flex; align-items: center; gap: 8px; padding: 0 12px; }
 .brand { font-weight: 600; letter-spacing: .2px; margin-right: 6px; white-space: nowrap; }
 .sep { width: 1px; height: 22px; background: #3a404a; margin: 0 4px; }
@@ -156,7 +156,8 @@ table.lib td.r { text-align: right; white-space: nowrap; }
 .colcell > .gap:only-child:hover button { opacity: 1; }
 
 #splitter { position: absolute; top: 46px; bottom: 0; left: calc(var(--treew, 300px) - 3px); width: 7px; cursor: col-resize; z-index: 20; }
-#splitter:hover, body.resizing #splitter { background: rgba(30,135,240,.35); }
+#splitter2 { position: absolute; top: 46px; bottom: 0; right: calc(var(--panelw, 340px) - 3px); width: 7px; cursor: col-resize; z-index: 20; }
+#splitter:hover, #splitter2:hover, body.resizing #splitter, body.resizing #splitter2 { background: rgba(30,135,240,.35); }
 body.resizing { user-select: none; cursor: col-resize; }
 body.resizing #preview { pointer-events: none; }
 .layoutbox { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 6px; }

@@ -1120,6 +1120,19 @@ async function boot() {
   });
   $('#splitter').addEventListener('dblclick', () => { setW(300); localStorage.setItem('pb-treew', 300); });
 
+  const setP = (w) => { document.documentElement.style.setProperty('--panelw', `${Math.max(280, Math.min(900, w))}px`); };
+  setP(+localStorage.getItem('pb-panelw') || 340);
+  $('#splitter2').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    const sp = $('#splitter2');
+    sp.setPointerCapture(e.pointerId);
+    document.body.classList.add('resizing');
+    const mv = (m) => setP(window.innerWidth - m.clientX);
+    const up = () => { sp.removeEventListener('pointermove', mv); sp.removeEventListener('pointerup', up); document.body.classList.remove('resizing'); localStorage.setItem('pb-panelw', Math.round($('#panel').getBoundingClientRect().width)); };
+    sp.addEventListener('pointermove', mv); sp.addEventListener('pointerup', up);
+  });
+  $('#splitter2').addEventListener('dblclick', () => { setP(340); localStorage.setItem('pb-panelw', 340); });
+
   $('#tree').addEventListener('click', (e) => {
     if (e.target.id === 'addRoot') return addInto(null);
     if (e.target.id === 'libBtn') return openLibrary();
