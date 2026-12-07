@@ -130,7 +130,10 @@ const icon = (t) => ICON[t] || '▫';
 function wrapCols(kids, fr) {
   const m = String(kids[0]?.props?.width_medium || '').match(/^(\d+)-(\d+)$/);
   const per = m ? Math.round(+m[2] / +m[1]) : 0;
-  return per > 1 && kids.length > per ? `repeat(${Math.min(per, 4)},minmax(0,1fr))` : fr.join(' ');
+  if (per > 1 && kids.length > per) return `repeat(${Math.min(per, 4)},minmax(0,1fr))`;
+  // equal columns that fill a line wrap onto a second line before they get too narrow to read
+  if (kids.length >= 3 && per === kids.length) return 'repeat(auto-fit,minmax(60px,1fr))';
+  return fr.join(' ');
 }
 const MEDIA = new Set(['image', 'video', 'gallery', 'slideshow', 'slider', 'overlay', 'overlay_slider', 'icon']);
 const tone = (n) => {
@@ -179,11 +182,12 @@ function renderTree() {
       }
       if (n.type === 'row') {
         const fr = kids.map((c) => { const m = String(c.props?.width_medium || '').match(/^(\d+)-(\d+)$/); return `minmax(0,${m ? (m[1] / m[2]).toFixed(3) : 1}fr)`; });
+        rows.push(`<button class="rowbar" data-relayout="${n.id}" title="Change the columns of this row">${layoutBars(kids.map((c) => c.props?.width_medium || '1-1'))}<span>${h(layoutName(kids))}</span><em>Change</em></button>`);
         rows.push(`<div class="rowgrid ${S.sel === n.id ? 'sel' : ''}" data-rowid="${n.id}" style="grid-template-columns:${wrapCols(kids, fr)}">`);
         kids.forEach((col) => {
           const wm = String(col.props?.width_medium || '').replace('-', '/');
           rows.push(`<div class="colcell ${S.sel === col.id ? 'sel' : ''}" data-colid="${col.id}" title="${h(col.props?.name || 'Column')}">`);
-          rows.push(`<div class="colh">${h(col.props?.name || `Column ${kids.indexOf(col) + 1}`)}${wm ? ` · ${h(wm)}` : ''}</div>`);
+          rows.push(`<div class="colh"><span class="cn">${h(col.props?.name || `Column ${kids.indexOf(col) + 1}`)}</span>${wm ? `<span class="cw">${h(wm)}</span>` : ''}</div>`);
           rows.push(gap(col.id, 0, 'column'));
           walk(col.children || [], depth + 1, 'column', col.id);
           rows.push('</div>');
@@ -199,7 +203,7 @@ function renderTree() {
       if (n.type === 'section') { meta = n.props?.style ? String(n.props.style) : 'No style'; rows.push(`<div class="secbox st-${h(n.props?.style || 'none')}">`); }
       if (d.item) { label = itemLabel(n, (find(n.id)?.list || []).indexOf(n)); meta = kids.length ? `${kids.length} element${kids.length > 1 ? 's' : ''}` : 'empty'; }
       const hid = !!n.props?.hidden;
-      rows.push(`<div class="trow ${kind} ${d.item ? 'item' : ''} ${S.sel === n.id ? 'sel' : ''} ${hid ? 'hid' : ''}" data-id="${n.id}" ${d.item ? '' : 'draggable="true"'}>
+      rows.push(`<div class="trow ${kind} ${d.item ? 'item' : ''} ${S.sel === n.id ? 'sel' : ''} ${hid ? 'hid' : ''}" data-id="${n.id}" title="${h(label)}" ${d.item ? '' : 'draggable="true"'}>
         <span class="tw" data-act="toggle">${kids.length || d.item ? (open ? '▾' : '▸') : ''}</span>
         <span class="ti ${kind === 'sec' ? '' : 'tg-' + (d.item ? 'purple' : tone(n))}" ${d.item ? 'title="This item\'s content is elements"' : ''}>${kind === 'sec' ? '' : d.item ? '⊞' : icon(n.type)}</span>
         <span class="tb"><b class="tt">${h(label)}</b>${meta ? `<span class="tm">${h(meta)}</span>` : ''}</span>
@@ -280,7 +284,8 @@ async function addInto(parentId, index) {
     if (type.startsWith('preset:')) {
       const [, scope, pid] = type.split(':');
       node = cloneNode(S.presets[scope].find((x) => x.id === pid).node);
-    } else node = type === 'row' ? await makeRow() : makeNode(type);
+    } else if (type.startsWith('row:')) node = type === 'row:more' ? await makeRow() : await makeRow(LAYOUTS[+type.split(':')[1]][1]);
+    else node = type === 'row' ? await makeRow() : makeNode(type);
   }
   if (!node) return;
   change(() => {
@@ -305,6 +310,7 @@ const LAYOUTS = [
   ['Fifths 2-3', ['2-5', '3-5']], ['Fifths 3-2', ['3-5', '2-5']], ['Fifths 1-4', ['1-5', '4-5']], ['Fifths 4-1', ['4-5', '1-5']], ['Fifths 3-1-1', ['3-5', '1-5', '1-5']], ['Fifths 1-1-3', ['1-5', '1-5', '3-5']], ['Fifths 1-3-1', ['1-5', '3-5', '1-5']], ['Fifths 2-1-1-1', ['2-5', '1-5', '1-5', '1-5']], ['Fifths 1-1-1-2', ['1-5', '1-5', '1-5', '2-5']],
   ['Sixths 1-5', ['1-6', '5-6']], ['Sixths 5-1', ['5-6', '1-6']],
 ];
+const COMMON_LAYOUTS = [0, 1, 2, 3, 6, 7, 10, 12];   // Whole, Halves, Thirds, Quarters, 2/3+1/3, 1/3+2/3, 1/2+1/4+1/4, 1/4+1/2+1/4
 const layoutBars = (ws) => `<div class="bars">${ws.map((w) => { const [a, b] = w.split('-'); return `<i style="flex:${a / b}"></i>`; }).join('')}</div>`;
 const layoutName = (cols) => { const ws = cols.map((c) => c.props?.width_medium || '1-1').join(','); return (LAYOUTS.find(([, w]) => w.join(',') === ws) || [cols.length === 1 ? 'Whole' : 'Custom'])[0]; };
 async function pickLayout(title = 'Choose row layout') {
@@ -336,7 +342,8 @@ async function pickType(ptype, types) {
   for (const t of types) (groups[def(t).group || 'other'] ||= []).push(t);
   const draw = () => {
     const pre = presetsFor(types);
-    return Object.entries(groups).map(([g, ts]) => `<div class="group-title">${GROUP_LABEL[g] || g}</div><div class="picker">${ts.map((t) => `<button data-t="${t}">${h(def(t).title)}</button>`).join('')}</div>`).join('')
+    const rowPick = types.includes('row') ? `<div class="group-title">Row · choose the columns</div><div class="layouts compact">${COMMON_LAYOUTS.map((i) => `<button data-t="row:${i}">${layoutBars(LAYOUTS[i][1])}<small>${LAYOUTS[i][0]}</small></button>`).join('')}<button data-t="row:more" class="more"><small>More layouts…</small></button></div>` : '';
+    return rowPick + Object.entries(groups).map(([g, ts]) => [g, ts.filter((t) => t !== 'row')]).filter(([, ts]) => ts.length).map(([g, ts]) => `<div class="group-title">${GROUP_LABEL[g] || g}</div><div class="picker">${ts.map((t) => `<button data-t="${t}">${h(def(t).title)}</button>`).join('')}</div>`).join('')
       + (pre.length ? `<div class="group-title">My presets</div><div class="picker">${pre.map((x) => `<button data-t="preset:${x.scope}:${x.id}">${h(x.name)}<small>${h(def(x.node.type).title)} · ${x.scope === 'global' ? 'all sites' : 'this site'} <span data-pdel="${x.scope}:${x.id}" title="Delete preset" style="float:right;color:var(--danger)">✕</span></small></button>`).join('')}</div>` : '');
   };
   const root_ = modal(ptype === 'root' ? 'Add section' : `Add to ${def(ptype).title}`, `<div id="pk">${draw()}</div>`, { buttons: [] });
@@ -471,8 +478,8 @@ async function openLibrary(tab = 'pages') {
   };
 }
 
-async function makeRow() {
-  const ws = await pickLayout();
+async function makeRow(given) {
+  const ws = given || await pickLayout();
   if (!ws) return null;
   const row = makeNode('row');
   row.children = ws.map((w) => makeNode('column', colProps(ws, w)));
@@ -1337,7 +1344,7 @@ async function boot() {
   setupDnd();
   setupPanel();
   setupStyle();
-  const setW = (w) => { document.documentElement.style.setProperty('--treew', `${Math.max(220, Math.min(720, w))}px`); };
+  const setW = (w) => { document.documentElement.style.setProperty('--treew', `${Math.max(240, Math.min(720, w))}px`); };
   setW(+localStorage.getItem('pb-treew') || 300);
   $('#splitter').addEventListener('pointerdown', (e) => {
     e.preventDefault();
@@ -1366,6 +1373,8 @@ async function boot() {
     if (e.target.id === 'addRoot') return addInto(null);
     if (e.target.id === 'libBtn') return openLibrary();
     if (e.target.id === 'prevBtn') { localStorage.setItem('pb-treeprev', localStorage.getItem('pb-treeprev') === '0' ? '1' : '0'); return renderTree(); }
+    const rl = e.target.closest('[data-relayout]');
+    if (rl) return changeLayout(rl.dataset.relayout);
     const g = e.target.closest('.gap');
     if (g) return addInto(g.dataset.gap || null, +g.dataset.index);
     if (!e.target.closest('.trow')) {
