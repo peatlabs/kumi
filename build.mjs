@@ -8,6 +8,7 @@ import { initActive } from './lib/sites.mjs';
 import { compileTheme } from './lib/styles.mjs';
 import { buildDataScripts } from './lib/data.mjs';
 import { optimize } from './lib/optimize.mjs';
+import { generateFavicons } from './lib/favicon.mjs';
 
 // Copy the freshly built files into the output folder. Only files Kumi wrote before are ever deleted,
 // so the output can safely be a git repository or a folder with other files (.git, CNAME, ...).
@@ -62,6 +63,7 @@ export async function build() {
     fs.writeFileSync(path.join(dist, out), html);
     written.push(out);
   }
+  await generateFavicons(SITE, site.settings, dist, warnings);
   const speed = await optimize(dist, site.settings, warnings);
   const files = syncOutput(dist, DIST);
   fs.rmSync(dist, { recursive: true, force: true });
