@@ -9,6 +9,7 @@ import { compileTheme } from './lib/styles.mjs';
 import { buildDataScripts } from './lib/data.mjs';
 import { optimize } from './lib/optimize.mjs';
 import { generateFavicons } from './lib/favicon.mjs';
+import { trimUikit } from './lib/uikit-trim.mjs';
 
 // Copy the freshly built files into the output folder. Only files Kumi wrote before are ever deleted,
 // so the output can safely be a git repository or a folder with other files (.git, CNAME, ...).
@@ -64,10 +65,11 @@ export async function build() {
     written.push(out);
   }
   await generateFavicons(SITE, site.settings, dist, warnings);
+  const uikit = await trimUikit(dist, site.settings, warnings);
   const speed = await optimize(dist, site.settings, warnings);
   const files = syncOutput(dist, DIST);
   fs.rmSync(dist, { recursive: true, force: true });
-  return { dist: DIST, pages: written, files: files.length, speed, warnings: [...new Set(warnings)] };
+  return { dist: DIST, pages: written, files: files.length, speed, uikit, warnings: [...new Set(warnings)] };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -832,6 +832,7 @@ function openSettings(tab = 'site') {
         <div class="field check"><label><input type="checkbox" data-sc="prettyUrls" ${s.prettyUrls ? 'checked' : ''}> Pretty URLs (link to <code>/about/</code> instead of <code>about/index.html</code>; needs a web server)</label></div>
         <div class="group-title">Speed (applied when you build)</div>
         <div class="field check"><label><input type="checkbox" data-sc="optimize" ${s.optimize !== false ? 'checked' : ''}> Optimise the built site: combine and shrink CSS and scripts into a few cached files, and trim the HTML</label></div>
+        <div class="field check"><label><input type="checkbox" data-sc="trimUikit" ${s.trimUikit !== false ? 'checked' : ''}> Trim unused UIkit: include only the UIkit scripts and icons the pages use (a page with none gets no UIkit script). Kept in full automatically if your own scripts mention UIkit</label></div>
         <div class="field check"><label><input type="checkbox" data-sc="htaccess" ${s.htaccess ? 'checked' : ''}> Write an <code>.htaccess</code> with compression and caching rules (Apache / FTP hosts only; GitHub Pages ignores it)</label></div>
         <div class="field"><label class="lbl">Allowed external hosts</label><input data-s="externalOk" value="${h(s.externalOk || '')}" placeholder="gc.zgo.at, www.youtube-nocookie.com"><div class="hint">Everything is served from your own site. If the build finds a script, style, image or frame loaded from another host, it warns you, unless the host is listed here.</div></div></div>`;
     } else if (tab === 'fonts') {
