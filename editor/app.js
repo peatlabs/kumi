@@ -503,6 +503,11 @@ function fieldHtml(node, k, f) {
       if (f.rich && effective(node, 'format') !== 'markdown') { input = richField({ id, k, value: v, rows: f.rows || 8, h }); break; }
       input = `<textarea id="${id}" data-k="${k}" rows="${f.rows || 4}" class="${f.mono ? 'mono' : ''}">${h(v)}</textarea>`;
       break;
+    case 'offset': {
+      const n = parseFloat(v);
+      input = `<div class="row2 offset"><input type="range" min="-300" max="300" step="1" data-rng="${k}" value="${/px$|^-?[\d.]+$/.test(String(v).trim()) && !Number.isNaN(n) ? n : 0}" title="Drag, or type a value like 20px, 5% or -2rem on the right"><input id="${id}" data-k="${k}" value="${h(v)}" placeholder="auto" style="max-width:90px"></div>`;
+      break;
+    }
     case 'number':
       input = `<input type="number" id="${id}" data-k="${k}" value="${h(v)}">`;
       break;
@@ -613,6 +618,12 @@ function setupPanel() {
       return;
     }
     if (t.dataset.pageChk) return change(() => (S.doc[t.dataset.pageChk] = t.checked));
+    if (t.dataset.rng) {
+      const box = el.querySelector(`input[data-k="${t.dataset.rng}"]`);
+      box.value = `${t.value}px`;
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
     const k = t.dataset.k;
     if (!k || !S.sel) return;
     const node = find(S.sel).node;
