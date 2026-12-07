@@ -4,18 +4,20 @@ import { openTableEditor, blankData } from '/editor/table-editor.js';
 import { openSites } from '/editor/sites-panel.js';
 import { openPublish } from '/editor/publish-panel.js';
 import { richField, mountRich } from '/editor/rich-text.js';
+import { styleHtml, settingsFor } from '/editor/style-panel.js';
 const $ = (s, el = document) => el.querySelector(s);
 const h = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
 
 const S = {
   schema: {}, settings: {}, menus: {}, pages: [], media: [], fontFiles: [], presets: { site: [], global: [] }, layouts: [], clip: null, sitePath: '', themeGroups: [],
-  kind: 'page', slug: 'index', doc: { layout: [] },
+  kind: 'page', slug: 'index', doc: { layout: [] }, left: 'layout', styleDraft: null, liveCss: null, openGroups: new Set(),
   sel: null, dirty: false, hist: [], fut: [], collapsed: new Set(), expanded: new Set(), tab: 'content', drag: null,
 };
 
 async function api(path, opts = {}) {
-  const r = await fetch(path, { ...opts, headers: opts.body && typeof opts.body === 'string' ? { 'Content-Type': 'application/json' } : undefined });
+  const headers = { ...(opts.body && typeof opts.body === 'string' ? { 'Content-Type': 'application/json' } : {}), ...(S.siteId ? { 'X-Kumi-Site': S.siteId } : {}) };
+  const r = await fetch(path, { ...opts, headers });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.error || r.statusText);
   return data;
@@ -113,7 +115,15 @@ const itemLabel = (n, i) => {
 const ICON = { section: '▤', row: '☰', column: '▯', headline: '═', text: '≡', image: '▣', button: '▭', divider: '─', icon: '★', list: '☷', accordion: '☰', grid: '▦', navbar: '▬', menu: '≣', html: '‹›', switcher: '⊟', slideshow: '▶', gallery: '▦', video: '▷', table: '▦', code: '‹›', panel: '▢', overlay: '◪', placeholder: '▨' };
 const icon = (t) => ICON[t] || '▫';
 
+const leftTabs = () => `<div class="ltabs"><button data-ltab="layout" class="${S.left === 'layout' ? 'on' : ''}">Layout</button><button data-ltab="style" class="${S.left === 'style' ? 'on' : ''}">Style${S.styleDraft ? ' •' : ''}</button></div>`;
+function renderStyle() {
+  const el = $('#tree');
+  const keep = el.scrollTop;
+  el.innerHTML = leftTabs() + styleHtml(S, h, S.styleDraft, S.openGroups);
+  el.scrollTop = keep;
+}
 function renderTree() {
+  if (S.left === 'style') return renderStyle();
   const el = $('#tree');
   const title = S.kind === 'page' ? 'Layout' : S.kind === 'header' ? 'Header' : 'Footer';
   const rows = [];
@@ -176,7 +186,7 @@ function renderTree() {
     });
   };
   walk(root(), 0, 'root', null);
-  el.innerHTML = `<div class="pane-head"><span class="grow">${title}</span><button class="btn small" id="libBtn">Library</button><button class="btn small" id="addRoot">+ Section</button></div>
+  el.innerHTML = `${leftTabs()}<div class="pane-head"><span class="grow">${title}</span><button class="btn small" id="libBtn">Library</button><button class="btn small" id="addRoot">+ Section</button></div>
     ${rows.join('') || '<div class="empty">Nothing here yet. Add a section to start.</div>'}`;
 }
 
@@ -786,6 +796,7 @@ function guessFont(file) {
 }
 
 function openSettings(tab = 'site') {
+  if (S.styleDraft) { S.left = 'style'; renderTree(); return toast('Save or revert your Style changes first (left sidebar).', true, 5000); }
   const work = { settings: JSON.parse(JSON.stringify(S.settings)), menus: JSON.parse(JSON.stringify(S.menus)), menuSel: Object.keys(S.menus)[0] || 'main' };
   const ws = work.settings;
   ws.snippets ||= [];
@@ -793,7 +804,7 @@ function openSettings(tab = 'site') {
   if (ws.footCode?.trim()) { ws.snippets.push({ id: uid(), name: 'Extra end-of-body code', enabled: true, location: 'body', code: ws.footCode }); ws.footCode = ''; }
   ws.fonts = (ws.fonts || []).filter((f) => S.fontFiles.includes(f.file));
   for (const f of S.fontFiles) if (!ws.fonts.some((x) => x.file === f)) ws.fonts.push(guessFont(f));
-  const TABS = [['site', 'Site'], ['vars', 'Variables'], ['fonts', 'Fonts'], ['scripts', 'Scripts & tracking'], ['theme', 'Theme'], ['menus', 'Menus'], ['media', 'Media'], ['data', 'Data']];
+  const TABS = [['site', 'Site'], ['vars', 'Variables'], ['fonts', 'Fonts'], ['scripts', 'Scripts & tracking'], ['menus', 'Menus'], ['media', 'Media'], ['data', 'Data']];
   const m = modal('Site settings', '', { wide: true, buttons: [['Cancel', 'cancel'], ['Save settings', 'save', 'primary']] });
   const body = m.querySelector('.body');
   m.querySelector('.dlg').insertBefore(Object.assign(document.createElement('div'), { className: 'stabs', innerHTML: TABS.map(([k, l]) => `<button data-st="${k}">${l}</button>`).join('') }), body);
@@ -917,7 +928,7 @@ function openSettings(tab = 'site') {
       try {
         const r = await put('/api/settings', S.settings);
         await put('/api/menus', S.menus);
-        if (r.lessError) { tab = 'theme'; draw(); body.querySelector('#lessErr').textContent = r.lessError; return toast('Saved, but the Less has an error — see Theme tab.', true, 6000); }
+        if (r.lessError) { closeModal(); S.left = 'style'; renderTree(); $('#styleErr').textContent = r.lessError; return toast('Saved, but the Less has an error — see the Style tab.', true, 6000); }
         closeModal();
         toast('Settings saved');
         renderPanel();
@@ -1005,6 +1016,114 @@ function htmlToMarkdown(html) {
 
 /* ───────── preview ───────── */
 let previewTimer;
+
+/* ───────── Style panel (left sidebar): live theme editing ───────── */
+function ensureDraft() {
+  if (!S.styleDraft) { S.styleDraft = JSON.parse(JSON.stringify(S.settings)); S.styleDraft.theme ||= {}; }
+  return S.styleDraft;
+}
+function styleChanged() {
+  const f = $('#tree');
+  const st = f.querySelector('#styleState'); if (st) st.textContent = 'Unsaved style changes';
+  f.querySelectorAll('#styleSave, #styleRevert').forEach((b) => (b.disabled = false));
+  const tab = f.querySelector('[data-ltab=style]'); if (tab && !tab.textContent.includes('•')) tab.textContent = 'Style •';
+  clearTimeout(S.liveTimer);
+  S.liveTimer = setTimeout(liveCompile, 350);
+}
+let liveBusy = false, livePending = false;
+async function liveCompile() {
+  if (!S.styleDraft) return;
+  if (liveBusy) { livePending = true; return; }
+  liveBusy = true;
+  try {
+    const r = await api('/api/theme-preview', { method: 'POST', body: JSON.stringify(S.styleDraft) });
+    const err = $('#styleErr');
+    if (r.error) { if (err) err.textContent = r.error; } else { if (err) err.textContent = ''; S.liveCss = r.css; applyLiveCss(); }
+  } catch (e) { toast(`Style preview failed: ${e.message}`, true); }
+  liveBusy = false;
+  if (livePending) { livePending = false; liveCompile(); }
+}
+function applyLiveCss() {
+  if (!S.liveCss) return;
+  let d; try { d = $('#preview').contentDocument; } catch { return; }
+  if (!d || !d.head) return;
+  let st = d.getElementById('kumi-live');
+  if (!st) { st = d.createElement('style'); st.id = 'kumi-live'; const link = d.querySelector('link[href*="css/theme.css"]'); link ? link.replaceWith(st) : d.head.prepend(st); }
+  st.textContent = S.liveCss;
+}
+function readExtra(draft) {
+  const known = new Set(S.themeGroups.flatMap((g) => g.vars.map((v) => v[0])));
+  const th = draft.theme ||= {};
+  for (const k of Object.keys(th)) if (!known.has(k)) delete th[k];
+  for (const line of ($('#sExtra')?.value || '').split('\n')) { const mm = line.match(/^\s*(@[\w-]+)\s*:\s*(.+?);?\s*$/); if (mm) th[mm[1]] = mm[2]; }
+}
+function setupStyle() {
+  const tree = $('#tree');
+  tree.addEventListener('click', async (e) => {
+    const lt = e.target.closest('[data-ltab]');
+    if (lt) { S.left = lt.dataset.ltab; hideTip(); return renderTree(); }
+    if (e.target.id === 'styleSave') {
+      const d = S.styleDraft; if (!d) return;
+      readExtra(d);
+      try {
+        const r = await put('/api/settings', d);
+        S.settings = d; S.styleDraft = null; S.liveCss = null;
+        if (r.lessError) { renderStyle(); $('#styleErr').textContent = r.lessError; return toast('Saved, but the Less has an error.', true, 6000); }
+        toast('Style saved'); renderStyle(); schedulePreview(true);
+      } catch (err) { toast(err.message, true); }
+    }
+    if (e.target.id === 'styleRevert') {
+      if (!confirm('Discard your unsaved style changes?')) return;
+      S.styleDraft = null; S.liveCss = null; renderStyle(); schedulePreview(true);
+    }
+  });
+  tree.addEventListener('input', (e) => {
+    const t = e.target;
+    if (!t.closest('.stylepane')) return;
+    const d = ensureDraft(), th = d.theme;
+    if (t.dataset.sv) {
+      th[t.dataset.sv] = t.value;
+      const c = tree.querySelector(`[data-svc="${CSS.escape(t.dataset.sv)}"]`); if (c && /^#[0-9a-f]{6}$/i.test(t.value)) c.value = t.value;
+    } else if (t.dataset.svc) {
+      th[t.dataset.svc] = t.value;
+      const x = tree.querySelector(`[data-sv="${CSS.escape(t.dataset.svc)}"]`); if (x) x.value = t.value;
+    } else if (t.id === 'sExtra') readExtra(d);
+    else if (t.id === 'sLess') d.customLess = t.value;
+    else return;
+    styleChanged();
+  });
+  tree.addEventListener('toggle', (e) => { const g = e.target.dataset?.g; if (g) e.target.open ? S.openGroups.add(g) : S.openGroups.delete(g); }, true);
+}
+
+// Hover tooltip over the preview: which style settings affect the element under the pointer.
+let tip = null;
+function hideTip() {
+  tip?.remove(); tip = null;
+  document.querySelectorAll('#tree .srow2.hl, #tree .sg.hl').forEach((x) => x.classList.remove('hl'));
+}
+function showTip(m) {
+  hideTip();
+  if (S.left !== 'style' || !m.id) return;
+  const info = find(m.id); if (!info) return;
+  const list = settingsFor(info.node, S, (S.styleDraft || S.settings).mode === 'dark');
+  const byGroup = new Map();
+  for (const x of list) (byGroup.get(x.group) || byGroup.set(x.group, []).get(x.group)).push(x);
+  const label = def(info.node.type).title;
+  tip = document.createElement('div');
+  tip.id = 'stip';
+  tip.innerHTML = `<b>${h(label)}</b>${list.length ? [...byGroup].map(([g, xs]) => `<div><u>${h(g.replace(/ \(.*/, ''))}</u> ${xs.map((x) => h(x.label)).join(', ')}</div>`).join('') : '<div class="none">No style settings affect this element directly.</div>'}`;
+  document.body.appendChild(tip);
+  const fr = $('#preview').getBoundingClientRect();
+  const x = Math.max(8, Math.min(fr.left + m.x + 8, window.innerWidth - tip.offsetWidth - 8));
+  let y = fr.top + m.y + m.h + 6;
+  if (y + tip.offsetHeight > window.innerHeight - 8) y = Math.max(8, fr.top + m.y - tip.offsetHeight - 6);
+  tip.style.left = `${x}px`; tip.style.top = `${y}px`;
+  for (const x2 of list) {
+    const r = document.querySelector(`#tree .srow2[data-var="${CSS.escape(x2.name)}"]`);
+    if (r) { r.classList.add('hl'); r.closest('.sg')?.classList.add('hl'); }
+  }
+}
+
 function schedulePreview(now = false) {
   clearTimeout(previewTimer);
   previewTimer = setTimeout(refreshPreview, now ? 0 : 220);
@@ -1103,11 +1222,13 @@ async function boot() {
   $('#siteBtn').onclick = () => showSites();
   if (st.noSite) { document.title = 'Kumi'; return showSites(true); }
   const cur = st.sites?.sites.find((x) => x.id === st.sites.active);
+  S.siteId = st.sites?.active || null;
   if (cur) { $('#siteBtn').textContent = `▣ ${cur.name} ▾`; document.title = `${cur.name} · Kumi`; }
   Object.assign(S, { schema: st.schema, settings: st.settings, menus: st.menus, pages: st.pages, media: st.media, fontFiles: st.fonts, presets: st.presets, layouts: st.layouts || [], sitePath: st.sitePath, themeGroups: st.themeGroups });
   $('#siteBtn').title = `Site folder: ${st.sitePath}\nBuilds to: ${st.output}`;
   setupDnd();
   setupPanel();
+  setupStyle();
   const setW = (w) => { document.documentElement.style.setProperty('--treew', `${Math.max(220, Math.min(720, w))}px`); };
   setW(+localStorage.getItem('pb-treew') || 300);
   $('#splitter').addEventListener('pointerdown', (e) => {
@@ -1182,7 +1303,8 @@ async function boot() {
 
   window.addEventListener('message', (e) => {
     if (e.data?.pb === 'select' && e.data.id && find(e.data.id)) select(e.data.id);
-    if (e.data?.pb === 'loaded') postSelect(false);
+    if (e.data?.pb === 'loaded') { postSelect(false); applyLiveCss(); }
+    if (e.data?.pb === 'hover') showTip(e.data);
     if (e.data?.pb === 'nav') navigateTo(e.data.href);
     if (e.data?.pb === 'dblclick' && find(e.data.id)) inlineEdit(e.data.id);
     if (e.data?.pb === 'edited' && e.data.html != null && find(e.data.id)) inlineSave(e.data.id, e.data.html);
@@ -1218,7 +1340,7 @@ async function boot() {
     else if ((e.key === 'Delete' || e.key === 'Backspace') && !typing && S.sel && $('#modal').hidden) { e.preventDefault(); const i = find(S.sel); change(() => i.list.splice(i.index, 1)); S.sel = null; renderAll(); }
     else if (e.key === 'Escape' && !$('#modal').hidden) closeModal();
   });
-  window.addEventListener('beforeunload', (e) => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', (e) => { if (S.dirty || S.styleDraft) { e.preventDefault(); e.returnValue = ''; } });
 
   await openDoc('page:index');
 }

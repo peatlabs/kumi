@@ -91,6 +91,8 @@ const PREVIEW_SCRIPT = `<style>[data-pb-id]{cursor:default}[data-pb-id].pb-hover
     e.addEventListener('paste',function(p){p.preventDefault();document.execCommand('insertText',false,(p.clipboardData||window.clipboardData).getData('text/plain'));});
     e.addEventListener('keydown',function(k){if((k.metaKey||k.ctrlKey)&&k.key==='k'){k.preventDefault();var u=prompt('Link URL (empty to remove):');if(u===null)return;document.execCommand(u?'createLink':'unlink',false,u);}});
   }
+  document.addEventListener('mouseover',function(ev){if(bar.contains(ev.target))return;var t=ev.target.closest('[data-pb-id]');if(!t)return;var r=t.getBoundingClientRect();parent.postMessage({pb:'hover',id:t.getAttribute('data-pb-id'),x:r.left,y:r.top,w:r.width,h:r.height},'*');});
+  document.addEventListener('mouseleave',function(){parent.postMessage({pb:'hover',id:null},'*');});
   window.addEventListener('message',function(ev){if(ev.data&&ev.data.pb==='edit'){edit(ev.data.id);return;}if(ev.data&&ev.data.pb==='select'){mark(ev.data.id);var e=document.querySelector('[data-pb-id="'+ev.data.id+'"]');if(e&&ev.data.scroll){var r=e.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)e.scrollIntoView({block:'center',behavior:'smooth'});}}});
   window.addEventListener('load',function(){var y=window.__pbScroll;if(y)scrollTo(0,y);parent.postMessage({pb:'loaded'},'*');});
 })();
@@ -151,6 +153,10 @@ const server = http.createServer(async (req, res) => {
         if (req.method === 'DELETE') { removeSite(m[1]); return send(res, 200, { ok: true, ...listSites() }); }
       } catch (e) { return send(res, 400, { error: e.message }); }
     }
+    // A window that was opened for another site must never write into the one that is open now.
+    if (req.method !== 'GET' && req.headers['x-kumi-site'] && p.startsWith('/api/') && !/^\/api\/(sites|pick-folder|render|theme-preview)/.test(p) && req.headers['x-kumi-site'] !== listSites().active) {
+      return send(res, 409, { error: 'The open site was switched in another window or tab, so nothing was saved here. Reload this page.' });
+    }
     if (p.startsWith('/api/') && !SITE && p !== '/api/state') return send(res, 409, { error: 'No site is open. Add or choose a site first.' });
 
     // ── API ─────────────────────────────────────────
@@ -199,6 +205,9 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true, slug: s });
     }
 
+    if (p === '/api/theme-preview' && req.method === 'POST') {   // compile unsaved style settings for the live preview
+      try { return send(res, 200, { css: await compileTheme(await json(req)) }); } catch (e) { return send(res, 200, { error: `${e.message} (line ${e.line ?? '?'})` }); }
+    }
     if (p === '/api/settings' && req.method === 'PUT') {
       const body = await json(req);
       writeJson(path.join(SITE, 'settings.json'), body);

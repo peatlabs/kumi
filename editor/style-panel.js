@@ -1,0 +1,69 @@
+// The Style panel (theme variables) that lives in the left sidebar, plus the "what affects this element" lookup
+// used by the hover tooltips in the preview.
+
+const row = (h, th, [name, label, type, dflt]) => `<div class="srow2" data-var="${h(name)}" title="${h(name)}">
+  <label>${h(label)}</label>
+  <div class="row2">${type === 'color' ? `<input type="color" data-svc="${h(name)}" value="${/^#[0-9a-f]{6}$/i.test(th[name] || dflt) ? th[name] || dflt : '#ffffff'}">` : ''}<input data-sv="${h(name)}" value="${h(th[name] || '')}" placeholder="${h(dflt)}" ${type === 'font' ? 'list="fontstacks"' : ''}></div></div>`;
+
+export function styleHtml(S, h, draft, openGroups) {
+  const s = draft || S.settings, th = s.theme || {};
+  const families = [...new Set((s.fonts || []).map((f) => f.family))];
+  const known = new Set(S.themeGroups.flatMap((g) => g.vars.map((v) => v[0])));
+  const extra = Object.entries(th).filter(([k]) => !known.has(k)).map(([k, v]) => `${k}: ${v};`).join('\n');
+  return `<datalist id="fontstacks">${families.map((f) => `<option value="&quot;${h(f)}&quot;, sans-serif">${h(f)}</option>`).join('')}<option value="Georgia, 'Times New Roman', serif">Georgia (system serif)</option><option value="ui-monospace, Menlo, Consolas, monospace">System monospace</option><option value="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">System sans-serif</option></datalist>
+    <div class="stylepane">
+    <div class="stylehint">Changes show in the preview as you type. Hover anything in the preview to see which settings affect it.</div>
+    ${S.themeGroups.map((g, i) => `<details class="sg" data-g="${h(g.group)}" ${openGroups.has(g.group) || (!openGroups.size && i === 0) ? 'open' : ''}><summary>${h(g.group)}</summary>${g.vars.map((v) => row(h, th, v)).join('')}</details>`).join('')}
+    <details class="sg" data-g="Other variables" ${openGroups.has('Other variables') ? 'open' : ''}><summary>Other variables</summary><textarea class="mono" rows="4" id="sExtra" placeholder="@card-title-font-size: 1.5rem;">${h(extra)}</textarea></details>
+    <details class="sg" data-g="Custom Less" ${openGroups.has('Custom Less') ? 'open' : ''}><summary>Custom Less</summary><textarea class="mono" rows="8" id="sLess" placeholder="Rules added after UIkit">${h(s.customLess || '')}</textarea></details>
+    <div class="err" id="styleErr"></div>
+    </div>
+    <div class="stylefoot"><span id="styleState">${draft ? 'Unsaved style changes' : 'Style saved'}</span><span class="grow"></span><button class="btn small" id="styleRevert" ${draft ? '' : 'disabled'}>Revert</button><button class="btn small primary" id="styleSave" ${draft ? '' : 'disabled'}>Save style</button></div>`;
+}
+
+/* ───────── which settings affect which element ───────── */
+// Specs: exact variable names, or a prefix ending in * . "L:" = only in light mode, "D:" = only in dark mode.
+const TEXT = ['@global-font-family', '@base-body-font-weight', '@global-font-size', '@global-line-height', 'L:@global-color', 'D:@inverse-global-color', 'L:@base-link-*', 'D:@inverse-base-link-*', '@base-link-text-decoration', '@base-link-hover-text-decoration'];
+const HEADING = ['@base-heading-font-family', '@base-heading-font-weight', '@base-heading-color', 'L:@global-emphasis-color', 'D:@inverse-global-emphasis-color'];
+const BUTTON = ['@button-*', 'D:@inverse-button-*'];
+const CARD = ['@card-*', '@global-gutter'];
+const LAYOUT = ['@container-*', '@global-gutter'];
+const NAV = ['@navbar-*', '@navbar-dropdown-*', 'D:@inverse-navbar-*', '@base-heading-font-family'];
+const SECTION = ['@section-*', '@page-*', 'D:@page-background', '@global-background', '@global-muted-background', '@container-*'];
+const MAP = {
+  text: (p) => [...TEXT, ...(p.text_size === 'lead' ? ['@text-lead-*'] : []), ...(p.text_size === 'small' ? ['@global-small-font-size'] : []), ...(p.color === 'muted' ? ['@global-muted-color', 'D:@inverse-global-muted-color'] : [])],
+  headline: (p) => [...HEADING, ...({ h1: ['@base-h1-*'], h2: ['@base-h2-*'], h3: ['@base-h3-font-size'], h4: ['@base-h4-font-size'], h5: ['@base-h5-font-size'], h6: ['@base-h6-font-size'] }[p.title_element || 'h2'] || []), '@global-line-height'],
+  button: () => [...BUTTON, '@global-font-family'],
+  button_item: () => [...BUTTON, '@global-font-family'],
+  section: () => SECTION,
+  row: () => LAYOUT,
+  column: () => [...LAYOUT, ...CARD],
+  panel: () => [...CARD, ...TEXT, ...BUTTON],
+  image: () => ['@border-rounded-border-radius'],
+  navbar: () => NAV,
+  menu: () => NAV,
+  nav: () => ['@nav-default-*', '@offcanvas-*', ...TEXT.slice(0, 3)],
+  table_builder: () => [...TEXT.slice(0, 6), '@global-border', 'D:@inverse-global-border'],
+  table: () => [...TEXT.slice(0, 6), '@global-border', 'D:@inverse-global-border'],
+  list: () => TEXT,
+  accordion: () => [...TEXT, ...HEADING],
+  switcher: () => TEXT,
+  description_list: () => TEXT,
+  divider: () => ['@global-border', 'D:@inverse-global-border'],
+  html: () => TEXT,
+  video: () => [],
+};
+
+export function settingsFor(node, S, dark) {
+  const spec = (MAP[node.type] || (() => TEXT))({ ...(S.schema?.[node.type]?.defaults || {}), ...(node.props || {}) });
+  const seen = new Set(), out = [];
+  const take = (g, v) => { if (!seen.has(v[0])) { seen.add(v[0]); out.push({ group: g.group, name: v[0], label: v[1] }); } };
+  for (const raw of spec) {
+    let sp = raw;
+    if (sp.startsWith('L:')) { if (dark) continue; sp = sp.slice(2); }
+    if (sp.startsWith('D:')) { if (!dark) continue; sp = sp.slice(2); }
+    const pre = sp.endsWith('*') ? sp.slice(0, -1) : null;
+    for (const g of S.themeGroups) for (const v of g.vars) if (pre != null ? v[0].startsWith(pre) : v[0] === sp) take(g, v);
+  }
+  return out;
+}
