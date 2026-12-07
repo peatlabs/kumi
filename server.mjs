@@ -68,8 +68,9 @@ const PREVIEW_SCRIPT = `<style>[data-pb-id]{cursor:default}[data-pb-id].pb-hover
   document.addEventListener('click',function(ev){
     if(bar.contains(ev.target))return;
     if(ev.target.closest('[contenteditable]'))return;
-    var t=ev.target.closest('[data-pb-id]');
-    if(t)parent.postMessage({pb:'select',id:t.getAttribute('data-pb-id')},'*');
+    var t=ev.target.closest('[data-pb-id]'), it=ev.target.closest('[data-pb-item]');
+    if(it)parent.postMessage({pb:'select',id:it.getAttribute('data-pb-item')},'*');   // a switcher tab / accordion title selects its item
+    else if(t)parent.postMessage({pb:'select',id:t.getAttribute('data-pb-id')},'*');
     // UIkit controls (tabs, accordion titles, toggles, slideshow arrows) keep working so layouts can be tried out.
     if(ev.target.closest(LIVE))return;
     var a=ev.target.closest('a[href]');

@@ -486,6 +486,7 @@ function select(id, { scroll = false } = {}) {
   S.sel = id;
   // Reveal the selection in the tree: open every collapsed parent.
   for (let p = id && find(id)?.parent; p; p = find(p.id)?.parent) { S.expanded.add(p.id); S.collapsed.delete(p.id); }
+  if (id && find(id) && def(find(id).node.type).item) S.expanded.add(id);   // selecting an item opens it
   // Accordion behaviour for items (switcher / accordion items): opening the one that holds the selection closes its siblings.
   for (let n = id && find(id); n; n = n.parent && find(n.parent.id)) {
     if (def(n.node.type).item) for (const sib of n.list) if (sib.id !== n.node.id) S.expanded.delete(sib.id);
