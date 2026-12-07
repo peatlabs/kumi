@@ -4,7 +4,7 @@ import { openTableEditor, blankData } from '/editor/table-editor.js';
 import { openSites } from '/editor/sites-panel.js';
 import { openPublish } from '/editor/publish-panel.js';
 import { richField, mountRich } from '/editor/rich-text.js';
-import { cardsHtml } from '/editor/templates-ui.js';
+import { cardsHtml, wire } from '/editor/templates-ui.js';
 import { styleHtml, settingsFor, paintWells } from '/editor/style-panel.js';
 const $ = (s, el = document) => el.querySelector(s);
 const h = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -390,11 +390,22 @@ const download = (name, data) => {
 };
 const slugName = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'item';
 
-async function openLibrary(tab = 'layouts') {
-  let mode = 'replace';
+async function openLibrary(tab = 'pages') {
+  let mode = tab === 'sections' ? 'after' : 'replace';
+  if (!S.tplLib) { try { S.tplLib = await api('/api/templates'); } catch { S.tplLib = { pages: [], sections: [] }; } }
   const when = (x) => (x ? new Date(x).toLocaleString() : '–');
   const draw = () => {
-    const tabs = `<div class="stabs"><button data-tab="layouts" class="${tab === 'layouts' ? 'on' : ''}">My Layouts</button><button data-tab="presets" class="${tab === 'presets' ? 'on' : ''}">My Presets</button></div>`;
+    const TABS = [['pages', 'Pages'], ['sections', 'Sections'], ['layouts', 'My Layouts'], ['presets', 'My Elements']];
+    const tabs = `<div class="stabs">${TABS.map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    if (tab === 'pages' || tab === 'sections') {
+      const opts = tab === 'pages' ? [['replace', 'Replace layout'], ['top', 'Insert at the top'], ['bottom', 'Insert at the bottom']] : [['after', S.sel && root().some((n) => n.id === S.sel) ? 'Insert after the selected section' : 'Insert at the bottom'], ['top', 'Insert at the top'], ['bottom', 'Insert at the bottom']];
+      const modeSel = `<select id="libMode" style="width:auto">${opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
+      const card = (x) => `<button class="tcard libcard" data-lib="${h(x.id)}">${wire(tab === 'pages' ? x.layout : [x.node])}<b>${h(x.name)}</b><small>${h(x.description || '')}</small></button>`;
+      let body;
+      if (tab === 'pages') body = `<div class="tgrid">${S.tplLib.pages.map(card).join('')}</div>`;
+      else { const groups = [...new Set(S.tplLib.sections.map((x) => x.group))]; body = groups.map((g) => `<div class="group-title">${h(g)}</div><div class="tgrid">${S.tplLib.sections.filter((x) => x.group === g).map(card).join('')}</div>`).join(''); }
+      return `${tabs}<div class="libbar"><span class="hint" style="margin:0">${tab === 'pages' ? 'Complete pages made with placeholder pictures and sample text. Click one to use it.' : 'Ready-made sections to drop into your page. Click one to add it.'}</span><span class="grow"></span>${modeSel}</div>${body}`;
+    }
     const items = tab === 'layouts' ? S.layouts : S.presets.site;
     const list = items.length ? `<table class="lib"><tr><th>Name</th><th>Type</th><th>Modified</th><th></th></tr>${items.map((x) => `<tr><td>${h(x.name)}</td><td>${tab === 'layouts' ? (x.type === 'page' ? 'Layout (page)' : 'Section') : h(def(x.node.type).title)}</td><td>${when(x.modified)}</td><td class="r">${tab === 'layouts' ? `<button class="btn small" data-ins="${x.id}">Insert</button> ` : ''}<button class="btn small" data-dl="${x.id}">Download</button> <button class="btn small danger" data-rm="${x.id}">Delete</button></td></tr>`).join('')}</table>` : `<div class="empty">Nothing saved yet.</div>`;
     const modeSel = tab === 'layouts' ? `<select id="libMode" style="width:auto"><option value="replace">Replace layout</option><option value="top">Insert at the top</option><option value="bottom">Insert at the bottom</option></select>` : '';
@@ -419,7 +430,21 @@ async function openLibrary(tab = 'layouts') {
     if (e.target.id === 'modal' || e.target.closest('[data-close]')) return closeModal();
     if ($('#libMode')) mode = $('#libMode').value;
     const t = e.target.closest('[data-tab]');
-    if (t) { tab = t.dataset.tab; return paint(); }
+    if (t) { tab = t.dataset.tab; mode = tab === 'sections' ? 'after' : 'replace'; return paint(); }
+    const lib = e.target.closest('[data-lib]');
+    if (lib) {
+      const x = (tab === 'pages' ? S.tplLib.pages : S.tplLib.sections).find((y) => y.id === lib.dataset.lib);
+      const nodes = (tab === 'pages' ? x.layout : [x.node]).map(cloneNode);
+      change(() => {
+        const list = root();
+        if (mode === 'replace') S.doc.layout = nodes;
+        else if (mode === 'top') list.unshift(...nodes);
+        else if (mode === 'after') { const i = list.findIndex((n) => n.id === S.sel); list.splice(i < 0 ? list.length : i + 1, 0, ...nodes); }
+        else list.push(...nodes);
+      });
+      S.sel = null; renderAll(); closeModal(); toast(`Added “${x.name}”`);
+      return;
+    }
     const items = tab === 'layouts' ? S.layouts : S.presets.site;
     const get = (k) => items.find((x) => x.id === e.target.closest(`[${k}]`)?.getAttribute(k));
     const a = e.target.dataset.a;

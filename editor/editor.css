@@ -388,3 +388,6 @@ tm-more[inline]::before { content: '⋯ ' attr(label) ' · inline link'; }
 .wf { border: 1px solid #dfe4ea; border-radius: 4px; overflow: hidden; background: #fff; max-height: 120px; }
 .wf-sec { display: flex; gap: 4px; align-items: center; justify-content: center; padding: 0 6px; border-bottom: 1px solid #edf0f4; }
 .wf-sec i { flex: 1; height: 6px; border-radius: 2px; }
+
+button.libcard { text-align: left; font: inherit; width: 100%; } button.libcard:hover { border-color: var(--accent); }
+.libcard .wf { max-height: 90px; }

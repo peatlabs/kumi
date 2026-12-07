@@ -132,7 +132,7 @@ const server = http.createServer(async (req, res) => {
       const sd = path.join(ROOT, 'templates/sites'), pd = path.join(ROOT, 'templates/pages');
       const sites = fs.existsSync(sd) ? fs.readdirSync(sd).filter((d) => fs.existsSync(path.join(sd, d, 'template.json'))).map((d) => ({ ...readJson(path.join(sd, d, 'template.json')), home: readJson(path.join(sd, d, 'pages/index.json'), { layout: [] }).layout })) : [];
       const pages = fs.existsSync(pd) ? fs.readdirSync(pd).filter((f) => f.endsWith('.json')).map((f) => { const t = readJson(path.join(pd, f)); return { id: t.id, name: t.name, description: t.description, layout: t.layout }; }) : [];
-      return send(res, 200, { sites, pages });
+      return send(res, 200, { sites, pages, sections: readJson(path.join(ROOT, 'templates/sections.json'), []) });
     }
     if (p === '/api/sites' && req.method === 'GET') return send(res, 200, { ...listSites(), current: SITE });
     if (p === '/api/sites' && req.method === 'POST') {
