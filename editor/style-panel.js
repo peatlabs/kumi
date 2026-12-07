@@ -3,10 +3,12 @@
 
 const row = (h, th, [name, label, type, dflt], vals = {}) => {
   const val = vals[name] ?? '';
+  const linked = th['@global-link-color'] === '@global-primary-background';   // Link color follows Primary
+  const lock = name === '@global-link-color' && linked;
   const stacked = type === 'font' || String(dflt || '').length > 26;   // fonts and long values need the whole width, so their label sits above
   return `<div class="srow2${stacked ? ' stack' : ''}" data-var="${h(name)}" title="${h(name)}${val ? ' = ' + h(val) : ''}">
-  <label>${h(label)}</label>
-  <div class="row2">${type === 'color' ? `<span class="cwell"><input type="color" data-svc="${h(name)}" value="#ffffff"></span>` : ''}<input data-sv="${h(name)}" value="${h(th[name] || '')}" placeholder="${h(val || dflt)}" ${type === 'font' ? 'list="fontstacks"' : ''}></div></div>`;
+  <label>${h(label)}${name === '@global-primary-background' ? `<button type="button" class="linkbtn${linked ? ' on' : ''}" data-linkprimary title="${linked ? 'Link color is linked to Primary. Click to unlink.' : 'Make the link color follow Primary'}" aria-pressed="${linked}"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 013.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 014.5 9l1-1"/></svg></button>` : ''}${lock ? '<small class="lk"> linked to Primary</small>' : ''}</label>
+  <div class="row2">${type === 'color' ? `<span class="cwell"><input type="color" data-svc="${h(name)}" value="#ffffff"${lock ? ' disabled' : ''}></span>` : ''}<input data-sv="${h(name)}" value="${lock ? '' : h(th[name] || '')}" placeholder="${h(val || dflt)}" ${type === 'font' ? 'list="fontstacks"' : ''}${lock ? ' disabled' : ''}></div></div>`;
 };
 
 // Any CSS color → { hex: '#rrggbb', a: 0..1 } (the browser does the parsing, so rgba(), names, 3-digit hex all work)

@@ -1148,6 +1148,13 @@ function setupStyle() {
   tree.addEventListener('click', async (e) => {
     const lt = e.target.closest('[data-ltab]');
     if (lt) { S.left = lt.dataset.ltab; hideTip(); return renderTree(); }
+    const lk = e.target.closest('[data-linkprimary]');
+    if (lk) {   // link color follows Primary, or goes back to its own value (keeping the color it has now)
+      const th = ensureDraft().theme;
+      if (th['@global-link-color'] === '@global-primary-background') th['@global-link-color'] = S.themeVals?.['@global-primary-background'] || th['@global-primary-background'] || '#1e87f0';
+      else th['@global-link-color'] = '@global-primary-background';
+      renderStyle(); styleChanged(); return;
+    }
     if (e.target.id === 'styleSave') {
       const d = S.styleDraft; if (!d) return;
       readExtra(d);
@@ -1183,13 +1190,18 @@ function setupStyle() {
 
 // Hover tooltip over the preview: which style settings affect the element under the pointer.
 let tip = null;
+let tipTimer = 0;
 function hideTip() {
+  clearTimeout(tipTimer);
   tip?.remove(); tip = null;
   document.querySelectorAll('#tree .srow2.hl, #tree .sg.hl').forEach((x) => x.classList.remove('hl'));
 }
+// The pointer leaving the preview (e.g. to move onto the popup) only hides the popup after a short delay.
+function leaveTip() { clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 450); }
 function showTip(m) {
+  if (!m.id) { if (tip) leaveTip(); return; }
   hideTip();
-  if (S.left !== 'style' || !m.id) return;
+  if (S.left !== 'style') return;
   const info = find(m.id); if (!info) return;
   const list = settingsFor(info.node, S, (S.styleDraft || S.settings).mode === 'dark');
   const byGroup = new Map();
@@ -1197,13 +1209,25 @@ function showTip(m) {
   const label = def(info.node.type).title;
   tip = document.createElement('div');
   tip.id = 'stip';
-  tip.innerHTML = `<b>${h(label)}</b>${list.length ? [...byGroup].map(([g, xs]) => `<div><u>${h(g.replace(/ \(.*/, ''))}</u> ${xs.map((x) => h(x.label)).join(', ')}</div>`).join('') : '<div class="none">No style settings affect this element directly.</div>'}`;
+  tip.innerHTML = `<b>${h(label)}</b>${list.length ? [...byGroup].map(([g, xs]) => `<div><u>${h(g.replace(/ \(.*/, ''))}</u> ${xs.map((x) => `<a href="#" data-tipvar="${h(x.name)}">${h(x.label)}</a>`).join(', ')}</div>`).join('') : '<div class="none">No style settings affect this element directly.</div>'}`;
   document.body.appendChild(tip);
   const fr = $('#preview').getBoundingClientRect();
-  const x = Math.max(8, Math.min(fr.left + m.x + 8, window.innerWidth - tip.offsetWidth - 8));
-  let y = fr.top + m.y + m.h + 6;
-  if (y + tip.offsetHeight > window.innerHeight - 8) y = Math.max(8, fr.top + m.y - tip.offsetHeight - 6);
+  // sits over the top-left of the hovered element, so the pointer can slide straight onto it
+  const x = Math.max(8, Math.min(fr.left + m.x + 10, window.innerWidth - tip.offsetWidth - 8));
+  const y = Math.max(8, Math.min(fr.top + m.y + 10, window.innerHeight - tip.offsetHeight - 8));
   tip.style.left = `${x}px`; tip.style.top = `${y}px`;
+  tip.addEventListener('mouseenter', () => clearTimeout(tipTimer));
+  tip.addEventListener('mouseleave', leaveTip);
+  tip.addEventListener('click', (ev) => {
+    const a = ev.target.closest('[data-tipvar]'); if (!a) return;
+    ev.preventDefault();
+    const name = a.dataset.tipvar;
+    hideTip();
+    const row = document.querySelector(`#tree .srow2[data-var="${CSS.escape(name)}"]`); if (!row) return;
+    const g = row.closest('.sg'); if (g) { g.open = true; S.openGroups.add(g.dataset.g); }
+    row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 1800);
+  });
   for (const x2 of list) {
     const r = document.querySelector(`#tree .srow2[data-var="${CSS.escape(x2.name)}"]`);
     if (r) { r.classList.add('hl'); r.closest('.sg')?.classList.add('hl'); }
