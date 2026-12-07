@@ -1137,7 +1137,21 @@ async function refreshPreview() {
   try { y = frame.contentWindow.scrollY || 0; } catch {}
   try {
     const r = await api(`/api/render?y=${Math.round(y)}`, { method: 'POST', body: JSON.stringify({ kind: S.kind, doc: S.kind === 'page' ? S.doc : { layout: S.doc.layout } }) });
-    frame.srcdoc = r.html;
+    // Update in place when only the page body changed (no reload, so no flash and no scroll jump while typing).
+    // Anything else (styles, scripts, first load) still reloads the frame.
+    const next = new DOMParser().parseFromString(r.html, 'text/html');
+    const scripts = [...next.body.querySelectorAll('script')].map((x) => x.outerHTML).filter((x) => !x.includes('__pbScroll')).join('');
+    const sig = next.head.innerHTML + '\u0000' + scripts;
+    const doc = frame.contentDocument;
+    if (doc?.body && frame.dataset.sig === sig && doc.readyState === 'complete') {
+      for (const n of [...doc.body.children]) if (n.tagName !== 'SCRIPT') n.remove();
+      const first = doc.body.querySelector('script');
+      for (const n of [...next.body.children]) if (n.tagName !== 'SCRIPT') first ? doc.body.insertBefore(doc.importNode(n, true), first) : doc.body.appendChild(doc.importNode(n, true));
+      postSelect(false);
+    } else {
+      frame.dataset.sig = sig;
+      frame.srcdoc = r.html;
+    }
     if (r.warnings?.length) $('#status').title = r.warnings.join('\n');
   } catch (e) {
     toast(`Preview error: ${e.message}`, true);
@@ -1322,7 +1336,7 @@ async function boot() {
     }
   });
   window.addEventListener('keydown', (e) => {
-    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || !!document.activeElement?.isContentEditable || !!document.activeElement?.closest?.('[contenteditable="true"]');
     const mod = e.metaKey || e.ctrlKey;
     if (mod && e.key === 's') { e.preventDefault(); save(); }
     else if (mod && e.key === 'z' && !typing) { e.preventDefault(); e.shiftKey ? redo() : undo(); }
