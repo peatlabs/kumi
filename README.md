@@ -34,3 +34,13 @@ Building never deletes files it didn't write, so the output folder can be a git 
 
 ## Adding an element
 Add it to `lib/elements.mjs` (or `lib/elements-extra.mjs`): `fields` drive the settings panel, `render` returns HTML.
+
+## Publishing
+
+Each site has a publish method (site name menu → Settings → Publish):
+
+- **GitHub / git** – the output folder is a git repository; Kumi commits and pushes it using your existing git login.
+- **SFTP / FTP** – uploads only the files that changed since the last publish; optionally deletes files you removed. The password is stored in the macOS Keychain, never in a file.
+- **Nova** – opens the output folder in Nova so you can publish with its own server settings.
+
+**Publish…** builds the site, lists the new / changed / removed files, and only sends them after you confirm.

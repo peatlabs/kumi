@@ -264,3 +264,9 @@ table.tb-grid { border-collapse: collapse; background: #fff; user-select: none; 
 #sform h3 { margin: 0 0 12px; }
 .err { color: var(--danger); margin-top: 8px; min-height: 1em; }
 #siteBtn { font-weight: 600; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pubset { border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; margin: 12px 0; }
+.pubset legend { font-weight: 600; padding: 0 6px; }
+.pubfiles { margin: 4px 0 10px; padding-left: 18px; max-height: 180px; overflow: auto; font: 12px/1.5 ui-monospace, monospace; }
+.pubfiles.add li::marker { content: '+ '; color: #1a8a3c; } .pubfiles.chg li::marker { content: '~ '; color: #b7791f; } .pubfiles.del li::marker { content: '– '; color: #c0392b; }
+.plog { background: #111; color: #ddd; padding: 10px; border-radius: 6px; max-height: 200px; overflow: auto; font-size: 12px; white-space: pre-wrap; }
+.chk { display: flex; gap: 8px; align-items: center; }

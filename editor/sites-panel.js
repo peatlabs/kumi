@@ -37,9 +37,37 @@ export function openSites({ api, h, toast, dirty, forced = false }) {
         <span class="row2"><input name="output" value="${h(s.output || '')}" placeholder="Leave empty to use “dist” inside the source folder"><button class="btn small" type="button" data-pick="output">Choose…</button></span></label>
       ${isNew ? '<p class="hint">If the source folder is empty or doesn\'t exist yet, Kumi creates a starter site there.</p>' : ''}
       ${isEdit ? '<p class="hint">Changing the output folder doesn\'t move files that were already built.</p>' : ''}
+      ${isEdit ? publishHtml(s) : ''}
       <div class="sfoot"><button class="btn" type="button" data-a="back">Back</button><button class="btn primary" type="submit">${isEdit ? 'Save' : isNew ? 'Create site' : 'Add site'}</button></div>
       <div class="err" id="serr"></div></form>`;
   }
+
+  function publishHtml(s) {
+    const p = s.publish || { method: 'none' };
+    const opt = (v, t) => `<option value="${v}" ${p.method === v ? 'selected' : ''}>${t}</option>`;
+    return `<fieldset class="pubset"><legend>Publish</legend>
+      <label>Method<select name="pmethod">${opt('none', 'Not set up yet')}${opt('git', 'GitHub / git push (output folder is a repository)')}${opt('sftp', 'SFTP (SSH) upload')}${opt('ftp', 'FTP / FTPS upload')}${opt('nova', 'Open the output folder in Nova')}</select></label>
+      <div class="pub-remote">
+        <label>Server<span class="row2"><input name="phost" value="${h(p.host || '')}" placeholder="example.com"><input name="pport" value="${h(p.port || '')}" placeholder="port" style="max-width:80px"></span></label>
+        <label>User name<input name="puser" value="${h(p.username || '')}"></label>
+        <label>Password <small id="pwstate"></small><input name="ppass" type="password" placeholder="Leave blank to keep the saved one" autocomplete="new-password"></label>
+        <p class="hint">Saved in your Mac's Keychain, never in a file. For SFTP you can use a key file instead, and the password then unlocks it.</p>
+        <label class="pub-sftp">Key file (optional)<input name="pkey" value="${h(p.keyFile || '')}" placeholder="~/.ssh/id_ed25519"></label>
+        <label class="pub-ftp">Security<select name="psecure"><option value="" ${!p.secure ? 'selected' : ''}>Plain FTP</option><option value="explicit" ${p.secure === 'explicit' ? 'selected' : ''}>FTPS (explicit, usual)</option><option value="implicit" ${p.secure === 'implicit' ? 'selected' : ''}>FTPS (implicit)</option></select></label>
+        <label>Folder on the server<input name="ppath" value="${h(p.remotePath || '')}" placeholder="/public_html"></label>
+        <label class="chk"><input type="checkbox" name="pdel" ${p.deleteRemoved ? 'checked' : ''}> Also delete files on the server that I've removed from the site</label>
+      </div></fieldset>`;
+  }
+  const syncPub = () => {
+    const f = ov.querySelector('#sform')?.elements; if (!f?.pmethod) return;
+    const m = f.pmethod.value;
+    ov.querySelector('.pub-remote').style.display = m === 'sftp' || m === 'ftp' ? '' : 'none';
+    ov.querySelectorAll('.pub-sftp').forEach((x) => (x.style.display = m === 'sftp' ? '' : 'none'));
+    ov.querySelectorAll('.pub-ftp').forEach((x) => (x.style.display = m === 'ftp' ? '' : 'none'));
+  };
+  ov.addEventListener('change', (e) => { if (e.target.name === 'pmethod') syncPub(); });
+  const afterDraw = draw;
+  draw = function () { afterDraw(); syncPub(); if (mode === 'edit' && editing) api(`/api/sites/${editing.id}/secret`).then((r) => { const el = ov.querySelector('#pwstate'); if (el) el.textContent = r.has ? '(saved ✓)' : '(none saved)'; }).catch(() => {}); };
 
   ov.addEventListener('click', async (e) => {
     const a = e.target.closest('[data-a]')?.dataset.a;
@@ -72,7 +100,10 @@ export function openSites({ api, h, toast, dirty, forced = false }) {
     const f = e.target.elements, err = ov.querySelector('#serr');
     const body = { name: f.name.value.trim(), source: f.source.value.trim(), output: f.output.value.trim() || undefined };
     try {
-      if (mode === 'edit') { await api(`/api/sites/${editing.id}`, { method: 'PUT', body: JSON.stringify(body) }); if (editing.id === data.active) return location.reload(); }
+      if (mode === 'edit') {
+        body.publish = { method: f.pmethod.value, host: f.phost.value.trim(), port: f.pport.value.trim(), username: f.puser.value.trim(), keyFile: f.pkey.value.trim(), secure: f.psecure.value, remotePath: f.ppath.value.trim(), deleteRemoved: f.pdel.checked };
+        if (f.ppass.value) await api(`/api/sites/${editing.id}/secret`, { method: 'PUT', body: JSON.stringify({ password: f.ppass.value, account: f.puser.value.trim() }) });
+        await api(`/api/sites/${editing.id}`, { method: 'PUT', body: JSON.stringify(body) }); if (editing.id === data.active) return location.reload(); }
       else {
         const r = await api('/api/sites', { method: 'POST', body: JSON.stringify({ ...body, create: mode === 'new' }) });
         if (!data.active || forced) { await api(`/api/sites/${r.site.id}/activate`, { method: 'POST' }); return location.reload(); }

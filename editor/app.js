@@ -2,6 +2,7 @@
 import { mountDataEditor } from '/editor/data-editor.js';
 import { openTableEditor, blankData } from '/editor/table-editor.js';
 import { openSites } from '/editor/sites-panel.js';
+import { openPublish } from '/editor/publish-panel.js';
 const $ = (s, el = document) => el.querySelector(s);
 const h = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
@@ -1136,6 +1137,7 @@ async function boot() {
   $('#redo').onclick = redo;
   $('#save').onclick = save;
   $('#build').onclick = buildSite;
+  $('#publish').onclick = async () => { if (S.dirty) await save(); openPublish({ api, h, toast }); };
   $('#openLive').onclick = () => window.open(`/live/${S.kind === 'page' ? S.slug : 'index'}.html`, 'pb-live');
   $('#openSettings').onclick = () => openSettings();
   $('#devices').addEventListener('click', (e) => {

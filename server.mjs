@@ -6,12 +6,14 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { ROOT, SITE, DIST, loadSite, renderPage, readJson, writeJson, listDir } from './lib/render.mjs';
-import { listSites, addSite, updateSite, removeSite, activate, initActive } from './lib/sites.mjs';
+import { listSites, addSite, updateSite, removeSite, activate, initActive, getSite } from './lib/sites.mjs';
+import * as publisher from './lib/publish.mjs';
 import { schemaForClient } from './lib/elements.mjs';
 import { compileTheme, THEME_GROUPS } from './lib/styles.mjs';
 import { build } from './build.mjs';
 
 let PORT = process.env.PORT || 4000;
+let PUBLISH = { running: false, log: [], done: false, error: null, message: '' };
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.avif': 'image/avif', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.mp4': 'video/mp4', '.webm': 'video/webm', '.pdf': 'application/pdf' };
 const FONT_EXT = /\.(woff2?|ttf|otf)$/i;
 const IMG_EXT = /\.(png|jpe?g|gif|webp|avif|svg|ico|mp4|webm|pdf)$/i;
@@ -131,6 +133,17 @@ const server = http.createServer(async (req, res) => {
       const { prompt } = await json(req);
       return send(res, 200, { path: await pickFolder(prompt) });
     }
+    if ((m = p.match(/^\/api\/sites\/([\w-]+)\/secret$/))) {
+      try {
+        if (req.method === 'GET') return send(res, 200, { has: await publisher.hasSecret(m[1]) });
+        if (req.method === 'PUT') {
+          const { password, account } = await json(req);
+          if (!getSite(m[1])) throw new Error('No such site.');
+          if (password) await publisher.setSecret(m[1], account, password); else await publisher.deleteSecret(m[1]);
+          return send(res, 200, { ok: true, has: await publisher.hasSecret(m[1]) });
+        }
+      } catch (e) { return send(res, 400, { error: e.message }); }
+    }
     if ((m = p.match(/^\/api\/sites\/([\w-]+)(\/activate)?$/))) {
       try {
         if (m[2] && req.method === 'POST') { activate(m[1]); return send(res, 200, { ok: true }); }
@@ -247,6 +260,32 @@ const server = http.createServer(async (req, res) => {
       const html = out.html.replace('</body>', `<script>window.__pbScroll=${scroll}</script>${PREVIEW_SCRIPT}\n</body>`).replace('<head>', `<head>\n<base href="http://localhost:${PORT}/">`);
       return send(res, 200, { html, warnings: out.warnings });
     }
+
+    // ── Publish (the active site) ───────────────────
+    if (p === '/api/publish/plan' && req.method === 'POST') {
+      try {
+        const cur = listSites().active;
+        const { force } = await json(req);
+        return send(res, 200, await publisher.plan(getSite(cur), { force }));
+      } catch (e) { return send(res, 500, { error: e.message }); }
+    }
+    if (p === '/api/publish/run' && req.method === 'POST') {
+      if (PUBLISH.running) return send(res, 409, { error: 'A publish is already running.' });
+      const opts = await json(req);
+      const st = getSite(listSites().active);
+      PUBLISH = { running: true, log: [], done: false, error: null, message: '' };
+      const job = PUBLISH;
+      (async () => {
+        try {
+          job.log.push('Building the site…');
+          await build();
+          job.message = (await publisher.publish(st, opts, (l) => job.log.push(l))).message;
+        } catch (e) { job.error = e.message; }
+        job.running = false; job.done = true;
+      })();
+      return send(res, 200, { ok: true });
+    }
+    if (p === '/api/publish/status' && req.method === 'GET') return send(res, 200, PUBLISH);
 
     if (p === '/api/build' && req.method === 'POST') {
       try {
