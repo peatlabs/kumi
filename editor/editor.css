@@ -608,3 +608,6 @@ input.switch:checked::after { transform: translateX(12px); }
 .picker button.withico { display: flex; align-items: center; gap: 10px; }
 .picker button.withico .elico { flex: none; color: var(--muted); }
 .picker button.withico:hover .elico { color: var(--accent); }
+.stabs.inline { padding: 0; margin: 0 0 12px; }
+.group-title.sub { margin-top: 12px; text-transform: none; letter-spacing: 0; font-size: 12px; }
+#pk .empty { padding: 18px 4px; color: var(--muted); }

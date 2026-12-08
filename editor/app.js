@@ -428,27 +428,55 @@ const GROUP_LABEL = { layout: 'Layout', basic: 'Basic', multiple: 'Multiple item
 const presetsFor = (types) => ['site', 'global'].flatMap((scope) => S.presets[scope].filter((x) => types.includes(x.node.type)).map((x) => ({ ...x, scope })));
 
 async function pickType(ptype, types) {
+  const isAddon = (t) => !!def(t).addon;
+  const builtIn = types.filter((t) => !isAddon(t));
+  const addons = types.filter(isAddon);
   const groups = {};
-  for (const t of types) (groups[def(t).group || 'other'] ||= []).push(t);
+  for (const t of builtIn) (groups[def(t).group || 'other'] ||= []).push(t);
+  let etab = 'included';
   const draw = () => {
     const pre = presetsFor(types);
     const rowPick = types.includes('row') ? `<div class="group-title">Row · choose the columns</div><div class="layouts compact">${COMMON_LAYOUTS.map((i) => `<button data-t="row:${i}">${layoutBars(LAYOUTS[i][1])}<small>${LAYOUTS[i][0]}</small></button>`).join('')}<button data-t="row:more" class="more"><small>More layouts…</small></button></div>` : '';
-    return rowPick + Object.entries(groups).map(([g, ts]) => [g, ts.filter((t) => t !== 'row')]).filter(([, ts]) => ts.length).map(([g, ts]) => `<div class="group-title">${GROUP_LABEL[g] || g}</div><div class="picker">${ts.map((t) => `<button data-t="${t}" class="withico">${elSvg(t)}<span>${h(def(t).title)}</span></button>`).join('')}</div>`).join('')
-      + (pre.length ? `<div class="group-title">My presets</div><div class="picker">${pre.map((x) => `<button data-t="preset:${x.scope}:${x.id}">${h(x.name)}<small>${h(def(x.node.type).title)} · ${x.scope === 'global' ? 'all sites' : 'this site'} <span data-pdel="${x.scope}:${x.id}" title="Delete preset" style="float:right;color:var(--danger)">✕</span></small></button>`).join('')}</div>` : '');
+    const tabList = [['included', 'Included'], ['saved', 'Saved'], ...(addons.length ? [['addons', 'Add-ons']] : [])];
+    if (!tabList.some(([k]) => k === etab)) etab = 'included';
+    const btn = (t) => `<button data-t="${t}" class="withico">${elSvg(t)}<span>${h(def(t).title)}</span></button>`;
+    let body;
+    if (etab === 'included') body = Object.entries(groups).map(([g, ts]) => [g, ts.filter((t) => t !== 'row')]).filter(([, ts]) => ts.length).map(([g, ts]) => `<div class="group-title sub">${GROUP_LABEL[g] || g}</div><div class="picker">${ts.map(btn).join('')}</div>`).join('');
+    else if (etab === 'addons') body = `<div class="picker">${addons.map(btn).join('')}</div>`;
+    else body = `<div class="libbar"><span class="hint" style="margin:0">Elements you saved with ☆. Click one to add it.</span><span class="grow"></span><button class="btn small" data-a="upload">Upload</button><button class="btn small" data-a="dlall">Download all</button></div>`
+      + (pre.length ? `<div class="picker">${pre.map((x) => `<button data-t="preset:${x.scope}:${x.id}">${h(x.name)}<small>${h(def(x.node.type).title)} · ${x.scope === 'global' ? 'all sites' : 'this site'} <span data-pdel="${x.scope}:${x.id}" title="Delete" style="float:right;color:var(--danger)">✕</span></small></button>`).join('')}</div>` : '<div class="empty">Nothing saved yet. Select an element and use ☆ to save it here.</div>');
+    return `${rowPick}<div class="group-title">Elements</div><div class="stabs inline">${tabList.map(([k, l]) => `<button data-etab="${k}" class="${etab === k ? 'on' : ''}">${l}</button>`).join('')}</div>${body}`;
   };
   const root_ = modal(ptype === 'root' ? 'Add section' : `Add to ${def(ptype).title}`, `<div id="pk">${draw()}</div>`, { buttons: [] });
+  const fileIn = document.createElement('input');
+  fileIn.type = 'file'; fileIn.accept = '.json,application/json';
+  fileIn.onchange = async () => {
+    try {
+      const data = JSON.parse(await fileIn.files[0].text());
+      const arr = (Array.isArray(data) ? data : data.items || [data]).filter((x) => x.node).map((x) => ({ ...x, id: uid() }));
+      S.presets.site.push(...arr);
+      await put('/api/presets', S.presets);
+      $('#pk').innerHTML = draw(); toast(`Imported ${arr.length}`);
+    } catch (err) { toast(`Import failed: ${err.message}`, true); }
+    fileIn.value = '';
+  };
   const t = await new Promise((res) => {
     root_.onclick = async (e) => {
       const del = e.target.closest('[data-pdel]');
       if (del) {
         e.stopPropagation();
         const [scope, pid] = del.dataset.pdel.split(':');
-        if (!confirm('Delete this preset?')) return;
+        if (!confirm('Delete this saved element?')) return;
         S.presets[scope] = S.presets[scope].filter((x) => x.id !== pid);
         await put('/api/presets', S.presets);
         $('#pk').innerHTML = draw();
         return;
       }
+      const et = e.target.closest('[data-etab]');
+      if (et) { etab = et.dataset.etab; $('#pk').innerHTML = draw(); return; }
+      const act = e.target.dataset.a;
+      if (act === 'upload') return fileIn.click();
+      if (act === 'dlall') return download('my-elements.json', S.presets.site);
       const b = e.target.closest('[data-t]');
       if (b) res(b.dataset.t);
       else if (e.target.id === 'modal' || e.target.closest('[data-close]')) res(null);
@@ -492,7 +520,7 @@ async function openLibrary(tab = 'pages') {
   if (!S.tplLib) { try { S.tplLib = await api('/api/templates'); } catch { S.tplLib = { pages: [], sections: [] }; } }
   const when = (x) => (x ? new Date(x).toLocaleString() : '–');
   const draw = () => {
-    const TABS = [['pages', 'Pages'], ['sections', 'Sections'], ['layouts', 'My Layouts'], ['presets', 'My Elements']];
+    const TABS = [['pages', 'Pages'], ['sections', 'Sections'], ['layouts', 'My Layouts']];
     const tabs = `<div class="stabs">${TABS.map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
     if (tab === 'pages' || tab === 'sections') {
       const opts = tab === 'pages' ? [['replace', 'Replace layout'], ['top', 'Insert at the top'], ['bottom', 'Insert at the bottom']] : [['after', S.sel && root().some((n) => n.id === S.sel) ? 'Insert after the selected section' : 'Insert at the bottom'], ['top', 'Insert at the top'], ['bottom', 'Insert at the bottom']];
@@ -503,7 +531,7 @@ async function openLibrary(tab = 'pages') {
       else { const groups = [...new Set(S.tplLib.sections.map((x) => x.group))]; body = groups.map((g) => `<div class="group-title">${h(g)}</div><div class="tgrid">${S.tplLib.sections.filter((x) => x.group === g).map(card).join('')}</div>`).join(''); }
       return `${tabs}<div class="libbar"><span class="hint" style="margin:0">${tab === 'pages' ? 'Complete pages made with placeholder pictures and sample text. Click one to use it.' : 'Ready-made sections to drop into your page. Click one to add it.'}</span><span class="grow"></span>${modeSel}</div>${body}`;
     }
-    const items = tab === 'layouts' ? S.layouts : S.presets.site;
+    const items = S.layouts;
     const list = items.length ? `<table class="lib"><tr><th>Name</th><th>Type</th><th>Modified</th><th></th></tr>${items.map((x) => `<tr><td>${h(x.name)}</td><td>${tab === 'layouts' ? (x.type === 'page' ? 'Layout (page)' : 'Section') : h(def(x.node.type).title)}</td><td>${when(x.modified)}</td><td class="r">${tab === 'layouts' ? `<button class="btn small" data-ins="${x.id}">Insert</button> ` : ''}<button class="btn small" data-dl="${x.id}">Download</button> <button class="btn small danger" data-rm="${x.id}">Delete</button></td></tr>`).join('')}</table>` : `<div class="empty">Nothing saved yet.</div>`;
     const modeSel = tab === 'layouts' ? `<select id="libMode" style="width:auto"><option value="replace">Replace layout</option><option value="top">Insert at the top</option><option value="bottom">Insert at the bottom</option></select>` : '';
     return `${tabs}<div class="libbar"><button class="btn" data-a="upload">Upload</button><button class="btn" data-a="dlall">Download all</button><span class="grow"></span>${tab === 'layouts' ? '<button class="btn primary" data-a="savepage">Save this page</button><button class="btn primary" data-a="savesel" title="Select a section first">Save selected section</button>' : ''}</div>${list}<div class="libfoot">${modeSel}</div>`;
@@ -511,14 +539,14 @@ async function openLibrary(tab = 'pages') {
   const m = modal('Library', '<div id="lib"></div>', { wide: true, buttons: [] });
   const paint = () => { $('#lib').innerHTML = draw(); if ($('#libMode')) $('#libMode').value = mode; };
   paint();
-  const persist = () => (tab === 'layouts' ? put('/api/layouts', S.layouts) : put('/api/presets', S.presets));
+  const persist = () => put('/api/layouts', S.layouts);
   const fileIn = document.createElement('input');
   fileIn.type = 'file'; fileIn.accept = '.json,application/json';
   fileIn.onchange = async () => {
     try {
       const data = JSON.parse(await fileIn.files[0].text());
       const arr = (Array.isArray(data) ? data : data.items || [data]).map((x) => ({ ...x, id: uid() }));
-      if (tab === 'layouts') S.layouts.push(...arr.filter((x) => x.type)); else S.presets.site.push(...arr.filter((x) => x.node));
+      S.layouts.push(...arr.filter((x) => x.type));
       await persist(); paint(); toast(`Imported ${arr.length}`);
     } catch (err) { toast(`Import failed: ${err.message}`, true); }
     fileIn.value = '';
@@ -542,7 +570,7 @@ async function openLibrary(tab = 'pages') {
       S.sel = null; renderAll(); closeModal(); toast(`Added “${x.name}”`);
       return;
     }
-    const items = tab === 'layouts' ? S.layouts : S.presets.site;
+    const items = S.layouts;
     const get = (k) => items.find((x) => x.id === e.target.closest(`[${k}]`)?.getAttribute(k));
     const a = e.target.dataset.a;
     if (a === 'upload') return fileIn.click();
