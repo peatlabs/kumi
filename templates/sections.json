@@ -508,7 +508,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Fast",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },
@@ -549,7 +549,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Secure",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },
@@ -590,7 +590,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Friendly",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },
@@ -697,7 +697,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Fast",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },
@@ -738,7 +738,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Private",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },
@@ -779,7 +779,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Teams",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },
@@ -820,7 +820,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Sync",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },
@@ -861,7 +861,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Flexible",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },
@@ -902,7 +902,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Anywhere",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },
@@ -969,7 +969,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Simple",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },
@@ -1010,7 +1010,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Quality",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },
@@ -1051,7 +1051,7 @@
                   "type": "headline",
                   "props": {
                     "title": "On time",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },
@@ -1092,7 +1092,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Friendly",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },
@@ -1929,7 +1929,8 @@
                     "link": "#",
                     "link_text": "Choose plan",
                     "style": "card-default",
-                    "link_style": "primary"
+                    "link_style": "primary",
+                    "title_element": "h2"
                   },
                   "children": []
                 }
@@ -1953,7 +1954,8 @@
                     "link": "#",
                     "link_text": "Start free trial",
                     "style": "card-primary",
-                    "link_style": "default"
+                    "link_style": "default",
+                    "title_element": "h2"
                   },
                   "children": []
                 }
@@ -1977,7 +1979,8 @@
                     "link": "#",
                     "link_text": "Choose plan",
                     "style": "card-default",
-                    "link_style": "primary"
+                    "link_style": "primary",
+                    "title_element": "h2"
                   },
                   "children": []
                 }
@@ -2144,7 +2147,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Alex Morgan",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
@@ -2187,7 +2190,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Sam Rivera",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
@@ -2230,7 +2233,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Jordan Lee",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
@@ -2273,7 +2276,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Taylor Kim",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
@@ -2342,7 +2345,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Project one",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
@@ -2385,7 +2388,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Project two",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
@@ -2428,7 +2431,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Project three",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
@@ -2471,7 +2474,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Project four",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
@@ -2514,7 +2517,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Project five",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
@@ -2557,7 +2560,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Project six",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },

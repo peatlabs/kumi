@@ -183,7 +183,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Residential",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },
@@ -224,7 +224,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Maintenance",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },
@@ -265,7 +265,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Emergency call-outs",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },

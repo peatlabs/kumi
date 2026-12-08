@@ -233,7 +233,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Fast by design",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },
@@ -274,7 +274,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Private by default",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },
@@ -315,7 +315,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Built for teams",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },
@@ -356,7 +356,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Always in sync",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },
@@ -397,7 +397,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Make it yours",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },
@@ -438,7 +438,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Works anywhere",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },

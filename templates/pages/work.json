@@ -91,7 +91,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Harbor Coffee Roasters",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
@@ -134,7 +134,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Fieldnotes App",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
@@ -177,7 +177,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Lumen Architects",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
@@ -220,7 +220,7 @@
                   "type": "headline",
                   "props": {
                     "title": "The Night Library",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
@@ -263,7 +263,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Oak & Ember",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
@@ -306,7 +306,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Meridian Health",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
@@ -349,7 +349,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Kite & Co.",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
@@ -392,7 +392,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Salt Studio",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
@@ -435,7 +435,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Bright Pantry",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },

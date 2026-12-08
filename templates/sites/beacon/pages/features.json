@@ -431,7 +431,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Notifications",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },
@@ -472,7 +472,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Powerful search",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },
@@ -513,7 +513,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Integrations",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },

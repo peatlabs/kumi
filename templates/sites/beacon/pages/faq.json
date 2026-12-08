@@ -51,7 +51,7 @@
       ]
     },
     {
-      "id": "tf",
+      "id": "te",
       "type": "section",
       "props": {
         "style": "",
@@ -59,31 +59,21 @@
       },
       "children": [
         {
-          "id": "te",
+          "id": "td",
           "type": "row",
           "props": {
             "width": "small"
           },
           "children": [
             {
-              "id": "td",
+              "id": "tc",
               "type": "column",
               "props": {
                 "width_default": "1-1"
               },
               "children": [
                 {
-                  "id": "t6",
-                  "type": "headline",
-                  "props": {
-                    "title": "",
-                    "title_element": "h2",
-                    "text_align": "center"
-                  },
-                  "children": []
-                },
-                {
-                  "id": "tc",
+                  "id": "tb",
                   "type": "accordion",
                   "props": {
                     "open_first": true,
@@ -91,7 +81,7 @@
                   },
                   "children": [
                     {
-                      "id": "t7",
+                      "id": "t6",
                       "type": "accordion_item",
                       "props": {
                         "title": "How do I get started?",
@@ -100,7 +90,7 @@
                       "children": []
                     },
                     {
-                      "id": "t8",
+                      "id": "t7",
                       "type": "accordion_item",
                       "props": {
                         "title": "Can I import my existing work?",
@@ -109,7 +99,7 @@
                       "children": []
                     },
                     {
-                      "id": "t9",
+                      "id": "t8",
                       "type": "accordion_item",
                       "props": {
                         "title": "Is my data safe?",
@@ -118,7 +108,7 @@
                       "children": []
                     },
                     {
-                      "id": "ta",
+                      "id": "t9",
                       "type": "accordion_item",
                       "props": {
                         "title": "What if I need help?",
@@ -127,7 +117,7 @@
                       "children": []
                     },
                     {
-                      "id": "tb",
+                      "id": "ta",
                       "type": "accordion_item",
                       "props": {
                         "title": "Can I cancel?",
@@ -144,7 +134,7 @@
       ]
     },
     {
-      "id": "tm",
+      "id": "tl",
       "type": "section",
       "props": {
         "style": "primary",
@@ -153,14 +143,14 @@
       },
       "children": [
         {
-          "id": "tl",
+          "id": "tk",
           "type": "row",
           "props": {
             "width": "small"
           },
           "children": [
             {
-              "id": "tk",
+              "id": "tj",
               "type": "column",
               "props": {
                 "width_default": "1-1",
@@ -168,7 +158,7 @@
               },
               "children": [
                 {
-                  "id": "tg",
+                  "id": "tf",
                   "type": "headline",
                   "props": {
                     "title": "Still have questions?",
@@ -177,7 +167,7 @@
                   "children": []
                 },
                 {
-                  "id": "th",
+                  "id": "tg",
                   "type": "text",
                   "props": {
                     "content": "We are happy to help.",
@@ -186,14 +176,14 @@
                   "children": []
                 },
                 {
-                  "id": "tj",
+                  "id": "ti",
                   "type": "button",
                   "props": {
                     "margin": "default"
                   },
                   "children": [
                     {
-                      "id": "ti",
+                      "id": "th",
                       "type": "button_item",
                       "props": {
                         "content": "Contact us",

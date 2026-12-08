@@ -189,7 +189,7 @@
                   "type": "headline",
                   "props": {
                     "title": "People first",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },
@@ -230,7 +230,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Do it properly",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },
@@ -271,7 +271,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Be a good neighbor",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h4",
                     "margin": "small"
                   },
@@ -362,7 +362,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Alex Morgan",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
@@ -405,7 +405,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Sam Rivera",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
@@ -448,7 +448,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Jordan Lee",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
@@ -491,7 +491,7 @@
                   "type": "headline",
                   "props": {
                     "title": "Taylor Kim",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },

@@ -51,7 +51,7 @@
       ]
     },
     {
-      "id": "t16",
+      "id": "t15",
       "type": "section",
       "props": {
         "style": "",
@@ -59,36 +59,25 @@
       },
       "children": [
         {
-          "id": "t8",
+          "id": "t7",
           "type": "row",
           "props": {
             "width": "small"
           },
           "children": [
             {
-              "id": "t7",
+              "id": "t6",
               "type": "column",
               "props": {
                 "width_default": "1-1",
                 "text_align": "center"
               },
-              "children": [
-                {
-                  "id": "t6",
-                  "type": "headline",
-                  "props": {
-                    "title": "",
-                    "title_element": "h2",
-                    "text_align": "center"
-                  },
-                  "children": []
-                }
-              ]
+              "children": []
             }
           ]
         },
         {
-          "id": "t15",
+          "id": "t14",
           "type": "row",
           "props": {
             "column_gap": "medium",
@@ -96,7 +85,7 @@
           },
           "children": [
             {
-              "id": "tc",
+              "id": "tb",
               "type": "column",
               "props": {
                 "width_default": "1-1",
@@ -105,7 +94,7 @@
               },
               "children": [
                 {
-                  "id": "t9",
+                  "id": "t8",
                   "type": "placeholder",
                   "props": {
                     "title": "Photo: Alex Morgan",
@@ -116,18 +105,18 @@
                   "children": []
                 },
                 {
-                  "id": "ta",
+                  "id": "t9",
                   "type": "headline",
                   "props": {
                     "title": "Alex Morgan",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
                   "children": []
                 },
                 {
-                  "id": "tb",
+                  "id": "ta",
                   "type": "text",
                   "props": {
                     "content": "Founder",
@@ -139,7 +128,7 @@
               ]
             },
             {
-              "id": "tg",
+              "id": "tf",
               "type": "column",
               "props": {
                 "width_default": "1-1",
@@ -148,7 +137,7 @@
               },
               "children": [
                 {
-                  "id": "td",
+                  "id": "tc",
                   "type": "placeholder",
                   "props": {
                     "title": "Photo: Sam Rivera",
@@ -159,18 +148,18 @@
                   "children": []
                 },
                 {
-                  "id": "te",
+                  "id": "td",
                   "type": "headline",
                   "props": {
                     "title": "Sam Rivera",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
                   "children": []
                 },
                 {
-                  "id": "tf",
+                  "id": "te",
                   "type": "text",
                   "props": {
                     "content": "Design lead",
@@ -182,7 +171,7 @@
               ]
             },
             {
-              "id": "tk",
+              "id": "tj",
               "type": "column",
               "props": {
                 "width_default": "1-1",
@@ -191,7 +180,7 @@
               },
               "children": [
                 {
-                  "id": "th",
+                  "id": "tg",
                   "type": "placeholder",
                   "props": {
                     "title": "Photo: Jordan Lee",
@@ -202,18 +191,18 @@
                   "children": []
                 },
                 {
-                  "id": "ti",
+                  "id": "th",
                   "type": "headline",
                   "props": {
                     "title": "Jordan Lee",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
                   "children": []
                 },
                 {
-                  "id": "tj",
+                  "id": "ti",
                   "type": "text",
                   "props": {
                     "content": "Engineering",
@@ -225,7 +214,7 @@
               ]
             },
             {
-              "id": "to",
+              "id": "tn",
               "type": "column",
               "props": {
                 "width_default": "1-1",
@@ -234,7 +223,7 @@
               },
               "children": [
                 {
-                  "id": "tl",
+                  "id": "tk",
                   "type": "placeholder",
                   "props": {
                     "title": "Photo: Taylor Kim",
@@ -245,18 +234,18 @@
                   "children": []
                 },
                 {
-                  "id": "tm",
+                  "id": "tl",
                   "type": "headline",
                   "props": {
                     "title": "Taylor Kim",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
                   "children": []
                 },
                 {
-                  "id": "tn",
+                  "id": "tm",
                   "type": "text",
                   "props": {
                     "content": "Customer care",
@@ -268,7 +257,7 @@
               ]
             },
             {
-              "id": "ts",
+              "id": "tr",
               "type": "column",
               "props": {
                 "width_default": "1-1",
@@ -277,7 +266,7 @@
               },
               "children": [
                 {
-                  "id": "tp",
+                  "id": "to",
                   "type": "placeholder",
                   "props": {
                     "title": "Photo: Casey Patel",
@@ -288,18 +277,18 @@
                   "children": []
                 },
                 {
-                  "id": "tq",
+                  "id": "tp",
                   "type": "headline",
                   "props": {
                     "title": "Casey Patel",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
                   "children": []
                 },
                 {
-                  "id": "tr",
+                  "id": "tq",
                   "type": "text",
                   "props": {
                     "content": "Operations",
@@ -311,7 +300,7 @@
               ]
             },
             {
-              "id": "tw",
+              "id": "tv",
               "type": "column",
               "props": {
                 "width_default": "1-1",
@@ -320,7 +309,7 @@
               },
               "children": [
                 {
-                  "id": "tt",
+                  "id": "ts",
                   "type": "placeholder",
                   "props": {
                     "title": "Photo: Robin Ellis",
@@ -331,18 +320,18 @@
                   "children": []
                 },
                 {
-                  "id": "tu",
+                  "id": "tt",
                   "type": "headline",
                   "props": {
                     "title": "Robin Ellis",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
                   "children": []
                 },
                 {
-                  "id": "tv",
+                  "id": "tu",
                   "type": "text",
                   "props": {
                     "content": "Marketing",
@@ -354,7 +343,7 @@
               ]
             },
             {
-              "id": "t10",
+              "id": "tz",
               "type": "column",
               "props": {
                 "width_default": "1-1",
@@ -363,7 +352,7 @@
               },
               "children": [
                 {
-                  "id": "tx",
+                  "id": "tw",
                   "type": "placeholder",
                   "props": {
                     "title": "Photo: Drew Ortiz",
@@ -374,18 +363,18 @@
                   "children": []
                 },
                 {
-                  "id": "ty",
+                  "id": "tx",
                   "type": "headline",
                   "props": {
                     "title": "Drew Ortiz",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
                   "children": []
                 },
                 {
-                  "id": "tz",
+                  "id": "ty",
                   "type": "text",
                   "props": {
                     "content": "Support",
@@ -397,7 +386,7 @@
               ]
             },
             {
-              "id": "t14",
+              "id": "t13",
               "type": "column",
               "props": {
                 "width_default": "1-1",
@@ -406,7 +395,7 @@
               },
               "children": [
                 {
-                  "id": "t11",
+                  "id": "t10",
                   "type": "placeholder",
                   "props": {
                     "title": "Photo: Quinn Baker",
@@ -417,18 +406,18 @@
                   "children": []
                 },
                 {
-                  "id": "t12",
+                  "id": "t11",
                   "type": "headline",
                   "props": {
                     "title": "Quinn Baker",
-                    "title_element": "h3",
+                    "title_element": "h2",
                     "style": "h5",
                     "margin": "small"
                   },
                   "children": []
                 },
                 {
-                  "id": "t13",
+                  "id": "t12",
                   "type": "text",
                   "props": {
                     "content": "Finance",

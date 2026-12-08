@@ -12,9 +12,9 @@
     "address": "48 Mill Lane, Portland"
   },
   "theme": {
-    "@global-primary-background": "#e4572e",
-    "@global-link-color": "#e4572e",
-    "@global-link-hover-color": "#b8401d",
+    "@global-primary-background": "#c23d17",
+    "@global-link-color": "#c23d17",
+    "@global-link-hover-color": "#9e3012",
     "@global-secondary-background": "#111111",
     "@global-muted-background": "#f6f4f1",
     "@base-heading-font-family": "Georgia, 'Times New Roman', serif",

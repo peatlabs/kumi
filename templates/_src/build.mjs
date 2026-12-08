@@ -10,7 +10,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let n = 0;
 const reset = () => { n = 0; };
 const id = () => `t${(++n).toString(36)}`;
-const el = (type, props = {}, children = []) => ({ id: id(), type, props, children });
+const el = (type, props = {}, children = []) => ({ id: id(), type, props: type === 'panel' && props.title && !props.title_element ? { ...props, title_element: 'h2' } : props, children });
 
 // ── building blocks ─────────────────────────────────────────────
 const H = (title, o = {}) => el('headline', { title, title_element: 'h2', ...o });
@@ -23,10 +23,10 @@ const SEC = (rows, o = {}) => el('section', { style: '', padding: 'large', ...o 
 const centered = (kids, o = {}, rowWidth = 'small') => SEC([ROW([COL(kids, { text_align: 'center' })], { width: rowWidth })], o);
 const cols = (items, o = {}, per = '1-3') => ROW(items.map((k) => COL(Array.isArray(k) ? k : [k], { width_medium: per, width_small: per === '1-4' ? '1-2' : '' })), { column_gap: 'large', ...o });
 
-const intro = (title, lead) => [H(title, { text_align: 'center' }), ...(lead ? [T(lead, { text_align: 'center', text_color: '', color: 'muted' })] : [])];
+const intro = (title, lead) => [...(title ? [H(title, { text_align: 'center' })] : []), ...(lead ? [T(lead, { text_align: 'center', text_color: '', color: 'muted' })] : [])];
 const sectionHead = (title, lead) => centered(intro(title, lead), { padding: 'large', remove_bottom: true }, 'small');
 
-const feature = (icon, title, text) => [el('icon', { icon, ratio: '2', color: 'primary' }), el('headline', { title, title_element: 'h3', style: 'h4', margin: 'small' }), T(text, { color: 'muted' })];
+const feature = (icon, title, text) => [el('icon', { icon, ratio: '2', color: 'primary' }), el('headline', { title, title_element: 'h2', style: 'h4', margin: 'small' }), T(text, { color: 'muted' })];
 const featureGrid = (title, lead, items, o = {}) => SEC([
   ...(title ? [ROW([COL(intro(title, lead), { text_align: 'center' })], { width: 'small' })] : []),
   ROW(items.map((f) => COL(feature(...f), { width_medium: items.length === 4 ? '1-4' : '1-3', width_small: '1-2' })), { column_gap: 'large', row_gap: 'large' }),
@@ -58,10 +58,10 @@ const faq = (title, items) => SEC([ROW([COL([...intro(title), el('accordion', { 
 const tier = (name, price, per, blurb, feats, link, featured) => el('panel', { title: name, meta: `${price} ${per}`, content: `<p>${blurb}</p><ul class="uk-list uk-list-divider">${feats.map((f) => `<li>${f}</li>`).join('')}</ul>`, link, link_text: featured ? 'Start free trial' : 'Choose plan', style: featured ? 'card-primary' : 'card-default', link_style: featured ? 'default' : 'primary' });
 const pricing = (title, lead, tiers) => SEC([ROW([COL(intro(title, lead), { text_align: 'center' })], { width: 'small' }), ROW(tiers.map((t) => COL([t], { width_medium: '1-3' })), { column_gap: 'medium', match: true, width: 'large' })], { padding: 'large' });
 
-const person = (name, role) => [P(`Photo: ${name}`, '', '1-1', { frame: false }), el('headline', { title: name, title_element: 'h3', style: 'h5', margin: 'small' }), T(role, { color: 'muted', margin: 'remove' })];
+const person = (name, role) => [P(`Photo: ${name}`, '', '1-1', { frame: false }), el('headline', { title: name, title_element: 'h2', style: 'h5', margin: 'small' }), T(role, { color: 'muted', margin: 'remove' })];
 const team = (title, lead, people) => SEC([ROW([COL(intro(title, lead), { text_align: 'center' })], { width: 'small' }), ROW(people.map(([a, b]) => COL(person(a, b), { width_medium: '1-4', width_small: '1-2' })), { column_gap: 'medium', row_gap: 'large' })], { padding: 'large' });
 
-const projects = (items, per = '1-3') => SEC([ROW(items.map(([t, kind]) => COL([P(`Project image`, '', '4-3', { frame: false }), el('headline', { title: t, title_element: 'h3', style: 'h5', margin: 'small' }), T(kind, { color: 'muted', margin: 'remove' })], { width_medium: per, width_small: '1-2' })), { column_gap: 'medium', row_gap: 'large' })], { padding: 'large' });
+const projects = (items, per = '1-3') => SEC([ROW(items.map(([t, kind]) => COL([P(`Project image`, '', '4-3', { frame: false }), el('headline', { title: t, title_element: 'h2', style: 'h5', margin: 'small' }), T(kind, { color: 'muted', margin: 'remove' })], { width_medium: per, width_small: '1-2' })), { column_gap: 'medium', row_gap: 'large' })], { padding: 'large' });
 
 const page = (title, description, layout, extra = {}) => ({ title, description, layout, ...extra });
 const pageHeader = (title, lead) => centered([el('headline', { title, title_element: 'h1', style: 'heading-large' }), ...(lead ? [T(lead, { text_size: 'lead' })] : [])], { style: 'muted', padding: 'large' });
@@ -226,7 +226,7 @@ const SITES = {
   },
   northlight: {
     name: 'Studio portfolio', description: 'A confident, editorial site for a design studio, agency or freelancer, with a project grid.', accent: '#e4572e', logo: LOGOS.northlight, brand: 'Northlight',
-    settings: { title: 'Northlight', variables: { company: 'Northlight', tagline: 'Brands and websites with a point of view.', email: 'studio@example.com', phone: '(555) 010-4400', address: '48 Mill Lane, Portland' }, theme: { '@global-primary-background': '#e4572e', '@global-link-color': '#e4572e', '@global-link-hover-color': '#b8401d', '@global-secondary-background': '#111111', '@global-muted-background': '#f6f4f1', '@base-heading-font-family': "Georgia, 'Times New Roman', serif", '@base-heading-font-weight': '400', '@navbar-nav-item-text-transform': 'none' } },
+    settings: { title: 'Northlight', variables: { company: 'Northlight', tagline: 'Brands and websites with a point of view.', email: 'studio@example.com', phone: '(555) 010-4400', address: '48 Mill Lane, Portland' }, theme: { '@global-primary-background': '#c23d17', '@global-link-color': '#c23d17', '@global-link-hover-color': '#9e3012', '@global-secondary-background': '#111111', '@global-muted-background': '#f6f4f1', '@base-heading-font-family': "Georgia, 'Times New Roman', serif", '@base-heading-font-weight': '400', '@navbar-nav-item-text-transform': 'none' } },
     pages: [['home-studio', 'Home'], ['work', 'Work'], ['about', 'About'], ['contact', 'Contact']], cta: ['Start a project', '/contact'],
   },
   greenfield: {

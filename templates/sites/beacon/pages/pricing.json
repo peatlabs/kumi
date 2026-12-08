@@ -51,7 +51,7 @@
       ]
     },
     {
-      "id": "tg",
+      "id": "tf",
       "type": "section",
       "props": {
         "style": "",
@@ -59,36 +59,25 @@
       },
       "children": [
         {
-          "id": "tb",
+          "id": "ta",
           "type": "row",
           "props": {
             "width": "small"
           },
           "children": [
             {
-              "id": "ta",
+              "id": "t9",
               "type": "column",
               "props": {
                 "width_default": "1-1",
                 "text_align": "center"
               },
-              "children": [
-                {
-                  "id": "t9",
-                  "type": "headline",
-                  "props": {
-                    "title": "",
-                    "title_element": "h2",
-                    "text_align": "center"
-                  },
-                  "children": []
-                }
-              ]
+              "children": []
             }
           ]
         },
         {
-          "id": "tf",
+          "id": "te",
           "type": "row",
           "props": {
             "column_gap": "medium",
@@ -97,7 +86,7 @@
           },
           "children": [
             {
-              "id": "tc",
+              "id": "tb",
               "type": "column",
               "props": {
                 "width_default": "1-1",
@@ -114,14 +103,15 @@
                     "link": "/contact",
                     "link_text": "Choose plan",
                     "style": "card-default",
-                    "link_style": "primary"
+                    "link_style": "primary",
+                    "title_element": "h2"
                   },
                   "children": []
                 }
               ]
             },
             {
-              "id": "td",
+              "id": "tc",
               "type": "column",
               "props": {
                 "width_default": "1-1",
@@ -138,14 +128,15 @@
                     "link": "/contact",
                     "link_text": "Start free trial",
                     "style": "card-primary",
-                    "link_style": "default"
+                    "link_style": "default",
+                    "title_element": "h2"
                   },
                   "children": []
                 }
               ]
             },
             {
-              "id": "te",
+              "id": "td",
               "type": "column",
               "props": {
                 "width_default": "1-1",
@@ -162,7 +153,8 @@
                     "link": "/contact",
                     "link_text": "Choose plan",
                     "style": "card-default",
-                    "link_style": "primary"
+                    "link_style": "primary",
+                    "title_element": "h2"
                   },
                   "children": []
                 }
@@ -173,7 +165,7 @@
       ]
     },
     {
-      "id": "to",
+      "id": "tn",
       "type": "section",
       "props": {
         "style": "",
@@ -181,21 +173,21 @@
       },
       "children": [
         {
-          "id": "tn",
+          "id": "tm",
           "type": "row",
           "props": {
             "width": "small"
           },
           "children": [
             {
-              "id": "tm",
+              "id": "tl",
               "type": "column",
               "props": {
                 "width_default": "1-1"
               },
               "children": [
                 {
-                  "id": "th",
+                  "id": "tg",
                   "type": "headline",
                   "props": {
                     "title": "Pricing questions",
@@ -205,7 +197,7 @@
                   "children": []
                 },
                 {
-                  "id": "tl",
+                  "id": "tk",
                   "type": "accordion",
                   "props": {
                     "open_first": true,
@@ -213,7 +205,7 @@
                   },
                   "children": [
                     {
-                      "id": "ti",
+                      "id": "th",
                       "type": "accordion_item",
                       "props": {
                         "title": "Can I change plans later?",
@@ -222,7 +214,7 @@
                       "children": []
                     },
                     {
-                      "id": "tj",
+                      "id": "ti",
                       "type": "accordion_item",
                       "props": {
                         "title": "Is there a free trial?",
@@ -231,7 +223,7 @@
                       "children": []
                     },
                     {
-                      "id": "tk",
+                      "id": "tj",
                       "type": "accordion_item",
                       "props": {
                         "title": "Do you offer discounts?",

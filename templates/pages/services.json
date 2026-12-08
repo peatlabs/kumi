@@ -83,7 +83,8 @@
                     "content": "<p>A short session to understand what you need and recommend the best way forward.</p>",
                     "link": "/contact",
                     "link_text": "Ask about this",
-                    "style": "card-default"
+                    "style": "card-default",
+                    "title_element": "h2"
                   },
                   "children": []
                 }
@@ -106,7 +107,8 @@
                     "content": "<p>Our most popular option, covering everything for a typical job.</p>",
                     "link": "/contact",
                     "link_text": "Ask about this",
-                    "style": "card-default"
+                    "style": "card-default",
+                    "title_element": "h2"
                   },
                   "children": []
                 }
@@ -129,7 +131,8 @@
                     "content": "<p>Planned and managed from start to finish, with a single point of contact.</p>",
                     "link": "/contact",
                     "link_text": "Ask about this",
-                    "style": "card-default"
+                    "style": "card-default",
+                    "title_element": "h2"
                   },
                   "children": []
                 }
