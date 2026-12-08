@@ -18,7 +18,7 @@ Branch `audit-and-plugins`. Nothing here is pushed or packaged.
 
 1. **FTP publishing sends the password in clear text unless "secure" is set.** Make FTPS the default, and warn on plain FTP.
 2. **`editor/app.js` is one 1,630-line, 105 KB file** with 25 `innerHTML` assignments that rely on remembering to call `h()`. Split by panel (it already has `*-panel.js` files) and use a tagged template that escapes by default.
-3. **No automated tests.** A small smoke test (build every template site, run the accessibility check, load the add-on library) would catch most regressions.
+3. **Tests are minimal.** `npm test` runs `test/smoke.mjs`: element schema checks, a build of every template site, and the add-on loader. Still missing: the accessibility scan and anything that clicks through the editor.
 4. `server.mjs` holds the whole preview script as one long string. Move it to `editor/preview.js`.
 5. `elements.mjs` and `elements-extra.mjs` are split by history, not by purpose. Group by category (text, media, layout, navigation).
 6. 27 lines are over 400 characters (mostly `fields` definitions). They work, but are hard to diff.
@@ -90,3 +90,11 @@ The build now writes `sitemap.xml`, `robots.txt`, `_headers` (security headers f
 Also added: **Nofollow and Noreferrer** on every element where you choose a link (image, icon, button, list item, grid item, nav and subnav items, panel, overlay and slider items; the logo and site title always link home, so they don't have them), and **structured data** (Site settings → Search & sharing): the home page says who the site belongs to (organization, person or local business, with phone, email, address and profile links) plus the site itself, and other pages get a breadcrumb. Written only when the site address is set.
 
 Not done yet: a search/share preview in the editor, and the tabbed right panel it would live in.
+
+## Editor interface (right and left panels)
+
+- **Right panel:** icon tabs (Content, Style, Advanced; Page, Search and share, Advanced for page settings), collapsible sections, compact rows, segmented controls, switches, the `{{ }}` button inside fields, hints behind an "i". Sections come from `lib/panel-groups.mjs` (one table, all built-in elements); add-on elements can set `group` on a field, and fields without one group by key prefix.
+- **Search and share tab:** Google-style result preview with character counts and a share-card preview (Facebook, X, Messages). One share image per page; per-platform images are not built.
+- **Left panel:** pill tabs, icon toolbar, Style groups as cards.
+- **Layout tree:** Cmd/Ctrl-click and Shift-click select several elements, which then drag, hide, duplicate or delete together. Items (accordion, list, grid, gallery...) show in the tree and can be reordered there. Section, column and item levels are styled differently.
+- Not tested: the packaged Electron app, real mouse drags (tested with scripted drag events), Header and Footer views after these changes.

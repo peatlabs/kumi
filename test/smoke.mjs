@@ -1,0 +1,65 @@
+// Quick checks: node test/smoke.mjs   (or npm test). Uses a temporary copy of every template site and a temporary Kumi home,
+// so it never touches your own sites.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kumi-smoke-'));
+const home = path.join(tmp, 'home');
+fs.mkdirSync(home, { recursive: true });
+process.env.KUMI_HOME = home;
+let failed = 0;
+const ok = (name, cond, detail = '') => { console.log(`${cond ? 'pass' : 'FAIL'}  ${name}${!cond && detail ? ` (${detail})` : ''}`); if (!cond) failed++; };
+
+// 1. Element schema: every field has a label, a known tab and a group name, and options are lists.
+const { schemaForClient } = await import(pathToFileURL(path.join(ROOT, 'lib/elements.mjs')));
+const schema = schemaForClient();
+const TABS = new Set(['content', 'settings', 'advanced']);
+const bad = [];
+for (const [id, d] of Object.entries(schema)) {
+  for (const [k, f] of Object.entries(d.fields)) {
+    if (!f.label && f.type !== 'action') bad.push(`${id}.${k}: no label`);
+    if (!TABS.has(f.tab || 'content')) bad.push(`${id}.${k}: tab ${f.tab}`);
+    if (f.type === 'select' && !Array.isArray(f.options)) bad.push(`${id}.${k}: options`);
+    if (f.showIf) for (const dep of Object.keys(f.showIf)) if (!(dep in d.fields)) bad.push(`${id}.${k}: showIf ${dep} is not a field`);
+  }
+}
+ok(`element schema (${Object.keys(schema).length} elements)`, !bad.length, bad.slice(0, 5).join('; '));
+
+// 2. Panel sections: no section name is empty and every element's shared fields land in Advanced.
+const odd = [];
+for (const [id, d] of Object.entries(schema)) for (const [k, f] of Object.entries(d.fields)) {
+  if (f.group === '') odd.push(`${id}.${k}`);
+  if (['position', 'z_index', 'margin', 'anchor', 'class'].includes(k) && (f.tab || 'content') !== 'advanced') odd.push(`${id}.${k} not on Advanced`);
+}
+ok('panel sections', !odd.length, odd.slice(0, 5).join('; '));
+
+// 3. Build every template site.
+const tpl = path.join(ROOT, 'templates/sites');
+for (const name of fs.readdirSync(tpl)) {
+  const site = path.join(tmp, 'site-' + name);
+  fs.cpSync(path.join(tpl, name), site, { recursive: true });
+  for (const f of ['template.json']) fs.rmSync(path.join(site, f), { force: true });
+  fs.mkdirSync(path.join(site, 'pages'), { recursive: true });
+  try {
+    const out = execFileSync(process.execPath, [path.join(ROOT, 'build.mjs'), site], { env: { ...process.env, KUMI_HOME: home }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 180000 });
+    ok(`build ${name}`, /Built \d+ page/.test(out) && fs.existsSync(path.join(site, 'dist', 'index.html')), out.trim().split('\n')[0]);
+  } catch (e) { ok(`build ${name}`, false, String(e.stderr || e.message).split('\n').slice(0, 3).join(' | ')); }
+}
+
+// 4. Add-on library: the example element loads and a broken file is skipped, not fatal.
+const lib = path.join(home, 'library', 'elements');
+fs.mkdirSync(lib, { recursive: true });
+fs.copyFileSync(path.join(ROOT, 'examples/library/elements/data_table.mjs'), path.join(lib, 'data_table.mjs'));
+fs.writeFileSync(path.join(lib, 'broken.mjs'), 'export default (');
+const { loadLibrary } = await import(pathToFileURL(path.join(ROOT, 'lib/plugins.mjs')));
+const status = await loadLibrary();
+const names = JSON.stringify(status);
+ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.slice(0, 160));
+
+fs.rmSync(tmp, { recursive: true, force: true });
+console.log(failed ? `\n${failed} failed` : '\nall passed');
+process.exit(failed ? 1 : 0);

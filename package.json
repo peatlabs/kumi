@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node server.mjs",
     "build": "node build.mjs",
+    "test": "node test/smoke.mjs",
     "app": "electron .",
     "package": "electron-packager . Kumi --platform=darwin --arch=arm64 --out=release --overwrite --icon=electron/icon.icns --no-asar --prune=true --ignore='^/(release|dist|site|sites|\\.claude|\\.git|.*\\.zip)'"
   },
