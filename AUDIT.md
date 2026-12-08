@@ -87,4 +87,6 @@ Site settings → **Search & sharing**: site address, share image, theme color, 
 
 The build now writes `sitemap.xml`, `robots.txt`, `_headers` (security headers for Netlify and Cloudflare Pages, also added to `.htaccess`), `_redirects`, and a small forwarding page at each old address you list. Head tags added to every page: canonical, `robots` noindex where it applies, Open Graph and Twitter card tags, theme color. Nothing is added in the editor preview. Also added: a **link check** at build time (links, images and `#sections` that lead nowhere are listed in the build warnings), and links typed by hand in text, such as `/about`, are now rewritten to the page's real address (`about.html` or `about/index.html`). Before this, the Project showcase template's `/project-one` links only worked on hosts that hide `.html`.
 
-Not done yet: `nofollow` on every link field, structured data (JSON-LD), a search/share preview in the editor.
+Also added: **Nofollow and Noreferrer** on every element where you choose a link (image, icon, button, list item, grid item, nav and subnav items, panel, overlay and slider items; the logo and site title always link home, so they don't have them), and **structured data** (Site settings → Search & sharing): the home page says who the site belongs to (organization, person or local business, with phone, email, address and profile links) plus the site itself, and other pages get a breadcrumb. Written only when the site address is set.
+
+Not done yet: a search/share preview in the editor, and the tabbed right panel it would live in.
