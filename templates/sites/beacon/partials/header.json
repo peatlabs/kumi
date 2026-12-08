@@ -46,9 +46,7 @@
                   "props": {
                     "menu": "main",
                     "show_logo": false,
-                    "transparent": true,
-                    "cta_label": "Start free trial",
-                    "cta_link": "/pricing"
+                    "transparent": true
                   },
                   "children": []
                 }

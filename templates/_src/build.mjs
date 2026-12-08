@@ -277,7 +277,7 @@ function header(spec) {
   reset();
   return { layout: [SEC([ROW([
     COL([el('logo', { height: '40', link: '/' })], { width_default: 'expand' }),
-    COL([el('navbar', { menu: 'main', show_logo: false, transparent: true, cta_label: spec.cta[0], cta_link: spec.cta[1] })], { width_default: 'auto' }),
+    COL([el('navbar', { menu: 'main', show_logo: false, transparent: true })], { width_default: 'auto' }),
   ], { vertical_align: 'middle' })], { style: '', padding: 'remove' })] };
 }
 function footer(spec) {
@@ -300,7 +300,7 @@ for (const [sid, spec] of Object.entries(SITES)) {
   w(path.join(dir, 'template.json'), { id: sid, name: spec.name, description: spec.description, accent: spec.accent, pages: spec.pages.map(([k, t]) => t) });
   w(path.join(dir, 'settings.json'), { lang: 'en', urlStyle: 'flat', prettyUrls: false, logo: 'media/logo.svg', ...spec.settings, customLess: '', headCode: '', footCode: '' });
   w(path.join(dir, 'menus.json'), {
-    main: spec.pages.filter((p) => !p[3]).map(([k, t, sl]) => link(t, k.startsWith('home') ? '/' : `/${sl || slugOf(k)}`)),
+    main: [...spec.pages.filter((p) => !p[3]).map(([k, t, sl]) => link(t, k.startsWith('home') ? '/' : `/${sl || slugOf(k)}`)), { ...link(spec.cta[0], spec.cta[1]), button: 'primary' }],
     footer: spec.pages.filter((p) => !p[3]).map(([k, t, sl]) => link(t, k.startsWith('home') ? '/' : `/${sl || slugOf(k)}`)),
   });
   w(path.join(dir, 'partials/header.json'), header(spec));

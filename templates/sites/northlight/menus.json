@@ -15,6 +15,11 @@
     {
       "label": "Contact",
       "href": "/contact"
+    },
+    {
+      "label": "Start a project",
+      "href": "/contact",
+      "button": "primary"
     }
   ],
   "footer": [

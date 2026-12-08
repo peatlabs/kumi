@@ -46,9 +46,7 @@
                   "props": {
                     "menu": "main",
                     "show_logo": false,
-                    "transparent": true,
-                    "cta_label": "Get in touch",
-                    "cta_link": "/contact"
+                    "transparent": true
                   },
                   "children": []
                 }

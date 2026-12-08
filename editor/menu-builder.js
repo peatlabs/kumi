@@ -32,7 +32,21 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
   let header = null; const align = {};
   const navbars = (name) => { const out = []; const w = (a) => (a || []).forEach((n) => { if (n.type === 'navbar' && (n.props?.menu || 'main') === name) out.push(n); w(n.children); }); w(header?.layout); return out; };
   const alignOf = (name) => align[name] ?? navbars(name)[0]?.props?.align ?? 'right';
-  api('/api/doc/header').then((d) => { header = d; draw(); }).catch(() => {});
+  let migrated = false;
+  // Older headers had a built-in button on the navbar. Turn it into a menu item styled as a button.
+  api('/api/doc/header').then((d) => {
+    header = d;
+    const w = (a) => (a || []).forEach((n) => {
+      if (n.type === 'navbar' && n.props?.cta_label) {
+        const name = n.props.menu || 'main', p = n.props;
+        if (p.show_cta !== false && work[name]) work[name].push({ type: 'link', label: p.cta_label, href: p.cta_link || '/', button: p.cta_style === 'text' ? 'text' : p.cta_style || 'primary' });
+        for (const k of ['cta_label', 'cta_link', 'cta_style', 'show_cta']) delete p[k];
+        migrated = dirty = true;
+      }
+      w(n.children);
+    });
+    w(d?.layout); draw();
+  }).catch(() => {});
 
   const bar = () => work[cur];
   const hrefOf = (p) => (p.slug === 'index' ? '/' : '/' + p.slug);
@@ -87,7 +101,7 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
   const topLabel = (i) => {
     if (i.type === 'spacer') return '<span class="mb-sp">↔</span>';
     if (i.type === 'divider') return '<span class="mb-dv"></span>';
-    return `${h(label(i))}${i.dropdown ? ' <span class="mb-caret">▾</span>' : ''}`;
+    return `${i.button && !i.dropdown ? `<span class="mb-btnlook mb-b-${h(i.button)}">${h(label(i))}</span>` : h(label(i))}${i.dropdown ? ' <span class="mb-caret">▾</span>' : ''}`;
   };
   const drawBar = (b) => {
     b.innerHTML = '';
@@ -155,6 +169,9 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
     if (i.type === 'image') f += `<div class="mb-imgrow">${i.src ? `<img src="/${h(i.src.replace(/^\//, ''))}" alt="">` : ''}<button class="btn small" data-a="img">${i.src ? 'Change image' : 'Choose image'}</button></div>` + field('Alt text', `<input data-f="alt" value="${h(i.alt || '')}" placeholder="Describe the picture, or leave empty if decorative">`) + field('Links to (optional)', `<input data-f="href" value="${h(i.href || '')}" placeholder="/page or https://">`);
     if (i.type === 'spacer') f += `<span class="hint">${top ? 'A gap between menu items. On a phone it becomes vertical space.' : 'A little vertical space.'}</span>`;
     if (i.type === 'divider') f += '<span class="hint">A thin line to separate items.</span>';
+    if (top && !i.dropdown && (i.type === 'page' || i.type === 'link')) {
+      f += field('Show as', `<select data-f="button"><option value="">Plain menu link</option>${[['primary', 'Button: Primary'], ['default', 'Button: Default'], ['secondary', 'Button: Secondary'], ['text', 'Button: Text']].map(([v, t]) => `<option value="${v}" ${i.button === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`);
+    }
     if (top && (i.type === 'page' || i.type === 'link' || i.type === 'heading')) {
       f += `<div class="mb-dd"><label class="chk"><input type="checkbox" data-a="isdd" ${i.dropdown ? 'checked' : ''}> Dropdown</label>${i.dropdown ? `<label class="mb-f inline"><span>Columns</span><select data-a="cols">${[1, 2, 3, 4].map((n) => `<option ${i.dropdown.cols === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}</div>`;
     }
@@ -185,6 +202,7 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
     else if (!o.dropdown.cells.some((c) => c.length)) delete o.dropdown;
     else o.dropdown = { cols: o.dropdown.cols, cells: o.dropdown.cells.map((c) => c.map((x) => { const y = { ...x }; delete y.dropdown; return y; })) };
     if (!o.target) delete o.target;
+    if (!o.button || o.dropdown || (o.type !== 'page' && o.type !== 'link')) delete o.button;
     return o;
   });
 
@@ -198,7 +216,7 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
       const out = {}; for (const [k, v] of Object.entries(work)) out[k] = clean(v);
       try {
         await api('/api/menus', { method: 'PUT', body: JSON.stringify(out) });
-        if (header && Object.keys(align).length) { for (const [name, v] of Object.entries(align)) navbars(name).forEach((n) => { n.props ||= {}; n.props.align = v; }); await api('/api/doc/header', { method: 'PUT', body: JSON.stringify(header) }); }
+        if (header && (migrated || Object.keys(align).length)) { for (const [name, v] of Object.entries(align)) navbars(name).forEach((n) => { n.props ||= {}; n.props.align = v; }); await api('/api/doc/header', { method: 'PUT', body: JSON.stringify(header) }); }
         dirty = false; ov.remove(); onSaved(out); toast('Menus saved'); } catch (err) { toast(err.message, true); }
       return;
     }
@@ -226,6 +244,7 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
   ov.addEventListener('input', (e) => {
     const f = e.target.dataset?.f; if (!f || !sel) return;
     sel.item[f] = f === 'target' ? (e.target.checked ? '_blank' : '') : e.target.value;
+    if (f === 'button') draw();
     if (f === 'href' && sel.item.type === 'page' && !sel.item.label) sel.item.label = pages.find((p) => hrefOf(p) === e.target.value)?.title || '';
     dirty = true; live(); ov.querySelector('#mhint').textContent = 'Unsaved changes';
   });

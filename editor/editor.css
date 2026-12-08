@@ -705,6 +705,7 @@ input.switch:checked::after { transform: translateX(12px); }
 .mb-bar { display: flex; align-items: center; gap: 4px; min-height: 46px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .mb-bar.over, .mb-cell.over { border-color: #2f6fde; background: #eaf1fd; }
 .mb-top { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border: 1px solid transparent; border-radius: 6px; cursor: grab; font-size: 13px; }
+.mb-btnlook { padding: 2px 10px; border-radius: 3px; font-size: 12px; text-transform: uppercase; color: #fff; background: #1e87f0; } .mb-b-secondary { background: #222; } .mb-b-default { background: #f8f8f8; color: #333; border: 1px solid #e5e5e5; } .mb-b-text { background: none; color: #333; text-decoration: underline; }
 .mb-top:hover { border-color: #c9ccd1; } .mb-top.sel { border-color: #2f6fde; background: #eaf1fd; } .mb-top.open { background: #eef0f3; }
 .mb-sp { display: inline-block; min-width: 26px; text-align: center; border: 1px dashed #b5b9c0; border-radius: 4px; color: #888; font-size: 11px; line-height: 22px; }
 .mb-dv { display: inline-block; width: 1px; height: 20px; background: #999; margin: 0 6px; }
