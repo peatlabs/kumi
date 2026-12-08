@@ -1805,7 +1805,7 @@ async function boot() {
     if (e.data?.pb === 'edited' && e.data.html != null && find(e.data.id)) inlineSave(e.data.id, e.data.html);
     if (e.data?.pb === 'action' && find(e.data.id)) {
       const info = find(e.data.id), id = e.data.id;
-      if (e.data.act === 'select') select(id);
+      if (e.data.act === 'select') (INLINE[info.node.type] || info.node.type === 'table_builder' ? inlineEdit(id) : select(id));
       else if (e.data.act === 'tree') select(id, { scroll: true });
       else if (e.data.act === 'dup') { const c = cloneNode(info.node); change(() => info.list.splice(info.index + 1, 0, c)); select(c.id); }
       else if (e.data.act === 'save') savePreset(info.node);
