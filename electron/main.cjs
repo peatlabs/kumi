@@ -1,5 +1,5 @@
 // Kumi desktop app: runs the editor server inside Electron and shows it in a window.
-const { app, BrowserWindow, dialog, shell, Menu } = require('electron');
+const { app, BrowserWindow, dialog, shell, Menu, session } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
@@ -42,6 +42,12 @@ app.whenReady().then(async () => {
     { label: 'View', submenu: [{ role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'togglefullscreen' }] },
     { role: 'windowMenu' },
   ]));
+  // Downloads (the Claude extension file) go to Downloads and are shown in Finder.
+  session.defaultSession.on('will-download', (_e, item) => {
+    const dest = path.join(app.getPath('downloads'), item.getFilename());
+    item.setSavePath(dest);
+    item.once('done', (_ev, state) => { if (state === 'completed') shell.showItemInFolder(dest); });
+  });
   createWindow();
   app.on('activate', () => { if (!win) createWindow(); });
 });

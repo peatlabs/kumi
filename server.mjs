@@ -11,6 +11,7 @@ import * as publisher from './lib/publish.mjs';
 import { schemaForClient } from './lib/elements.mjs';
 import { compileTheme, compileThemeWithValues, THEME_GROUPS } from './lib/styles.mjs';
 import { build } from './build.mjs';
+import { buildExtension } from './lib/mcpb.mjs';
 
 let PORT = process.env.PORT || 4000;
 // Changes made by the Claude connector (MCP). The open editor polls this and reloads when it moves.
@@ -161,6 +162,13 @@ const server = http.createServer(async (req, res) => {
         if (req.method === 'PUT') return send(res, 200, { ok: true, site: updateSite(m[1], await json(req)), ...listSites() });
         if (req.method === 'DELETE') { removeSite(m[1]); return send(res, 200, { ok: true, ...listSites() }); }
       } catch (e) { return send(res, 400, { error: e.message }); }
+    }
+    if (p === '/kumi.mcpb' && req.method === 'GET') {   // the Claude Desktop extension, built on demand
+      try {
+        const f = await buildExtension();
+        res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="kumi.mcpb"', 'Cache-Control': 'no-store' });
+        return fs.createReadStream(f).pipe(res);
+      } catch (e) { return send(res, 500, { error: `Could not build the extension: ${e.message}` }); }
     }
     if (p === '/api/rev' && req.method === 'GET') return send(res, 200, REV);
     if (p === '/api/connect-info' && req.method === 'GET') return send(res, 200, { port: PORT, node: process.execPath, electron: !!process.versions.electron, script: path.join(ROOT, 'mcp/kumi-mcp.mjs') });
