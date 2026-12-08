@@ -235,7 +235,7 @@ function renderTree() {
   };
   walk(root(), 0, 'root', null);
   el.classList.toggle('noprev', localStorage.getItem('pb-treeprev') === '0');
-  el.innerHTML = `${leftTabs()}<div class="pane-head"><span class="grow">${title}</span><button class="btn small" id="prevBtn" title="Show or hide the text preview on each card">Aa</button><button class="btn small" id="libBtn">Library</button><button class="btn small" id="addRoot">+ Section</button></div>
+  el.innerHTML = `${leftTabs()}<div class="treebar">${title && title !== 'Layout' ? `<span class="grow tbtitle">${title}</span>` : '<span class="grow"></span>'}<button class="ibtn" id="prevBtn" title="Show or hide the text preview on each card" aria-label="Show or hide the text preview"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h10M3 8h10M3 12h6"/></svg></button><button class="ibtn" id="libBtn" title="Library: saved pages, sections and presets" aria-label="Library"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/></svg></button><button class="btn small primary" id="addRoot">+ Section</button></div>
     ${rows.join('') || '<div class="empty">Nothing here yet. Add a section to start.</div>'}`;
 }
 
