@@ -1,0 +1,26 @@
+{
+  "lang": "en",
+  "urlStyle": "flat",
+  "prettyUrls": false,
+  "logo": "media/logo.svg",
+  "title": "Your Lab",
+  "variables": {
+    "company": "Your Lab",
+    "tagline": "Small tools, built carefully.",
+    "email": "hello@example.com",
+    "phone": "",
+    "address": ""
+  },
+  "theme": {
+    "@global-primary-background": "#8c2f3a",
+    "@global-link-color": "#8c2f3a",
+    "@global-link-hover-color": "#661f29",
+    "@global-secondary-background": "#2b1a1d",
+    "@global-muted-background": "#f7f3f2",
+    "@base-heading-font-weight": "600",
+    "@navbar-nav-item-text-transform": "none"
+  },
+  "customLess": "",
+  "headCode": "",
+  "footCode": ""
+}

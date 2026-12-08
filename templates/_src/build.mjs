@@ -203,6 +203,34 @@ const PAGES = {
     centered([el('headline', { title: 'Something new is coming', title_element: 'h1', style: 'heading-2xlarge' }), T('{{company}} is getting ready to launch. Leave your email and we will let you know the moment it is live.', { text_size: 'lead' }), BTN(['Notify me', 'mailto:{{email}}?subject=Notify%20me', 'primary'])], { style: 'primary', text_color: 'light', padding: 'xlarge', height: 'viewport', vertical_align: 'middle' }),
   ], { showHeader: false, showFooter: false }) },
 
+
+  'home-projects': { name: 'Home: project list', description: 'A big statement, a short welcome, then a stack of project rows (icon, title, description) that each link to a page.', slug: 'index', build: () => page('Home', 'A short welcome and the projects we are working on.', [
+    SEC([ROW([COL([el('headline', { title: 'Small tools, built carefully', title_element: 'h1', style: 'heading-2xlarge' }), T('A one-sentence statement about what you make and why it matters.', { text_size: 'lead', color: 'muted' })], { width_medium: '2-3' })])], { padding: 'large', remove_bottom: true }),
+    SEC([ROW([COL([T('A short welcome paragraph. Say who you are, what this place is, and what a visitor will find below. Two or three sentences is plenty.')], { width_medium: '2-3' })])], { padding: 'default', remove_top: true }),
+    SEC([ROW([COL([H('Projects', { title_element: 'h2' })])]), ...[['Project one', 'project-one'], ['Project two', 'project-two'], ['Project three', 'project-three']].flatMap(([n, slug], i) => [
+      ...(i ? [ROW([COL([el('divider', {})])])] : []),
+      ROW([
+        COL([el('icon', { icon: 'album', ratio: '4', color: 'primary' })], { width_default: 'auto' }),
+        COL([el('headline', { title: `<a class="uk-link-reset" href="/${slug}">${n}</a>`, title_element: 'h3', style: 'h3', margin: 'small' }), T('One or two sentences on what this project is and who it is for.', { color: 'muted', margin: 'small' }), T(`<a href="/${slug}">Read more about ${n.toLowerCase()}</a>`)], { width_default: 'expand' }),
+      ], { column_gap: 'medium', vertical_align: 'middle' }),
+    ])], { style: 'muted', padding: 'large' }),
+  ]) },
+  'project': { name: 'Project page', description: 'Icon and name at the top, a goal, then free text with room for screenshots.', slug: 'project', build: () => page('Project name', 'What this project is for.', [
+    SEC([ROW([
+      COL([el('icon', { icon: 'album', ratio: '4', color: 'primary' })], { width_default: 'auto' }),
+      COL([el('headline', { title: 'Project name', title_element: 'h1', style: 'heading-large', margin: 'remove' })], { width_default: 'expand' }),
+    ], { column_gap: 'medium', vertical_align: 'middle' }),
+    ROW([COL([T('The goal of the project in a sentence or two: what it does and who it helps.', { text_size: 'lead', color: 'muted' })], { width_medium: '2-3' })])], { style: 'muted', padding: 'large' }),
+    SEC([ROW([COL([
+      H('About this project', { title_element: 'h2' }),
+      T('Describe the project here. Write as much or as little as you need. Add more text blocks, headings and lists below.'),
+      T('A second paragraph: how it started, how it works, or what is next.'),
+      P('Screenshot', 'Optional: delete this if the project does not need one', '16-9'),
+      H('How it works', { title_element: 'h2' }),
+      T('More text. Add a heading, list or image wherever it helps.'),
+      BTN(['Back to all projects', '/', 'text']),
+    ])], { width: 'default' })], { padding: 'large' }),
+  ]) },
   '404': { name: '404 (page not found)', description: 'A friendly message with a link back home.', slug: '404', build: () => page('Page not found', 'That page does not exist.', [
     centered([el('headline', { title: '404', title_element: 'h1', style: 'heading-2xlarge', color: 'primary' }), H('We could not find that page', { title_element: 'h2' }), T('It may have moved, or the link might be wrong.'), BTN(['Back to home', '/', 'primary'])], { padding: 'xlarge' }),
   ]) },
@@ -213,6 +241,7 @@ const svg = (mark, color) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0
 const LOGOS = {
   beacon: svg('<circle cx="28" cy="28" r="24" fill="#4f46e5"/><path d="M28 12v14l10 10" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28" cy="28" r="3.5" fill="#fff"/>', '#0f172a'),
   northlight: svg('<rect x="6" y="6" width="44" height="44" fill="#111"/><path d="M6 50L50 6" stroke="#e4572e" stroke-width="7"/><circle cx="38" cy="38" r="6" fill="#fff"/>', '#111'),
+  labs: svg('<rect x="6" y="6" width="44" height="44" rx="10" fill="#8c2f3a"/><path d="M22 15v12l-7 11a3 3 0 0 0 2.6 4.5h20.8A3 3 0 0 0 41 38l-7-11V15" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 15h18" stroke="#fff" stroke-width="4" stroke-linecap="round"/>', '#2b1a1d'),
   greenfield: svg('<path d="M28 4C46 8 54 26 44 44 36 52 18 52 10 42 4 30 12 10 28 4Z" fill="#1f7a5c"/><path d="M14 46C22 34 30 26 40 16" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>', '#17332b'),
 };
 
@@ -228,6 +257,11 @@ const SITES = {
     name: 'Studio portfolio', description: 'A confident, editorial site for a design studio, agency or freelancer, with a project grid.', accent: '#e4572e', logo: LOGOS.northlight, brand: 'Northlight',
     settings: { title: 'Northlight', variables: { company: 'Northlight', tagline: 'Brands and websites with a point of view.', email: 'studio@example.com', phone: '(555) 010-4400', address: '48 Mill Lane, Portland' }, theme: { '@global-primary-background': '#c23d17', '@global-link-color': '#c23d17', '@global-link-hover-color': '#9e3012', '@global-secondary-background': '#111111', '@global-muted-background': '#f6f4f1', '@base-heading-font-family': "Georgia, 'Times New Roman', serif", '@base-heading-font-weight': '400', '@navbar-nav-item-text-transform': 'none' } },
     pages: [['home-studio', 'Home'], ['work', 'Work'], ['about', 'About'], ['contact', 'Contact']], cta: ['Start a project', '/contact'],
+  },
+  labs: {
+    name: 'Project showcase', description: 'A lab or maker site: a big statement, a short welcome, and a stack of projects that each link to their own page.', accent: '#8c2f3a', logo: LOGOS.labs, brand: 'Your Lab',
+    settings: { title: 'Your Lab', variables: { company: 'Your Lab', tagline: 'Small tools, built carefully.', email: 'hello@example.com', phone: '', address: '' }, theme: { '@global-primary-background': '#8c2f3a', '@global-link-color': '#8c2f3a', '@global-link-hover-color': '#661f29', '@global-secondary-background': '#2b1a1d', '@global-muted-background': '#f7f3f2', '@base-heading-font-weight': '600', '@navbar-nav-item-text-transform': 'none' } },
+    pages: [['home-projects', 'Home'], ['project', 'Project one', 'project-one', true], ['project', 'Project two', 'project-two', true], ['project', 'Project three', 'project-three', true], ['contact', 'Contact']], cta: ['Get in touch', '/contact'],
   },
   greenfield: {
     name: 'Small business', description: 'A warm, trustworthy site for a local service business: services, reasons to choose you, hours and reviews.', accent: '#1f7a5c', logo: LOGOS.greenfield, brand: 'Greenfield',
@@ -266,16 +300,16 @@ for (const [sid, spec] of Object.entries(SITES)) {
   w(path.join(dir, 'template.json'), { id: sid, name: spec.name, description: spec.description, accent: spec.accent, pages: spec.pages.map(([k, t]) => t) });
   w(path.join(dir, 'settings.json'), { lang: 'en', urlStyle: 'flat', prettyUrls: false, logo: 'media/logo.svg', ...spec.settings, customLess: '', headCode: '', footCode: '' });
   w(path.join(dir, 'menus.json'), {
-    main: spec.pages.map(([k, t]) => link(t, k.startsWith('home') ? '/' : `/${slugOf(k)}`)),
-    footer: spec.pages.map(([k, t]) => link(t, k.startsWith('home') ? '/' : `/${slugOf(k)}`)),
+    main: spec.pages.filter((p) => !p[3]).map(([k, t, sl]) => link(t, k.startsWith('home') ? '/' : `/${sl || slugOf(k)}`)),
+    footer: spec.pages.filter((p) => !p[3]).map(([k, t, sl]) => link(t, k.startsWith('home') ? '/' : `/${sl || slugOf(k)}`)),
   });
   w(path.join(dir, 'partials/header.json'), header(spec));
   w(path.join(dir, 'partials/footer.json'), footer(spec));
   w(path.join(dir, 'media/logo.svg'), spec.logo.replaceAll('__NAME__', spec.brand));
-  for (const [key, title] of spec.pages) {
+  for (const [key, title, sl] of spec.pages) {
     reset();
     const p = PAGES[key].build();
-    const slug = key.startsWith('home') ? 'index' : PAGES[key].slug;
+    const slug = key.startsWith('home') ? 'index' : sl || PAGES[key].slug;
     w(path.join(dir, 'pages', `${slug}.json`), { ...p, title, slug });
   }
 }

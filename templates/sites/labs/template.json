@@ -1,0 +1,13 @@
+{
+  "id": "labs",
+  "name": "Project showcase",
+  "description": "A lab or maker site: a big statement, a short welcome, and a stack of projects that each link to their own page.",
+  "accent": "#8c2f3a",
+  "pages": [
+    "Home",
+    "Project one",
+    "Project two",
+    "Project three",
+    "Contact"
+  ]
+}

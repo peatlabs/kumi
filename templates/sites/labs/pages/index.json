@@ -1,0 +1,371 @@
+{
+  "title": "Home",
+  "description": "A short welcome and the projects we are working on.",
+  "layout": [
+    {
+      "id": "t5",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large",
+        "remove_bottom": true
+      },
+      "children": [
+        {
+          "id": "t4",
+          "type": "row",
+          "props": {},
+          "children": [
+            {
+              "id": "t3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "2-3"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "Small tools, built carefully",
+                    "title_element": "h1",
+                    "style": "heading-2xlarge"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "A one-sentence statement about what you make and why it matters.",
+                    "text_size": "lead",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t9",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "default",
+        "remove_top": true
+      },
+      "children": [
+        {
+          "id": "t8",
+          "type": "row",
+          "props": {},
+          "children": [
+            {
+              "id": "t7",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "2-3"
+              },
+              "children": [
+                {
+                  "id": "t6",
+                  "type": "text",
+                  "props": {
+                    "content": "A short welcome paragraph. Say who you are, what this place is, and what a visitor will find below. Two or three sentences is plenty."
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t14",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tc",
+          "type": "row",
+          "props": {},
+          "children": [
+            {
+              "id": "tb",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "ta",
+                  "type": "headline",
+                  "props": {
+                    "title": "Projects",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tj",
+          "type": "row",
+          "props": {
+            "column_gap": "medium",
+            "vertical_align": "middle"
+          },
+          "children": [
+            {
+              "id": "te",
+              "type": "column",
+              "props": {
+                "width_default": "auto"
+              },
+              "children": [
+                {
+                  "id": "td",
+                  "type": "icon",
+                  "props": {
+                    "icon": "album",
+                    "ratio": "4",
+                    "color": "primary"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "ti",
+              "type": "column",
+              "props": {
+                "width_default": "expand"
+              },
+              "children": [
+                {
+                  "id": "tf",
+                  "type": "headline",
+                  "props": {
+                    "title": "<a class=\"uk-link-reset\" href=\"/project-one\">Project one</a>",
+                    "title_element": "h3",
+                    "style": "h3",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tg",
+                  "type": "text",
+                  "props": {
+                    "content": "One or two sentences on what this project is and who it is for.",
+                    "color": "muted",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "th",
+                  "type": "text",
+                  "props": {
+                    "content": "<a href=\"/project-one\">Read more about project one</a>"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tm",
+          "type": "row",
+          "props": {},
+          "children": [
+            {
+              "id": "tl",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "tk",
+                  "type": "divider",
+                  "props": {},
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tt",
+          "type": "row",
+          "props": {
+            "column_gap": "medium",
+            "vertical_align": "middle"
+          },
+          "children": [
+            {
+              "id": "to",
+              "type": "column",
+              "props": {
+                "width_default": "auto"
+              },
+              "children": [
+                {
+                  "id": "tn",
+                  "type": "icon",
+                  "props": {
+                    "icon": "album",
+                    "ratio": "4",
+                    "color": "primary"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "ts",
+              "type": "column",
+              "props": {
+                "width_default": "expand"
+              },
+              "children": [
+                {
+                  "id": "tp",
+                  "type": "headline",
+                  "props": {
+                    "title": "<a class=\"uk-link-reset\" href=\"/project-two\">Project two</a>",
+                    "title_element": "h3",
+                    "style": "h3",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tq",
+                  "type": "text",
+                  "props": {
+                    "content": "One or two sentences on what this project is and who it is for.",
+                    "color": "muted",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tr",
+                  "type": "text",
+                  "props": {
+                    "content": "<a href=\"/project-two\">Read more about project two</a>"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tw",
+          "type": "row",
+          "props": {},
+          "children": [
+            {
+              "id": "tv",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "tu",
+                  "type": "divider",
+                  "props": {},
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t13",
+          "type": "row",
+          "props": {
+            "column_gap": "medium",
+            "vertical_align": "middle"
+          },
+          "children": [
+            {
+              "id": "ty",
+              "type": "column",
+              "props": {
+                "width_default": "auto"
+              },
+              "children": [
+                {
+                  "id": "tx",
+                  "type": "icon",
+                  "props": {
+                    "icon": "album",
+                    "ratio": "4",
+                    "color": "primary"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "t12",
+              "type": "column",
+              "props": {
+                "width_default": "expand"
+              },
+              "children": [
+                {
+                  "id": "tz",
+                  "type": "headline",
+                  "props": {
+                    "title": "<a class=\"uk-link-reset\" href=\"/project-three\">Project three</a>",
+                    "title_element": "h3",
+                    "style": "h3",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t10",
+                  "type": "text",
+                  "props": {
+                    "content": "One or two sentences on what this project is and who it is for.",
+                    "color": "muted",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t11",
+                  "type": "text",
+                  "props": {
+                    "content": "<a href=\"/project-three\">Read more about project three</a>"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "slug": "index"
+}

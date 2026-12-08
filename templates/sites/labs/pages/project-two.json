@@ -1,0 +1,193 @@
+{
+  "title": "Project two",
+  "description": "What this project is for.",
+  "layout": [
+    {
+      "id": "t9",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t5",
+          "type": "row",
+          "props": {
+            "column_gap": "medium",
+            "vertical_align": "middle"
+          },
+          "children": [
+            {
+              "id": "t2",
+              "type": "column",
+              "props": {
+                "width_default": "auto"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "icon",
+                  "props": {
+                    "icon": "album",
+                    "ratio": "4",
+                    "color": "primary"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "t4",
+              "type": "column",
+              "props": {
+                "width_default": "expand"
+              },
+              "children": [
+                {
+                  "id": "t3",
+                  "type": "headline",
+                  "props": {
+                    "title": "Project name",
+                    "title_element": "h1",
+                    "style": "heading-large",
+                    "margin": "remove"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t8",
+          "type": "row",
+          "props": {},
+          "children": [
+            {
+              "id": "t7",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "2-3"
+              },
+              "children": [
+                {
+                  "id": "t6",
+                  "type": "text",
+                  "props": {
+                    "content": "The goal of the project in a sentence or two: what it does and who it helps.",
+                    "text_size": "lead",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tk",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tj",
+          "type": "row",
+          "props": {
+            "width": "default"
+          },
+          "children": [
+            {
+              "id": "ti",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "ta",
+                  "type": "headline",
+                  "props": {
+                    "title": "About this project",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tb",
+                  "type": "text",
+                  "props": {
+                    "content": "Describe the project here. Write as much or as little as you need. Add more text blocks, headings and lists below."
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tc",
+                  "type": "text",
+                  "props": {
+                    "content": "A second paragraph: how it started, how it works, or what is next."
+                  },
+                  "children": []
+                },
+                {
+                  "id": "td",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Screenshot",
+                    "note": "Optional: delete this if the project does not need one",
+                    "ratio": "16-9",
+                    "frame": true
+                  },
+                  "children": []
+                },
+                {
+                  "id": "te",
+                  "type": "headline",
+                  "props": {
+                    "title": "How it works",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tf",
+                  "type": "text",
+                  "props": {
+                    "content": "More text. Add a heading, list or image wherever it helps."
+                  },
+                  "children": []
+                },
+                {
+                  "id": "th",
+                  "type": "button",
+                  "props": {
+                    "margin": "default"
+                  },
+                  "children": [
+                    {
+                      "id": "tg",
+                      "type": "button_item",
+                      "props": {
+                        "content": "Back to all projects",
+                        "link": "/",
+                        "style": "text"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "slug": "project-two"
+}
