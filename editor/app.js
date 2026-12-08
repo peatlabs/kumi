@@ -1185,6 +1185,11 @@ function readExtra(draft) {
 }
 function setupStyle() {
   const tree = $('#tree');
+  tree.addEventListener('change', (e) => {
+    if (e.target.id !== 'styleTipsOpt') return;
+    localStorage.setItem('kumi.styleTips', e.target.checked ? '1' : '0');
+    if (!e.target.checked) hideTip();
+  });
   tree.addEventListener('click', async (e) => {
     const lt = e.target.closest('[data-ltab]');
     if (lt) { S.left = lt.dataset.ltab; hideTip(); return renderTree(); }
@@ -1231,17 +1236,22 @@ function setupStyle() {
 // Hover tooltip over the preview: which style settings affect the element under the pointer.
 let tip = null;
 let tipTimer = 0;
+let tipSwap = 0;
 function hideTip() {
-  clearTimeout(tipTimer);
+  clearTimeout(tipTimer); clearTimeout(tipSwap);
   tip?.remove(); tip = null;
   document.querySelectorAll('#tree .srow2.hl, #tree .sg.hl').forEach((x) => x.classList.remove('hl'));
 }
 // The pointer leaving the preview (e.g. to move onto the popup) only hides the popup after a short delay.
 function leaveTip() { clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 450); }
 function showTip(m) {
+  if (localStorage.getItem('kumi.styleTips') !== '1') return;   // off unless ticked at the top of the Style tab
   if (!m.id) { if (tip) leaveTip(); return; }
   // Same element as the popup already shown (e.g. the pointer crossing a link inside it): keep it, only cancel the pending hide.
-  if (tip && tip.dataset.for === m.id) { clearTimeout(tipTimer); return; }
+  if (tip && tip.dataset.for === m.id) { clearTimeout(tipTimer); clearTimeout(tipSwap); return; }
+  // A different element while a popup is open (the pointer is probably on its way to the popup): wait a moment before replacing it.
+  if (tip && !m.now) { clearTimeout(tipSwap); tipSwap = setTimeout(() => showTip({ ...m, now: true }), 450); return; }
+  clearTimeout(tipSwap);
   hideTip();
   if (S.left !== 'style') return;
   const info = find(m.id); if (!info) return;
@@ -1255,10 +1265,11 @@ function showTip(m) {
   document.body.appendChild(tip);
   const fr = $('#preview').getBoundingClientRect();
   // sits over the top-left of the hovered element, so the pointer can slide straight onto it
-  const x = Math.max(8, Math.min(fr.left + m.x + 10, window.innerWidth - tip.offsetWidth - 8));
-  const y = Math.max(8, Math.min(fr.top + m.y + 10, window.innerHeight - tip.offsetHeight - 8));
+  const ax = m.px ?? m.x, ay = m.py ?? m.y;   // next to the pointer, so the popup is right under it
+  const x = Math.max(8, Math.min(fr.left + ax - 14, window.innerWidth - tip.offsetWidth - 8));
+  const y = Math.max(8, Math.min(fr.top + ay - 14, window.innerHeight - tip.offsetHeight - 8));
   tip.style.left = `${x}px`; tip.style.top = `${y}px`;
-  tip.addEventListener('mouseenter', () => clearTimeout(tipTimer));
+  tip.addEventListener('mouseenter', () => { clearTimeout(tipTimer); clearTimeout(tipSwap); });
   tip.addEventListener('mouseleave', leaveTip);
   tip.addEventListener('click', (ev) => {
     const a = ev.target.closest('[data-tipvar]'); if (!a) return;

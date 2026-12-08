@@ -325,7 +325,7 @@ tm-more[inline]::before { content: '⋯ ' attr(label) ' · inline link'; }
 .stylepane textarea { width: 100%; font-size: 11px; box-sizing: border-box; }
 .stylefoot { position: sticky; bottom: 0; display: flex; gap: 6px; align-items: center; padding: 8px 10px; background: var(--pane); border-top: 1px solid var(--line); font-size: 12px; color: #666; }
 .stylefoot .grow { flex: 1; }
-#stip { position: fixed; z-index: 90; max-width: 340px; background: #1c2230; color: #eef2f8; border-radius: 6px; padding: 8px 10px; font: 12px/1.45 system-ui, sans-serif; box-shadow: 0 6px 24px rgba(0,0,0,.4); }
+#stip { position: fixed; z-index: 100000; max-width: 340px; background: #1c2230; color: #eef2f8; border-radius: 6px; padding: 8px 10px; font: 12px/1.45 system-ui, sans-serif; box-shadow: 0 6px 24px rgba(0,0,0,.4); }
 #stip b { display: block; margin-bottom: 3px; } #stip u { text-decoration: none; color: #8ec1ff; font-weight: 600; } #stip .none { color: #aab; }
 #stip a { color: #fff; text-decoration: underline dotted; cursor: pointer; } #stip a:hover { color: #8ec1ff; text-decoration: underline; }
 .srow2.flash { animation: sflash 1.8s ease-out; } @keyframes sflash { 0%, 40% { background: #fff3b0; box-shadow: 0 0 0 1px #e0b800 inset; } 100% { background: transparent; } }
@@ -484,3 +484,6 @@ a.btn { display: inline-block; text-decoration: none; color: inherit; line-heigh
 a.btn.primary { color: #fff; }
 .cx-dl { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 10px 0 14px; }
 .cx-dl .hint { margin: 0; }
+
+.styleopt { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: #444; padding: 0 2px 10px; line-height: 1.35; cursor: pointer; }
+.styleopt input { margin-top: 2px; }

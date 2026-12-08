@@ -41,7 +41,8 @@ export function styleHtml(S, h, draft, openGroups) {
   const extra = Object.entries(th).filter(([k]) => !known.has(k)).map(([k, v]) => `${k}: ${v};`).join('\n');
   return `<datalist id="fontstacks">${families.map((f) => `<option value="&quot;${h(f)}&quot;, sans-serif">${h(f)}</option>`).join('')}<option value="Georgia, 'Times New Roman', serif">Georgia (system serif)</option><option value="ui-monospace, Menlo, Consolas, monospace">System monospace</option><option value="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">System sans-serif</option></datalist>
     <div class="stylepane">
-    <div class="stylehint">Changes show in the preview as you type. Hover anything in the preview to see which settings affect it.</div>
+    <div class="stylehint">Changes show in the preview as you type.</div>
+    <label class="styleopt"><input type="checkbox" id="styleTipsOpt" ${localStorage.getItem('kumi.styleTips') === '1' ? 'checked' : ''}> Show which settings affect an element when I hover it in the preview</label>
     ${S.themeGroups.map((g, i) => `<details class="sg" data-g="${h(g.group)}" ${openGroups.has(g.group) ? 'open' : ''}><summary>${h(g.group)}</summary>${g.vars.map((v) => row(h, th, v, S.themeVals || {})).join('')}</details>`).join('')}
     <details class="sg" data-g="Other variables" ${openGroups.has('Other variables') ? 'open' : ''}><summary>Other variables</summary><textarea class="mono" rows="4" id="sExtra" placeholder="@card-title-font-size: 1.5rem;">${h(extra)}</textarea></details>
     <details class="sg" data-g="Custom Less" ${openGroups.has('Custom Less') ? 'open' : ''}><summary>Custom Less</summary><textarea class="mono" rows="8" id="sLess" placeholder="Rules added after UIkit">${h(s.customLess || '')}</textarea></details>
