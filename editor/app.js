@@ -6,6 +6,7 @@ import { openPublish } from '/editor/publish-panel.js';
 import { openA11y } from '/editor/a11y-panel.js';
 import { openPreflight } from '/editor/preflight-panel.js';
 import { openMenus } from '/editor/menu-builder.js';
+import { openAddresses } from '/editor/addresses-panel.js';
 import { openConnect } from '/editor/connect-panel.js';
 import { checkTree } from '/editor/a11y-checks.js';
 import { richField, mountRich } from '/editor/rich-text.js';
@@ -820,7 +821,7 @@ function pagePanelHtml() {
   if (!tabs.includes(S.ptab)) S.ptab = 'page';
   let body = '';
   if (S.ptab === 'page') {
-    body = pageField('title', 'Title') + pageField('slug', 'Slug', { disabled: p.slug === 'index', hint: 'Folder name in the built site. “index” is the home page. A page with the slug “404” becomes the page visitors see when an address doesn’t exist.' }) +
+    body = pageField('title', 'Title') + pageField('slug', 'Slug', { disabled: p.slug === 'index', hint: 'The page’s address, such as about or services/branding (a page inside a services folder). Links and menus follow a change, and the old address forwards. “index” is the home page. A page with the slug “404” becomes the page visitors see when an address doesn’t exist.' }) +
       pageField('pageTitle', 'Browser title', { ph: 'Title – Site title', hint: 'Overrides “Title – Site title”.' }) +
       pageField('description', 'Meta description', { area: true, rows: 3 });
   } else if (S.ptab === 'seo') {
@@ -1581,7 +1582,7 @@ async function refreshPreview() {
 function refreshDocSelect() {
   const cur = S.kind === 'page' ? `page:${S.slug}` : S.kind;
   const canDel = S.kind === 'page' && S.slug !== 'index';
-  $('#docSelect').innerHTML = `<option value="__new">+ New page…</option><optgroup label="Pages">${S.pages.map((p) => `<option value="page:${h(p.slug)}">${h(S.kind === 'page' && p.slug === S.slug ? S.doc.title || p.title : p.title)}${p.slug === 'index' ? ' (home)' : ''}</option>`).join('')}</optgroup><optgroup label="Shared"><option value="header">Header</option><option value="footer">Footer</option></optgroup><option value="__menus">Manage menus…</option>${canDel ? '<option value="__del">Delete this page…</option>' : ''}`;
+  $('#docSelect').innerHTML = `<option value="__new">+ New page…</option><optgroup label="Pages">${S.pages.map((p) => `<option value="page:${h(p.slug)}">${h(S.kind === 'page' && p.slug === S.slug ? S.doc.title || p.title : p.title)}${p.slug === 'index' ? ' (home)' : ''}</option>`).join('')}</optgroup><optgroup label="Shared"><option value="header">Header</option><option value="footer">Footer</option></optgroup><option value="__menus">Manage menus…</option><option value="__addr">Manage page addresses…</option>${canDel ? '<option value="__del">Delete this page…</option>' : ''}`;
   $('#docSelect').value = cur;
 }
 
@@ -1637,13 +1638,17 @@ async function save() {
     if (S.kind === 'page') {
       const oldSlug = S.slug;
       S.doc.slug = S.doc.slug || oldSlug;
+      const wanted = S.doc.slug;
+      S.doc.slug = oldSlug;
       await put(`/api/doc/page/${encodeURIComponent(oldSlug)}`, S.doc);
-      if (S.doc.slug !== oldSlug) {
-        await api(`/api/doc/page/${encodeURIComponent(oldSlug)}`, { method: 'DELETE' });
-        S.slug = S.doc.slug;
+      if (wanted !== oldSlug) {   // renaming goes through the addresses logic so links and menus follow and the old address forwards
+        try {
+          await api('/api/addresses', { method: 'POST', body: JSON.stringify({ changes: [{ from: oldSlug, to: wanted }], redirect: true }) });
+          S.doc.slug = wanted; S.slug = wanted;
+        } catch (e) { S.doc.slug = oldSlug; throw e; }
       }
       const st = await api('/api/state');
-      S.pages = st.pages;
+      S.pages = st.pages; S.menus = st.menus;
     } else await put(`/api/doc/${S.kind}`, S.doc);
     setDirty(false);
     refreshDocSelect();
@@ -1665,6 +1670,15 @@ async function buildSite() {
 function renderAll() { renderTree(); renderPanel(); }
 
 /* ───────── boot ───────── */
+const showAddresses = async () => {
+  if (S.dirty) await save();
+  openAddresses({ api, h, toast, pages: S.pages, menus: S.menus, settings: S.settings, onSaved: async (map) => {
+    const st = await api('/api/state');
+    Object.assign(S, { pages: st.pages, menus: st.menus, settings: st.settings });
+    const cur = S.kind === 'page' ? `page:${map[S.slug] || S.slug}` : S.kind;
+    await openDoc(cur);
+  } });
+};
 const showMenus = () => openMenus({ api, h, toast, menus: S.menus, pages: S.pages, pickMedia, onSaved: (m) => { S.menus = m; renderPanel(); schedulePreview(true); } });
 const showSites = (forced = false, editId = '') => openSites({ api, h, toast, dirty: () => S.dirty, forced, editId });
 
@@ -1809,6 +1823,7 @@ async function boot() {
     const v = e.target.value;
     if (v === '__new') { refreshDocSelect(); return newPageFlow(); }
     if (v === '__menus') { refreshDocSelect(); return showMenus(); }
+    if (v === '__addr') { refreshDocSelect(); return showAddresses(); }
     if (v === '__del') { refreshDocSelect(); return deletePageFlow(); }
     if (S.dirty && !confirm('You have unsaved changes. Switch anyway?')) { refreshDocSelect(); return; }
     openDoc(v);

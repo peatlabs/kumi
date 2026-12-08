@@ -80,6 +80,28 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   }
 }
 
+// 6. Addresses: moving a page into a folder updates links and menus, leaves a forwarding page, and builds to the new place.
+{
+  const { setSite } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')));
+  const { stage } = await import(pathToFileURL(path.join(ROOT, 'build.mjs')));
+  const { applyChanges } = await import(pathToFileURL(path.join(ROOT, 'lib/addresses.mjs')));
+  const site = path.join(tmp, 'site-northlight');
+  let st;
+  try {
+    applyChanges(site, [{ from: 'work', to: 'services/work' }]);
+    let thrown = '';
+    try { applyChanges(site, [{ from: 'about', to: 'services/work' }]); } catch (e) { thrown = e.message; }
+    const sf0 = path.join(site, 'settings.json'); fs.writeFileSync(sf0, JSON.stringify({ ...JSON.parse(fs.readFileSync(sf0, 'utf8')), urlStyle: 'folders' }));
+    setSite(site, path.join(tmp, 'ad-out'));
+    st = await stage({ quick: true });
+    const rd = (f) => fs.readFileSync(path.join(st.dist, f), 'utf8');
+    const settings = JSON.parse(fs.readFileSync(path.join(site, 'settings.json'), 'utf8'));
+    const menus = fs.readFileSync(path.join(site, 'menus.json'), 'utf8');
+    ok('addresses move a page into a folder', fs.existsSync(path.join(st.dist, 'services/work/index.html')) && /services\/work/.test(menus) && !/"\/work"/.test(menus) && /\/work \/services\/work/.test(settings.redirects || '') && /Moved/.test(rd('work/index.html')) && /already|share/i.test(thrown), `${thrown} | ${settings.redirects}`);
+  } catch (e) { ok('addresses move a page into a folder', false, e.message); }
+  if (st) fs.rmSync(st.dist, { recursive: true, force: true });
+}
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

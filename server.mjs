@@ -13,6 +13,7 @@ import { schemaForClient } from './lib/elements.mjs';
 import { compileTheme, compileThemeWithValues, THEME_GROUPS } from './lib/styles.mjs';
 import { build, stage } from './build.mjs';
 import { analyze, MANUAL } from './lib/preflight.mjs';
+import { applyChanges } from './lib/addresses.mjs';
 import { buildExtension } from './lib/mcpb.mjs';
 import { loadLibrary, status as library } from './lib/plugins.mjs';
 import { inlineSource } from './lib/inline.mjs';
@@ -368,6 +369,10 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/publish/status' && req.method === 'GET') return send(res, 200, PUBLISH);
 
     // ── Preflight: checks the site as it would be built, never changes anything ──
+    if (p === '/api/addresses' && req.method === 'POST') {
+      try { const { changes, redirect } = await json(req); return send(res, 200, { ok: true, ...applyChanges(SITE, changes || [], { redirect: redirect !== false }) }); }
+      catch (e) { return send(res, 400, { error: e.message }); }
+    }
     if (p === '/api/preflight' && req.method === 'GET') {
       let st = null;
       try {
