@@ -170,6 +170,8 @@ function renderTree() {
   // A row with a single column is just a wrapper: hide it and show the column's elements directly.
   // Small header above every row: its layout, a way to pick the row (settings), change the layout, or delete it.
   const rowBar = (n, kids) => `<div class="rowbar ${S.sel === n.id ? 'sel' : ''}" data-rowbar="${n.id}"><button type="button" class="rb-main" data-rowsel="${n.id}" title="Select this row (its settings open on the right)">${layoutBars(kids.map((c) => c.props?.width_medium || '1-1'))}<span>Row · ${h(layoutName(kids))}</span></button><button type="button" class="rb-btn" data-relayout="${n.id}" title="Change the columns of this row">Layout</button><button type="button" class="rb-btn rb-del" data-rowdel="${n.id}" title="Delete this row" aria-label="Delete this row">✕</button></div>`;
+  // Children that are items of this element (buttons in a Button, items in an accordion...) live in the right-hand panel, not in the tree, so they don't earn a disclosure triangle.
+  const shown = (kids) => kids.some((k) => !(def(k.type).item && !isContainer(k.type)));
   const flat = (n) => n.type === 'row' && (n.children || []).length === 1 && n.children[0].type === 'column';
   const walk = (list, depth, parentType, parentId) => {
     if (parentType === 'root') rows.push(gap(null, 0, 'root'));
@@ -210,7 +212,7 @@ function renderTree() {
       if (d.item) { label = itemLabel(n, (find(n.id)?.list || []).indexOf(n)); meta = kids.length ? `${kids.length} element${kids.length > 1 ? 's' : ''}` : 'empty'; }
       const hid = !!n.props?.hidden;
       rows.push(`<div class="trow ${kind} ${d.item ? 'item' : ''} ${S.sel === n.id ? 'sel' : ''} ${hid ? 'hid' : ''}" data-id="${n.id}" title="${h(label)}" ${d.item ? '' : 'draggable="true"'}>
-        <span class="tw" data-act="toggle">${kids.length || d.item ? (open ? '▾' : '▸') : ''}</span>
+        <span class="tw" data-act="toggle">${shown(kids) || d.item ? (open ? '▾' : '▸') : ''}</span>
         <span class="ti ${kind === 'sec' ? '' : 'tg-' + (d.item ? 'purple' : tone(n))}" ${d.item ? 'title="This item\'s content is elements"' : ''}>${kind === 'sec' ? '' : d.item ? '⊞' : icon(n.type)}</span>
         <span class="tb"><b class="tt">${h(label)}</b>${meta ? `<span class="tm">${h(meta)}</span>` : ''}</span>
         <span class="acts">
