@@ -1685,7 +1685,7 @@ const showMenus = async () => {
 };
 const showSites = (forced = false, editId = '') => openSites({ api, h, toast, dirty: () => S.dirty, forced, editId });
 
-// Site menu in the top bar: the sites Kumi manages, each with Open and a gear for that site's settings.
+// Site menu in the top bar: the sites Kumi manages, click one to open it, with a gear for that site's settings.
 async function toggleSiteMenu() {
   const btn = $('#siteBtn');
   if ($('#sitemenu')) return closeSiteMenu();
@@ -1693,8 +1693,11 @@ async function toggleSiteMenu() {
   try { data = await api('/api/sites'); } catch (e) { return toast(e.message, true); }
   const m = document.createElement('div');
   m.id = 'sitemenu'; m.setAttribute('role', 'menu');
-  const gear = '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1"/></svg>';
-  m.innerHTML = data.sites.map((x) => `<div class="srow3 ${x.id === data.active ? 'cur' : ''}" data-id="${h(x.id)}"><span class="nm">${h(x.name)}${x.exists ? '' : '<small>folder missing</small>'}</span>${x.id === data.active ? '' : `<button class="btn small" data-sm="open" ${x.exists ? '' : 'disabled'}>Open</button>`}<button class="gr" data-sm="settings" title="Settings for ${h(x.name)}" aria-label="Settings for ${h(x.name)}">${gear}</button></div>`).join('') + '<hr><button class="manage" data-sm="manage">Manage sites…</button>';
+  // A proper gear: a ring of teeth around a hub.
+  const gear = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.4h3.4l.5 2.4 1.7.7 2.1-1.3 2.4 2.4-1.3 2.1.7 1.7 2.4.5v3.4l-2.4.5-.7 1.7 1.3 2.1-2.4 2.4-2.1-1.3-1.7.7-.5 2.4h-3.4l-.5-2.4-1.7-.7-2.1 1.3-2.4-2.4 1.3-2.1-.7-1.7-2.4-.5v-3.4l2.4-.5.7-1.7-1.3-2.1 2.4-2.4 2.1 1.3 1.7-.7z"/><circle cx="12" cy="12" r="3.2"/></svg>';
+  m.innerHTML = data.sites.map((x) => `<div class="srow3 ${x.id === data.active ? 'cur' : ''}" data-id="${h(x.id)}"><button class="nm" data-sm="open" role="menuitem" ${x.exists ? '' : 'disabled'}>${h(x.name)}${x.exists ? '' : '<small>folder missing</small>'}</button><button class="gr" data-sm="settings" title="Settings for ${h(x.name)}" aria-label="Settings for ${h(x.name)}">${gear}</button></div>`).join('') + '<hr><button class="manage" data-sm="manage">Manage sites…</button>';
+  // The preview is its own document, so clicks in it never reach this page: a see-through cover over everything catches them.
+  const cover = document.createElement('div'); cover.id = 'sitemenu-cover'; cover.onclick = closeSiteMenu; document.body.appendChild(cover);
   document.body.appendChild(m);
   const r = btn.getBoundingClientRect();
   m.style.left = `${Math.max(8, r.left)}px`; m.style.top = `${r.bottom + 6}px`;
@@ -1703,6 +1706,7 @@ async function toggleSiteMenu() {
     const b = e.target.closest('[data-sm]'); if (!b) return;
     const id = e.target.closest('.srow3')?.dataset.id;
     closeSiteMenu();
+    if (b.dataset.sm === 'open' && id === data.active) return;   // already open: just close the menu
     if (b.dataset.sm === 'manage') return showSites();
     if (b.dataset.sm === 'settings') return showSites(false, id);
     if (S.dirty && !confirm('You have unsaved changes in the open site. Open another site anyway?')) return;
@@ -1710,7 +1714,7 @@ async function toggleSiteMenu() {
   };
   setTimeout(() => { document.addEventListener('mousedown', outSiteMenu, true); document.addEventListener('keydown', escSiteMenu, true); });
 }
-function closeSiteMenu() { $('#sitemenu')?.remove(); $('#siteBtn').setAttribute('aria-expanded', 'false'); document.removeEventListener('mousedown', outSiteMenu, true); document.removeEventListener('keydown', escSiteMenu, true); }
+function closeSiteMenu() { $('#sitemenu')?.remove(); $('#sitemenu-cover')?.remove(); $('#siteBtn').setAttribute('aria-expanded', 'false'); document.removeEventListener('mousedown', outSiteMenu, true); document.removeEventListener('keydown', escSiteMenu, true); }
 function outSiteMenu(e) { if (!e.target.closest('#sitemenu') && !e.target.closest('#siteBtn')) closeSiteMenu(); }
 function escSiteMenu(e) { if (e.key === 'Escape') closeSiteMenu(); }
 /* ───────── changes made by Claude (the connector) ───────── */

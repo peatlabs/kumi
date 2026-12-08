@@ -645,9 +645,13 @@ input.switch:checked::after { transform: translateX(12px); }
 #sitemenu { position: fixed; z-index: 3000; min-width: 270px; background: #fff; color: var(--text); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.2); padding: 6px; }
 #sitemenu .srow3 { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 6px; }
 #sitemenu .srow3.cur { background: var(--accent-soft); }
+#sitemenu-cover { position: fixed; inset: 0; z-index: 2999; background: transparent; }
+#sitemenu .srow3 { padding: 0 4px 0 0; }
+#sitemenu .srow3 .nm { border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; padding: 10px 10px; border-radius: 6px; }
+#sitemenu .srow3 .nm:hover:not(:disabled) { background: var(--bg); }
 #sitemenu .srow3 .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #sitemenu .srow3 .nm small { color: var(--danger); margin-left: 6px; }
-#sitemenu .srow3 .gr { width: 26px; height: 26px; border: 0; background: none; border-radius: 5px; color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+#sitemenu .srow3 .gr { width: 38px; height: 38px; border: 0; background: none; border-radius: 5px; color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer; }
 #sitemenu .srow3 .gr:hover { background: var(--bg); color: var(--text); }
 #sitemenu hr { border: 0; border-top: 1px solid var(--line); margin: 5px 2px; }
 #sitemenu .manage { width: 100%; text-align: left; border: 0; background: none; padding: 7px 8px; border-radius: 6px; font: inherit; cursor: pointer; }
