@@ -296,7 +296,7 @@ const server = http.createServer(async (req, res) => {
       }
       const out = renderPage(site, page, { editor: true });
       const scroll = Number(url.searchParams.get('y')) || 0;
-      const html = out.html.replace('</body>', scan ? '</body>' : `<script>window.__pbScroll=${scroll}</script>${PREVIEW_SCRIPT}\n</body>`).replace('<head>', `<head>\n<base href="http://localhost:${PORT}/">`);
+      const html = out.html.replace('</body>', scan ? '</body>' : `<script>window.__pbScroll=${scroll}</script>${PREVIEW_SCRIPT}\n</body>`).replace('<head>', `<head>\n<base href="http://${/^[\w.:-]+$/.test(req.headers.host || '') ? req.headers.host : 'localhost:' + PORT}/">`);
       return send(res, 200, { html, warnings: out.warnings });
     }
 
