@@ -479,3 +479,8 @@ button.libcard { text-align: left; font: inherit; width: 100%; } button.libcard:
 #claudebar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 80; background: #1f2430; color: #fff; padding: 10px 14px; border-radius: 8px; display: flex; gap: 10px; align-items: center; box-shadow: 0 6px 24px rgba(0,0,0,.35); font-size: 13px; }
 
 .cfg { background: #f5f6f8; padding: 10px; border-radius: 6px; font-size: 12px; overflow: auto; white-space: pre-wrap; word-break: break-all; margin: 6px 0; }
+
+a.btn { display: inline-block; text-decoration: none; color: inherit; line-height: 1.4; }
+a.btn.primary { color: #fff; }
+.cx-dl { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 10px 0 14px; }
+.cx-dl .hint { margin: 0; }

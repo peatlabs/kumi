@@ -13,7 +13,8 @@ export async function openConnect({ api, h, toast }) {
   ov.innerHTML = `<div class="sites-win a11y-win" role="dialog" aria-label="Connect Claude"><header><b>Connect Claude</b><span class="grow"></span><button class="btn small" data-a="close">✕</button></header><div class="sbody">
     <p>Let Claude build in this app while you talk to it. It reads and edits the open site through Kumi, so its changes show up here right away, and <b>Cmd+Z</b> undoes them. It can <b>not publish</b>: that stays your button.</p>
     <h4>Claude Desktop: one click</h4>
-    <ol><li><a class="btn primary" href="/kumi.mcpb" download="kumi.mcpb">Download the Kumi extension</a> (it is saved to Downloads and shown in Finder)</li><li>Open the downloaded <b>kumi.mcpb</b> (double-click it), or drag it into <b>Settings → Desktop app → Extensions</b> in Claude Desktop, and choose Install.</li><li>Keep Kumi open with your site, and ask Claude to build.</li></ol>
+    <p class="cx-dl"><a class="btn primary" href="/kumi.mcpb" download="kumi.mcpb">Download the Kumi extension</a><span class="hint">Saved to Downloads and shown in Finder.</span></p>
+    <ol><li>Open the downloaded <b>kumi.mcpb</b> (double-click it), or drag it into <b>Settings → Desktop app → Extensions</b> in Claude Desktop, and choose Install.</li><li>Keep Kumi open with your site, and ask Claude to build.</li></ol>
     <h4>Claude Desktop: by hand</h4>
     <ol><li>Open Claude Desktop's config file: <b>Settings → Desktop app → Extensions (Manage) → Local MCP servers → Edit config</b>. (Older versions call it Developer → Edit Config. You can also open <code>~/Library/Application Support/Claude/claude_desktop_config.json</code> in any text editor.)</li><li>Add this (if the file already has <code>mcpServers</code>, add just the <code>kumi</code> part):</li></ol>
     <pre class="cfg" id="cfg1">${h(cfg)}</pre><button class="btn small" data-copy="cfg1">Copy</button>
