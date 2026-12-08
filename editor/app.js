@@ -5,6 +5,7 @@ import { openSites } from '/editor/sites-panel.js';
 import { openPublish } from '/editor/publish-panel.js';
 import { openA11y } from '/editor/a11y-panel.js';
 import { openPreflight } from '/editor/preflight-panel.js';
+import { openMenus } from '/editor/menu-builder.js';
 import { openConnect } from '/editor/connect-panel.js';
 import { checkTree } from '/editor/a11y-checks.js';
 import { richField, mountRich } from '/editor/rich-text.js';
@@ -1092,20 +1093,6 @@ function pickMedia() {
 }
 
 /* ───────── site settings (variables, theme, menus, media) ───────── */
-const menuToText = (items = [], depth = 0) => items.map((i) => `${'  '.repeat(depth)}${i.label} | ${i.href || ''}\n${menuToText(i.children, depth + 1)}`).join('');
-function textToMenu(text) {
-  const out = [];
-  let last = null;
-  for (const line of text.split('\n')) {
-    if (!line.trim()) continue;
-    const depth = Math.min(1, Math.floor((line.match(/^ */)[0].length) / 2));
-    const [label, href = ''] = line.trim().split('|').map((s) => s.trim());
-    const item = { label, href };
-    if (depth === 0 || !last) { out.push(item); last = item; } else (last.children ||= []).push(item);
-  }
-  return out;
-}
-
 const WEIGHTS = { thin: 100, hairline: 100, extralight: 200, ultralight: 200, light: 300, regular: 400, normal: 400, book: 400, medium: 500, semibold: 600, demibold: 600, bold: 700, extrabold: 800, ultrabold: 800, heavy: 800, black: 900 };
 function guessFont(file) {
   const base = file.replace(/\.[^.]+$/, '');
@@ -1125,14 +1112,14 @@ function guessFont(file) {
 
 function openSettings(tab = 'site') {
   if (S.styleDraft) { S.left = 'style'; renderTree(); return toast('Save or revert your Style changes first (left sidebar).', true, 5000); }
-  const work = { settings: JSON.parse(JSON.stringify(S.settings)), menus: JSON.parse(JSON.stringify(S.menus)), menuSel: Object.keys(S.menus)[0] || 'main' };
+  const work = { settings: JSON.parse(JSON.stringify(S.settings)) };
   const ws = work.settings;
   ws.snippets ||= [];
   if (ws.headCode?.trim()) { ws.snippets.push({ id: uid(), name: 'Extra head code', enabled: true, location: 'head', code: ws.headCode }); ws.headCode = ''; }
   if (ws.footCode?.trim()) { ws.snippets.push({ id: uid(), name: 'Extra end-of-body code', enabled: true, location: 'body', code: ws.footCode }); ws.footCode = ''; }
   ws.fonts = (ws.fonts || []).filter((f) => S.fontFiles.includes(f.file));
   for (const f of S.fontFiles) if (!ws.fonts.some((x) => x.file === f)) ws.fonts.push(guessFont(f));
-  const TABS = [['site', 'Site'], ['vars', 'Variables'], ['fonts', 'Fonts'], ['seo', 'Search & sharing'], ['scripts', 'Scripts & tracking'], ['menus', 'Menus'], ['media', 'Media'], ['data', 'Data']];
+  const TABS = [['site', 'Site'], ['vars', 'Variables'], ['fonts', 'Fonts'], ['seo', 'Search & sharing'], ['scripts', 'Scripts & tracking'], ['media', 'Media'], ['data', 'Data']];
   const m = modal('Site settings', '', { wide: true, buttons: [['Cancel', 'cancel'], ['Save settings', 'save', 'primary']] });
   const body = m.querySelector('.body');
   m.querySelector('.dlg').insertBefore(Object.assign(document.createElement('div'), { className: 'stabs', innerHTML: TABS.map(([k, l]) => `<button data-st="${k}">${l}</button>`).join('') }), body);
@@ -1228,10 +1215,6 @@ function openSettings(tab = 'site') {
         ${S.themeGroups.map((g) => `<div class="group-title">${h(g.group)}</div>${g.vars.map(([name, label, type, dflt]) => `<div class="theme-row"><div class="nm">${h(label)}<small>${h(name)}</small></div><div class="row2">${type === 'color' ? `<input type="color" data-tc="${h(name)}" value="${/^#[0-9a-f]{6}$/i.test(th[name] || dflt) ? th[name] || dflt : '#ffffff'}">` : ''}<input data-t="${h(name)}" value="${h(th[name] || '')}" placeholder="${h(dflt)}" ${type === 'font' ? 'list="fontstacks"' : ''}></div></div>`).join('')}`).join('')}
         <div class="group-title">Other variables</div><textarea class="mono" rows="4" id="extraVars" placeholder="@card-title-font-size: 1.5rem;">${h(Object.entries(th).filter(([k]) => !S.themeGroups.some((g) => g.vars.some((v) => v[0] === k))).map(([k, v]) => `${k}: ${v};`).join('\n'))}</textarea>
         <div class="group-title">Custom Less (added after UIkit — hooks, extra rules)</div><textarea class="mono" rows="8" data-s="customLess">${h(s.customLess || '')}</textarea><div class="err" id="lessErr"></div>`;
-    } else if (tab === 'menus') {
-      body.innerHTML = `<div class="row2" style="margin-bottom:10px"><select id="menuSel" style="max-width:220px">${Object.keys(work.menus).map((n) => `<option ${n === work.menuSel ? 'selected' : ''}>${h(n)}</option>`).join('')}</select><button class="btn small" id="newMenu">+ New menu</button><button class="btn small danger" id="delMenu">Delete menu</button></div>
-        <textarea class="mono" id="menuText" rows="14" placeholder="Home | /">${h(menuToText(work.menus[work.menuSel] || []))}</textarea>
-        <p class="hint">One item per line: <code>Label | link</code>. Indent a line by two spaces to make it a sub-item. Internal pages use <code>/slug</code> (home is <code>/</code>).</p>`;
     } else if (tab === 'media') {
       body.innerHTML = `<div class="mg-wrap">${mediaGrid(false)}</div>`;
       wireMedia(body, null);
@@ -1269,15 +1252,11 @@ function openSettings(tab = 'site') {
     }
     const sd = e.target.closest('[data-sndel]');
     if (sd) { work.settings.snippets.splice(+sd.dataset.sndel, 1); return draw(); }
-    if (e.target.id === 'newMenu') { const n = prompt('Menu name (letters, no spaces):'); if (n) { work.menus[n.replace(/\s+/g, '-')] = []; work.menuSel = n.replace(/\s+/g, '-'); draw(); } return; }
-    if (e.target.id === 'delMenu') { if (confirm(`Delete menu “${work.menuSel}”?`)) { delete work.menus[work.menuSel]; work.menuSel = Object.keys(work.menus)[0] || 'main'; draw(); } return; }
     if (e.target.dataset.a === 'save') {
       collectExtra();
       S.settings = work.settings;
-      S.menus = work.menus;
       try {
         const r = await put('/api/settings', S.settings);
-        await put('/api/menus', S.menus);
         if (r.lessError) { closeModal(); S.left = 'style'; renderTree(); $('#styleErr').textContent = r.lessError; return toast('Saved, but the Less has an error — see the Style tab.', true, 6000); }
         closeModal();
         toast('Settings saved');
@@ -1306,9 +1285,7 @@ function openSettings(tab = 'site') {
     }
     if (t.dataset.t) { (s.theme ||= {})[t.dataset.t] = t.value; const c = body.querySelector(`[data-tc="${t.dataset.t}"]`); if (c && /^#[0-9a-f]{6}$/i.test(t.value)) c.value = t.value; }
     if (t.dataset.tc) { (s.theme ||= {})[t.dataset.tc] = t.value; body.querySelector(`[data-t="${t.dataset.tc}"]`).value = t.value; }
-    if (t.id === 'menuText') work.menus[work.menuSel] = textToMenu(t.value);
   });
-  m.addEventListener('change', (e) => { if (e.target.id === 'menuSel') { work.menuSel = e.target.value; draw(); } });
 }
 
 /* ───────── inline text editing (headline + text) ───────── */
@@ -1604,7 +1581,7 @@ async function refreshPreview() {
 function refreshDocSelect() {
   const cur = S.kind === 'page' ? `page:${S.slug}` : S.kind;
   const canDel = S.kind === 'page' && S.slug !== 'index';
-  $('#docSelect').innerHTML = `<option value="__new">+ New page…</option><optgroup label="Pages">${S.pages.map((p) => `<option value="page:${h(p.slug)}">${h(S.kind === 'page' && p.slug === S.slug ? S.doc.title || p.title : p.title)}${p.slug === 'index' ? ' (home)' : ''}</option>`).join('')}</optgroup><optgroup label="Shared"><option value="header">Header</option><option value="footer">Footer</option></optgroup>${canDel ? '<option value="__del">Delete this page…</option>' : ''}`;
+  $('#docSelect').innerHTML = `<option value="__new">+ New page…</option><optgroup label="Pages">${S.pages.map((p) => `<option value="page:${h(p.slug)}">${h(S.kind === 'page' && p.slug === S.slug ? S.doc.title || p.title : p.title)}${p.slug === 'index' ? ' (home)' : ''}</option>`).join('')}</optgroup><optgroup label="Shared"><option value="header">Header</option><option value="footer">Footer</option></optgroup><option value="__menus">Manage menus…</option>${canDel ? '<option value="__del">Delete this page…</option>' : ''}`;
   $('#docSelect').value = cur;
 }
 
@@ -1688,6 +1665,7 @@ async function buildSite() {
 function renderAll() { renderTree(); renderPanel(); }
 
 /* ───────── boot ───────── */
+const showMenus = () => openMenus({ api, h, toast, menus: S.menus, pages: S.pages, pickMedia, onSaved: (m) => { S.menus = m; renderPanel(); schedulePreview(true); } });
 const showSites = (forced = false, editId = '') => openSites({ api, h, toast, dirty: () => S.dirty, forced, editId });
 
 // Site menu in the top bar: the sites Kumi manages, each with Open and a gear for that site's settings.
@@ -1830,6 +1808,7 @@ async function boot() {
   $('#docSelect').addEventListener('change', async (e) => {
     const v = e.target.value;
     if (v === '__new') { refreshDocSelect(); return newPageFlow(); }
+    if (v === '__menus') { refreshDocSelect(); return showMenus(); }
     if (v === '__del') { refreshDocSelect(); return deletePageFlow(); }
     if (S.dirty && !confirm('You have unsaved changes. Switch anyway?')) { refreshDocSelect(); return; }
     openDoc(v);

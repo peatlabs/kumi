@@ -687,3 +687,41 @@ input.switch:checked::after { transform: translateX(12px); }
 .pf-note { margin: 0 0 12px; padding: 8px 12px; border-radius: 6px; background: #fff3d6; color: #6b4600; display: flex; gap: 10px; align-items: center; }
 .pf-note.bad { background: #fde8e6; color: #8f2016; } .pf-note.ok { background: #e3f4e8; color: #17692f; }
 .pf-note .grow { flex: 1; }
+
+/* Menu builder */
+.mb-win { width: min(960px, 96vw); }
+.mb-head { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.mb-head .grow, .mb-foot .grow { flex: 1; }
+.mb-foot { padding: 10px 16px; border-top: 1px solid var(--line); margin: 0; align-items: center; }
+.mb-lbl { display: block; font-size: 11px; color: #666; margin: 0 0 4px; }
+.mb-tray { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px; background: #f1f2f4; border-radius: 8px; }
+.mb-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border: 1px solid #c9ccd1; border-radius: 99px; background: #fff; cursor: grab; font-size: 12px; user-select: none; }
+.mb-chip small { font-size: 10px; opacity: .8; }
+.mb-chip.used { background: #fde8e6; border-color: #e7a9a3; color: #8f2016; }
+.mb-chip.soon { opacity: .5; cursor: not-allowed; border-style: dashed; }
+.mb-sep { width: 1px; background: #c9ccd1; margin: 0 4px; }
+.mb-i::before { font-style: normal; color: #777; font-size: 12px; }
+.mb-page::before { content: '▤'; } .mb-link::before { content: '↗'; } .mb-heading::before { content: 'H'; font-weight: 700; } .mb-divider::before { content: '—'; } .mb-spacer::before { content: '↔'; } .mb-image::before { content: '▣'; } .mb-widget::before { content: '✦'; }
+.mb-bar { display: flex; align-items: center; gap: 4px; min-height: 46px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.mb-bar.over, .mb-cell.over { border-color: #2f6fde; background: #eaf1fd; }
+.mb-top { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border: 1px solid transparent; border-radius: 6px; cursor: grab; font-size: 13px; }
+.mb-top:hover { border-color: #c9ccd1; } .mb-top.sel { border-color: #2f6fde; background: #eaf1fd; } .mb-top.open { background: #eef0f3; }
+.mb-sp { display: inline-block; min-width: 26px; text-align: center; border: 1px dashed #b5b9c0; border-radius: 4px; color: #888; font-size: 11px; line-height: 22px; }
+.mb-dv { display: inline-block; width: 1px; height: 20px; background: #999; margin: 0 6px; }
+.mb-caret { font-size: 10px; color: #777; }
+.mb-end { flex: 1; min-height: 28px; color: #888; font-size: 12px; text-align: center; }
+.mb-cols { display: grid; gap: 8px; margin: 6px 0 4px; }
+.mb-cell { min-height: 96px; border: 1px dashed #b5b9c0; border-radius: 6px; padding: 6px; display: flex; flex-direction: column; gap: 4px; background: #fafbfc; }
+.mb-empty { margin: auto; color: #999; font-size: 12px; }
+.mb-it { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid #d5d8dd; border-radius: 5px; background: #fff; cursor: grab; font-size: 12px; }
+.mb-it.sel { border-color: #2f6fde; background: #eaf1fd; }
+.mb-it img { max-width: 100%; max-height: 54px; display: block; }
+.mb-dim { color: #999; font-size: 11px; } .mb-hr { display: block; width: 100%; height: 1px; background: #999; }
+.mb-set { margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.mb-sethead { display: flex; align-items: center; margin-bottom: 8px; } .mb-sethead .grow { flex: 1; }
+.mb-fields { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; }
+.mb-f { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #555; min-width: 190px; }
+.mb-f.inline { flex-direction: row; align-items: center; min-width: 0; gap: 6px; }
+.mb-dd { display: flex; gap: 14px; align-items: center; width: 100%; border-top: 1px solid var(--line); padding-top: 10px; }
+.mb-imgrow { display: flex; align-items: center; gap: 10px; } .mb-imgrow img { max-height: 48px; border-radius: 4px; }
+.mb-mob { width: 220px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; background: #fff; font-size: 13px; } .mb-mob div { padding: 4px 0; } .mb-sub { padding-left: 14px !important; color: #666; } .mb-sub.hd { font-weight: 600; font-size: 11px; text-transform: uppercase; }
