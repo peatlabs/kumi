@@ -4,6 +4,7 @@ import { openTableEditor, blankData } from '/editor/table-editor.js';
 import { openSites } from '/editor/sites-panel.js';
 import { openPublish } from '/editor/publish-panel.js';
 import { openA11y } from '/editor/a11y-panel.js';
+import { openConnect } from '/editor/connect-panel.js';
 import { checkTree } from '/editor/a11y-checks.js';
 import { richField, mountRich } from '/editor/rich-text.js';
 import { cardsHtml, wire } from '/editor/templates-ui.js';
@@ -1405,6 +1406,52 @@ function renderAll() { renderTree(); renderPanel(); }
 
 /* ───────── boot ───────── */
 const showSites = (forced = false) => openSites({ api, h, toast, dirty: () => S.dirty, forced });
+/* ───────── changes made by Claude (the connector) ───────── */
+// The connector writes through the server and bumps a counter; the open editor notices and loads the new version.
+// Your own unsaved edits are never replaced without asking, and Claude's change can be undone with Cmd+Z.
+async function syncFromClaude() {
+  let r;
+  try { r = await api('/api/rev'); } catch { return; }
+  if (S.rev == null) { S.rev = r.n; return; }
+  if (r.n === S.rev) return;
+  S.rev = r.n;
+  if (S.dirty) return claudeBar();
+  await applyClaude();
+}
+async function applyClaude() {
+  $('#claudebar')?.remove();
+  try {
+    const st = await api('/api/state');
+    S.pages = st.pages; S.menus = st.menus; S.media = st.media;
+    if (!S.styleDraft && JSON.stringify(st.settings) !== JSON.stringify(S.settings)) {
+      S.settings = st.settings; S.themeVals = null; S.liveCss = null; $('#preview').dataset.sig = '';
+      if (S.left === 'style') renderStyle();
+    }
+    if (S.kind === 'page' && !st.pages.some((p) => p.slug === S.slug)) { refreshDocSelect(); return openDoc('page:index'); }
+    const fresh = await api(`/api/doc/${S.kind}${S.kind === 'page' ? '/' + encodeURIComponent(S.slug) : ''}`);
+    fresh.layout ||= [];
+    if (JSON.stringify(fresh) !== JSON.stringify(S.doc)) {
+      S.hist.push(JSON.stringify(S.doc)); if (S.hist.length > 120) S.hist.shift(); S.fut = [];
+      S.doc = fresh;
+      if (S.sel && !find(S.sel)) S.sel = null;
+      S.reviewSig = S.doc.review ? JSON.stringify(S.doc.layout) : null;
+      setDirty(false);
+      toast('Claude updated this page. Cmd+Z undoes it.');
+    }
+    refreshDocSelect();
+    renderAll();
+    schedulePreview(true);
+  } catch (e) { toast(`Could not load Claude's changes: ${e.message}`, true); }
+}
+function claudeBar() {
+  if ($('#claudebar')) return;
+  const b = document.createElement('div');
+  b.id = 'claudebar';
+  b.innerHTML = '<span>Claude changed this site while you have unsaved edits here.</span><button class="btn small" data-a="load">Load Claude\'s version (discard my edits)</button><button class="btn small" data-a="keep">Keep mine</button>';
+  b.onclick = (e) => { const a = e.target.dataset.a; if (a === 'load') { setDirty(false); applyClaude(); } else if (a === 'keep') b.remove(); };
+  document.body.appendChild(b);
+}
+
 async function boot() {
   const st = await api('/api/state');
   $('#siteBtn').onclick = () => showSites();
@@ -1417,6 +1464,7 @@ async function boot() {
   setupDnd();
   setupPanel();
   setupStyle();
+  setInterval(syncFromClaude, 1500);
   const setW = (w) => { document.documentElement.style.setProperty('--treew', `${Math.max(240, Math.min(720, w))}px`); };
   setW(+localStorage.getItem('pb-treew') || 300);
   $('#splitter').addEventListener('pointerdown', (e) => {
@@ -1505,6 +1553,7 @@ async function boot() {
   $('#save').onclick = save;
   $('#revert').onclick = revertDoc;
   $('#build').onclick = buildSite;
+  $('#claudeConn').onclick = () => openConnect({ api, h, toast });
   $('#a11y').onclick = () => openA11y({ api, h, toast, getState: () => S, goto: async (slug, kind, id) => {
     if (S.dirty) await save();
     const want = kind === 'page' ? `page:${slug}` : kind;

@@ -6,13 +6,15 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { ROOT, SITE, DIST, loadSite, renderPage, readJson, writeJson, listDir, migrateDoc } from './lib/render.mjs';
-import { listSites, addSite, updateSite, removeSite, activate, initActive, getSite } from './lib/sites.mjs';
+import { listSites, addSite, updateSite, removeSite, activate, initActive, getSite, HOME } from './lib/sites.mjs';
 import * as publisher from './lib/publish.mjs';
 import { schemaForClient } from './lib/elements.mjs';
 import { compileTheme, compileThemeWithValues, THEME_GROUPS } from './lib/styles.mjs';
 import { build } from './build.mjs';
 
 let PORT = process.env.PORT || 4000;
+// Changes made by the Claude connector (MCP). The open editor polls this and reloads when it moves.
+let REV = { n: 0, by: '', what: '' };
 let PUBLISH = { running: false, log: [], done: false, error: null, message: '' };
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.avif': 'image/avif', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.mp4': 'video/mp4', '.webm': 'video/webm', '.pdf': 'application/pdf' };
 const FONT_EXT = /\.(woff2?|ttf|otf)$/i;
@@ -160,6 +162,9 @@ const server = http.createServer(async (req, res) => {
         if (req.method === 'DELETE') { removeSite(m[1]); return send(res, 200, { ok: true, ...listSites() }); }
       } catch (e) { return send(res, 400, { error: e.message }); }
     }
+    if (p === '/api/rev' && req.method === 'GET') return send(res, 200, REV);
+    if (p === '/api/connect-info' && req.method === 'GET') return send(res, 200, { port: PORT, node: process.execPath, electron: !!process.versions.electron, script: path.join(ROOT, 'mcp/kumi-mcp.mjs') });
+    if (req.method !== 'GET' && p.startsWith('/api/') && req.headers['x-kumi-source'] === 'mcp') REV = { n: REV.n + 1, by: 'claude', what: `${req.method} ${p}` };
     // A window that was opened for another site must never write into the one that is open now.
     if (req.method !== 'GET' && req.headers['x-kumi-site'] && p.startsWith('/api/') && !/^\/api\/(sites|pick-folder|render|theme-preview)/.test(p) && req.headers['x-kumi-site'] !== listSites().active) {
       return send(res, 409, { error: 'The open site was switched in another window or tab, so nothing was saved here. Reload this page.' });
@@ -366,7 +371,13 @@ const server = http.createServer(async (req, res) => {
 export function startServer(port = PORT) {
   return new Promise((ok, fail) => {
     server.once('error', fail);
-    server.listen(Number(port), '127.0.0.1', () => { PORT = server.address().port; ok(PORT); });
+    server.listen(Number(port), '127.0.0.1', () => {
+      PORT = server.address().port;
+      // The Claude connector finds the running app through this file.
+      try { fs.mkdirSync(HOME, { recursive: true }); fs.writeFileSync(path.join(HOME, 'running.json'), JSON.stringify({ port: PORT, pid: process.pid })); } catch {}
+      process.on('exit', () => { try { const f = path.join(HOME, 'running.json'); if (JSON.parse(fs.readFileSync(f, 'utf8')).pid === process.pid) fs.rmSync(f); } catch {} });
+      ok(PORT);
+    });
   });
 }
 
