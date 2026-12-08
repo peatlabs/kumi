@@ -8,7 +8,7 @@
     "start": "node server.mjs",
     "build": "node build.mjs",
     "app": "electron .",
-    "package": "electron-packager . Kumi --platform=darwin --arch=arm64 --out=release --overwrite --no-asar --prune=true --ignore='^/(release|dist|site|sites|\\.claude|\\.git|.*\\.zip)'"
+    "package": "electron-packager . Kumi --platform=darwin --arch=arm64 --out=release --overwrite --icon=electron/icon.icns --no-asar --prune=true --ignore='^/(release|dist|site|sites|\\.claude|\\.git|.*\\.zip)'"
   },
   "dependencies": {
     "axe-core": "^4.14.1",
