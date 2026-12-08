@@ -128,6 +128,41 @@ const itemLabel = (n, i) => {
 };
 const ICON = { section: '▤', row: '☰', column: '▯', headline: '═', text: '≡', image: '▣', button: '▭', divider: '─', icon: '★', list: '☷', accordion: '☰', grid: '▦', navbar: '▬', site_title: 'T', logo: '◐', menu: '≣', html: '‹›', switcher: '⊟', slideshow: '▶', gallery: '▦', video: '▷', table: '▦', code: '‹›', panel: '▢', overlay: '◪', placeholder: '▨' };
 const icon = (t) => ICON[t] || '▫';
+// 16px line icons for the "Add to" picker
+const EL_SVG = {
+  headline: '<path d="M3 3v10M13 3v10M3 8h10"/>',
+  text: '<path d="M3 4h10M3 7h10M3 10h10M3 13h6"/>',
+  image: '<rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="6" cy="7" r="1.2"/><path d="M2.5 12l3.5-3 3 2.5 2-1.5 2.5 2"/>',
+  divider: '<path d="M2 8h12"/>',
+  icon: '<path d="M8 2l1.8 3.7 4 .6-2.9 2.8.7 4L8 11.2 4.4 13.1l.7-4L2.2 6.3l4-.6z"/>',
+  sublayout: '<rect x="2" y="2" width="12" height="12" rx="1.5"/><path d="M8 2v12M2 8h12"/>',
+  panel: '<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M5 6.5h6M5 9.5h4"/>',
+  overlay: '<rect x="2" y="3" width="12" height="10" rx="1.5"/><rect x="4.5" y="8" width="7" height="3" rx=".8"/>',
+  video: '<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M6.8 6l3 2-3 2z"/>',
+  placeholder: '<rect x="2.5" y="2.5" width="11" height="11" rx="1.5" stroke-dasharray="2 2"/>',
+  code: '<path d="M6 4L2 8l4 4M10 4l4 4-4 4"/>',
+  html: '<path d="M5 4L1.5 8 5 12M11 4l3.5 4L11 12M9.2 3l-2.4 10"/>',
+  totop: '<path d="M8 13V3M4 7l4-4 4 4"/>',
+  button: '<rect x="2" y="5" width="12" height="6" rx="3"/><path d="M6 8h4"/>',
+  list: '<circle cx="3.5" cy="4" r=".8"/><circle cx="3.5" cy="8" r=".8"/><circle cx="3.5" cy="12" r=".8"/><path d="M6.5 4H14M6.5 8H14M6.5 12H14"/>',
+  accordion: '<rect x="2" y="2.5" width="12" height="3.5" rx="1"/><rect x="2" y="7.5" width="12" height="3.5" rx="1"/><path d="M2.5 13h11"/>',
+  grid: '<rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/>',
+  switcher: '<path d="M2 6V3.5h4V6M6 6V3.5h4V6"/><rect x="2" y="6" width="12" height="7.5" rx="1.2"/>',
+  description_list: '<path d="M2 4h4M8 4h6M2 8h4M8 8h6M2 12h4M8 12h6"/>',
+  table: '<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2 7h12M7 3v10"/>',
+  table_builder: '<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2 6.5h12M2 9.8h12M6.5 3v10M10 3v10"/>',
+  slideshow: '<rect x="3" y="3.5" width="10" height="8" rx="1.2"/><path d="M1 6v3M15 6v3M6 14h4"/>',
+  gallery: '<rect x="2" y="2" width="12" height="12" rx="1.5"/><path d="M2 9l3.5-3 3 3 2-1.5L14 10"/>',
+  panel_slider: '<rect x="2" y="4" width="5" height="8" rx="1"/><rect x="9" y="4" width="5" height="8" rx="1"/><path d="M7.5 8h1"/>',
+  overlay_slider: '<rect x="1.5" y="3.5" width="6" height="9" rx="1"/><rect x="9.5" y="3.5" width="5" height="9" rx="1"/>',
+  nav: '<path d="M3 4h10M3 8h10M3 12h10"/><path d="M5 6l1.5 2L5 10" stroke-width="1.2"/>',
+  subnav: '<path d="M2.5 5h2M6.5 5h2M10.5 5h3M2.5 11h11"/>',
+  navbar: '<rect x="2" y="3.5" width="12" height="4" rx="1"/><path d="M4 5.5h2M9 5.5h3M2 11h12"/>',
+  menu: '<path d="M2.5 4h11M2.5 8h11M2.5 12h11"/>',
+  site_title: '<path d="M3 4h10M8 4v9"/>',
+  logo: '<circle cx="8" cy="8" r="5.5"/><path d="M5.5 9.5L8 5l2.5 4.5z"/>',
+};
+const elSvg = (t) => `<svg class="elico" viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EL_SVG[t] || '<rect x="3" y="3" width="10" height="10" rx="2"/>'}</svg>`;
 // colour of an element's icon chip in the tree: by kind of element
 // columns that add up to more than one line wrap, like the page does (six 1/3 columns are two rows of three)
 function wrapCols(kids, fr) {
@@ -398,7 +433,7 @@ async function pickType(ptype, types) {
   const draw = () => {
     const pre = presetsFor(types);
     const rowPick = types.includes('row') ? `<div class="group-title">Row · choose the columns</div><div class="layouts compact">${COMMON_LAYOUTS.map((i) => `<button data-t="row:${i}">${layoutBars(LAYOUTS[i][1])}<small>${LAYOUTS[i][0]}</small></button>`).join('')}<button data-t="row:more" class="more"><small>More layouts…</small></button></div>` : '';
-    return rowPick + Object.entries(groups).map(([g, ts]) => [g, ts.filter((t) => t !== 'row')]).filter(([, ts]) => ts.length).map(([g, ts]) => `<div class="group-title">${GROUP_LABEL[g] || g}</div><div class="picker">${ts.map((t) => `<button data-t="${t}">${h(def(t).title)}</button>`).join('')}</div>`).join('')
+    return rowPick + Object.entries(groups).map(([g, ts]) => [g, ts.filter((t) => t !== 'row')]).filter(([, ts]) => ts.length).map(([g, ts]) => `<div class="group-title">${GROUP_LABEL[g] || g}</div><div class="picker">${ts.map((t) => `<button data-t="${t}" class="withico">${elSvg(t)}<span>${h(def(t).title)}</span></button>`).join('')}</div>`).join('')
       + (pre.length ? `<div class="group-title">My presets</div><div class="picker">${pre.map((x) => `<button data-t="preset:${x.scope}:${x.id}">${h(x.name)}<small>${h(def(x.node.type).title)} · ${x.scope === 'global' ? 'all sites' : 'this site'} <span data-pdel="${x.scope}:${x.id}" title="Delete preset" style="float:right;color:var(--danger)">✕</span></small></button>`).join('')}</div>` : '');
   };
   const root_ = modal(ptype === 'root' ? 'Add section' : `Add to ${def(ptype).title}`, `<div id="pk">${draw()}</div>`, { buttons: [] });

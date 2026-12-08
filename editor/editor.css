@@ -603,3 +603,8 @@ input.switch:checked::after { transform: translateX(12px); }
 .trow.el.item { margin-left: 10px; }
 .colcell .trow .tw { display: block; width: 14px; }
 .colcell .trow .tw:empty { display: none; }
+
+/* Add-element picker: icon + name */
+.picker button.withico { display: flex; align-items: center; gap: 10px; }
+.picker button.withico .elico { flex: none; color: var(--muted); }
+.picker button.withico:hover .elico { color: var(--accent); }
