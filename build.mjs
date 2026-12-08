@@ -10,6 +10,7 @@ import { buildDataScripts } from './lib/data.mjs';
 import { optimize } from './lib/optimize.mjs';
 import { generateFavicons } from './lib/favicon.mjs';
 import { trimUikit } from './lib/uikit-trim.mjs';
+import { loadLibrary } from './lib/plugins.mjs';
 
 // Copy the freshly built files into the output folder. Only files Kumi wrote before are ever deleted,
 // so the output can safely be a git repository or a folder with other files (.git, CNAME, ...).
@@ -26,7 +27,8 @@ function syncOutput(stage, out) {
     if (!fs.existsSync(to) || !fs.readFileSync(to).equals(fs.readFileSync(from))) fs.copyFileSync(from, to);   // unchanged files keep their timestamp
   }
   const keep = new Set(files);
-  for (const f of old) if (!keep.has(f)) fs.rmSync(path.join(out, f), { force: true });
+  const inside = (f) => { const t = path.resolve(out, f); return t.startsWith(path.resolve(out) + path.sep); };   // a copied site's manifest must not reach outside the output folder
+  for (const f of old) if (!keep.has(f) && inside(f)) fs.rmSync(path.join(out, f), { force: true });
   fs.mkdirSync(path.dirname(mf), { recursive: true });
   fs.writeFileSync(mf, JSON.stringify({ built: new Date().toISOString(), files }, null, 2));
   return files;
@@ -75,7 +77,7 @@ export async function build() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   initActive(process.argv[2] && !process.argv[2].startsWith('-') ? process.argv[2] : null);
-  build().then((r) => {
+  loadLibrary().then(build).then((r) => {
     console.log(`Built ${r.pages.length} page(s) → ${r.dist}`);
     r.warnings.forEach((w) => console.warn('warning:', w));
   }).catch((e) => { console.error(e.message); process.exit(1); });

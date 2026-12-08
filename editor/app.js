@@ -28,9 +28,9 @@ async function api(path, opts = {}) {
 }
 const put = (path, body) => api(path, { method: 'PUT', body: JSON.stringify(body) });
 
-function toast(msg, bad = false, ms = 3500) {
+function toast(msg, bad = false, ms = 3500, html = false) {
   const t = $('#toast');
-  t.innerHTML = msg;
+  if (html) t.innerHTML = msg; else t.textContent = msg;   // plain text unless the caller built (and escaped) the markup
   t.className = bad ? 'bad' : '';
   t.hidden = false;
   clearTimeout(toast.t);
@@ -1408,7 +1408,7 @@ async function buildSite() {
   try {
     const r = await api('/api/build', { method: 'POST' });
     const w = r.warnings?.length ? `<br><small>${r.warnings.map(h).join('<br>')}</small>` : '';
-    toast(`Built ${r.pages.length} page(s) → <code>dist/</code> · <a href="/dist/" target="_blank">Open built site</a>${w}`, false, 9000);
+    toast(`Built ${r.pages.length} page(s) → <code>dist/</code> · <a href="/dist/" target="_blank">Open built site</a>${w}`, false, 9000, true);
   } catch (e) { toast(`Build failed: ${e.message}`, true, 8000); }
   $('#build').disabled = false;
 }

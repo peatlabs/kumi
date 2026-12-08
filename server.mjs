@@ -12,6 +12,7 @@ import { schemaForClient } from './lib/elements.mjs';
 import { compileTheme, compileThemeWithValues, THEME_GROUPS } from './lib/styles.mjs';
 import { build } from './build.mjs';
 import { buildExtension } from './lib/mcpb.mjs';
+import { loadLibrary, status as library } from './lib/plugins.mjs';
 
 let PORT = process.env.PORT || 4000;
 // Changes made by the Claude connector (MCP). The open editor polls this and reloads when it moves.
@@ -25,9 +26,11 @@ const send = (res, code, body, type = 'application/json') => {
   res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' });
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 };
+const MAX_BODY = 256 * 1024 * 1024;
 const readBody = (req) => new Promise((ok, fail) => {
   const chunks = [];
-  req.on('data', (c) => chunks.push(c));
+  let size = 0;
+  req.on('data', (c) => { size += c.length; if (size > MAX_BODY) { fail(new Error('That upload is too large.')); req.destroy(); } else chunks.push(c); });
   req.on('end', () => ok(Buffer.concat(chunks)));
   req.on('error', fail);
 });
@@ -109,8 +112,14 @@ async function pickFolder(prompt = 'Choose a folder') {
   return new Promise((ok) => execFile('osascript', ['-e', `POSIX path of (choose folder with prompt ${JSON.stringify(prompt)})`], (err, out) => ok(err ? null : out.trim().replace(/\/$/, '') || null)));
 }
 
+// The editor is the only page allowed to talk to this server. Without these checks any web page open in the user's
+// browser could send requests to it (other sites can reach 127.0.0.1, and DNS rebinding can fake the host name).
+const LOCAL_HOST = /^(127\.0\.0\.1|localhost|\[::1\]):\d+$/;
+const sameOrigin = (req) => LOCAL_HOST.test(req.headers.host || '') && (!req.headers.origin || req.headers.origin === `http://${req.headers.host}`);
+
 const server = http.createServer(async (req, res) => {
   try {
+    if (!sameOrigin(req)) return send(res, 403, { error: 'Requests from other websites are not allowed.' });
     const url = new URL(req.url, `http://${req.headers.host}`);
     let p = url.pathname;
     let m;
@@ -170,6 +179,8 @@ const server = http.createServer(async (req, res) => {
         return fs.createReadStream(f).pipe(res);
       } catch (e) { return send(res, 500, { error: `Could not build the extension: ${e.message}` }); }
     }
+    if (p === '/api/library' && req.method === 'GET') return send(res, 200, library);
+    if (p === '/api/library/reload' && req.method === 'POST') return send(res, 200, { ...(await loadLibrary()), schema: schemaForClient() });
     if (p === '/api/rev' && req.method === 'GET') return send(res, 200, REV);
     if (p === '/api/connect-info' && req.method === 'GET') return send(res, 200, { port: PORT, node: process.execPath, electron: !!process.versions.electron, script: path.join(ROOT, 'mcp/kumi-mcp.mjs') });
     if (req.method !== 'GET' && p.startsWith('/api/') && req.headers['x-kumi-source'] === 'mcp') REV = { n: REV.n + 1, by: 'claude', what: `${req.method} ${p}` };
@@ -192,6 +203,7 @@ const server = http.createServer(async (req, res) => {
         fonts: listDir('fonts', FONT_EXT),
         presets: { site: readJson(path.join(SITE, 'presets.json'), []), global: readJson(path.join(ROOT, 'presets.json'), []) },
         layouts: readJson(path.join(SITE, 'layouts.json'), []),
+        library,
         sitePath: SITE,
         output: DIST,
         sites: listSites(),
@@ -376,7 +388,8 @@ const server = http.createServer(async (req, res) => {
 });
 
 // Start listening. Port 0 picks a free port (used by the desktop app); returns the port actually used.
-export function startServer(port = PORT) {
+export async function startServer(port = PORT) {
+  await loadLibrary();
   return new Promise((ok, fail) => {
     server.once('error', fail);
     server.listen(Number(port), '127.0.0.1', () => {

@@ -1,0 +1,83 @@
+# Kumi code audit and add-on design
+
+Branch `audit-and-plugins`. Nothing here is pushed or packaged.
+
+## Fixed on this branch
+
+| # | Problem | Fix |
+|---|---------|-----|
+| 1 | **Any website could control the editor server.** It listened on 127.0.0.1 but never checked who was asking. A page open in your browser could `PUT` pages, change a site's publish host, or start a publish (which sends the Keychain password to that host). Confirmed on a scratch server before the fix. | `server.mjs` rejects any request whose `Host` is not 127.0.0.1/localhost or whose `Origin` is another site (403). The editor, the Claude connector and the Electron window are unaffected. |
+| 2 | Uploads had no size limit. | 256 MB cap. |
+| 3 | Toast messages were inserted as HTML, so a preset or file name containing markup would run in the editor. | `toast()` is text unless the caller passes `html = true` (only the Build message does). |
+| 4 | A copied site's `.kumi/manifest.json` could list `../` paths that Build would then delete. | Build only deletes inside the output folder. |
+| 5 | Dead code: 4 unused imports, `hasSite`, `esc0`. | Removed. |
+| 6 | One element that throws broke the whole page render. | Render errors become a warning (and a red box in the editor). |
+
+## Still open, in order of importance
+
+1. **The preview is not isolated from the editor.** It is an iframe using `srcdoc`, which shares the editor's origin. Any script in the page (an HTML element, Head code, pasted embed code, or something Claude writes through the connector) can call the editor API. Fix: sandbox the iframe without `allow-same-origin` and talk to it only with `postMessage`, plus a per-launch token on API calls. The editor reads the iframe's DOM directly in a few places (`app.js` around the live-CSS swap), so this is a real refactor, not a one-liner.
+2. **FTP publishing sends the password in clear text unless "secure" is set.** Make FTPS the default, and warn on plain FTP.
+3. **`editor/app.js` is one 1,630-line, 105 KB file** with 25 `innerHTML` assignments that rely on remembering to call `h()`. Split by panel (it already has `*-panel.js` files) and use a tagged template that escapes by default.
+4. **No automated tests.** A small smoke test (build every template site, run the accessibility check, load the add-on library) would catch most regressions.
+5. `server.mjs` holds the whole preview script as one long string. Move it to `editor/preview.js`.
+6. `elements.mjs` and `elements-extra.mjs` are split by history, not by purpose. Group by category (text, media, layout, navigation).
+7. 27 lines are over 400 characters (mostly `fields` definitions). They work, but are hard to diff.
+8. `message` events from the preview are accepted without checking `event.source`. Only matters after item 1.
+9. Comments: mostly short and useful. I did not mass-edit them. The long header blocks in `uikit-trim.mjs`, `optimize.mjs` and `mcpb.mjs` could shrink by half.
+
+## Add-ons: elements and sources
+
+**Can an Electron app read a library folder? Yes.** Kumi already stores its site list in the user data folder (`~/Library/Application Support/Kumi`, which is `KUMI_HOME`). Add-ons live in `library/` inside it, outside `Kumi.app`, so they survive app updates and don't need a new release.
+
+```
+~/Library/Application Support/Kumi/library/
+  elements/data_table.mjs     an element (shows up in the "add element" picker)
+  sources/weather.mjs         a source (provides {{weather.today}} and/or rows)
+```
+
+Add-on files are small JS modules, shaped like the built-in elements:
+
+```js
+export default (kit) => ({
+  id: 'my_thing', title: 'My thing', group: 'basic',
+  fields: { text: kit.txt('Text') },
+  render: (p, ctx) => `<p>${kit.esc(p.text)}</p>`,
+});
+```
+
+`examples/library/elements/data_table.mjs` is a working element that fills a table from a CSV in the site's `data/` folder.
+
+### What a source is
+
+A source is `{ id, title, tokens(site), names(site), rows(site, name) }`, every part optional:
+
+- `tokens` gives `{{id.key}}` variables that work in any text field, link or title. These come built in from **`block`** (a `data/blocks.json` file, so `{{block.hours}}` is your reusable text) and from any add-on source.
+- `names` lists what exists, so an element can offer a dropdown (field `options` can now be a function).
+- `rows` returns a list of records for tables and lists. The built-in **`table`** source reads `data/*.csv`.
+
+Elements ask for data with `ctx.rows('table', 'prices')`.
+
+### Local files vs remote data (the part you asked about)
+
+A published Kumi site is plain files, so there are two ways to use data from somewhere else:
+
+1. **At build time (what sources do now).** Kumi reads the file or fetches the URL while building and writes the result into the HTML. Fast, works everywhere, but the data is only as fresh as your last Build and Publish. A source can read any local file, or fetch a URL when it builds.
+2. **In the visitor's browser.** The page loads a small script that calls `fetch('https://…/data.json')` when it opens and fills in the content. Data stays live without rebuilding, but the other server has to allow it (CORS), the content is not in the HTML for search engines, and it needs a fallback if the request fails. The source format leaves room for this (a source could return a script to include), but nothing implements it yet.
+
+### Trust and safety
+
+- Add-ons are code with your permissions. They are loaded **only from the library folder**, never from a site's own folder, so a site you download cannot run code on your machine.
+- Names can't override built-in elements or sources. A file with an error is skipped and listed under `GET /api/library`; the rest still load.
+- A safer second tier (elements defined by JSON plus a template, with no code) is possible later for sharing with other people.
+
+### Not built yet
+
+- A "Reload add-ons" button in the editor. `POST /api/library/reload` exists. For now restart Kumi after adding a file.
+- A screen listing installed add-ons and their errors (data is in `/api/state` under `library`).
+- A field type for choosing a block or table that refreshes without reloading the page.
+- Per-site add-ons, and installing from a zip.
+- Packaging check: I ran everything through the Node server, not the packaged Electron app.
+
+## Things I did not test
+
+The editor UI after the toast change (a one-line change, but I did not click through it), the packaged Electron app, and the accessibility scan on the new example element. While testing I ran `npm run build` twice, which rebuilt the Peat Labs output folder from the open site. It only rewrites files whose content changed.
