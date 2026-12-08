@@ -11,19 +11,18 @@ Branch `audit-and-plugins`. Nothing here is pushed or packaged.
 | 3 | Toast messages were inserted as HTML, so a preset or file name containing markup would run in the editor. | `toast()` is text unless the caller passes `html = true` (only the Build message does). |
 | 4 | A copied site's `.kumi/manifest.json` could list `../` paths that Build would then delete. | Build only deletes inside the output folder. |
 | 5 | Dead code: 4 unused imports, `hasSite`, `esc0`. | Removed. |
+| 7 | **The preview could reach the editor.** It was an `srcdoc` frame, which shares the editor's origin, so any script in a page (an HTML element, Head code, pasted embed code, or something Claude wrote through the connector) could call the editor API. Tested with a hostile script before and after. | The preview now loads from its own address, `preview.localhost:PORT`, which the browser treats as a different site. That address is served only the site's files (css, js, fonts, media), never the API or the editor. The editor and preview talk by message only, and the editor ignores messages from anything but the preview frame. The accessibility scan uses the same arrangement. After the change, a test script in a page got: editor DOM blocked, editor API blocked, own-address API 403, writes 403. |
 | 6 | One element that throws broke the whole page render. | Render errors become a warning (and a red box in the editor). |
 
 ## Still open, in order of importance
 
-1. **The preview is not isolated from the editor.** It is an iframe using `srcdoc`, which shares the editor's origin. Any script in the page (an HTML element, Head code, pasted embed code, or something Claude writes through the connector) can call the editor API. Fix: sandbox the iframe without `allow-same-origin` and talk to it only with `postMessage`, plus a per-launch token on API calls. The editor reads the iframe's DOM directly in a few places (`app.js` around the live-CSS swap), so this is a real refactor, not a one-liner.
-2. **FTP publishing sends the password in clear text unless "secure" is set.** Make FTPS the default, and warn on plain FTP.
-3. **`editor/app.js` is one 1,630-line, 105 KB file** with 25 `innerHTML` assignments that rely on remembering to call `h()`. Split by panel (it already has `*-panel.js` files) and use a tagged template that escapes by default.
-4. **No automated tests.** A small smoke test (build every template site, run the accessibility check, load the add-on library) would catch most regressions.
-5. `server.mjs` holds the whole preview script as one long string. Move it to `editor/preview.js`.
-6. `elements.mjs` and `elements-extra.mjs` are split by history, not by purpose. Group by category (text, media, layout, navigation).
-7. 27 lines are over 400 characters (mostly `fields` definitions). They work, but are hard to diff.
-8. `message` events from the preview are accepted without checking `event.source`. Only matters after item 1.
-9. Comments: mostly short and useful. I did not mass-edit them. The long header blocks in `uikit-trim.mjs`, `optimize.mjs` and `mcpb.mjs` could shrink by half.
+1. **FTP publishing sends the password in clear text unless "secure" is set.** Make FTPS the default, and warn on plain FTP.
+2. **`editor/app.js` is one 1,630-line, 105 KB file** with 25 `innerHTML` assignments that rely on remembering to call `h()`. Split by panel (it already has `*-panel.js` files) and use a tagged template that escapes by default.
+3. **No automated tests.** A small smoke test (build every template site, run the accessibility check, load the add-on library) would catch most regressions.
+4. `server.mjs` holds the whole preview script as one long string. Move it to `editor/preview.js`.
+5. `elements.mjs` and `elements-extra.mjs` are split by history, not by purpose. Group by category (text, media, layout, navigation).
+6. 27 lines are over 400 characters (mostly `fields` definitions). They work, but are hard to diff.
+7. Comments: mostly short and useful. I did not mass-edit them. The long header blocks in `uikit-trim.mjs`, `optimize.mjs` and `mcpb.mjs` could shrink by half.
 
 ## Add-ons: elements and sources
 

@@ -3,6 +3,7 @@ import { buildDataScripts, listTables, readTable, writeTable, deleteTable } from
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { ROOT, SITE, DIST, loadSite, renderPage, readJson, writeJson, listDir, migrateDoc } from './lib/render.mjs';
@@ -57,7 +58,7 @@ const within = (base, rel) => {
   return f.startsWith(base + path.sep) || f === base ? f : null;
 };
 
-const PREVIEW_SCRIPT = `<style>[data-pb-id]{cursor:default}[data-pb-id].pb-hover{outline:1px dashed #1e87f0;outline-offset:-1px}[data-pb-shared].pb-hover{outline:1px dashed #1e87f0;outline-offset:-1px}[data-pb-id].pb-sel{outline:2px solid #1e87f0!important;outline-offset:-2px}
+const PREVIEW_SCRIPT = `<style id="pb-style">[data-pb-id]{cursor:default}[data-pb-id].pb-hover{outline:1px dashed #1e87f0;outline-offset:-1px}[data-pb-shared].pb-hover{outline:1px dashed #1e87f0;outline-offset:-1px}[data-pb-id].pb-sel{outline:2px solid #1e87f0!important;outline-offset:-2px}
 #pb-bar{position:absolute;z-index:99999;display:none;background:#fff;border-radius:4px;box-shadow:0 1px 6px rgba(0,0,0,.35);font:12px/1 -apple-system,sans-serif;white-space:nowrap;overflow:hidden}
 #pb-bar b{display:inline-block;padding:7px 8px;background:#1e87f0;color:#fff;font-weight:600}
 #pb-bar button{border:0;background:#fff;color:#333;cursor:pointer;padding:6px 8px;font-size:14px;line-height:1}
@@ -100,6 +101,14 @@ const PREVIEW_SCRIPT = `<style>[data-pb-id]{cursor:default}[data-pb-id].pb-hover
   }
   document.addEventListener('mouseover',function(ev){if(bar.contains(ev.target))return;var t=ev.target.closest('[data-pb-id]');if(!t)return;var r=t.getBoundingClientRect();parent.postMessage({pb:'hover',id:t.getAttribute('data-pb-id'),x:r.left,y:r.top,w:r.width,h:r.height,px:ev.clientX,py:ev.clientY},'*');});
   document.addEventListener('mouseleave',function(){parent.postMessage({pb:'hover',id:null},'*');});
+  // The preview runs sandboxed (no access to the editor), so the editor asks it to do these things by message.
+  function keepSw(frag){document.querySelectorAll('ul.uk-switcher[id]').forEach(function(panel){var idx=-1;[].forEach.call(panel.children,function(c,i){if(idx<0&&c.classList.contains('uk-active'))idx=i;});var np=frag.getElementById(panel.id);if(idx<0||!np||idx>=np.children.length)return;[].forEach.call(np.children,function(c,i){c.classList.toggle('uk-active',i===idx)});var navs=frag.querySelectorAll('[uk-tab],[uk-switcher]');for(var j=0;j<navs.length;j++){var a=navs[j].getAttribute('uk-tab')||navs[j].getAttribute('uk-switcher')||'';if(a.indexOf('connect: #'+panel.id)>-1){[].forEach.call(navs[j].children,function(c,i){c.classList.toggle('uk-active',i===idx)});break;}}});}
+  var sT=0;window.addEventListener('scroll',function(){clearTimeout(sT);sT=setTimeout(function(){parent.postMessage({pb:'scroll',y:scrollY},'*')},120)},{passive:true});
+  window.addEventListener('message',function(ev){var m=ev.data;if(!m)return;
+    if(m.pb==='css'){var st=document.getElementById('kumi-live');if(!st){st=document.createElement('style');st.id='kumi-live';var lk=document.querySelector('link[href*="css/theme.css"]');if(lk)lk.replaceWith(st);else document.head.prepend(st);}st.textContent=m.css;return;}
+    if(m.pb==='goto'){var g=document.getElementById(m.hash);if(g)g.scrollIntoView({behavior:m.smooth?'smooth':'auto'});return;}
+    if(m.pb==='patch'){var t=document.createElement('template');t.innerHTML=m.html;keepSw(t.content);var first=null;[].slice.call(document.body.children).forEach(function(n){if(n.tagName==='SCRIPT'){first=first||n;}else if(n!==bar&&n.id!=='pb-style')n.remove();});[].slice.call(t.content.childNodes).forEach(function(n){document.body.insertBefore(document.importNode(n,true),first);});parent.postMessage({pb:'patched'},'*');return;}
+  });
   window.addEventListener('message',function(ev){if(ev.data&&ev.data.pb==='edit'){edit(ev.data.id);return;}if(ev.data&&ev.data.pb==='select'){mark(ev.data.id);var e=document.querySelector('[data-pb-id="'+ev.data.id+'"]');if(e&&ev.data.scroll){var r=e.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)e.scrollIntoView({block:'center',behavior:'smooth'});}}});
   window.addEventListener('load',function(){var y=window.__pbScroll;if(y)scrollTo(0,y);parent.postMessage({pb:'loaded'},'*');});
 })();
@@ -115,11 +124,18 @@ async function pickFolder(prompt = 'Choose a folder') {
 // The editor is the only page allowed to talk to this server. Without these checks any web page open in the user's
 // browser could send requests to it (other sites can reach 127.0.0.1, and DNS rebinding can fake the host name).
 const LOCAL_HOST = /^(127\.0\.0\.1|localhost|\[::1\]):\d+$/;
+const PREVIEW_HOST = 'preview.localhost';   // browsers treat *.localhost as this computer, and as a different site from 127.0.0.1
+const PREVIEW_PATHS = /^\/(__preview\/|fonts\/|css\/|js\/|media\/|vendor\/|dist\/)/;
+const previewHost = (req) => String(req.headers.host || '') === `${PREVIEW_HOST}:${PORT}`;
+const PREVIEWS = new Map();   // pages waiting to be shown in the preview frame (kept in memory, newest few)
 const sameOrigin = (req) => LOCAL_HOST.test(req.headers.host || '') && (!req.headers.origin || req.headers.origin === `http://${req.headers.host}`);
 
 const server = http.createServer(async (req, res) => {
   try {
-    if (!sameOrigin(req)) return send(res, 403, { error: 'Requests from other websites are not allowed.' });
+    if (previewHost(req)) {
+      // The preview is served from its own address, so the browser keeps it apart from the editor. It gets the site's files, never the API.
+      if (!['GET', 'HEAD'].includes(req.method) || !PREVIEW_PATHS.test(req.url)) return send(res, 403, { error: 'The preview can only read the site\'s files.' });
+    } else if (!sameOrigin(req)) return send(res, 403, { error: 'Requests from other websites are not allowed.' });
     const url = new URL(req.url, `http://${req.headers.host}`);
     let p = url.pathname;
     let m;
@@ -178,6 +194,13 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="kumi.mcpb"', 'Cache-Control': 'no-store' });
         return fs.createReadStream(f).pipe(res);
       } catch (e) { return send(res, 500, { error: `Could not build the extension: ${e.message}` }); }
+    }
+    if (p === '/api/preview' && req.method === 'POST') {   // the editor hands over the page to show; the frame then loads it from the preview address
+      const { html } = await json(req);
+      const id = crypto.randomBytes(8).toString('hex');
+      PREVIEWS.set(id, String(html || ''));
+      while (PREVIEWS.size > 12) PREVIEWS.delete(PREVIEWS.keys().next().value);
+      return send(res, 200, { url: `http://${PREVIEW_HOST}:${PORT}/__preview/${id}` });
     }
     if (p === '/api/library' && req.method === 'GET') return send(res, 200, library);
     if (p === '/api/library/reload' && req.method === 'POST') return send(res, 200, { ...(await loadLibrary()), schema: schemaForClient() });
@@ -308,7 +331,7 @@ const server = http.createServer(async (req, res) => {
       }
       const out = renderPage(site, page, { editor: true });
       const scroll = Number(url.searchParams.get('y')) || 0;
-      const html = out.html.replace('</body>', scan ? '</body>' : `<script>window.__pbScroll=${scroll}</script>${PREVIEW_SCRIPT}\n</body>`).replace('<head>', `<head>\n<base href="http://${/^[\w.:-]+$/.test(req.headers.host || '') ? req.headers.host : 'localhost:' + PORT}/">`);
+      const html = out.html.replace('</body>', scan ? '</body>' : `<script>window.__pbScroll=${scroll}</script>${PREVIEW_SCRIPT}\n</body>`).replace('<head>', `<head>\n<base href="http://${PREVIEW_HOST}:${PORT}/">`);
       return send(res, 200, { html, warnings: out.warnings });
     }
 
@@ -359,6 +382,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     // ── Static ──────────────────────────────────────
+    if ((m = p.match(/^\/__preview\/([a-f0-9]+)$/)) && previewHost(req)) return PREVIEWS.has(m[1]) ? send(res, 200, PREVIEWS.get(m[1]), 'text/html; charset=utf-8') : send(res, 404, 'Gone', 'text/plain');
     if (p === '/' || p === '/editor' || p === '/editor/') return serveFile(res, path.join(ROOT, 'editor/index.html'));
     if (p === '/vendor/axe.js') return serveFile(res, path.join(ROOT, 'node_modules/axe-core/axe.min.js'));
     if (p.startsWith('/editor/')) return serveFile(res, within(path.join(ROOT, 'editor'), p.slice(8)) || '');

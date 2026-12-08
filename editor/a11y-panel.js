@@ -79,13 +79,23 @@ export async function openA11y({ api, h, toast, getState, goto }) {
       <button class="btn small" data-a="rescan">Scan again</button></div>${body}`);
   }
 
+  const AXE_OPTS = { resultTypes: ['violations'], runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] }, rules: { 'color-contrast-enhanced': { enabled: false }, 'skip-link': { enabled: false } } };
+  // Runs inside the sandboxed scan frame: checks the page, works out which layout element each problem belongs to, and sends the result back.
+  const RUNNER = `<script src="/vendor/axe.js"></script><script>addEventListener('message',function(ev){if(!ev.data||ev.data.kumiScan!==1)return;setTimeout(function(){axe.run(document,ev.data.opts).then(function(out){out.violations.forEach(function(v){v.nodes.forEach(function(n){var t=Array.isArray(n.target[0])?n.target[0][0]:n.target[0],el=null;try{el=document.querySelector(t)}catch(e){}var own=el&&el.closest('[data-pb-id]'),sh=!own&&el&&el.closest('[data-pb-shared]');n.pb={id:own?own.getAttribute('data-pb-id'):'',label:own?own.getAttribute('data-pb-label')||'':sh?sh.getAttribute('data-pb-label')||'':'',shared:sh?sh.getAttribute('data-pb-shared'):''};})});parent.postMessage({kumiScan:2,out:JSON.parse(JSON.stringify(out))},'*')}).catch(function(e){parent.postMessage({kumiScan:2,error:String(e&&e.message||e)},'*')})},400)})</script>`;
+
   async function scanOne(frame, html) {
-    await new Promise((res) => { frame.onload = res; frame.srcdoc = html; });
-    const w = frame.contentWindow, d = frame.contentDocument;
-    await new Promise((res) => { const s = d.createElement('script'); s.src = '/vendor/axe.js'; s.onload = res; s.onerror = res; d.head.appendChild(s); });
-    await new Promise((r) => setTimeout(r, 400));   // stylesheets, fonts and UIkit settle
-    if (!w.axe) throw new Error('The accessibility checker did not load.');
-    const out = await w.axe.run(d, { resultTypes: ['violations'], runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] }, rules: { 'color-contrast-enhanced': { enabled: false }, 'skip-link': { enabled: false } } });
+    const { url } = await api('/api/preview', { method: 'POST', body: JSON.stringify({ html: html.replace('</body>', `${RUNNER}</body>`) }) });
+    await new Promise((res) => { frame.onload = res; frame.src = url; });
+    const out = await new Promise((res, rej) => {
+      const timer = setTimeout(() => { removeEventListener('message', on); rej(new Error('The accessibility checker did not answer.')); }, 30000);
+      const on = (e) => {
+        if (e.source !== frame.contentWindow || e.data?.kumiScan !== 2) return;
+        clearTimeout(timer); removeEventListener('message', on);
+        e.data.error ? rej(new Error(e.data.error)) : res(e.data.out);
+      };
+      addEventListener('message', on);
+      frame.contentWindow.postMessage({ kumiScan: 1, opts: AXE_OPTS }, '*');   // stylesheets, fonts and UIkit settle first (the runner waits 0.4 s)
+    });
     const items = [];
     for (const v of out.violations) for (const n of v.nodes) {
       let fix = null;
@@ -98,12 +108,9 @@ export async function openA11y({ api, h, toast, getState, goto }) {
         }
       }
       const t = Array.isArray(n.target[0]) ? n.target[0][0] : n.target[0];
-      let el = null; try { el = d.querySelector(t); } catch {}
-      const own = el?.closest('[data-pb-id]');
-      const sh = !own && el?.closest('[data-pb-shared]');
-      const label = own?.getAttribute('data-pb-label') || (sh ? sh.getAttribute('data-pb-label') : '') || '';
+      const label = n.pb.label;
       items.push({ rule: v.id, impact: v.impact || 'minor', help: v.help, url: v.helpUrl, fix: (n.failureSummary || v.description).replace(/^Fix (any|all) of the following:\s*/i, ''), snippet: (n.html || '').slice(0, 300),
-        contrast: fix, id: own?.getAttribute('data-pb-id') || '', shared: sh ? sh.getAttribute('data-pb-shared') : '', where: label ? `In: ${label}` : 'Page-level', targetKey: t });
+        contrast: fix, id: n.pb.id, shared: n.pb.shared, where: label ? `In: ${label}` : 'Page-level', targetKey: t });
     }
     // Several elements failing the same rule inside the same layout element are one problem to fix: show one card with a count.
     const merged = new Map();
@@ -119,7 +126,7 @@ export async function openA11y({ api, h, toast, getState, goto }) {
     results = [];
     const pages = S.pages;
     const all = [], seenShared = new Set();
-    const frame = document.createElement('iframe'); frame.title = 'scan'; frame.style.cssText = 'width:1280px;height:900px;border:0'; host.innerHTML = ''; host.appendChild(frame);
+    const frame = document.createElement('iframe'); frame.title = 'scan'; frame.setAttribute('sandbox', 'allow-scripts allow-same-origin'); frame.style.cssText = 'width:1280px;height:900px;border:0'; host.innerHTML = ''; host.appendChild(frame);
     for (let i = 0; i < pages.length; i++) {
       const pg = pages[i];
       win(`<p>Scanning page ${i + 1} of ${pages.length}: <b>${h(pg.title)}</b>…</p><progress max="${pages.length}" value="${i}" style="width:100%"></progress>`);

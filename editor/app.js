@@ -1170,12 +1170,7 @@ async function liveCompile() {
   if (livePending) { livePending = false; liveCompile(); }
 }
 function applyLiveCss() {
-  if (!S.liveCss) return;
-  let d; try { d = $('#preview').contentDocument; } catch { return; }
-  if (!d || !d.head) return;
-  let st = d.getElementById('kumi-live');
-  if (!st) { st = d.createElement('style'); st.id = 'kumi-live'; const link = d.querySelector('link[href*="css/theme.css"]'); link ? link.replaceWith(st) : d.head.prepend(st); }
-  st.textContent = S.liveCss;
+  if (S.liveCss) $('#preview').contentWindow?.postMessage({ pb: 'css', css: S.liveCss }, '*');
 }
 function readExtra(draft) {
   const known = new Set(S.themeGroups.flatMap((g) => g.vars.map((v) => v[0])));
@@ -1286,41 +1281,23 @@ function schedulePreview(now = false) {
   clearTimeout(previewTimer);
   previewTimer = setTimeout(refreshPreview, now ? 0 : 220);
 }
-// A rebuilt preview must not snap every switcher back to its first tab (that hid whatever you were editing, and made undo look broken):
-// copy the tab each switcher is on in the current preview into the new HTML before it is shown.
-function keepSwitchers(frame, next) {
-  let old; try { old = frame.contentDocument; } catch { return; }
-  if (!old?.body) return;
-  for (const panel of old.querySelectorAll('ul.uk-switcher[id]')) {
-    const idx = [...panel.children].findIndex((c) => c.classList.contains('uk-active'));
-    const np = next.getElementById(panel.id);
-    if (idx < 0 || !np || idx >= np.children.length) continue;
-    [...np.children].forEach((c, i) => c.classList.toggle('uk-active', i === idx));
-    const nav = [...next.querySelectorAll('[uk-tab],[uk-switcher]')].find((n) => (n.getAttribute('uk-tab') || n.getAttribute('uk-switcher') || '').includes(`connect: #${panel.id}`));
-    if (nav) [...nav.children].forEach((c, i) => c.classList.toggle('uk-active', i === idx));
-  }
-}
 async function refreshPreview() {
   const frame = $('#preview');
-  let y = 0;
-  try { y = frame.contentWindow.scrollY || 0; } catch {}
   try {
-    const r = await api(`/api/render?y=${Math.round(y)}`, { method: 'POST', body: JSON.stringify({ kind: S.kind, doc: S.kind === 'page' ? S.doc : { layout: S.doc.layout } }) });
+    const r = await api(`/api/render?y=${Math.round(S.pvY || 0)}`, { method: 'POST', body: JSON.stringify({ kind: S.kind, doc: S.kind === 'page' ? S.doc : { layout: S.doc.layout } }) });
     // Update in place when only the page body changed (no reload, so no flash and no scroll jump while typing).
-    // Anything else (styles, scripts, first load) still reloads the frame.
+    // Anything else (styles, scripts, first load) reloads the frame. The preview is sandboxed, so it does the swap itself, on request.
     const next = new DOMParser().parseFromString(r.html, 'text/html');
-    keepSwitchers(frame, next);
     const scripts = [...next.body.querySelectorAll('script')].map((x) => x.outerHTML).filter((x) => !x.includes('__pbScroll')).join('');
     const sig = next.head.innerHTML + '\u0000' + scripts;
-    const doc = frame.contentDocument;
-    if (doc?.body && frame.dataset.sig === sig && doc.readyState === 'complete') {
-      for (const n of [...doc.body.children]) if (n.tagName !== 'SCRIPT') n.remove();
-      const first = doc.body.querySelector('script');
-      for (const n of [...next.body.children]) if (n.tagName !== 'SCRIPT') first ? doc.body.insertBefore(doc.importNode(n, true), first) : doc.body.appendChild(doc.importNode(n, true));
-      postSelect(false);
+    if (S.pvLoaded && frame.dataset.sig === sig) {
+      const html = [...next.body.children].filter((n) => n.tagName !== 'SCRIPT' && n.id !== 'pb-style').map((n) => n.outerHTML).join('');
+      frame.contentWindow.postMessage({ pb: 'patch', html }, '*');
     } else {
       frame.dataset.sig = sig;
-      frame.srcdoc = '<!DOCTYPE html>\n' + next.documentElement.outerHTML;
+      S.pvLoaded = false;
+      const { url } = await api('/api/preview', { method: 'POST', body: JSON.stringify({ html: '<!DOCTYPE html>\n' + next.documentElement.outerHTML }) });
+      frame.src = url;
     }
     if (r.warnings?.length) $('#status').title = r.warnings.join('\n');
   } catch (e) {
@@ -1343,7 +1320,7 @@ async function navigateTo(href) {
   const page = S.pages.find((p) => p.slug === slug);
   if (!page) return toast(`No page for “${h(href)}” yet.`, true);
   if (S.kind === 'page' && S.slug === slug) {
-    if (hash) $('#preview').contentWindow.document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' });
+    if (hash) $('#preview').contentWindow.postMessage({ pb: 'goto', hash, smooth: true }, '*');
     return;
   }
   if (S.dirty) {
@@ -1354,7 +1331,7 @@ async function navigateTo(href) {
     if (a === 'save') await save();
   }
   await openDoc(`page:${slug}`);
-  if (hash) setTimeout(() => $('#preview').contentWindow.document.getElementById(hash)?.scrollIntoView(), 500);
+  if (hash) setTimeout(() => $('#preview').contentWindow.postMessage({ pb: 'goto', hash }, '*'), 500);
 }
 
 async function openDoc(value) {
@@ -1583,8 +1560,11 @@ async function boot() {
   });
 
   window.addEventListener('message', (e) => {
+    if (e.source !== $('#preview').contentWindow) return;   // only the preview frame may speak here
+    if (e.data?.pb === 'scroll') S.pvY = e.data.y;
+    if (e.data?.pb === 'patched') postSelect(false);
     if (e.data?.pb === 'select' && e.data.id && find(e.data.id)) select(e.data.id);
-    if (e.data?.pb === 'loaded') { postSelect(false); applyLiveCss(); }
+    if (e.data?.pb === 'loaded') { S.pvLoaded = true; postSelect(false); applyLiveCss(); }
     if (e.data?.pb === 'hover') showTip(e.data);
     if (e.data?.pb === 'nav') navigateTo(e.data.href);
     if (e.data?.pb === 'shared' && (e.data.kind === 'header' || e.data.kind === 'footer')) {
