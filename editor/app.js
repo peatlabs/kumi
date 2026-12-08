@@ -1204,6 +1204,8 @@ function hideTip() {
 function leaveTip() { clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 450); }
 function showTip(m) {
   if (!m.id) { if (tip) leaveTip(); return; }
+  // Same element as the popup already shown (e.g. the pointer crossing a link inside it): keep it, only cancel the pending hide.
+  if (tip && tip.dataset.for === m.id) { clearTimeout(tipTimer); return; }
   hideTip();
   if (S.left !== 'style') return;
   const info = find(m.id); if (!info) return;
@@ -1212,7 +1214,7 @@ function showTip(m) {
   for (const x of list) (byGroup.get(x.group) || byGroup.set(x.group, []).get(x.group)).push(x);
   const label = def(info.node.type).title;
   tip = document.createElement('div');
-  tip.id = 'stip';
+  tip.id = 'stip'; tip.dataset.for = m.id;
   tip.innerHTML = `<b>${h(label)}</b>${list.length ? [...byGroup].map(([g, xs]) => `<div><u>${h(g.replace(/ \(.*/, ''))}</u> ${xs.map((x) => `<a href="#" data-tipvar="${h(x.name)}">${h(x.label)}</a>`).join(', ')}</div>`).join('') : '<div class="none">No style settings affect this element directly.</div>'}`;
   document.body.appendChild(tip);
   const fr = $('#preview').getBoundingClientRect();
