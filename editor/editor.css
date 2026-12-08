@@ -408,10 +408,13 @@ button.libcard { text-align: left; font: inherit; width: 100%; } button.libcard:
   .colcell .trow .tb { display: none; }
   .colcell .trow.el, .colcell .trow.cont { padding: 5px 2px; }
 }
-.rowbar { display: flex; align-items: center; gap: 6px; width: calc(100% - 16px); margin: 6px 8px -2px; padding: 3px 6px; border: 0; background: transparent; font: inherit; font-size: 11px; color: var(--muted); cursor: pointer; border-radius: 5px; }
-.rowbar:hover { background: #eef2f7; color: var(--ink, #222); }
+.rowbar { display: flex; align-items: center; gap: 2px; margin: 6px 4px -2px; padding: 1px 2px; border-radius: 5px; font-size: 11px; color: var(--muted); }
+.rowbar:hover, .rowbar.sel { background: #eef2f7; } .rowbar.sel { box-shadow: 0 0 0 1px var(--accent) inset; }
+.rowbar button { border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; border-radius: 4px; }
+.rowbar .rb-main { flex: 1; display: flex; align-items: center; gap: 6px; padding: 3px 4px; text-align: left; min-width: 0; }
 .rowbar .bars { display: flex; gap: 2px; width: 34px; height: 8px; flex: none; } .rowbar .bars i { background: #c9d6e6; border-radius: 1px; }
-.rowbar span { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rowbar em { font-style: normal; opacity: 0; } .rowbar:hover em { opacity: 1; color: var(--accent); }
+.rowbar span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rowbar .rb-btn { padding: 3px 6px; opacity: 0; } .rowbar:hover .rb-btn, .rowbar.sel .rb-btn { opacity: 1; } .rowbar .rb-btn:hover { background: #dfe7f1; color: #1e5bb8; } .rowbar .rb-del:hover { background: #fde8e6; color: #c0392b; }
 .layouts.compact { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); } .layouts.compact small { display: block; margin-top: 4px; font-size: 11px; color: var(--muted); }
 .layouts.compact .more { display: flex; align-items: center; justify-content: center; }
 @container (max-width: 96px) { .colcell .colh .cn { display: none; } .colcell .colh .cw::before { content: none; } .colcell .colh { text-align: center; } .colh .cw { font-size: 10px; } }

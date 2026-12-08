@@ -165,6 +165,8 @@ function renderTree() {
   const rows = [];
   const gap = (parentId, index, parentType) => (accepts(parentType).length ? `<div class="gap" data-gap="${parentId || ''}" data-index="${index}"><button tabindex="-1" aria-label="Add here"><i>+</i><span>${parentType === 'root' ? 'Add Section' : 'Add'}</span></button></div>` : '');
   // A row with a single column is just a wrapper: hide it and show the column's elements directly.
+  // Small header above every row: its layout, a way to pick the row (settings), change the layout, or delete it.
+  const rowBar = (n, kids) => `<div class="rowbar ${S.sel === n.id ? 'sel' : ''}" data-rowbar="${n.id}"><button type="button" class="rb-main" data-rowsel="${n.id}" title="Select this row (its settings open on the right)">${layoutBars(kids.map((c) => c.props?.width_medium || '1-1'))}<span>Row · ${h(layoutName(kids))}</span></button><button type="button" class="rb-btn" data-relayout="${n.id}" title="Change the columns of this row">Layout</button><button type="button" class="rb-btn rb-del" data-rowdel="${n.id}" title="Delete this row" aria-label="Delete this row">✕</button></div>`;
   const flat = (n) => n.type === 'row' && (n.children || []).length === 1 && n.children[0].type === 'column';
   const walk = (list, depth, parentType, parentId) => {
     if (parentType === 'root') rows.push(gap(null, 0, 'root'));
@@ -176,13 +178,14 @@ function renderTree() {
       if (d.item && !isContainer(n.type)) return;
       if (flat(n)) {
         const col = kids[0];
+        rows.push(rowBar(n, kids));
         if (!(col.children || []).length) rows.push(gap(col.id, 0, 'column'));
         else if (!S.collapsed.has(col.id)) { rows.push(gap(col.id, 0, 'column')); walk(col.children, depth, 'column', col.id); }
         return;
       }
       if (n.type === 'row') {
         const fr = kids.map((c) => { const m = String(c.props?.width_medium || '').match(/^(\d+)-(\d+)$/); return `minmax(0,${m ? (m[1] / m[2]).toFixed(3) : 1}fr)`; });
-        rows.push(`<button class="rowbar" data-relayout="${n.id}" title="Change the columns of this row">${layoutBars(kids.map((c) => c.props?.width_medium || '1-1'))}<span>${h(layoutName(kids))}</span><em>Change</em></button>`);
+        rows.push(rowBar(n, kids));
         rows.push(`<div class="rowgrid ${S.sel === n.id ? 'sel' : ''}" data-rowid="${n.id}" style="grid-template-columns:${wrapCols(kids, fr)}">`);
         kids.forEach((col) => {
           const wm = String(col.props?.width_medium || '').replace('-', '/');
@@ -1412,6 +1415,15 @@ async function boot() {
     if (e.target.id === 'prevBtn') { localStorage.setItem('pb-treeprev', localStorage.getItem('pb-treeprev') === '0' ? '1' : '0'); return renderTree(); }
     const rl = e.target.closest('[data-relayout]');
     if (rl) return changeLayout(rl.dataset.relayout);
+    const rs = e.target.closest('[data-rowsel]');
+    if (rs) return select(rs.dataset.rowsel);
+    const rd = e.target.closest('[data-rowdel]');
+    if (rd) {
+      const info = find(rd.dataset.rowdel); if (!info) return;
+      if (contains(info.node, S.sel)) S.sel = null;
+      change(() => info.list.splice(info.index, 1));
+      return renderAll();
+    }
     const g = e.target.closest('.gap');
     if (g) return addInto(g.dataset.gap || null, +g.dataset.index);
     if (!e.target.closest('.trow')) {
