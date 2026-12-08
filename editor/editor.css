@@ -586,3 +586,5 @@ input.switch:checked::after { transform: translateX(12px); }
 .sg { min-width: 0; overflow: hidden; }
 .sg > summary { min-width: 0; }
 .srow2 { grid-template-columns: minmax(90px, 44%) minmax(0, 1fr); }
+.trow.multi, .trow.el.multi { background: var(--accent-soft); border-color: var(--accent); }
+.trow.dragging { opacity: .55; }

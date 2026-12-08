@@ -16,7 +16,7 @@ const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(3
 const S = {
   schema: {}, settings: {}, menus: {}, pages: [], media: [], fontFiles: [], presets: { site: [], global: [] }, layouts: [], clip: null, sitePath: '', themeGroups: [],
   kind: 'page', slug: 'index', doc: { layout: [] }, left: 'layout', styleDraft: null, liveCss: null, openGroups: new Set(),
-  sel: null, dirty: false, hist: [], fut: [], collapsed: new Set(), expanded: new Set(), tab: 'content', ptab: 'page', sec: new Map(), sharePv: 'facebook', drag: null,
+  sel: null, dirty: false, hist: [], fut: [], collapsed: new Set(), expanded: new Set(), tab: 'content', multi: new Set(), ptab: 'page', sec: new Map(), sharePv: 'facebook', drag: null,
 };
 
 async function api(path, opts = {}) {
@@ -212,7 +212,7 @@ function renderTree() {
       if (n.type === 'section') { meta = n.props?.style ? String(n.props.style) : 'No style'; rows.push(`<div class="secbox st-${h(n.props?.style || 'none')}">`); }
       if (d.item) { label = itemLabel(n, (find(n.id)?.list || []).indexOf(n)); meta = kids.length ? `${kids.length} element${kids.length > 1 ? 's' : ''}` : 'empty'; }
       const hid = !!n.props?.hidden;
-      rows.push(`<div class="trow ${kind} ${d.item ? 'item' : ''} ${S.sel === n.id ? 'sel' : ''} ${hid ? 'hid' : ''}" data-id="${n.id}" title="${h(label)}" ${d.item ? '' : 'draggable="true"'}>
+      rows.push(`<div class="trow ${kind} ${d.item ? 'item' : ''} ${S.sel === n.id ? 'sel' : ''} ${S.multi.has(n.id) ? 'multi' : ''} ${hid ? 'hid' : ''}" data-id="${n.id}" title="${h(label)}" ${d.item ? '' : 'draggable="true"'}>
         <span class="tw" data-act="toggle">${shown(kids) || d.item ? (open ? '▾' : '▸') : ''}</span>
         <span class="ti ${kind === 'sec' ? '' : 'tg-' + (d.item ? 'purple' : tone(n))}" ${d.item ? 'title="This item\'s content is elements"' : ''}>${kind === 'sec' ? '' : d.item ? '⊞' : icon(n.type)}</span>
         <span class="tb"><b class="tt">${h(label)}</b>${meta ? `<span class="tm">${h(meta)}</span>` : ''}</span>
@@ -264,7 +264,55 @@ function nodeActions(e) {
   if (act === 'edit') return select(id);
   if (act === 'add') return addInto(id);
   if (act === 'preset') return savePreset(info.node);
+  if ((e.metaKey || e.ctrlKey || e.shiftKey) && !def(info.node.type).item) return pickMany(id, e.shiftKey);
   select(id, { scroll: true });
+}
+
+// Several elements at once: Cmd/Ctrl-click adds or removes one, Shift-click takes the run of siblings from the last click.
+function docOrder(ids) {
+  const out = [];
+  const go = (list) => { for (const n of list || []) { if (ids.has(n.id)) out.push(n.id); go(n.children); } };
+  go(root());
+  return out;
+}
+function pickMany(id, range) {
+  const cur = S.sel && find(S.sel);
+  if (!S.multi.size && S.sel) S.multi.add(S.sel);
+  if (range && cur && cur.list.some((n) => n.id === id)) {
+    const a = cur.index, b = cur.list.findIndex((n) => n.id === id);
+    for (const n of cur.list.slice(Math.min(a, b), Math.max(a, b) + 1)) if (!def(n.type).item) S.multi.add(n.id);
+  } else S.multi.has(id) ? S.multi.delete(id) : S.multi.add(id);
+  S.sel = id;
+  if (S.multi.size < 2) { const only = [...S.multi][0] || id; S.multi.clear(); return select(only, { scroll: true }); }
+  renderTree();
+  renderPanel();
+}
+// The selected elements without any that sit inside another selected one, in page order.
+const pickedTop = () => docOrder(S.multi).filter((id) => !ancestors(id).some((a) => S.multi.has(a.id)));
+function multiPanelHtml() {
+  const ids = pickedTop();
+  return `<div class="pane-head"><span class="grow">${ids.length} elements selected</span></div><div class="fields">
+    <div class="hint" style="background:none;padding:0">Drag any selected element in the layout to move them all together. Cmd or Ctrl and click adds or removes one. Click anything else to go back to one.</div>
+    <div class="seg"><button type="button" data-multi="hide">Hide / show</button><button type="button" data-multi="dup">Duplicate</button><button type="button" data-multi="del">Delete</button></div>
+    <button class="btn" type="button" data-multi="clear">Select just one</button></div>`;
+}
+function multiAction(a) {
+  const ids = pickedTop();
+  if (a === 'clear') return select(S.sel);
+  if (a === 'hide') {
+    const nodes = ids.map((id) => find(id).node), allHidden = nodes.every((n) => n.props?.hidden);
+    change(() => nodes.forEach((n) => { n.props ||= {}; if (allHidden) delete n.props.hidden; else n.props.hidden = true; }));
+    return renderAll();
+  }
+  if (a === 'dup') {
+    change(() => { for (const id of [...ids].reverse()) { const i = find(id); i.list.splice(i.index + 1, 0, cloneNode(i.node)); } });
+    S.multi.clear(); return renderAll();
+  }
+  if (a === 'del') {
+    if (!confirm(`Delete ${ids.length} elements?`)) return;
+    change(() => { for (const id of [...ids].reverse()) { const i = find(id); i.list.splice(i.index, 1); } });
+    S.multi.clear(); S.sel = null; return renderAll();
+  }
 }
 
 function toggleHide(id) {
@@ -501,7 +549,9 @@ function setupDnd() {
   tree.addEventListener('dragstart', (e) => {
     const r = e.target.closest('.trow');
     if (!r) return;
-    S.drag = { id: r.dataset.id };
+    const many = S.multi.size > 1 && S.multi.has(r.dataset.id);
+    S.drag = { id: r.dataset.id, ids: many ? pickedTop() : [r.dataset.id] };
+    if (many) tree.querySelectorAll('.trow.multi').forEach((x) => x.classList.add('dragging'));
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', r.dataset.id);
   });
@@ -515,13 +565,13 @@ function setupDnd() {
   const target = (e) => {
     const r = e.target.closest('.trow');
     if (!r || !S.drag) return null;
-    const dragged = find(S.drag.id);
-    if (!dragged || r.dataset.id === S.drag.id || contains(dragged.node, r.dataset.id)) return null;
+    const dragged = S.drag.ids.map((id) => find(id)).filter(Boolean);
+    if (!dragged.length || dragged.some((x) => r.dataset.id === x.node.id || contains(x.node, r.dataset.id))) return null;
     const t = find(r.dataset.id);
     let z = zone(e, r);
-    if (z === 'inside' && !canContain(t.node.type, dragged.node.type)) z = 'after';
+    if (z === 'inside' && !dragged.every((x) => canContain(t.node.type, x.node.type))) z = 'after';
     const parentType = z === 'inside' ? t.node.type : t.parent ? t.parent.type : 'root';
-    if (!canContain(parentType, dragged.node.type)) return null;
+    if (!dragged.every((x) => canContain(parentType, x.node.type))) return null;
     return { r, t, z, dragged };
   };
   tree.addEventListener('dragover', (e) => {
@@ -532,18 +582,18 @@ function setupDnd() {
     d.r.classList.add(`drop-${d.z}`);
   });
   tree.addEventListener('dragleave', (e) => { if (!tree.contains(e.relatedTarget)) clear(); });
-  tree.addEventListener('dragend', () => { S.drag = null; clear(); });
+  tree.addEventListener('dragend', () => { S.drag = null; clear(); tree.querySelectorAll('.dragging').forEach((x) => x.classList.remove('dragging')); });
   tree.addEventListener('drop', (e) => {
     const d = target(e);
     clear();
     if (!d) return;
     e.preventDefault();
+    const nodes = d.dragged.map((x) => x.node);
     change(() => {
-      const from = find(S.drag.id);
-      from.list.splice(from.index, 1);
+      for (const n of nodes) { const from = find(n.id); from.list.splice(from.index, 1); }
       const t = find(d.t.node.id);
-      if (d.z === 'inside') (t.node.children ||= []).push(from.node);
-      else t.list.splice(t.index + (d.z === 'after' ? 1 : 0), 0, from.node);
+      if (d.z === 'inside') (t.node.children ||= []).push(...nodes);
+      else t.list.splice(t.index + (d.z === 'after' ? 1 : 0), 0, ...nodes);
     });
     S.drag = null;
   });
@@ -551,6 +601,7 @@ function setupDnd() {
 
 /* ───────── settings panel ───────── */
 function select(id, { scroll = false } = {}) {
+  S.multi.clear();
   S.sel = id;
   // Reveal the selection in the tree: open every collapsed parent.
   for (let p = id && find(id)?.parent; p; p = find(p.id)?.parent) { S.expanded.add(p.id); S.collapsed.delete(p.id); }
@@ -720,6 +771,7 @@ function pagePanelHtml() {
 function renderPanel() {
   const el = $('#panel');
   const info = S.sel && find(S.sel);
+  if (S.multi.size > 1) { el.innerHTML = multiPanelHtml(); return; }
   if (!info) {
     if (S.kind !== 'page') {
       el.innerHTML = `<div class="pane-head">${S.kind === 'header' ? 'Header' : 'Footer'}</div><div class="empty">This is the shared ${S.kind}. It is included on every page. Select an element in the layout or preview to edit it. Put a <b>Navbar</b> element in the header for your menu.</div>`;
@@ -859,6 +911,8 @@ function setupPanel() {
   el.addEventListener('click', async (e) => {
     const tab = e.target.closest('[data-tab]');
     if (tab) { S.tab = tab.dataset.tab; return renderPanel(); }
+    const mb = e.target.closest('[data-multi]');
+    if (mb) return multiAction(mb.dataset.multi);
     const ptab = e.target.closest('[data-ptab]');
     if (ptab) { S.ptab = ptab.dataset.ptab; return renderPanel(); }
     const info = e.target.closest('[data-info]');
