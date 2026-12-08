@@ -1334,6 +1334,30 @@ async function inlineEdit(id) {
   // Markdown has no underline, so Cmd-U is off there.
   send({ html: r.html.replace(/\uE000([\w.-]+)\uE001/g, (_, k) => pillHtml(k)), ul: format !== 'markdown' });
 }
+// Text of an item (button label, list item, accordion title ...): double-click it in the preview.
+async function inlineEditItem(ref) {
+  const [id, key] = ref.split(':');
+  const info = find(id); if (!info) return;
+  const n = info.node;
+  const rich = n.type === 'accordion_item' && key === 'content';
+  select(id);
+  let r;
+  try { r = await api('/api/inline-source', { method: 'POST', body: JSON.stringify({ type: rich ? 'text' : 'plain', src: String(effective(n, key) ?? ''), format: 'html' }) }); } catch (e) { return toast(`Can't edit here: ${e.message}`, true); }
+  if (r.unsafe) return toast('This text uses a layout the inline editor can\'t keep intact, so edit it in the panel on the right.');
+  $('#preview').contentWindow?.postMessage({ pb: 'edit', id: ref, html: r.html.replace(/\uE000([\w.-]+)\uE001/g, (_, k) => pillHtml(k)), ul: true, line: !rich }, '*');
+}
+function inlineSaveItem(ref, html) {
+  const [id, key] = ref.split(':');
+  const info = find(id); if (!info) return;
+  const n = info.node;
+  const rich = n.type === 'accordion_item' && key === 'content';
+  html = html.replace(/<span class="pb-var"[^>]*?data-var="([^"]*)"[^>]*>[^<]*<\/span>/g, (_, k) => `{{${k}}}`);
+  let v = html.replace(/&nbsp;/g, ' ');
+  v = rich ? v.replace(/<div>/g, '<p>').replace(/<\/div>/g, '</p>').replace(/<br\s*\/?>\s*$/, '') : v.replace(/<\/?(div|p)>/g, ' ').replace(/<br\s*\/?>/g, ' ').replace(/\s+/g, ' ').trim();
+  if (v === String(effective(n, key) ?? '')) return;
+  change(() => { n.props ||= {}; n.props[key] = v; }, `inline-${id}-${key}`);
+  renderPanel();
+}
 function inlineSave(id, html) {
   const n = find(id).node, key = INLINE[n.type];
   const md = n.type === 'text' && effective(n, 'format') === 'markdown';
@@ -1840,8 +1864,10 @@ async function boot() {
       if (S.dirty && !confirm('You have unsaved changes. Switch anyway?')) return;
       openDoc(e.data.kind);
     }
+    if (e.data?.pb === 'dblclick' && e.data.ie) inlineEditItem(e.data.ie);
     if (e.data?.pb === 'dblclick' && find(e.data.id)) inlineEdit(e.data.id);
-    if (e.data?.pb === 'edited' && find(e.data.id)) { if (e.data.html != null) inlineSave(e.data.id, e.data.html); refreshPreview(); }   // redraw either way, so pills and locks go back to the real page
+    if (e.data?.pb === 'edited' && e.data.id.includes(':')) { if (e.data.html != null) inlineSaveItem(e.data.id, e.data.html); refreshPreview(); }
+    else if (e.data?.pb === 'edited' && find(e.data.id)) { if (e.data.html != null) inlineSave(e.data.id, e.data.html); refreshPreview(); }   // redraw either way, so pills and locks go back to the real page
     if (e.data?.pb === 'action' && find(e.data.id)) {
       const info = find(e.data.id), id = e.data.id;
       if (e.data.act === 'select') (INLINE[info.node.type] || info.node.type === 'table_builder' ? inlineEdit(id) : select(id));
