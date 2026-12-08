@@ -643,7 +643,8 @@ function groupFields(entries) {
     if (!groups.has(name)) groups.set(name, { name, rare, items: [] });
     groups.get(name).items.push([k, f]);
   }
-  return [...groups.values()];
+  const RANK = { Behavior: 7, Layout: 8, Position: 9, Identity: 10, 'More link options': 11 };
+  return [...groups.values()].sort((a, b) => (RANK[a.name] || 0) - (RANK[b.name] || 0));
 }
 function sectionsHtml(node, entries, tab) {
   const groups = groupFields(entries);
