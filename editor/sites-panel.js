@@ -1,7 +1,7 @@
 import { cardsHtml } from './templates-ui.js';
 // The Sites screen: the list of sites Kumi manages, each with a source folder (what you edit)
 // and an output folder (the built files you upload or push).
-export function openSites({ api, h, toast, dirty, forced = false }) {
+export function openSites({ api, h, toast, dirty, forced = false, editId = '' }) {
   const ov = document.createElement('div');
   ov.id = 'sites-ov';
   document.body.appendChild(ov);
@@ -10,7 +10,7 @@ export function openSites({ api, h, toast, dirty, forced = false }) {
   const close = () => ov.remove();
   const pick = async (prompt) => (await api('/api/pick-folder', { method: 'POST', body: JSON.stringify({ prompt }) })).path;
 
-  async function load() { data = await api('/api/sites'); try { tpls = (await api('/api/templates')).sites; } catch { tpls = []; } draw(); }
+  async function load() { data = await api('/api/sites'); try { tpls = (await api('/api/templates')).sites; } catch { tpls = []; } if (editId) { editing = data.sites.find((x) => x.id === editId) || null; if (editing) mode = 'edit'; editId = ''; } draw(); }
 
   function draw() {
     const rows = data.sites.map((s) => `<div class="srow ${s.id === data.active ? 'on' : ''}" data-id="${h(s.id)}">

@@ -100,7 +100,8 @@ function afterHistory() {
 function setDirty(v) {
   S.dirty = v;
   const el = $('#status');
-  el.textContent = v ? '● Unsaved changes' : 'Saved';
+  el.textContent = v ? '● Unsaved' : 'Saved';
+  el.title = v ? 'You have unsaved changes' : '';
   el.className = v ? 'dirty' : '';
   const rv = $('#revert'); if (rv) rv.hidden = !v;
 }
@@ -1601,9 +1602,9 @@ async function refreshPreview() {
 /* ───────── documents ───────── */
 function refreshDocSelect() {
   const cur = S.kind === 'page' ? `page:${S.slug}` : S.kind;
-  $('#docSelect').innerHTML = `<optgroup label="Pages">${S.pages.map((p) => `<option value="page:${h(p.slug)}">${h(S.kind === 'page' && p.slug === S.slug ? S.doc.title || p.title : p.title)}${p.slug === 'index' ? ' (home)' : ''}</option>`).join('')}</optgroup><optgroup label="Shared"><option value="header">Header</option><option value="footer">Footer</option></optgroup>`;
+  const canDel = S.kind === 'page' && S.slug !== 'index';
+  $('#docSelect').innerHTML = `<option value="__new">+ New page…</option><optgroup label="Pages">${S.pages.map((p) => `<option value="page:${h(p.slug)}">${h(S.kind === 'page' && p.slug === S.slug ? S.doc.title || p.title : p.title)}${p.slug === 'index' ? ' (home)' : ''}</option>`).join('')}</optgroup><optgroup label="Shared"><option value="header">Header</option><option value="footer">Footer</option></optgroup>${canDel ? '<option value="__del">Delete this page…</option>' : ''}`;
   $('#docSelect').value = cur;
-  $('#delPage').style.display = S.kind === 'page' && S.slug !== 'index' ? '' : 'none';
 }
 
 // Menu / link clicked in the preview: go to that page (asking about unsaved changes first).
@@ -1686,7 +1687,36 @@ async function buildSite() {
 function renderAll() { renderTree(); renderPanel(); }
 
 /* ───────── boot ───────── */
-const showSites = (forced = false) => openSites({ api, h, toast, dirty: () => S.dirty, forced });
+const showSites = (forced = false, editId = '') => openSites({ api, h, toast, dirty: () => S.dirty, forced, editId });
+
+// Site menu in the top bar: the sites Kumi manages, each with Open and a gear for that site's settings.
+async function toggleSiteMenu() {
+  const btn = $('#siteBtn');
+  if ($('#sitemenu')) return closeSiteMenu();
+  let data;
+  try { data = await api('/api/sites'); } catch (e) { return toast(e.message, true); }
+  const m = document.createElement('div');
+  m.id = 'sitemenu'; m.setAttribute('role', 'menu');
+  const gear = '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1"/></svg>';
+  m.innerHTML = data.sites.map((x) => `<div class="srow3 ${x.id === data.active ? 'cur' : ''}" data-id="${h(x.id)}"><span class="nm">${h(x.name)}${x.exists ? '' : '<small>folder missing</small>'}</span>${x.id === data.active ? '' : `<button class="btn small" data-sm="open" ${x.exists ? '' : 'disabled'}>Open</button>`}<button class="gr" data-sm="settings" title="Settings for ${h(x.name)}" aria-label="Settings for ${h(x.name)}">${gear}</button></div>`).join('') + '<hr><button class="manage" data-sm="manage">Manage sites…</button>';
+  document.body.appendChild(m);
+  const r = btn.getBoundingClientRect();
+  m.style.left = `${Math.max(8, r.left)}px`; m.style.top = `${r.bottom + 6}px`;
+  btn.setAttribute('aria-expanded', 'true');
+  m.onclick = async (e) => {
+    const b = e.target.closest('[data-sm]'); if (!b) return;
+    const id = e.target.closest('.srow3')?.dataset.id;
+    closeSiteMenu();
+    if (b.dataset.sm === 'manage') return showSites();
+    if (b.dataset.sm === 'settings') return showSites(false, id);
+    if (S.dirty && !confirm('You have unsaved changes in the open site. Open another site anyway?')) return;
+    try { await api(`/api/sites/${id}/activate`, { method: 'POST' }); location.reload(); } catch (err) { toast(err.message, true); }
+  };
+  setTimeout(() => { document.addEventListener('mousedown', outSiteMenu, true); document.addEventListener('keydown', escSiteMenu, true); });
+}
+function closeSiteMenu() { $('#sitemenu')?.remove(); $('#siteBtn').setAttribute('aria-expanded', 'false'); document.removeEventListener('mousedown', outSiteMenu, true); document.removeEventListener('keydown', escSiteMenu, true); }
+function outSiteMenu(e) { if (!e.target.closest('#sitemenu') && !e.target.closest('#siteBtn')) closeSiteMenu(); }
+function escSiteMenu(e) { if (e.key === 'Escape') closeSiteMenu(); }
 /* ───────── changes made by Claude (the connector) ───────── */
 // The connector writes through the server and bumps a counter; the open editor notices and loads the new version.
 // Your own unsaved edits are never replaced without asking, and Claude's change can be undone with Cmd+Z.
@@ -1735,11 +1765,11 @@ function claudeBar() {
 
 async function boot() {
   const st = await api('/api/state');
-  $('#siteBtn').onclick = () => showSites();
+  $('#siteBtn').onclick = () => toggleSiteMenu();
   if (st.noSite) { document.title = 'Kumi'; return showSites(true); }
   const cur = st.sites?.sites.find((x) => x.id === st.sites.active);
   S.siteId = st.sites?.active || null;
-  if (cur) { $('#siteBtn').textContent = `▣ ${cur.name} ▾`; document.title = `${cur.name} · Kumi`; }
+  if (cur) { $('#siteName').textContent = cur.name; document.title = `${cur.name} · Kumi`; }
   Object.assign(S, { schema: st.schema, settings: st.settings, menus: st.menus, pages: st.pages, media: st.media, fontFiles: st.fonts, presets: st.presets, layouts: st.layouts || [], sitePath: st.sitePath, themeGroups: st.themeGroups });
   $('#siteBtn').title = `Site folder: ${st.sitePath}\nBuilds to: ${st.output}`;
   setupDnd();
@@ -1797,10 +1827,13 @@ async function boot() {
     nodeActions(e);
   });
   $('#docSelect').addEventListener('change', async (e) => {
+    const v = e.target.value;
+    if (v === '__new') { refreshDocSelect(); return newPageFlow(); }
+    if (v === '__del') { refreshDocSelect(); return deletePageFlow(); }
     if (S.dirty && !confirm('You have unsaved changes. Switch anyway?')) { refreshDocSelect(); return; }
-    openDoc(e.target.value);
+    openDoc(v);
   });
-  $('#newPage').onclick = async () => {
+  const newPageFlow = async () => {
     let tpls = [];
     try { tpls = (await api('/api/templates')).pages; } catch {}
     let sel = '';
@@ -1823,12 +1856,13 @@ async function boot() {
     m.querySelector('[data-a="ok"]').onclick = create;
     title.focus();
   };
-  $('#delPage').onclick = async () => {
+  const deletePageFlow = async () => {
     if (!confirm(`Delete page “${S.doc.title}”? This cannot be undone.`)) return;
     await api(`/api/doc/page/${encodeURIComponent(S.slug)}`, { method: 'DELETE' });
     S.pages = (await api('/api/state')).pages;
     openDoc('page:index');
   };
+  $('#preflight').onclick = () => toast('Preflight is on its way. This button will check the site before it goes live.');
   $('#undo').onclick = undo;
   $('#redo').onclick = redo;
   $('#save').onclick = save;
