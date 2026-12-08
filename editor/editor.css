@@ -468,3 +468,6 @@ button.libcard { text-align: left; font: inherit; width: 100%; } button.libcard:
 .a11y-ct { font-size: 11px; color: var(--muted); }
 
 .a11y-chip { flex: none; width: 16px; height: 16px; border-radius: 50%; background: #e8710a; color: #fff; font-size: 11px; font-weight: 700; line-height: 16px; text-align: center; margin-left: 4px; cursor: help; }
+.stylelinks { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 8px; font-size: 12px; }
+.stylelinks summary { cursor: pointer; font-weight: 600; color: var(--muted); }
+.stylelinks u { text-decoration: none; color: var(--muted); margin-right: 4px; } .stylelinks div { margin: 3px 0; }

@@ -649,10 +649,41 @@ function renderPanel() {
     ${tabs.length > 1 ? `<div class="tabs">${tabs.map((t) => `<button data-tab="${t}" class="${t === S.tab ? 'on' : ''}">${LABEL[t] || t}</button>`).join('')}</div>` : ''}
     <div class="fields">${node.type === 'row' && S.tab === 'settings' ? `<div class="layoutbox">${layoutBars((node.children || []).map((c) => c.props?.width_medium || '1-1'))}<small>${layoutName(node.children || [])}</small><button class="btn small" id="changeLayout">Change layout</button></div>` : ''}${entries.filter(([, f]) => (f.tab || 'content') === S.tab).map(([k, f]) => fieldHtml(node, k, f)).join('') || '<div class="hint">No settings.</div>'}
     ${d.accepts?.some((t) => def(t).item) ? itemsHtml(node, d) : ''}
+    ${S.tab === 'settings' && !d.item ? styleLinksHtml(node, info) : ''}
     ${d.item && isContainer(node.type) && S.tab === 'content' ? contentHtml(node) : ''}</div>
     <datalist id="pagelist">${S.pages.map((p) => `<option value="${p.slug === 'index' ? '/' : '/' + p.slug}">${h(p.title)}</option>`).join('')}</datalist>`;
   mountRich(el, { pickMedia });
 }
+
+// "Colors and fonts for this element come from Style": each name jumps to that setting in the Style tab.
+function styleLinksHtml(node, info) {
+  const light = lightAround(node);
+  const list = settingsFor(node, S, (S.styleDraft || S.settings).mode === 'dark' || light);
+  if (!list.length) return '';
+  const byGroup = new Map();
+  for (const x of list) (byGroup.get(x.group) || byGroup.set(x.group, []).get(x.group)).push(x);
+  return `<details class="stylelinks"><summary>Set in the Style tab (${list.length})</summary><p class="hint" style="margin:6px 0">These settings change how this element looks, site-wide. Click one to go to it.${light ? ' This element sits on a <b>light-text</b> background, so it uses the “inverse” (light) colors.' : ''}</p>${[...byGroup].map(([g, xs]) => `<div><u>${h(g.replace(/ \(.*/, ''))}</u> ${xs.map((x) => `<a href="#" data-gostyle="${h(x.name)}">${h(x.label)}</a>`).join(', ')}</div>`).join('')}</details>`;
+}
+// Is this element on a section that shows light text (so it uses the "inverse" colors)?
+function lightAround(node) {
+  return ancestors(node.id).some((a) => a.props?.text_color === 'light' || (a.type === 'section' && a.props?.style === 'custom' && !a.props?.text_color && isDarkColor(a.props?.background_color)));
+}
+function gotoStyleVar(name) {
+  hideTip();
+  if (S.left !== 'style') { S.left = 'style'; renderTree(); }
+  const row = document.querySelector(`#tree .srow2[data-var="${CSS.escape(name)}"]`); if (!row) return;
+  const g = row.closest('.sg'); if (g) { g.open = true; S.openGroups.add(g.dataset.g); }
+  row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 1800);
+}
+document.addEventListener('click', (e) => { const a = e.target.closest('[data-gostyle]'); if (a) { e.preventDefault(); gotoStyleVar(a.dataset.gostyle); } });
+function ancestors(id) {
+  const out = [];
+  const go = (list, trail) => { for (const n of list || []) { if (n.id === id) { out.push(...trail); return true; } if (go(n.children, [...trail, n])) return true; } return false; };
+  go(root(), []);
+  return out;
+}
+function isDarkColor(c) { const m = String(c || '').match(/^#([0-9a-f]{6})$/i); if (!m) return false; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) < 140; }
 
 function itemsHtml(node, d) {
   const kids = node.children || [];
@@ -1211,7 +1242,7 @@ function showTip(m) {
   hideTip();
   if (S.left !== 'style') return;
   const info = find(m.id); if (!info) return;
-  const list = settingsFor(info.node, S, (S.styleDraft || S.settings).mode === 'dark');
+  const list = settingsFor(info.node, S, (S.styleDraft || S.settings).mode === 'dark' || lightAround(info.node));
   const byGroup = new Map();
   for (const x of list) (byGroup.get(x.group) || byGroup.set(x.group, []).get(x.group)).push(x);
   const label = def(info.node.type).title;
@@ -1229,12 +1260,7 @@ function showTip(m) {
   tip.addEventListener('click', (ev) => {
     const a = ev.target.closest('[data-tipvar]'); if (!a) return;
     ev.preventDefault();
-    const name = a.dataset.tipvar;
-    hideTip();
-    const row = document.querySelector(`#tree .srow2[data-var="${CSS.escape(name)}"]`); if (!row) return;
-    const g = row.closest('.sg'); if (g) { g.open = true; S.openGroups.add(g.dataset.g); }
-    row.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 1800);
+    gotoStyleVar(a.dataset.tipvar);
   });
   for (const x2 of list) {
     const r = document.querySelector(`#tree .srow2[data-var="${CSS.escape(x2.name)}"]`);

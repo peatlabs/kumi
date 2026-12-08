@@ -64,7 +64,7 @@ const MAP = {
   headline: (p) => [...HEADING, ...({ h1: ['@base-h1-*'], h2: ['@base-h2-*'], h3: ['@base-h3-font-size'], h4: ['@base-h4-font-size'], h5: ['@base-h5-font-size'], h6: ['@base-h6-font-size'] }[p.title_element || 'h2'] || []), '@global-line-height'],
   button: () => [...BUTTON, '@global-font-family'],
   button_item: () => [...BUTTON, '@global-font-family'],
-  section: () => SECTION,
+  section: (p) => (p.style === 'navbar' ? ['@navbar-background', ...SECTION] : SECTION),
   row: () => LAYOUT,
   column: () => [...LAYOUT, ...CARD],
   panel: () => [...CARD, ...TEXT, ...BUTTON],
