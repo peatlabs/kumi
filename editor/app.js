@@ -878,7 +878,7 @@ function gotoStyleVar(name) {
   hideTip();
   if (S.left !== 'style') { S.left = 'style'; renderTree(); }
   const row = document.querySelector(`#tree .srow2[data-var="${CSS.escape(name)}"]`); if (!row) return;
-  const g = row.closest('.sg'); if (g) { g.open = true; S.openGroups.add(g.dataset.g); }
+  const g = row.closest('.sg'); if (g) { document.querySelectorAll('#tree details.sg[open]').forEach((d) => { if (d !== g) d.open = false; }); S.openGroups.clear(); g.open = true; S.openGroups.add(g.dataset.g); }
   row.scrollIntoView({ block: 'center', behavior: 'smooth' });
   row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 1800);
 }
@@ -1498,7 +1498,13 @@ function setupStyle() {
     else return;
     styleChanged();
   });
-  tree.addEventListener('toggle', (e) => { const g = e.target.dataset?.g; if (g) e.target.open ? S.openGroups.add(g) : S.openGroups.delete(g); }, true);
+  // Style groups behave as an accordion: opening one closes the others, which keeps the panel short.
+  tree.addEventListener('toggle', (e) => {
+    const g = e.target.dataset?.g; if (!g) return;
+    if (!e.target.open) return void S.openGroups.delete(g);
+    S.openGroups.clear(); S.openGroups.add(g);
+    tree.querySelectorAll('details.sg[open]').forEach((d) => { if (d !== e.target) d.open = false; });
+  }, true);
 }
 
 // Hover tooltip over the preview: which style settings affect the element under the pointer.
