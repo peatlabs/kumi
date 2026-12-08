@@ -1,0 +1,106 @@
+// Accessibility scan: renders every page the way the editor shows it, runs axe-core on each in a hidden frame,
+// and lists the problems grouped by page, each with a button that jumps to the element in the layout.
+const IMPACT = { critical: 0, serious: 1, moderate: 2, minor: 3 };
+const WHAT = { critical: 'Critical', serious: 'Serious', moderate: 'Moderate', minor: 'Minor' };
+
+export async function openA11y({ api, h, toast, getState, goto }) {
+  const S = getState();
+  const ov = document.createElement('div');
+  ov.id = 'sites-ov';
+  document.body.appendChild(ov);
+  const close = () => { ov.remove(); host.remove(); };
+  const host = document.createElement('div');
+  host.style.cssText = 'position:fixed;left:-3000px;top:0;width:1280px;height:900px;overflow:hidden;visibility:hidden';
+  document.body.appendChild(host);
+  const key = `kumi-a11y-ignore:${S.siteId || ''}`;
+  const ignored = new Set(JSON.parse(localStorage.getItem(key) || '[]'));
+  const saveIgnored = () => localStorage.setItem(key, JSON.stringify([...ignored]));
+  let results = [], showIgnored = false, only = '';
+  const win = (inner) => { ov.innerHTML = `<div class="sites-win a11y-win" role="dialog" aria-label="Accessibility scan"><header><b>Accessibility scan</b><span class="grow"></span><button class="btn small" data-a="close">✕</button></header><div class="sbody">${inner}</div></div>`; };
+  ov.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const a = b.dataset.a;
+    if (a === 'close') close();
+    else if (a === 'rescan') run();
+    else if (a === 'show') { const r = results[+b.dataset.i]; close(); goto(r.slug, r.kind, r.id); }
+    else if (a === 'ign') { ignored.add(results[+b.dataset.i].sig); saveIgnored(); draw(); }
+    else if (a === 'unign') { ignored.delete(results[+b.dataset.i].sig); saveIgnored(); draw(); }
+  });
+  ov.addEventListener('change', (e) => {
+    if (e.target.id === 'a11yIgn') { showIgnored = e.target.checked; draw(); }
+    if (e.target.id === 'a11yImp') { only = e.target.value; draw(); }
+  });
+
+  function draw() {
+    const live = results.filter((r) => !ignored.has(r.sig));
+    const shown = results.filter((r) => (showIgnored || !ignored.has(r.sig)) && (!only || r.impact === only));
+    const counts = Object.keys(IMPACT).map((k) => [k, live.filter((r) => r.impact === k).length]);
+    const byPage = new Map();
+    shown.forEach((r) => { const k = r.pageTitle; (byPage.get(k) || byPage.set(k, []).get(k)).push(r); });
+    const body = !shown.length
+      ? `<p><b>${live.length ? 'Nothing matches the filter.' : 'No problems found.'}</b> ${live.length ? '' : 'The automatic checks passed on every page. These checks catch roughly a third of real accessibility problems, so still try the site with just a keyboard.'}</p>`
+      : [...byPage].map(([title, list]) => `<h4 class="a11y-pg">${h(title)} <small>${list.length}</small></h4>${list.map((r) => `<div class="a11y-it ${r.impact} ${ignored.has(r.sig) ? 'ign' : ''}">
+          <div class="a11y-hd"><span class="a11y-badge ${r.impact}">${WHAT[r.impact]}</span><b>${h(r.help)}</b>${r.count > 1 ? `<span class="a11y-ct">${r.count} elements</span>` : ''}</div>
+          <div class="a11y-where">${h(r.where)}</div>
+          <details><summary>What to do</summary><div class="a11y-fix">${h(r.fix)}<br><a href="${h(r.url)}" target="_blank" rel="noopener">More about this rule ↗</a></div><pre>${h(r.snippet)}</pre></details>
+          <div class="a11y-act">${r.id || r.shared ? `<button class="btn small" data-a="show" data-i="${r.i}">Show in layout</button>` : ''}${ignored.has(r.sig) ? `<button class="btn small" data-a="unign" data-i="${r.i}">Stop ignoring</button>` : `<button class="btn small" data-a="ign" data-i="${r.i}" title="Hide this one. It is remembered for this site.">Ignore</button>`}</div></div>`).join('')}`).join('');
+    win(`<div class="a11y-sum">${counts.map(([k, n]) => `<span class="a11y-badge ${k}${n ? '' : ' zero'}">${WHAT[k]} ${n}</span>`).join('')}
+      <span class="grow"></span>
+      <select id="a11yImp" aria-label="Filter by severity"><option value="">All severities</option>${Object.keys(IMPACT).map((k) => `<option value="${k}" ${only === k ? 'selected' : ''}>${WHAT[k]}</option>`).join('')}</select>
+      <label class="chk"><input type="checkbox" id="a11yIgn" ${showIgnored ? 'checked' : ''}> Show ignored (${results.length - live.length})</label>
+      <button class="btn small" data-a="rescan">Scan again</button></div>${body}`);
+  }
+
+  async function scanOne(frame, html) {
+    await new Promise((res) => { frame.onload = res; frame.srcdoc = html; });
+    const w = frame.contentWindow, d = frame.contentDocument;
+    await new Promise((res) => { const s = d.createElement('script'); s.src = '/vendor/axe.js'; s.onload = res; s.onerror = res; d.head.appendChild(s); });
+    await new Promise((r) => setTimeout(r, 400));   // stylesheets, fonts and UIkit settle
+    if (!w.axe) throw new Error('The accessibility checker did not load.');
+    const out = await w.axe.run(d, { resultTypes: ['violations'], runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] }, rules: { 'color-contrast-enhanced': { enabled: false }, 'skip-link': { enabled: false } } });
+    const items = [];
+    for (const v of out.violations) for (const n of v.nodes) {
+      const t = Array.isArray(n.target[0]) ? n.target[0][0] : n.target[0];
+      let el = null; try { el = d.querySelector(t); } catch {}
+      const own = el?.closest('[data-pb-id]');
+      const sh = !own && el?.closest('[data-pb-shared]');
+      const label = own?.getAttribute('data-pb-label') || (sh ? sh.getAttribute('data-pb-label') : '') || '';
+      items.push({ rule: v.id, impact: v.impact || 'minor', help: v.help, url: v.helpUrl, fix: (n.failureSummary || v.description).replace(/^Fix (any|all) of the following:\s*/i, ''), snippet: (n.html || '').slice(0, 300),
+        id: own?.getAttribute('data-pb-id') || '', shared: sh ? sh.getAttribute('data-pb-shared') : '', where: label ? `In: ${label}` : 'Page-level', targetKey: t });
+    }
+    // Several elements failing the same rule inside the same layout element are one problem to fix: show one card with a count.
+    const merged = new Map();
+    for (const it of items) {
+      const k = `${it.rule}|${it.id || it.shared || ''}`;
+      const m = merged.get(k);
+      if (!m) merged.set(k, { ...it, count: 1, targetKey: it.targetKey }); else { m.count++; m.snippet += `\n${it.snippet}`; }
+    }
+    return [...merged.values()];
+  }
+
+  async function run() {
+    results = [];
+    const pages = S.pages;
+    const all = [], seenShared = new Set();
+    const frame = document.createElement('iframe'); frame.title = 'scan'; frame.style.cssText = 'width:1280px;height:900px;border:0'; host.innerHTML = ''; host.appendChild(frame);
+    for (let i = 0; i < pages.length; i++) {
+      const pg = pages[i];
+      win(`<p>Scanning page ${i + 1} of ${pages.length}: <b>${h(pg.title)}</b>…</p><progress max="${pages.length}" value="${i}" style="width:100%"></progress>`);
+      try {
+        const doc = S.kind === 'page' && S.slug === pg.slug ? S.doc : await api(`/api/doc/page/${encodeURIComponent(pg.slug)}`);
+        const r = await api('/api/render', { method: 'POST', body: JSON.stringify({ kind: 'page', doc, scan: true }) });
+        for (const it of await scanOne(frame, r.html)) {
+          if (it.shared) { const k = `${it.rule}|${it.shared}|${it.targetKey}`; if (seenShared.has(k)) continue; seenShared.add(k); }   // the header/footer repeat on every page: list once
+          const slug = it.shared ? it.shared : pg.slug;
+          all.push({ ...it, slug, kind: it.shared || 'page', pageTitle: it.shared ? (it.shared === 'header' ? 'Header (every page)' : 'Footer (every page)') : pg.title, sig: `${it.rule}|${slug}|${it.id || it.targetKey}` });
+        }
+      } catch (e) { all.push({ rule: 'scan', impact: 'minor', help: 'This page could not be scanned', fix: e.message, url: '#', snippet: '', id: '', shared: '', where: '', slug: pg.slug, kind: 'page', pageTitle: pg.title, sig: `scan|${pg.slug}` }); }
+    }
+    all.sort((a, b) => IMPACT[a.impact] - IMPACT[b.impact]);
+    all.forEach((r, i) => { r.i = i; });
+    results = all;
+    host.innerHTML = '';
+    draw();
+  }
+  await run();
+}

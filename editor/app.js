@@ -3,6 +3,7 @@ import { mountDataEditor } from '/editor/data-editor.js';
 import { openTableEditor, blankData } from '/editor/table-editor.js';
 import { openSites } from '/editor/sites-panel.js';
 import { openPublish } from '/editor/publish-panel.js';
+import { openA11y } from '/editor/a11y-panel.js';
 import { richField, mountRich } from '/editor/rich-text.js';
 import { cardsHtml, wire } from '/editor/templates-ui.js';
 import { styleHtml, settingsFor, paintWells } from '/editor/style-panel.js';
@@ -1472,6 +1473,12 @@ async function boot() {
   $('#save').onclick = save;
   $('#revert').onclick = revertDoc;
   $('#build').onclick = buildSite;
+  $('#a11y').onclick = () => openA11y({ api, h, toast, getState: () => S, goto: async (slug, kind, id) => {
+    if (S.dirty) await save();
+    const want = kind === 'page' ? `page:${slug}` : kind;
+    if (`${S.kind}:${S.slug}` !== (kind === 'page' ? want : `${kind}:${kind}`)) await openDoc(want);
+    if (id) select(id, { scroll: true });
+  } });
   $('#publish').onclick = async () => { if (S.dirty) await save(); openPublish({ api, h, toast }); };
   $('#openLive').onclick = () => window.open(`/live/${S.kind === 'page' ? S.slug : 'index'}.html`, 'pb-live');
   $('#openSettings').onclick = () => openSettings();

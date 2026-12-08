@@ -271,7 +271,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p === '/api/render' && req.method === 'POST') {
-      const { kind, doc } = await json(req);
+      const { kind, doc, scan } = await json(req);
       const site = loadSite();
       let page = doc;
       if (kind === 'header') {
@@ -283,7 +283,7 @@ const server = http.createServer(async (req, res) => {
       }
       const out = renderPage(site, page, { editor: true });
       const scroll = Number(url.searchParams.get('y')) || 0;
-      const html = out.html.replace('</body>', `<script>window.__pbScroll=${scroll}</script>${PREVIEW_SCRIPT}\n</body>`).replace('<head>', `<head>\n<base href="http://localhost:${PORT}/">`);
+      const html = out.html.replace('</body>', scan ? '</body>' : `<script>window.__pbScroll=${scroll}</script>${PREVIEW_SCRIPT}\n</body>`).replace('<head>', `<head>\n<base href="http://localhost:${PORT}/">`);
       return send(res, 200, { html, warnings: out.warnings });
     }
 
@@ -335,6 +335,7 @@ const server = http.createServer(async (req, res) => {
 
     // ── Static ──────────────────────────────────────
     if (p === '/' || p === '/editor' || p === '/editor/') return serveFile(res, path.join(ROOT, 'editor/index.html'));
+    if (p === '/vendor/axe.js') return serveFile(res, path.join(ROOT, 'node_modules/axe-core/axe.min.js'));
     if (p.startsWith('/editor/')) return serveFile(res, within(path.join(ROOT, 'editor'), p.slice(8)) || '');
     if (p.startsWith('/css/') && p !== '/css/theme.css') return serveFile(res, within(path.join(SITE, 'css'), p.slice(5)) || '');
     if (p.startsWith('/fonts/')) return serveFile(res, within(path.join(SITE, 'fonts'), p.slice(7)) || '');
