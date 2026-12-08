@@ -632,9 +632,15 @@ function renderPanel() {
     const p = S.doc;
     el.innerHTML = `<div class="pane-head">Page settings</div><div class="fields">
       <div class="field"><label class="lbl">Title</label><input data-page="title" value="${h(p.title)}"></div>
-      <div class="field"><label class="lbl">Slug</label><input data-page="slug" value="${h(p.slug)}" ${p.slug === 'index' ? 'disabled' : ''}><div class="hint">Folder name in the built site. “index” is the home page.</div></div>
+      <div class="field"><label class="lbl">Slug</label><input data-page="slug" value="${h(p.slug)}" ${p.slug === 'index' ? 'disabled' : ''}><div class="hint">Folder name in the built site. “index” is the home page. A page with the slug “404” becomes the page visitors see when an address doesn't exist.</div></div>
       <div class="field"><label class="lbl">Full browser title (optional)</label><input data-page="pageTitle" value="${h(p.pageTitle || '')}"><div class="hint">Overrides “Title – Site title”.</div></div>
       <div class="field"><label class="lbl">Meta description</label><textarea data-page="description" rows="3">${h(p.description)}</textarea></div>
+      <div class="group-title">Search &amp; sharing</div>
+      <div class="field check"><label><input type="checkbox" data-page-chk="noindex" ${p.noindex ? 'checked' : ''}> Hide this page from search engines (and leave it out of the sitemap)</label></div>
+      <div class="field"><label class="lbl">Canonical address (optional)</label><input data-page="canonical" value="${h(p.canonical || '')}" placeholder="/other-page or https://…"><div class="hint">Only if this page repeats another one. Leave empty and Kumi uses this page's own address.</div></div>
+      <div class="field"><label class="lbl">Share title (optional)</label><input data-page="shareTitle" value="${h(p.shareTitle || '')}"><div class="hint">Shown when the link is shared. Empty uses the page title.</div></div>
+      <div class="field"><label class="lbl">Share description (optional)</label><textarea data-page="shareDescription" rows="2">${h(p.shareDescription || '')}</textarea><div class="hint">Empty uses the meta description.</div></div>
+      <div class="field"><label class="lbl">Share image (optional)</label><input data-page="shareImage" value="${h(p.shareImage || '')}" placeholder="media/share.jpg"><div class="hint">About 1200 × 630 px. Empty uses the site's share image. Needs the site address in Site settings.</div></div>
       <div class="field"><label class="lbl">Page scripts (one path per line, e.g. js/table.js)</label><textarea class="mono" data-page="scripts" rows="3">${h(p.scripts || '')}</textarea></div>
       <div class="field check"><label><input type="checkbox" data-page-chk="showHeader" ${p.showHeader !== false ? 'checked' : ''}> Show shared header</label></div>
       <div class="field check"><label><input type="checkbox" data-page-chk="showFooter" ${p.showFooter !== false ? 'checked' : ''}> Show shared footer</label></div>
@@ -917,7 +923,7 @@ function openSettings(tab = 'site') {
   if (ws.footCode?.trim()) { ws.snippets.push({ id: uid(), name: 'Extra end-of-body code', enabled: true, location: 'body', code: ws.footCode }); ws.footCode = ''; }
   ws.fonts = (ws.fonts || []).filter((f) => S.fontFiles.includes(f.file));
   for (const f of S.fontFiles) if (!ws.fonts.some((x) => x.file === f)) ws.fonts.push(guessFont(f));
-  const TABS = [['site', 'Site'], ['vars', 'Variables'], ['fonts', 'Fonts'], ['scripts', 'Scripts & tracking'], ['menus', 'Menus'], ['media', 'Media'], ['data', 'Data']];
+  const TABS = [['site', 'Site'], ['vars', 'Variables'], ['fonts', 'Fonts'], ['seo', 'Search & sharing'], ['scripts', 'Scripts & tracking'], ['menus', 'Menus'], ['media', 'Media'], ['data', 'Data']];
   const m = modal('Site settings', '', { wide: true, buttons: [['Cancel', 'cancel'], ['Save settings', 'save', 'primary']] });
   const body = m.querySelector('.body');
   m.querySelector('.dlg').insertBefore(Object.assign(document.createElement('div'), { className: 'stabs', innerHTML: TABS.map(([k, l]) => `<button data-st="${k}">${l}</button>`).join('') }), body);
@@ -949,6 +955,16 @@ function openSettings(tab = 'site') {
         <div class="field check"><label><input type="checkbox" data-sc="trimUikit" ${s.trimUikit !== false ? 'checked' : ''}> Trim unused UIkit: include only the UIkit scripts and icons the pages use (a page with none gets no UIkit script). Kept in full automatically if your own scripts mention UIkit</label></div>
         <div class="field check"><label><input type="checkbox" data-sc="htaccess" ${s.htaccess ? 'checked' : ''}> Write an <code>.htaccess</code> with compression and caching rules (Apache / FTP hosts only; GitHub Pages ignores it)</label></div>
         <div class="field"><label class="lbl">Allowed external hosts</label><input data-s="externalOk" value="${h(s.externalOk || '')}" placeholder="gc.zgo.at, www.youtube-nocookie.com"><div class="hint">Everything is served from your own site. If the build finds a script, style, image or frame loaded from another host, it warns you, unless the host is listed here.</div></div></div>`;
+    } else if (tab === 'seo') {
+      body.innerHTML = `<div class="fields" style="padding:0;max-width:640px">
+        <div class="field"><label class="lbl">Site address</label><input data-s="siteUrl" value="${h(s.siteUrl || '')}" placeholder="https://www.example.com"><div class="hint">Where the site will live. Needed for the sitemap, canonical addresses and share images. Include <code>https://</code>.</div></div>
+        <div class="field"><label class="lbl">Share image</label><input data-s="shareImage" value="${h(s.shareImage || '')}" placeholder="media/share.jpg"><div class="hint">Shown when any page is shared and has no image of its own. About 1200 × 630 px, in <code>media/</code>.</div></div>
+        <div class="field"><label class="lbl">Browser theme color</label><input data-s="themeColor" value="${h(s.themeColor || '')}" placeholder="#8c2f3a"><div class="hint">Colors the address bar on phones. Optional.</div></div>
+        <div class="field check"><label><input type="checkbox" data-sc="noindexSite" ${s.noindexSite ? 'checked' : ''}> Ask search engines not to list any page of this site (use while it is being built)</label></div>
+        <div class="field check"><label><input type="checkbox" data-sc="seoFiles" ${s.seoFiles !== false ? 'checked' : ''}> Write <code>sitemap.xml</code> and <code>robots.txt</code> when building</label></div>
+        <div class="field check"><label><input type="checkbox" data-sc="securityHeaders" ${s.securityHeaders !== false ? 'checked' : ''}> Write security headers (recommended)</label><div class="hint">Stops browsers guessing file types, limits what is sent to other sites, and stops other sites framing yours. Saved as <code>_headers</code> (Netlify, Cloudflare Pages) and in <code>.htaccess</code> when that is switched on under Site → Speed.</div></div>
+        <div class="field"><label class="lbl">Redirects</label><textarea class="mono" rows="5" data-s="redirects" placeholder="/old-page /new-page&#10;/blog https://example.com/news">${h(s.redirects || '')}</textarea><div class="hint">One per line: old address, a space, then the page or full address it should go to. Kumi writes a small forwarding page at the old address, plus a <code>_redirects</code> file for hosts that read one.</div></div>
+      </div>`;
     } else if (tab === 'fonts') {
       const fonts = s.fonts || [];
       body.innerHTML = `<p class="hint" style="margin-top:0">Upload font files (.woff2 preferred, also .woff, .ttf, .otf). They are stored in <code>fonts/</code>, copied to the built site and loaded from your own domain (no Google request). Then pick them by name under Theme → Fonts. Set the family name and weight for each file; files with the same family name become one family.</p>

@@ -177,11 +177,11 @@ const TOOLS = [
       return J({ deleted: id });
     } },
 
-  { name: 'kumi_set_page', description: 'Change page settings: title, description (meta), slug cannot change here. showHeader / showFooter turn the shared header and footer on or off for this page.', inputSchema: { type: 'object', properties: { target: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' }, showHeader: { type: 'boolean' }, showFooter: { type: 'boolean' } }, required: ['target'] },
+  { name: 'kumi_set_page', description: 'Change page settings: title, description (meta), slug cannot change here. showHeader / showFooter turn the shared header and footer on or off for this page. noindex hides the page from search engines; canonical, shareTitle, shareDescription and shareImage control search and sharing tags (all optional).', inputSchema: { type: 'object', properties: { target: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' }, showHeader: { type: 'boolean' }, showFooter: { type: 'boolean' } }, required: ['target'] },
     async run({ target, ...rest }) {
       if (target === 'header' || target === 'footer') throw new Error('Pick a page.');
       const doc = await getDoc(target);
-      for (const k of ['title', 'description', 'showHeader', 'showFooter']) if (k in rest) doc[k] = rest[k];
+      for (const k of ['title', 'description', 'showHeader', 'showFooter', 'noindex', 'canonical', 'shareTitle', 'shareDescription', 'shareImage']) if (k in rest) doc[k] = rest[k];
       await saveDoc(target, doc);
       return J({ ok: true });
     } },

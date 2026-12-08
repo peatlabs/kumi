@@ -80,3 +80,9 @@ A published Kumi site is plain files, so there are two ways to use data from som
 ## Things I did not test
 
 The editor UI after the toast change (a one-line change, but I did not click through it), the packaged Electron app, and the accessibility scan on the new example element. While testing I ran `npm run build` twice, which rebuilt the Peat Labs output folder from the open site. It only rewrites files whose content changed.
+
+## Search and sharing (added after the audit)
+
+Site settings → **Search & sharing**: site address, share image, theme color, "hide the whole site from search engines", sitemap/robots on or off, security headers, redirects. Each page gets: hide from search, canonical address, share title, share description, share image. A page with the slug `404` is built as `404.html`, hidden from search and left out of the sitemap.
+
+The build now writes `sitemap.xml`, `robots.txt`, `_headers` (security headers for Netlify and Cloudflare Pages, also added to `.htaccess`), `_redirects`, and a small forwarding page at each old address you list. Head tags added to every page: canonical, `robots` noindex where it applies, Open Graph and Twitter card tags, theme color. Nothing is added in the editor preview. Not done yet: `nofollow` on every link field, structured data (JSON-LD), pre-publish checks for broken links.

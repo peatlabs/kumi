@@ -11,6 +11,7 @@ import { optimize } from './lib/optimize.mjs';
 import { generateFavicons } from './lib/favicon.mjs';
 import { trimUikit } from './lib/uikit-trim.mjs';
 import { loadLibrary } from './lib/plugins.mjs';
+import { extraFiles, isNotFound } from './lib/seo.mjs';
 
 // Copy the freshly built files into the output folder. Only files Kumi wrote before are ever deleted,
 // so the output can safely be a git repository or a folder with other files (.git, CNAME, ...).
@@ -58,14 +59,21 @@ export async function build() {
   for (const page of site.pages) {
     const slug = page.slug.replace(/^\/+|\/+$/g, '');
     const flat = site.settings.urlStyle === 'flat';
-    const depth = slug === 'index' ? 0 : flat ? slug.split('/').length - 1 : slug.split('/').length;
+    const notFound = isNotFound(page);   // the 404 page is always 404.html at the top, whatever the URL style
+    const depth = slug === 'index' || notFound ? 0 : flat ? slug.split('/').length - 1 : slug.split('/').length;
     const { html, warnings: w, lint } = renderPage(site, page, { root: '../'.repeat(depth) });
     if (page.review) warnings.push(`${page.slug}: this page is still an unedited starter template (open it, read it and edit it before you publish).`);
     warnings.push(...w.map((x) => `${page.slug}: ${x}`), ...lint.map((x) => `${page.slug} (accessibility): ${x}`));
-    const out = slug === 'index' ? 'index.html' : flat ? `${slug}.html` : `${slug}/index.html`;
+    const out = slug === 'index' ? 'index.html' : notFound ? '404.html' : flat ? `${slug}.html` : `${slug}/index.html`;
     fs.mkdirSync(path.dirname(path.join(dist, out)), { recursive: true });
     fs.writeFileSync(path.join(dist, out), html);
     written.push(out);
+  }
+  for (const [file, text] of Object.entries(extraFiles(site, warnings))) {   // sitemap, robots, redirects, security headers
+    if (written.includes(file)) continue;
+    fs.mkdirSync(path.dirname(path.join(dist, file)), { recursive: true });
+    fs.writeFileSync(path.join(dist, file), text);
+    if (file.endsWith('.html')) written.push(file);
   }
   await generateFavicons(SITE, site.settings, dist, warnings);
   const uikit = await trimUikit(dist, site.settings, warnings);
