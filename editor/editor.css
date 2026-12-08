@@ -471,3 +471,7 @@ button.libcard { text-align: left; font: inherit; width: 100%; } button.libcard:
 .stylelinks { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 8px; font-size: 12px; }
 .stylelinks summary { cursor: pointer; font-weight: 600; color: var(--muted); }
 .stylelinks u { text-decoration: none; color: var(--muted); margin-right: 4px; } .stylelinks div { margin: 3px 0; }
+
+.a11y-con { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; margin: 4px 0 6px; padding: 6px 8px; background: #f7f8fa; border-radius: 6px; }
+.a11y-sw { width: 16px; height: 16px; border-radius: 3px; border: 1px solid rgba(0,0,0,.25); display: inline-block; }
+.a11y-vars { flex-basis: 100%; color: var(--muted); }
