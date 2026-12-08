@@ -57,7 +57,7 @@ const HEADING = ['@base-heading-font-family', '@base-heading-font-weight', '@bas
 const BUTTON = ['@button-*', 'D:@inverse-button-*'];
 const CARD = ['@card-*', '@global-gutter'];
 const LAYOUT = ['@container-*', '@global-gutter'];
-const NAV = ['@navbar-*', '@navbar-dropdown-*', 'D:@inverse-navbar-*', '@base-heading-font-family'];
+const NAV = ['@navbar-*', '@tm-nav-line-*', '@navbar-dropdown-*', 'D:@inverse-navbar-*', '@base-heading-font-family'];
 const SECTION = ['@section-*', '@page-*', 'D:@page-background', '@global-background', '@global-muted-background', '@container-*'];
 const MAP = {
   text: (p) => [...TEXT, ...(p.text_size === 'lead' ? ['@text-lead-*'] : []), ...(p.text_size === 'small' ? ['@global-small-font-size'] : []), ...(p.color === 'muted' ? ['@global-muted-color', 'D:@inverse-global-muted-color'] : [])],
