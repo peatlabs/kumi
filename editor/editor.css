@@ -601,3 +601,5 @@ input.switch:checked::after { transform: translateX(12px); }
 .trow.item + .kids, .trow.el + .kids { border-left-color: #cfd8e6; }
 .trow.item + .kids { border-left: 2px solid #8fbdf2; }
 .trow.el.item { margin-left: 10px; }
+.colcell .trow .tw { display: block; width: 14px; }
+.colcell .trow .tw:empty { display: none; }
