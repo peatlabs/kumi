@@ -1318,17 +1318,21 @@ function editTable(id) {
     onApply: (data) => { change(() => { n.props ||= {}; n.props.data = data; }); renderPanel(); },
   });
 }
-function inlineEdit(id) {
+const pillHtml = (k) => `<span class="pb-var" contenteditable="false" data-var="${h(k)}">${h(k)}</span>`;
+async function inlineEdit(id) {
   const n = find(id).node, key = INLINE[n.type];
   if (n.type === 'table_builder') { select(id); return editTable(id); }
   if (!key) return select(id);
-  const src = n.type === 'site_title' ? 'x' : String(effective(n, key));
-  const md = n.type === 'text' && effective(n, 'format') === 'markdown';
-  // Keep it safe: anything the round trip could mangle is edited in the panel instead.
-  const unsafe = /\{\{/.test(src) || (md && /[<|{]|!\[/.test(src));
   select(id);
-  if (unsafe) return toast('This text uses variables or advanced markup, so edit it in the panel on the right.');
-  $('#preview').contentWindow.postMessage({ pb: 'edit', id }, '*');
+  const send = (m) => $('#preview').contentWindow?.postMessage({ pb: 'edit', id, ...m }, '*');
+  if (n.type === 'site_title') return send({});   // plain text, no variables
+  const format = n.type === 'text' ? effective(n, 'format') : 'html';
+  let r;
+  try { r = await api('/api/inline-source', { method: 'POST', body: JSON.stringify({ type: n.type, src: String(effective(n, key)), format }) }); } catch (e) { return toast(`Can't edit here: ${e.message}`, true); }
+  if (r.unsafe) return toast('This text uses a layout the inline editor can\'t keep intact, so edit it in the panel on the right.');
+  S.inl = { id, locks: r.locks || [] };
+  // Markdown has no underline, so Cmd-U is off there.
+  send({ html: r.html.replace(/\uE000([\w.-]+)\uE001/g, (_, k) => pillHtml(k)), ul: format !== 'markdown' });
 }
 function inlineSave(id, html) {
   const n = find(id).node, key = INLINE[n.type];
@@ -1341,26 +1345,30 @@ function inlineSave(id, html) {
     renderPanel();
     return;
   }
-  let v = html.replace(/<div>/g, '<p>').replace(/<\/div>/g, '</p>').replace(/<br\s*\/?>\s*$/, '').replace(/&nbsp;/g, ' ');
+  html = html.replace(/<span class="pb-var"[^>]*?data-var="([^"]*)"[^>]*>[^<]*<\/span>/g, (_, k) => `{{${k}}}`);   // pills back to {{variables}}
+  let v = (md ? html : html.replace(/<div>/g, '<p>').replace(/<\/div>/g, '</p>')).replace(/<br\s*\/?>\s*$/, '').replace(/&nbsp;/g, ' ');
   if (n.type === 'headline') v = v.replace(/<\/?(p|div)>/g, '');
-  if (md) v = htmlToMarkdown(v);
+  if (md) v = htmlToMarkdown(v, S.inl?.id === id ? S.inl.locks : []);
   if (v === String(effective(n, key))) return;
   change(() => { n.props[key] = v; }, `inline-${id}`);
   renderPanel();
 }
-function htmlToMarkdown(html) {
+function htmlToMarkdown(html, locks = []) {
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
+  // Spaces go outside the marks: "** bold**" is not bold in markdown.
+  const wrap = (m, t) => { const [, a, b, z] = t.match(/^(\s*)([\s\S]*?)(\s*)$/); return b ? `${a}${m}${b}${m}${z}` : t; };
   const walk = (node, list = 0) => [...node.childNodes].map((c) => {
     if (c.nodeType === 3) return c.textContent;
     if (c.nodeType !== 1) return '';
     const inner = () => walk(c, list);
+    if (c.classList?.contains('pb-lock')) return `${locks[+c.dataset.lock] ?? ''}\n\n`;   // a locked block goes back exactly as it was
     switch (c.tagName) {
-      case 'STRONG': case 'B': return `**${inner()}**`;
-      case 'EM': case 'I': return `*${inner()}*`;
-      case 'CODE': return `\`${inner()}\``;
+      case 'STRONG': case 'B': return wrap('**', inner());
+      case 'EM': case 'I': return wrap('*', inner());
+      case 'CODE': return wrap('`', inner());
       case 'A': return `[${inner()}](${c.getAttribute('href') || ''})`;
       case 'BR': return '  \n';
-      case 'P': return `${inner()}\n\n`;
+      case 'P': case 'DIV': return `${inner()}\n\n`;   // Enter in the editor makes a <div>
       case 'H2': case 'H3': case 'H4': case 'H5': case 'H6': return `${'#'.repeat(+c.tagName[1])} ${inner()}\n\n`;
       case 'UL': return `${[...c.children].map((li) => `- ${walk(li)}`).join('\n')}\n\n`;
       case 'OL': return `${[...c.children].map((li, i) => `${i + 1}. ${walk(li)}`).join('\n')}\n\n`;
@@ -1802,7 +1810,7 @@ async function boot() {
       openDoc(e.data.kind);
     }
     if (e.data?.pb === 'dblclick' && find(e.data.id)) inlineEdit(e.data.id);
-    if (e.data?.pb === 'edited' && e.data.html != null && find(e.data.id)) inlineSave(e.data.id, e.data.html);
+    if (e.data?.pb === 'edited' && find(e.data.id)) { if (e.data.html != null) inlineSave(e.data.id, e.data.html); refreshPreview(); }   // redraw either way, so pills and locks go back to the real page
     if (e.data?.pb === 'action' && find(e.data.id)) {
       const info = find(e.data.id), id = e.data.id;
       if (e.data.act === 'select') (INLINE[info.node.type] || info.node.type === 'table_builder' ? inlineEdit(id) : select(id));

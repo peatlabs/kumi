@@ -14,6 +14,7 @@ import { compileTheme, compileThemeWithValues, THEME_GROUPS } from './lib/styles
 import { build } from './build.mjs';
 import { buildExtension } from './lib/mcpb.mjs';
 import { loadLibrary, status as library } from './lib/plugins.mjs';
+import { inlineSource } from './lib/inline.mjs';
 
 let PORT = process.env.PORT || 4000;
 // Changes made by the Claude connector (MCP). The open editor polls this and reloads when it moves.
@@ -62,7 +63,9 @@ const PREVIEW_SCRIPT = `<style id="pb-style">[data-pb-id]{cursor:default}[data-p
 #pb-bar{position:absolute;z-index:99999;display:none;background:#fff;border-radius:4px;box-shadow:0 1px 6px rgba(0,0,0,.35);font:12px/1 -apple-system,sans-serif;white-space:nowrap;overflow:hidden}
 #pb-bar b{display:inline-block;padding:7px 8px;background:#1e87f0;color:#fff;font-weight:600}
 #pb-bar button{border:0;background:#fff;color:#333;cursor:pointer;padding:6px 8px;font-size:14px;line-height:1}
-#pb-bar.pb-only-edit button:not([data-a=select]){display:none}#pb-bar button:hover{background:#e8f2fd;color:#1e87f0}</style>
+#pb-bar.pb-only-edit button:not([data-a=select]){display:none}#pb-bar button:hover{background:#e8f2fd;color:#1e87f0}
+.pb-var{display:inline-block;background:#e6f1fb;color:#0c447c;border-radius:999px;padding:1px 9px;font:500 .8em/1.5 -apple-system,sans-serif;white-space:nowrap;vertical-align:baseline;cursor:default}
+.pb-lock{border-left:3px solid #7f77dd;background:#f6f5fe;color:#444;padding:6px 10px;margin:8px 0;font:13px/1.5 -apple-system,sans-serif;cursor:default;white-space:pre-wrap;word-break:break-word}.pb-lock small{display:block;font-size:11px;color:#534ab7;margin-bottom:2px}</style>
 <script>
 (function(){
   var sel=null,cur=null,bar=document.createElement('div');
@@ -92,8 +95,8 @@ const PREVIEW_SCRIPT = `<style id="pb-style">[data-pb-id]{cursor:default}[data-p
   document.addEventListener('mouseover',function(ev){if(bar.contains(ev.target))return;document.querySelectorAll('.pb-hover').forEach(function(e){e.classList.remove('pb-hover')});var t=ev.target.closest('[data-pb-id]');var sh=!t&&ev.target.closest('[data-pb-shared]');if(t||sh){t=t||sh;t.classList.add('pb-hover');cur=t;bar.classList.toggle('pb-only-edit',!!sh);place(t);}else{bar.style.display='none';cur=null;}});
   document.addEventListener('submit',function(e){e.preventDefault()},true);
   document.addEventListener('dblclick',function(ev){var sh=ev.target.closest('[data-pb-shared]');if(sh&&!ev.target.closest('[data-pb-id]')){parent.postMessage({pb:'shared',kind:sh.getAttribute('data-pb-shared')},'*');return;}var t=ev.target.closest('[data-pb-id]');if(t&&!ev.target.closest('[contenteditable]'))parent.postMessage({pb:'dblclick',id:t.getAttribute('data-pb-id')},'*');},true);
-  function edit(id){var e=document.querySelector('[data-pb-id="'+id+'"]');if(!e)return;bar.style.display='none';e.setAttribute('contenteditable','true');e.style.outline='2px solid #1e87f0';e.style.cursor='text';e.focus();var r=document.createRange();r.selectNodeContents(e);r.collapse(false);var s=getSelection();s.removeAllRanges();s.addRange(r);
-    var done=false;function fin(save){if(done)return;done=true;e.removeAttribute('contenteditable');e.style.outline='';e.style.cursor='';parent.postMessage({pb:'edited',id:id,html:save?e.innerHTML:null},'*');}
+  function edit(id,html,ul){var e=document.querySelector('[data-pb-id="'+id+'"]');if(!e)return;bar.style.display='none';if(html!=null)e.innerHTML=html;var init=e.innerHTML;e.addEventListener('keydown',function(k){if((k.metaKey||k.ctrlKey)&&!k.shiftKey&&!k.altKey){var c=k.key.toLowerCase();if(c==='b'||c==='i'||c==='u'){k.preventDefault();if(c!=='u'||ul)document.execCommand(c==='b'?'bold':c==='i'?'italic':'underline');}}});e.setAttribute('contenteditable','true');e.style.outline='2px solid #1e87f0';e.style.cursor='text';e.focus();var r=document.createRange();r.selectNodeContents(e);r.collapse(false);var s=getSelection();s.removeAllRanges();s.addRange(r);
+    var done=false;function fin(save){if(done)return;done=true;e.removeAttribute('contenteditable');e.style.outline='';e.style.cursor='';parent.postMessage({pb:'edited',id:id,html:save&&e.innerHTML!==init?e.innerHTML:null},'*');}
     e.addEventListener('blur',function(){fin(true)});
     e.addEventListener('keydown',function(k){if(k.key==='Escape'){e.blur();}else if(k.key==='Enter'&&(e.tagName==='H1'||/^H[1-6]$/.test(e.tagName)||k.metaKey)){k.preventDefault();e.blur();}});
     e.addEventListener('paste',function(p){p.preventDefault();document.execCommand('insertText',false,(p.clipboardData||window.clipboardData).getData('text/plain'));});
@@ -109,7 +112,7 @@ const PREVIEW_SCRIPT = `<style id="pb-style">[data-pb-id]{cursor:default}[data-p
     if(m.pb==='goto'){var g=document.getElementById(m.hash);if(g)g.scrollIntoView({behavior:m.smooth?'smooth':'auto'});return;}
     if(m.pb==='patch'){var t=document.createElement('template');t.innerHTML=m.html;keepSw(t.content);var first=null;[].slice.call(document.body.children).forEach(function(n){if(n.tagName==='SCRIPT'){first=first||n;}else if(n!==bar&&n.id!=='pb-style')n.remove();});[].slice.call(t.content.childNodes).forEach(function(n){document.body.insertBefore(document.importNode(n,true),first);});parent.postMessage({pb:'patched'},'*');return;}
   });
-  window.addEventListener('message',function(ev){if(ev.data&&ev.data.pb==='edit'){edit(ev.data.id);return;}if(ev.data&&ev.data.pb==='select'){mark(ev.data.id);var e=document.querySelector('[data-pb-id="'+ev.data.id+'"]');if(e&&ev.data.scroll){var r=e.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)e.scrollIntoView({block:'center',behavior:'smooth'});}}});
+  window.addEventListener('message',function(ev){if(ev.data&&ev.data.pb==='edit'){edit(ev.data.id,ev.data.html,ev.data.ul);return;}if(ev.data&&ev.data.pb==='select'){mark(ev.data.id);var e=document.querySelector('[data-pb-id="'+ev.data.id+'"]');if(e&&ev.data.scroll){var r=e.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)e.scrollIntoView({block:'center',behavior:'smooth'});}}});
   window.addEventListener('load',function(){var y=window.__pbScroll;if(y)scrollTo(0,y);parent.postMessage({pb:'loaded'},'*');});
 })();
 </script>`;
@@ -270,6 +273,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true, slug: s });
     }
 
+    if (p === '/api/inline-source' && req.method === 'POST') return send(res, 200, inlineSource(await json(req)));   // raw text of an element, ready for editing in place
     if (p === '/api/theme-preview' && req.method === 'POST') {   // compile unsaved style settings for the live preview
       try { return send(res, 200, await compileThemeWithValues(await json(req))); } catch (e) { return send(res, 200, { error: `${e.message} (line ${e.line ?? '?'})` }); }
     }
