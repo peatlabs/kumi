@@ -12,6 +12,7 @@ import { generateFavicons } from './lib/favicon.mjs';
 import { trimUikit } from './lib/uikit-trim.mjs';
 import { loadLibrary } from './lib/plugins.mjs';
 import { extraFiles, isNotFound } from './lib/seo.mjs';
+import { checkLinks } from './lib/linkcheck.mjs';
 
 // Copy the freshly built files into the output folder. Only files Kumi wrote before are ever deleted,
 // so the output can safely be a git repository or a folder with other files (.git, CNAME, ...).
@@ -75,6 +76,7 @@ export async function build() {
     fs.writeFileSync(path.join(dist, file), text);
     if (file.endsWith('.html')) written.push(file);
   }
+  checkLinks(dist, warnings);
   await generateFavicons(SITE, site.settings, dist, warnings);
   const uikit = await trimUikit(dist, site.settings, warnings);
   const speed = await optimize(dist, site.settings, warnings);
