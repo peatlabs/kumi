@@ -1,14 +1,14 @@
 // The Style panel (theme variables) that lives in the left sidebar, plus the "what affects this element" lookup
 // used by the hover tooltips in the preview.
 
-const row = (h, th, [name, label, type, dflt], vals = {}) => {
+const row = (h, th, [name, label, type, dflt], vals = {}, menu = false, mains = {}) => {
   const val = vals[name] ?? '';
   const linked = th['@global-link-color'] === '@global-primary-background';   // Link color follows Primary
   const lock = name === '@global-link-color' && linked;
   const stacked = type === 'font' || String(dflt || '').length > 26;   // fonts and long values need the whole width, so their label sits above
   return `<div class="srow2${stacked ? ' stack' : ''}" data-var="${h(name)}" title="${h(name)}${val ? ' = ' + h(val) : ''}">
   <label>${h(label)}${name === '@global-primary-background' ? `<button type="button" class="linkbtn${linked ? ' on' : ''}" data-linkprimary title="${linked ? 'Link color is linked to Primary. Click to unlink.' : 'Make the link color follow Primary'}" aria-pressed="${linked}"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 013.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 014.5 9l1-1"/></svg></button>` : ''}${lock ? '<small class="lk"> linked to Primary</small>' : ''}</label>
-  <div class="row2">${type === 'color' ? `<span class="cwell"><input type="color" data-svc="${h(name)}" value="#ffffff"${lock ? ' disabled' : ''}></span>` : ''}<input data-sv="${h(name)}" value="${lock ? '' : h(th[name] || '')}" placeholder="${h(val || dflt)}" ${type === 'font' ? 'list="fontstacks"' : ''}${lock ? ' disabled' : ''}></div></div>`;
+  <div class="row2">${type === 'color' ? `<span class="cwell"><input type="color" data-svc="${h(name)}" value="#ffffff"${lock ? ' disabled' : ''}></span>` : ''}<span class="ifw${mains[th[name]] && !lock ? ' isref' : ''}"><input data-sv="${h(name)}" value="${lock ? '' : h(th[name] || '')}" placeholder="${h(val || dflt)}" ${type === 'font' ? 'list="fontstacks"' : ''}${lock ? ' disabled' : ''}><span class="refname">${h(mains[th[name]] || '')}</span></span>${type === 'color' && menu && !lock ? `<button type="button" class="colmenu" data-colmenu="${h(name)}" title="Use one of the main colors" aria-label="Use one of the main colors" aria-haspopup="menu"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>` : ''}</div></div>`;
 };
 
 // Any CSS color → { hex: '#rrggbb', a: 0..1 } (the browser does the parsing, so rgba(), names, 3-digit hex all work)
@@ -37,13 +37,14 @@ export function paintWells(root, vals) {
 export function styleHtml(S, h, draft, openGroups) {
   const s = draft || S.settings, th = s.theme || {};
   const families = [...new Set((s.fonts || []).map((f) => f.family))];
+  const mains = Object.fromEntries((S.themeGroups.find((g) => g.group === 'Colors')?.vars || []).map((v) => [v[0], v[1].replace(/ \(.*/, '')]));   // main color variable → its name
   const known = new Set(S.themeGroups.flatMap((g) => g.vars.map((v) => v[0])));
   const extra = Object.entries(th).filter(([k]) => !known.has(k)).map(([k, v]) => `${k}: ${v};`).join('\n');
   return `<datalist id="fontstacks">${families.map((f) => `<option value="&quot;${h(f)}&quot;, sans-serif">${h(f)}</option>`).join('')}<option value="Georgia, 'Times New Roman', serif">Georgia (system serif)</option><option value="ui-monospace, Menlo, Consolas, monospace">System monospace</option><option value="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">System sans-serif</option></datalist>
     <div class="stylepane">
     <div class="stylehint">Changes show in the preview as you type.</div>
     <label class="styleopt"><span>Show which settings affect an element when I hover it in the preview</span><input type="checkbox" class="switch" id="styleTipsOpt" ${localStorage.getItem('kumi.styleTips') === '1' ? 'checked' : ''}></label>
-    ${S.themeGroups.map((g, i) => `<details class="sg" data-g="${h(g.group)}" ${openGroups.has(g.group) ? 'open' : ''}><summary>${h(g.group.replace(/ \(.*/, ''))}${/ \(/.test(g.group) ? `<small>${h(g.group.replace(/^[^(]*\(|\)$/g, ''))}</small>` : ''}<span class="n">${g.vars.length}</span></summary>${g.vars.map((v) => row(h, th, v, S.themeVals || {})).join('')}</details>`).join('')}
+    ${S.themeGroups.map((g, i) => `<details class="sg" data-g="${h(g.group)}" ${openGroups.has(g.group) ? 'open' : ''}><summary>${h(g.group.replace(/ \(.*/, ''))}${/ \(/.test(g.group) ? `<small>${h(g.group.replace(/^[^(]*\(|\)$/g, ''))}</small>` : ''}<span class="n">${g.vars.length}</span></summary>${g.vars.map((v) => row(h, th, v, S.themeVals || {}, g.group !== 'Colors', mains)).join('')}</details>`).join('')}
     <details class="sg" data-g="Other variables" ${openGroups.has('Other variables') ? 'open' : ''}><summary>Other variables</summary><textarea class="mono" rows="4" id="sExtra" placeholder="@card-title-font-size: 1.5rem;">${h(extra)}</textarea></details>
     <details class="sg" data-g="Custom Less" ${openGroups.has('Custom Less') ? 'open' : ''}><summary>Custom Less</summary><textarea class="mono" rows="8" id="sLess" placeholder="Rules added after UIkit">${h(s.customLess || '')}</textarea></details>
     <div class="err" id="styleErr"></div>
@@ -110,4 +111,12 @@ export function settingsFor(node, S, dark) {
     for (const g of S.themeGroups) for (const v of g.vars) if (pre != null ? v[0].startsWith(pre) : v[0] === sp) take(g, v);
   }
   return out;
+}
+
+// A field that points at a main color shows that color's name instead of the variable.
+export function markRef(input, mains) {
+  const w = input.closest('.ifw'); if (!w) return;
+  const name = mains[input.value.trim()];
+  w.classList.toggle('isref', !!name);
+  const r = w.querySelector('.refname'); if (r) r.textContent = name || '';
 }

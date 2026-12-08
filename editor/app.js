@@ -8,7 +8,7 @@ import { openConnect } from '/editor/connect-panel.js';
 import { checkTree } from '/editor/a11y-checks.js';
 import { richField, mountRich } from '/editor/rich-text.js';
 import { cardsHtml, wire } from '/editor/templates-ui.js';
-import { styleHtml, settingsFor, paintWells } from '/editor/style-panel.js';
+import { styleHtml, settingsFor, paintWells, markRef } from '/editor/style-panel.js';
 const $ = (s, el = document) => el.querySelector(s);
 const h = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
@@ -1423,8 +1423,39 @@ function setupStyle() {
     localStorage.setItem('kumi.styleTips', e.target.checked ? '1' : '0');
     if (!e.target.checked) hideTip();
   });
+  // ▾ beside a color: pick one of the main colors (the Colors group). The field then follows that color if it changes.
+  const mainColors = () => Object.fromEntries((S.themeGroups.find((g) => g.group === 'Colors')?.vars || []).map((v) => [v[0], v[1].replace(/ \(.*/, '')]));
+  const closeColMenu = () => { $('#colmenu')?.remove(); document.removeEventListener('mousedown', outColMenu, true); document.removeEventListener('keydown', escColMenu, true); };
+  const outColMenu = (e) => { if (!e.target.closest('#colmenu') && !e.target.closest('[data-colmenu]')) closeColMenu(); };
+  const escColMenu = (e) => { if (e.key === 'Escape') closeColMenu(); };
+  const openColMenu = (btn) => {
+    const was = $('#colmenu')?.dataset.for; closeColMenu();
+    const name = btn.dataset.colmenu;
+    if (was === name) return;
+    const main = (S.themeGroups.find((g) => g.group === 'Colors')?.vars || []).filter((v) => v[0] !== name);
+    const m = document.createElement('div');
+    m.id = 'colmenu'; m.dataset.for = name; m.setAttribute('role', 'menu');
+    m.innerHTML = main.map(([v, label, , dflt]) => { const c = S.themeVals?.[v] || dflt; return `<button type="button" role="menuitem" data-pickcol="${h(v)}"><span class="sw"><i style="background:${h(c)}"></i></span>${h(label.replace(/ \(.*/, ''))}</button>`; }).join('');
+    document.body.appendChild(m);
+    const r = btn.getBoundingClientRect();
+    m.style.left = `${Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8))}px`;
+    m.style.top = `${Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8)}px`;
+    m.onclick = (e) => {
+      const b = e.target.closest('[data-pickcol]'); if (!b) return;
+      const x = tree.querySelector(`[data-sv="${CSS.escape(name)}"]`);
+      closeColMenu();
+      if (!x) return;
+      x.value = b.dataset.pickcol;
+      x.dispatchEvent(new Event('input', { bubbles: true }));
+      markRef(x, mainColors());
+    };
+    document.addEventListener('mousedown', outColMenu, true);
+    document.addEventListener('keydown', escColMenu, true);
+  };
   tree.addEventListener('click', async (e) => {
     const lt = e.target.closest('[data-ltab]');
+    const cm = e.target.closest('[data-colmenu]');
+    if (cm) return openColMenu(cm);
     if (lt) { S.left = lt.dataset.ltab; hideTip(); return renderTree(); }
     const lk = e.target.closest('[data-linkprimary]');
     if (lk) {   // link color follows Primary, or goes back to its own value (keeping the color it has now)
@@ -1453,7 +1484,7 @@ function setupStyle() {
     if (!t.closest('.stylepane')) return;
     const d = ensureDraft(), th = d.theme;
     if (t.dataset.sv) {
-      th[t.dataset.sv] = t.value;
+      th[t.dataset.sv] = t.value; markRef(t, mainColors());
       const c = tree.querySelector(`[data-svc="${CSS.escape(t.dataset.sv)}"]`); if (c && /^#[0-9a-f]{6}$/i.test(t.value)) c.value = t.value;
     } else if (t.dataset.svc) {
       th[t.dataset.svc] = t.value; t.style.opacity = 1;
