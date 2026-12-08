@@ -1,0 +1,106 @@
+{
+  "title": "Accessibility statement",
+  "description": "A plain-language accessibility statement to edit. You must review and edit it before it can be saved.",
+  "layout": [
+    {
+      "id": "t5",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t4",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "Accessibility statement",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "Last updated: {{year}}",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ta",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t9",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t8",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "t6",
+                  "type": "panel",
+                  "props": {
+                    "title": "Read this before you publish",
+                    "title_element": "h2",
+                    "style": "card-default",
+                    "content": "<p><strong>This is a generic starting point, not legal advice.</strong> It must only say what is true. Run the Accessibility scan, try the site with only a keyboard and a screen reader, then replace everything marked <mark>[like this]</mark>. Do not claim a conformance level you have not checked. Some countries and sectors require a specific statement format; ask a qualified professional if that may apply to you. Delete this box when you are done.</p>"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t7",
+                  "type": "text",
+                  "props": {
+                    "content": "<h2>Our commitment</h2><p>{{company}} wants everyone to be able to use this website, including people who use screen readers, keyboards, voice control or magnification, and people with low vision, color blindness, hearing loss or cognitive differences. <mark>[Add anything specific you do.]</mark></p><h2>Standard we aim for</h2><p>We aim to meet the Web Content Accessibility Guidelines (WCAG) 2.2, level AA. <mark>[Say how you checked: automatic scans, keyboard testing, screen reader testing, an outside audit. Say when.]</mark></p><h2>What we do</h2><ul><li>Use headings, lists, landmarks and a skip link so the page can be navigated by structure.</li><li>Give images text descriptions, or mark them as decorative.</li><li>Keep text and background colors at a readable contrast.</li><li>Make menus, tabs, accordions and dialogs usable with a keyboard.</li><li>Let people pause moving content, and respect the setting for reduced motion.</li><li>Make the layout adapt to different screen sizes and zoom levels.</li></ul><p><mark>[Delete anything that is not true for your site.]</mark></p><h2>Known limitations</h2><p>Despite our efforts, some parts of this site may not yet be fully accessible. <mark>[List what you know about, for example older PDF files, embedded videos without captions, or third-party widgets, and what you plan to do about each.]</mark></p><h2>Third-party content</h2><p>Some content, such as embedded maps, videos or forms, comes from other providers and may not meet the same standard. <mark>[List what you embed, or delete this section.]</mark></p><h2>Tell us about a problem</h2><p>If you cannot use part of this site, or need information in another format, please tell us. Email <a href=\"mailto:{{email}}\">{{email}}</a>. Describe the page and the problem and, if you can, the device and assistive technology you use. <mark>[Say how quickly you will reply, for example within 5 working days.]</mark></p><h2>Formal complaints</h2><p><mark>[If a law or regulator applies to you, name the body people can contact if they are not satisfied with our reply. Otherwise delete this section.]</mark></p>"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "review": true,
+  "id": "accessibility",
+  "name": "Accessibility statement (starter)",
+  "metaDescription": "How {{company}} works to make this site accessible.",
+  "slug": "accessibility"
+}

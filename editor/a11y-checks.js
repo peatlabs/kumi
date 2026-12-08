@@ -5,7 +5,7 @@ const VAGUE = /^(click here|here|read more|more|learn more|link|this|go)$/i;
 export function checkTree(layout, kind = 'page') {
   const out = new Map();
   const add = (n, msg) => { if (!out.has(n.id)) out.set(n.id, []); out.get(n.id).push(msg); };
-  let prev = 0, h1 = 0;
+  let prev = 0, h1 = 0, first = null;
   let parentAdd = () => {};
   const walk = (list, parent) => {
     for (const n of list || []) {
@@ -29,6 +29,7 @@ export function checkTree(layout, kind = 'page') {
       if (n.type === 'headline' && kind === 'page') {
         const lv = /^h([1-6])$/.test(p.title_element || 'h2') ? +(p.title_element || 'h2')[1] : 0;
         if (!String(p.title || '').replace(/<[^>]*>/g, '').trim()) add(n, 'Heading is empty.');
+        if (!first) first = n;
         if (lv) {
           if (lv === 1 && ++h1 > 1) add(n, 'A page should have only one H1.');
           if (prev && lv > prev + 1) add(n, `Heading level jumps from H${prev} to H${lv}. Don't skip levels.`);
@@ -39,5 +40,6 @@ export function checkTree(layout, kind = 'page') {
     }
   };
   walk(layout);
+  if (kind === 'page' && first && !h1) add(first, 'This page has no H1. Make its main heading an H1 (HTML element, in Settings).');
   return out;
 }
