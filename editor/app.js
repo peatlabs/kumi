@@ -1679,7 +1679,10 @@ const showAddresses = async () => {
     await openDoc(cur);
   } });
 };
-const showMenus = () => openMenus({ api, h, toast, menus: S.menus, pages: S.pages, pickMedia, onSaved: (m) => { S.menus = m; renderPanel(); schedulePreview(true); } });
+const showMenus = async () => {
+  if (S.dirty) await save();
+  openMenus({ api, h, toast, menus: S.menus, pages: S.pages, pickMedia, onSaved: async (m) => { S.menus = m; if (S.kind === 'header') await openDoc('header'); else { renderPanel(); schedulePreview(true); } } });
+};
 const showSites = (forced = false, editId = '') => openSites({ api, h, toast, dirty: () => S.dirty, forced, editId });
 
 // Site menu in the top bar: the sites Kumi manages, each with Open and a gear for that site's settings.

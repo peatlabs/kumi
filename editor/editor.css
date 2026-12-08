@@ -736,3 +736,6 @@ input.switch:checked::after { transform: translateX(12px); }
 .ad-in { display: flex; align-items: center; gap: 2px; } .ad-in input { flex: 1; min-width: 0; } .ad-pre { color: #888; }
 .ad-f { font: 11px ui-monospace, monospace; color: #888; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ad-err { grid-column: 1 / -1; color: #b3281c; font-size: 12px; }
+
+.mb-al { display: inline-flex; gap: 2px; margin-right: 6px; }
+.mb-bar { gap: 4px; }

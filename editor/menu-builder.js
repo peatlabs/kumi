@@ -28,6 +28,11 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
   let sel = null;          // { item, list }
   let openTop = null;      // the top-level item whose dropdown is being edited
   let mobile = false, naming = false, drag = null, dirty = false;
+  // Alignment lives on the header's navbar element(s) that use the menu (props.align). Loaded once, written back on save.
+  let header = null; const align = {};
+  const navbars = (name) => { const out = []; const w = (a) => (a || []).forEach((n) => { if (n.type === 'navbar' && (n.props?.menu || 'main') === name) out.push(n); w(n.children); }); w(header?.layout); return out; };
+  const alignOf = (name) => align[name] ?? navbars(name)[0]?.props?.align ?? 'right';
+  api('/api/doc/header').then((d) => { header = d; draw(); }).catch(() => {});
 
   const bar = () => work[cur];
   const hrefOf = (p) => (p.slug === 'index' ? '/' : '/' + p.slug);
@@ -96,7 +101,7 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
       });
       b.appendChild(m); return;
     }
-    const el = document.createElement('div'); el.className = 'mb-bar';
+    const el = document.createElement('div'); el.className = `mb-bar al-${alignOf(cur)}`;
     bar().forEach((i, n) => {
       const d = document.createElement('span');
       d.className = `mb-top${sel?.item === i ? ' sel' : ''}${openTop === i ? ' open' : ''}`;
@@ -106,6 +111,9 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
       target(d, bar(), n); el.appendChild(d);
     });
     const end = document.createElement('span'); end.className = 'mb-end'; end.textContent = bar().length ? '' : 'Drag pages here to build your menu'; el.appendChild(end);
+    const al = alignOf(cur);
+    if (al !== 'left') { const f = document.createElement('span'); f.className = 'mb-end'; el.insertBefore(f, el.firstChild); target(f, bar(), 0); }
+    if (al === 'right' && bar().length) end.style.flex = '0 0 0';
     el.ondragover = (e) => { e.preventDefault(); el.classList.add('over'); }; el.ondragleave = () => el.classList.remove('over');
     el.ondrop = (e) => { e.preventDefault(); el.classList.remove('over'); drop(bar(), bar().length); };
     b.appendChild(el);
@@ -156,7 +164,7 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
   const drawHead = (hd) => {
     hd.innerHTML = naming
       ? `<input id="mname" placeholder="Menu name, e.g. footer" style="width:200px"> <button class="btn small primary" data-a="mkok">Create</button> <button class="btn small" data-a="mkno">Cancel</button>`
-      : `<select id="msel" aria-label="Menu">${Object.keys(work).map((n) => `<option ${n === cur ? 'selected' : ''}>${h(n)}</option>`).join('')}</select> <button class="btn small" data-a="mknew">+ New menu</button><span class="grow"></span><button class="btn small ${mobile ? '' : 'primary'}" data-a="desk">Desktop</button> <button class="btn small ${mobile ? 'primary' : ''}" data-a="mob">Mobile</button> <button class="btn small danger" data-a="mkdel" ${Object.keys(work).length < 2 ? 'hidden' : ''}>Delete menu</button>`;
+      : `<select id="msel" aria-label="Menu">${Object.keys(work).map((n) => `<option ${n === cur ? 'selected' : ''}>${h(n)}</option>`).join('')}</select> <button class="btn small" data-a="mknew">+ New menu</button><span class="grow"></span><span class="mb-al" role="group" aria-label="Menu alignment">${[['left', 'Left'], ['center', 'Center'], ['right', 'Right']].map(([k, t]) => `<button class="btn small ${alignOf(cur) === k ? 'primary' : ''}" data-al="${k}" ${header && !navbars(cur).length ? 'disabled title="No header uses this menu"' : ''}>${t}</button>`).join('')}</span> <button class="btn small ${mobile ? '' : 'primary'}" data-a="desk">Desktop</button> <button class="btn small ${mobile ? 'primary' : ''}" data-a="mob">Mobile</button> <button class="btn small danger" data-a="mkdel" ${Object.keys(work).length < 2 ? 'hidden' : ''}>Delete menu</button>`;
     if (naming) hd.querySelector('#mname').focus();
   };
 
@@ -181,12 +189,17 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
   });
 
   ov.addEventListener('click', async (e) => {
+    const al = e.target.closest('[data-al]');
+    if (al && !al.disabled) { align[cur] = al.dataset.al; dirty = true; return draw(); }
     const b = e.target.closest('[data-a]'); if (!b) { if (e.target === ov) close(); return; }
     const a = b.dataset.a;
     if (a === 'close') return close();
     if (a === 'save') {
       const out = {}; for (const [k, v] of Object.entries(work)) out[k] = clean(v);
-      try { await api('/api/menus', { method: 'PUT', body: JSON.stringify(out) }); dirty = false; ov.remove(); onSaved(out); toast('Menus saved'); } catch (err) { toast(err.message, true); }
+      try {
+        await api('/api/menus', { method: 'PUT', body: JSON.stringify(out) });
+        if (header && Object.keys(align).length) { for (const [name, v] of Object.entries(align)) navbars(name).forEach((n) => { n.props ||= {}; n.props.align = v; }); await api('/api/doc/header', { method: 'PUT', body: JSON.stringify(header) }); }
+        dirty = false; ov.remove(); onSaved(out); toast('Menus saved'); } catch (err) { toast(err.message, true); }
       return;
     }
     if (a === 'mknew') { naming = true; return draw(); }
