@@ -172,7 +172,7 @@ function renderTree() {
   // Small header above every row: its layout, a way to pick the row (settings), change the layout, or delete it.
   const rowBar = (n, kids) => `<div class="rowbar ${S.sel === n.id ? 'sel' : ''}" data-rowbar="${n.id}"><button type="button" class="rb-main" data-rowsel="${n.id}" title="Select this row (its settings open on the right)">${layoutBars(kids.map((c) => c.props?.width_medium || '1-1'))}<span>Row · ${h(layoutName(kids))}</span></button><button type="button" class="rb-btn" data-relayout="${n.id}" title="Change the columns of this row">Layout</button><button type="button" class="rb-btn rb-del" data-rowdel="${n.id}" title="Delete this row" aria-label="Delete this row">✕</button></div>`;
   // Children that are items of this element (buttons in a Button, items in an accordion...) live in the right-hand panel, not in the tree, so they don't earn a disclosure triangle.
-  const shown = (kids) => kids.some((k) => !(def(k.type).item && !isContainer(k.type)));
+  const shown = (kids) => kids.length > 0;
   const flat = (n) => n.type === 'row' && (n.children || []).length === 1 && n.children[0].type === 'column';
   const walk = (list, depth, parentType, parentId) => {
     if (parentType === 'root') rows.push(gap(null, 0, 'root'));
@@ -180,8 +180,6 @@ function renderTree() {
       const d = def(n.type);
       const kids = n.children || [];
       const open = d.item ? S.expanded.has(n.id) : !S.collapsed.has(n.id);
-      // Items without their own elements (accordion, list, grid... items) live in the right-hand panel only.
-      if (d.item && !isContainer(n.type)) return;
       if (flat(n)) {
         const col = kids[0];
         rows.push(rowBar(n, kids));
@@ -210,11 +208,11 @@ function renderTree() {
       if (n.type === 'row') { label = n.props?.name || 'Row'; meta = `${kids.length} columns`; }
       if (n.type === 'column') { const sib = find(n.id)?.list || []; label = n.props?.name || `Column ${sib.indexOf(n) + 1}`; meta = n.props?.width_medium ? n.props.width_medium.replace('-', '/') : ''; }
       if (n.type === 'section') { meta = n.props?.style ? String(n.props.style) : 'No style'; rows.push(`<div class="secbox st-${h(n.props?.style || 'none')}">`); }
-      if (d.item) { label = itemLabel(n, (find(n.id)?.list || []).indexOf(n)); meta = kids.length ? `${kids.length} element${kids.length > 1 ? 's' : ''}` : 'empty'; }
+      if (d.item) { label = itemLabel(n, (find(n.id)?.list || []).indexOf(n)); meta = !isContainer(n.type) ? snippet(n) : kids.length ? `${kids.length} element${kids.length > 1 ? 's' : ''}` : 'empty'; }
       const hid = !!n.props?.hidden;
-      rows.push(`<div class="trow ${kind} ${d.item ? 'item' : ''} ${S.sel === n.id ? 'sel' : ''} ${S.multi.has(n.id) ? 'multi' : ''} ${hid ? 'hid' : ''}" data-id="${n.id}" title="${h(label)}" ${d.item ? '' : 'draggable="true"'}>
-        <span class="tw" data-act="toggle">${shown(kids) || d.item ? (open ? '▾' : '▸') : ''}</span>
-        <span class="ti ${kind === 'sec' ? '' : 'tg-' + (d.item ? 'purple' : tone(n))}" ${d.item ? 'title="This item\'s content is elements"' : ''}>${kind === 'sec' ? '' : d.item ? '⊞' : icon(n.type)}</span>
+      rows.push(`<div class="trow ${kind} ${d.item ? 'item' : ''} ${S.sel === n.id ? 'sel' : ''} ${S.multi.has(n.id) ? 'multi' : ''} ${hid ? 'hid' : ''}" data-id="${n.id}" title="${h(label)}" draggable="true">
+        <span class="tw" data-act="toggle">${shown(kids) || (d.item && isContainer(n.type)) ? (open ? '▾' : '▸') : ''}</span>
+        <span class="ti ${kind === 'sec' ? '' : 'tg-' + (d.item ? 'purple' : tone(n))}" ${d.item && isContainer(n.type) ? 'title="This item\'s content is elements"' : ''}>${kind === 'sec' ? '' : d.item && isContainer(n.type) ? '⊞' : icon(n.type)}</span>
         <span class="tb"><b class="tt">${h(label)}</b>${meta ? `<span class="tm">${h(meta)}</span>` : ''}</span>
         <span class="acts">
           <button data-act="edit" title="Edit">✎</button>
@@ -264,7 +262,7 @@ function nodeActions(e) {
   if (act === 'edit') return select(id);
   if (act === 'add') return addInto(id);
   if (act === 'preset') return savePreset(info.node);
-  if ((e.metaKey || e.ctrlKey || e.shiftKey) && !def(info.node.type).item) return pickMany(id, e.shiftKey);
+  if (e.metaKey || e.ctrlKey || e.shiftKey) return pickMany(id, e.shiftKey);
   select(id, { scroll: true });
 }
 
@@ -280,7 +278,7 @@ function pickMany(id, range) {
   if (!S.multi.size && S.sel) S.multi.add(S.sel);
   if (range && cur && cur.list.some((n) => n.id === id)) {
     const a = cur.index, b = cur.list.findIndex((n) => n.id === id);
-    for (const n of cur.list.slice(Math.min(a, b), Math.max(a, b) + 1)) if (!def(n.type).item) S.multi.add(n.id);
+    for (const n of cur.list.slice(Math.min(a, b), Math.max(a, b) + 1)) S.multi.add(n.id);
   } else S.multi.has(id) ? S.multi.delete(id) : S.multi.add(id);
   S.sel = id;
   if (S.multi.size < 2) { const only = [...S.multi][0] || id; S.multi.clear(); return select(only, { scroll: true }); }

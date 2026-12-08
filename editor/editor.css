@@ -588,3 +588,16 @@ input.switch:checked::after { transform: translateX(12px); }
 .srow2 { grid-template-columns: minmax(90px, 44%) minmax(0, 1fr); }
 .trow.multi, .trow.el.multi { background: var(--accent-soft); border-color: var(--accent); }
 .trow.dragging { opacity: .55; }
+
+/* ---- Layout tree: clearer levels (section header bar, dashed column cells, accent rail for items) ---- */
+.secbox { overflow: hidden; border-color: #d5d9e0; background: #fff; }
+.trow.sec { background: #f1f3f6; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.trow.sec:hover { background: #e9edf2; }
+.trow.sec.sel { background: var(--accent-soft); }
+.colcell { border: 1px dashed #cdd3dc; background: #f6f7f9; }
+.colcell .trow.el { background: #fff; }
+.trow.item { background: var(--accent-soft); border-color: #bcd7f7; }
+.trow.item.sel { border-color: var(--accent); }
+.trow.item + .kids, .trow.el + .kids { border-left-color: #cfd8e6; }
+.trow.item + .kids { border-left: 2px solid #8fbdf2; }
+.trow.el.item { margin-left: 10px; }
