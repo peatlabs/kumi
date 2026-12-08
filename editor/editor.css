@@ -487,3 +487,67 @@ a.btn.primary { color: #fff; }
 
 .styleopt { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: #444; padding: 0 2px 10px; line-height: 1.35; cursor: pointer; }
 .styleopt input { margin-top: 2px; }
+
+/* ---- Right panel: icon tabs, sections, compact rows ---- */
+.tabs.icons { padding: 0 6px; gap: 0; }
+.tabs.icons button { flex: 1; display: grid; place-items: center; padding: 10px 0; white-space: nowrap; }
+.tabs.icons svg { display: block; }
+.tabname { padding: 10px 14px 0; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fields { gap: 10px; }
+details.sec { border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+details.sec > summary { list-style: none; cursor: pointer; padding: 9px 12px; font-weight: 600; font-size: 12.5px; display: flex; align-items: center; gap: 8px; user-select: none; }
+details.sec > summary::-webkit-details-marker { display: none; }
+details.sec > summary::before { content: ''; width: 6px; height: 6px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(-45deg); transition: transform .12s; }
+details.sec[open] > summary::before { transform: rotate(45deg); }
+details.sec > summary .n { margin-left: auto; font-weight: 400; font-size: 11px; color: var(--muted); }
+.secbody { display: grid; gap: 10px; padding: 2px 12px 12px; }
+.field.row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: center; gap: 4px 10px; }
+.field.row .lbl { margin: 0; }
+.field.row .hint { grid-column: 1 / -1; }
+.field.row.check { grid-template-columns: 1fr auto; }
+.field.row .ctl { min-width: 0; }
+.field.row .ctl select, .field.row .ctl input:not([type=checkbox]):not([type=color]) { width: 100%; }
+.field .lbl { font-weight: 500; font-size: 12.5px; }
+.field .lbl > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.info { width: 15px; height: 15px; border-radius: 50%; border: 1px solid var(--line); background: #fff; color: var(--muted); font: italic 600 10px/1 Georgia, serif; cursor: pointer; padding: 0; flex: none; margin-left: 6px; }
+.info:hover, .info.on { color: var(--accent); border-color: var(--accent); }
+.field .lbl { justify-content: flex-start; }
+.field .hint { background: var(--bg); border-radius: 6px; padding: 6px 8px; margin-top: 6px; }
+.infield { position: relative; }
+.infield > input, .infield > textarea { width: 100%; padding-right: 30px; box-sizing: border-box; }
+.infield .varbtn { position: absolute; right: 5px; top: 5px; width: 22px; height: 22px; padding: 0; display: grid; place-items: center; border: 0; background: transparent; border-radius: 4px; }
+.infield .varbtn:hover { background: var(--accent-soft); }
+.seg { display: flex; background: var(--bg); border-radius: 7px; padding: 2px; gap: 2px; }
+.seg button { flex: 1; border: 0; background: transparent; padding: 5px 6px; border-radius: 5px; font: inherit; font-size: 12px; color: var(--muted); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seg button.on { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+input.switch { appearance: none; -webkit-appearance: none; width: 30px; height: 18px; border-radius: 9px; background: #cfd3da; position: relative; cursor: pointer; margin: 0; transition: background .12s; }
+input.switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .12s; }
+input.switch:checked { background: var(--accent); }
+input.switch:checked::after { transform: translateX(12px); }
+/* Search and share previews */
+.seoprev { display: grid; gap: 8px; }
+.pvlabel { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+.gres { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: #fff; font-family: Arial, sans-serif; }
+.gsite { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.gsite i { width: 22px; height: 22px; border-radius: 50%; background: var(--bg); border: 1px solid var(--line); flex: none; }
+.gsite b { display: block; font-size: 12px; font-weight: 400; color: #202124; }
+.gsite small { color: #4d5156; font-size: 11px; }
+.gtitle { color: #1a0dab; font-size: 17px; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.gdesc { color: #4d5156; font-size: 13px; line-height: 1.45; margin-top: 2px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.gdesc em { color: var(--muted); }
+.cnts { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); align-items: center; }
+.cnt { padding: 1px 6px; border-radius: 9px; background: var(--bg); }
+.cnt.ok { background: #e3f6e8; color: #17703a; }
+.cnt.over { background: #fde7ea; color: var(--danger); }
+.card { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
+.card img, .card .noimg { display: block; width: 100%; aspect-ratio: 1.91 / 1; object-fit: cover; background: var(--bg); }
+.card .noimg { display: grid; place-items: center; color: var(--muted); font-size: 12px; }
+.card .meta { padding: 8px 10px; display: grid; gap: 2px; background: #f2f3f5; }
+.card .meta small { color: var(--muted); font-size: 10.5px; letter-spacing: .04em; }
+.card .meta b { font-size: 13px; line-height: 1.3; }
+.card .meta span { color: var(--muted); font-size: 12px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.card.x { position: relative; border-radius: 14px; }
+.card.x .cap { position: absolute; left: 8px; bottom: 8px; background: rgba(0,0,0,.65); color: #fff; font-size: 12px; padding: 2px 7px; border-radius: 4px; max-width: 85%; }
+.card.msg { border-radius: 14px; background: #f2f3f5; }
+.cardnote { font-size: 11.5px; color: var(--muted); }
+.seg[data-sharepv] button { font-size: 11.5px; }

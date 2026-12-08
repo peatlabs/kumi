@@ -16,7 +16,7 @@ const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(3
 const S = {
   schema: {}, settings: {}, menus: {}, pages: [], media: [], fontFiles: [], presets: { site: [], global: [] }, layouts: [], clip: null, sitePath: '', themeGroups: [],
   kind: 'page', slug: 'index', doc: { layout: [] }, left: 'layout', styleDraft: null, liveCss: null, openGroups: new Set(),
-  sel: null, dirty: false, hist: [], fut: [], collapsed: new Set(), expanded: new Set(), tab: 'content', drag: null,
+  sel: null, dirty: false, hist: [], fut: [], collapsed: new Set(), expanded: new Set(), tab: 'content', ptab: 'page', sec: new Map(), sharePv: 'facebook', drag: null,
 };
 
 async function api(path, opts = {}) {
@@ -577,48 +577,143 @@ function visible(node, f) {
   });
 }
 
+// ---- Right panel: icon tabs, grouped collapsible sections, compact rows ----
+const TAB_ICON = {
+  content: '<path d="M3 4h10M3 8h10M3 12h6"/>',
+  settings: '<path d="M3 5h10M3 11h10"/><circle cx="6" cy="5" r="1.6"/><circle cx="10" cy="11" r="1.6"/>',
+  advanced: '<path d="M6 4L2 8l4 4M10 4l4 4-4 4"/>',
+  page: '<rect x="3" y="2" width="10" height="12" rx="1.5"/><path d="M5.5 6h5M5.5 9h5"/>',
+  seo: '<circle cx="7" cy="7" r="4"/><path d="M10 10l3.5 3.5"/>',
+};
+const TAB_LABEL = { content: 'Content', settings: 'Style', advanced: 'Advanced', page: 'Page', seo: 'Search and share' };
+const tabsHtml = (tabs, cur, attr) => `<div class="tabs icons" role="tablist">${tabs.map((t) => `<button ${attr}="${t}" role="tab" class="${t === cur ? 'on' : ''}" title="${TAB_LABEL[t] || t}" aria-label="${TAB_LABEL[t] || t}"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${TAB_ICON[t] || TAB_ICON.settings}</svg></button>`).join('')}</div><div class="tabname">${TAB_LABEL[cur] || cur}</div>`;
+const infoBtn = (f) => (f.hint ? `<button type="button" class="info" data-info title="More about this">i</button>` : '');
+const hintDiv = (f) => (f.hint ? `<div class="hint" hidden>${h(f.hint)}</div>` : '');
+
 function fieldHtml(node, k, f) {
   const v = effective(node, k);
   const id = `f_${k}`;
-  const varBtn = ['text', 'textarea', 'link'].includes(f.type) ? `<button type="button" class="varbtn" data-var="${k}" title="Insert a {{variable}}">{{ }}</button>` : '';
-  const lbl = `<label class="lbl" for="${id}"><span>${h(f.label)}</span>${varBtn}</label>`;
-  let input = '';
+  const varBtn = ['text', 'textarea', 'link'].includes(f.type) ? `<button type="button" class="varbtn" data-var="${k}" title="Insert a {{variable}}"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 2.5C4 2.5 4 3.5 4 5s0 2-1.5 3C4 9 4 9.500 4 11s0 2.500 1.500 2.500M10.500 2.500C12 2.500 12 3.500 12 5s0 2 1.500 3c-1.500 1-1.500 1.500-1.500 3s0 2.500-1.500 2.500"/></svg></button>` : '';
+  const lbl = `<label class="lbl" for="${id}"><span>${h(f.label)}</span>${infoBtn(f)}</label>`;
+  const row = (input) => `<div class="field row">${lbl}<div class="ctl">${input}</div>${hintDiv(f)}</div>`;
   switch (f.type) {
     case 'action':
       return `<div class="field"><button class="btn primary" type="button" data-action="${h(f.action)}" style="width:100%">${h(f.label)}</button></div>`;
-    case 'select':
-      input = `<select id="${id}" data-k="${k}">${f.options.map(([l, val]) => `<option value="${h(val)}" ${String(v) === String(val) ? 'selected' : ''}>${h(l)}</option>`).join('')}</select>`;
-      break;
+    case 'select': {
+      const opts = f.options;
+      if (opts.length >= 2 && opts.length <= 4 && opts.every(([l]) => String(l).length <= 11)) {
+        return `<div class="field">${lbl}<div class="seg" data-segk="${k}">${opts.map(([l, val]) => `<button type="button" data-seg="${h(val)}" class="${String(v) === String(val) ? 'on' : ''}">${h(l)}</button>`).join('')}</div>${hintDiv(f)}</div>`;
+      }
+      return row(`<select id="${id}" data-k="${k}">${opts.map(([l, val]) => `<option value="${h(val)}" ${String(v) === String(val) ? 'selected' : ''}>${h(l)}</option>`).join('')}</select>`);
+    }
     case 'checkbox':
-      return `<div class="field check"><label><input type="checkbox" id="${id}" data-k="${k}" ${v ? 'checked' : ''}> ${h(f.label)}</label>${f.hint ? `<div class="hint">${h(f.hint)}</div>` : ''}</div>`;
+      return `<div class="field row check"><label class="lbl" for="${id}"><span>${h(f.label)}</span>${infoBtn(f)}</label><div class="ctl"><input type="checkbox" class="switch" id="${id}" data-k="${k}" ${v ? 'checked' : ''}></div>${hintDiv(f)}</div>`;
+    case 'number':
+      return row(`<input type="number" id="${id}" data-k="${k}" value="${h(v)}">`);
+    case 'color':
+      return row(`<div class="row2"><input type="color" data-k="${k}" data-color value="${/^#[0-9a-f]{6}$/i.test(v) ? v : '#ffffff'}"><input id="${id}" data-k="${k}" value="${h(v)}" placeholder="none"></div>`);
+    case 'menu':
+      return row(`<select id="${id}" data-k="${k}">${Object.keys(S.menus).map((m) => `<option ${v === m ? 'selected' : ''}>${h(m)}</option>`).join('')}</select>`);
     case 'textarea':
-      if (f.rich && effective(node, 'format') !== 'markdown') { input = richField({ id, k, value: v, rows: f.rows || 8, h, inline: f.rich === 'inline', more: !!f.more }); break; }
-      input = `<textarea id="${id}" data-k="${k}" rows="${f.rows || 4}" class="${f.mono ? 'mono' : ''}">${h(v)}</textarea>`;
-      break;
+      if (f.rich && effective(node, 'format') !== 'markdown') return `<div class="field">${lbl}${richField({ id, k, value: v, rows: f.rows || 8, h, inline: f.rich === 'inline', more: !!f.more })}${hintDiv(f)}</div>`;
+      return `<div class="field">${lbl}<div class="infield"><textarea id="${id}" data-k="${k}" rows="${f.rows || 4}" class="${f.mono ? 'mono' : ''}">${h(v)}</textarea>${varBtn}</div>${hintDiv(f)}</div>`;
     case 'offset': {
       const n = parseFloat(v);
-      input = `<div class="row2 offset"><input type="range" min="-300" max="300" step="1" data-rng="${k}" value="${/px$|^-?[\d.]+$/.test(String(v).trim()) && !Number.isNaN(n) ? n : 0}" title="Drag, or type a value like 20px, 5% or -2rem on the right"><input id="${id}" data-k="${k}" value="${h(v)}" placeholder="auto" style="max-width:90px"></div>`;
-      break;
+      return `<div class="field">${lbl}<div class="row2 offset"><input type="range" min="-300" max="300" step="1" data-rng="${k}" value="${/px$|^-?[\d.]+$/.test(String(v).trim()) && !Number.isNaN(n) ? n : 0}" title="Drag, or type a value like 20px, 5% or -2rem on the right"><input id="${id}" data-k="${k}" value="${h(v)}" placeholder="auto" style="max-width:90px"></div>${hintDiv(f)}</div>`;
     }
-    case 'number':
-      input = `<input type="number" id="${id}" data-k="${k}" value="${h(v)}">`;
-      break;
-    case 'color':
-      input = `<div class="row2"><input type="color" data-k="${k}" data-color value="${/^#[0-9a-f]{6}$/i.test(v) ? v : '#ffffff'}"><input id="${id}" data-k="${k}" value="${h(v)}" placeholder="none"></div>`;
-      break;
     case 'image':
-      input = `<div class="row2">${v ? `<img class="thumb" src="/${h(v)}" alt="">` : ''}<input id="${id}" data-k="${k}" value="${h(v)}" placeholder="media/…"><button class="btn small" type="button" data-pick="${k}">Choose</button></div>`;
-      break;
+      return `<div class="field">${lbl}<div class="row2">${v ? `<img class="thumb" src="/${h(v)}" alt="">` : ''}<input id="${id}" data-k="${k}" value="${h(v)}" placeholder="media/…"><button class="btn small" type="button" data-pick="${k}">Choose</button></div>${hintDiv(f)}</div>`;
     case 'link':
-      input = `<input id="${id}" data-k="${k}" value="${h(v)}" list="pagelist" placeholder="/page, https://…, #anchor">`;
-      break;
-    case 'menu':
-      input = `<select id="${id}" data-k="${k}">${Object.keys(S.menus).map((m) => `<option ${v === m ? 'selected' : ''}>${h(m)}</option>`).join('')}</select>`;
-      break;
+      return `<div class="field">${lbl}<div class="infield"><input id="${id}" data-k="${k}" value="${h(v)}" list="pagelist" placeholder="/page, https://…, #anchor">${varBtn}</div>${hintDiv(f)}</div>`;
     default:
-      input = `<input id="${id}" data-k="${k}" value="${h(v)}"${f.placeholder ? ` placeholder="${h(f.placeholder === '@title' ? S.settings.title || '' : f.placeholder)}"` : ''}>`;
+      return `<div class="field">${lbl}<div class="infield"><input id="${id}" data-k="${k}" value="${h(v)}"${f.placeholder ? ` placeholder="${h(f.placeholder === '@title' ? S.settings.title || '' : f.placeholder)}"` : ''}>${varBtn}</div>${hintDiv(f)}</div>`;
   }
-  return `<div class="field">${lbl}${input}${f.hint ? `<div class="hint">${h(f.hint)}</div>` : ''}</div>`;
+}
+
+// Fields with a `group` use it; otherwise a shared key prefix (image_*, title_*) forms a group, and the rest are "General".
+const RARE = /^link_(nofollow|noreferrer)$/;
+function groupFields(entries) {
+  const prefix = (k) => (k.includes('_') ? k.split('_')[0] : k === 'link' ? 'link' : '');
+  const count = {};
+  for (const [k, f] of entries) if (!f.group) count[prefix(k)] = (count[prefix(k)] || 0) + 1;
+  const groups = new Map();
+  for (const [k, f] of entries) {
+    const rare = RARE.test(k);
+    const name = rare ? 'More link options' : f.group || (prefix(k) && count[prefix(k)] >= 2 ? prefix(k)[0].toUpperCase() + prefix(k).slice(1) : 'General');
+    if (!groups.has(name)) groups.set(name, { name, rare, items: [] });
+    groups.get(name).items.push([k, f]);
+  }
+  return [...groups.values()];
+}
+function sectionsHtml(node, entries, tab) {
+  const groups = groupFields(entries);
+  if (groups.length < 2) return groups.map((g) => g.items.map(([k, f]) => fieldHtml(node, k, f)).join('')).join('');
+  return groups.map((g) => {
+    const key = `${node.type}:${tab}:${g.name}`;
+    const open = S.sec.has(key) ? S.sec.get(key) : !g.rare;
+    return `<details class="sec" data-sec="${h(key)}" ${open ? 'open' : ''}><summary>${h(g.name)}<span class="n">${g.items.length}</span></summary><div class="secbody">${g.items.map(([k, f]) => fieldHtml(node, k, f)).join('')}</div></details>`;
+  }).join('');
+}
+
+// ---- Page settings with a Search and share tab (Google result and share-card previews) ----
+const pageField = (key, label, o = {}) => {
+  const v = S.doc[key] || '';
+  const ctl = o.area
+    ? `<textarea data-page="${key}" rows="${o.rows || 3}" class="${o.mono ? 'mono' : ''}">${h(v)}</textarea>`
+    : `<input data-page="${key}" value="${h(v)}" ${o.ph ? `placeholder="${h(o.ph)}"` : ''} ${o.disabled ? 'disabled' : ''}>`;
+  const pick = o.pick ? `<button class="btn small" type="button" data-ppick="${key}">Choose</button>` : '';
+  return `<div class="field"><label class="lbl"><span>${h(label)}</span>${o.hint ? '<button type="button" class="info" data-info title="More about this">i</button>' : ''}</label>${pick ? `<div class="row2">${ctl}${pick}</div>` : ctl}${o.hint ? `<div class="hint" hidden>${h(o.hint)}</div>` : ''}</div>`;
+};
+const pageSwitch = (key, label, hint) => `<div class="field row check"><label class="lbl"><span>${h(label)}</span>${hint ? '<button type="button" class="info" data-info title="More about this">i</button>' : ''}</label><div class="ctl"><input type="checkbox" class="switch" data-page-chk="${key}" ${(key.startsWith('show') ? S.doc[key] !== false : S.doc[key]) ? 'checked' : ''}></div>${hint ? `<div class="hint" hidden>${h(hint)}</div>` : ''}</div>`;
+function firstImage(nodes) {
+  for (const n of nodes || []) {
+    for (const v of Object.values(n.props || {})) if (typeof v === 'string' && /^media\/.+\.(jpe?g|png|webp|gif|avif)$/i.test(v)) return v;
+    const c = firstImage(n.children); if (c) return c;
+  }
+  return '';
+}
+const count = (n, max) => `<span class="cnt ${n > max ? 'over' : n && n >= max * 0.5 ? 'ok' : ''}">${n} / ${max}</span>`;
+function seoPreviewHtml() {
+  const p = S.doc;
+  const site = S.settings.title || '';
+  const title = p.pageTitle || (site && p.slug !== 'index' ? `${p.title} – ${site}` : p.title) || 'Untitled';
+  const base = String(S.settings.siteUrl || '').replace(/\/+$/, '');
+  const host = base.replace(/^https?:\/\//, '') || 'yourdomain.com';
+  const path = p.slug === 'index' ? '' : ` › ${p.slug}`;
+  const desc = p.description || '';
+  const sTitle = p.shareTitle || title;
+  const sDesc = p.shareDescription || desc;
+  const img = p.shareImage || firstImage(S.doc.children || S.doc.sections || S.doc.tree) || firstImage(root()) || S.settings.shareImage || '';
+  const pv = S.sharePv || 'facebook';
+  const image = img ? `<img src="/${h(img)}" alt="">` : '<div class="noimg">No image</div>';
+  const card = pv === 'x'
+    ? `<div class="card x">${image}<div class="cap">${h(sTitle)}</div></div><div class="cardnote">X shows the image with the title over it.</div>`
+    : pv === 'messages'
+      ? `<div class="card msg">${image}<div class="meta"><b>${h(sTitle)}</b><span>${h(host)}</span></div></div>`
+      : `<div class="card fb">${image}<div class="meta"><small>${h(host.toUpperCase())}</small><b>${h(sTitle)}</b><span>${h(sDesc)}</span></div></div>`;
+  return `<div class="pvlabel">Search result</div>
+    <div class="gres"><div class="gsite"><i></i><div><b>${h(site || host)}</b><small>${h(host)}${h(path)}</small></div></div><div class="gtitle">${h(title)}</div><div class="gdesc">${h(desc) || '<em>No description yet. Search engines will pick text from the page.</em>'}</div></div>
+    <div class="cnts">Title ${count(title.length, 60)} Description ${count(desc.length, 160)}</div>
+    <div class="pvlabel">Share card</div>
+    <div class="seg" data-sharepv>${[['facebook', 'Facebook'], ['x', 'X'], ['messages', 'Messages']].map(([id, l]) => `<button type="button" data-spv="${id}" title="${id === 'facebook' ? 'Facebook and LinkedIn' : id === 'x' ? 'X' : 'Messages'}" class="${pv === id ? 'on' : ''}">${l}</button>`).join('')}</div>
+    ${card}${img && !p.shareImage ? '<div class="cardnote">Using an image found on the page. Choose one below to override.</div>' : ''}`;
+}
+function pagePanelHtml() {
+  const p = S.doc;
+  const tabs = ['page', 'seo', 'advanced'];
+  if (!tabs.includes(S.ptab)) S.ptab = 'page';
+  let body = '';
+  if (S.ptab === 'page') {
+    body = pageField('title', 'Title') + pageField('slug', 'Slug', { disabled: p.slug === 'index', hint: 'Folder name in the built site. “index” is the home page. A page with the slug “404” becomes the page visitors see when an address doesn’t exist.' }) +
+      pageField('pageTitle', 'Browser title', { ph: 'Title – Site title', hint: 'Overrides “Title – Site title”.' }) +
+      pageField('description', 'Meta description', { area: true, rows: 3 });
+  } else if (S.ptab === 'seo') {
+    body = `<div id="seoPrev" class="seoprev">${seoPreviewHtml()}</div>
+      <details class="sec" open><summary>Share and search settings</summary><div class="secbody">${pageField('shareTitle', 'Share title', { ph: 'Same as page title', hint: 'Shown when the link is shared. Empty uses the page title.' })}${pageField('shareDescription', 'Share description', { area: true, rows: 2, hint: 'Empty uses the meta description.' })}${pageField('shareImage', 'Share image', { ph: 'media/share.jpg', pick: true, hint: 'About 1200 × 630 px. Empty uses an image from the page, then the site share image. Needs the site address in Site settings.' })}${pageField('canonical', 'Canonical address', { ph: '/other-page or https://…', hint: 'Only if this page repeats another one. Empty uses this page’s own address.' })}${pageSwitch('noindex', 'Hide from search engines', 'Also leaves the page out of the sitemap.')}</div></details>`;
+  } else {
+    body = pageField('scripts', 'Page scripts', { area: true, rows: 3, mono: true, hint: 'One path per line, e.g. js/table.js.' }) + pageSwitch('showHeader', 'Show shared header') + pageSwitch('showFooter', 'Show shared footer');
+  }
+  return `<div class="pane-head">Page settings</div>${tabsHtml(tabs, S.ptab, 'data-ptab')}<div class="fields">${body}</div>`;
 }
 
 function renderPanel() {
@@ -629,22 +724,7 @@ function renderPanel() {
       el.innerHTML = `<div class="pane-head">${S.kind === 'header' ? 'Header' : 'Footer'}</div><div class="empty">This is the shared ${S.kind}. It is included on every page. Select an element in the layout or preview to edit it. Put a <b>Navbar</b> element in the header for your menu.</div>`;
       return;
     }
-    const p = S.doc;
-    el.innerHTML = `<div class="pane-head">Page settings</div><div class="fields">
-      <div class="field"><label class="lbl">Title</label><input data-page="title" value="${h(p.title)}"></div>
-      <div class="field"><label class="lbl">Slug</label><input data-page="slug" value="${h(p.slug)}" ${p.slug === 'index' ? 'disabled' : ''}><div class="hint">Folder name in the built site. “index” is the home page. A page with the slug “404” becomes the page visitors see when an address doesn't exist.</div></div>
-      <div class="field"><label class="lbl">Full browser title (optional)</label><input data-page="pageTitle" value="${h(p.pageTitle || '')}"><div class="hint">Overrides “Title – Site title”.</div></div>
-      <div class="field"><label class="lbl">Meta description</label><textarea data-page="description" rows="3">${h(p.description)}</textarea></div>
-      <div class="group-title">Search &amp; sharing</div>
-      <div class="field check"><label><input type="checkbox" data-page-chk="noindex" ${p.noindex ? 'checked' : ''}> Hide this page from search engines (and leave it out of the sitemap)</label></div>
-      <div class="field"><label class="lbl">Canonical address (optional)</label><input data-page="canonical" value="${h(p.canonical || '')}" placeholder="/other-page or https://…"><div class="hint">Only if this page repeats another one. Leave empty and Kumi uses this page's own address.</div></div>
-      <div class="field"><label class="lbl">Share title (optional)</label><input data-page="shareTitle" value="${h(p.shareTitle || '')}"><div class="hint">Shown when the link is shared. Empty uses the page title.</div></div>
-      <div class="field"><label class="lbl">Share description (optional)</label><textarea data-page="shareDescription" rows="2">${h(p.shareDescription || '')}</textarea><div class="hint">Empty uses the meta description.</div></div>
-      <div class="field"><label class="lbl">Share image (optional)</label><input data-page="shareImage" value="${h(p.shareImage || '')}" placeholder="media/share.jpg"><div class="hint">About 1200 × 630 px. Empty uses the site's share image. Needs the site address in Site settings.</div></div>
-      <div class="field"><label class="lbl">Page scripts (one path per line, e.g. js/table.js)</label><textarea class="mono" data-page="scripts" rows="3">${h(p.scripts || '')}</textarea></div>
-      <div class="field check"><label><input type="checkbox" data-page-chk="showHeader" ${p.showHeader !== false ? 'checked' : ''}> Show shared header</label></div>
-      <div class="field check"><label><input type="checkbox" data-page-chk="showFooter" ${p.showFooter !== false ? 'checked' : ''}> Show shared footer</label></div>
-      <div class="hint">Click anything in the preview, or an item in the layout tree, to edit it.</div></div>`;
+    el.innerHTML = pagePanelHtml() + `<datalist id="pagelist">${S.pages.map((p) => `<option value="${p.slug === 'index' ? '/' : '/' + p.slug}">${h(p.title)}</option>`).join('')}</datalist>`;
     return;
   }
   const node = info.node;
@@ -652,11 +732,10 @@ function renderPanel() {
   const entries = Object.entries(d.fields).filter(([, f]) => visible(node, f));
   const tabs = [...new Set(entries.map(([, f]) => f.tab || 'content'))];
   if (!tabs.includes(S.tab)) S.tab = tabs[0] || 'content';
-  const LABEL = { content: 'Content', settings: 'Settings', advanced: 'Advanced' };
   const par = d.item && info.parent;
   el.innerHTML = `<div class="pane-head">${par ? `<button class="btn small" id="backParent" title="Back to ${h(def(par.type).title)}">← ${h(def(par.type).title)}</button>` : ''}<span class="grow">${h(par ? itemLabel(node, info.index) : d.title)}</span><button class="eye big ${node.props?.hidden ? 'on' : ''}" data-hide title="${node.props?.hidden ? 'Hidden: click to show' : 'Hide'}">◉</button><button class="btn small" id="presetBtn" title="Save this and everything inside it as a preset">☆ Preset</button></div>
-    ${tabs.length > 1 ? `<div class="tabs">${tabs.map((t) => `<button data-tab="${t}" class="${t === S.tab ? 'on' : ''}">${LABEL[t] || t}</button>`).join('')}</div>` : ''}
-    <div class="fields">${node.type === 'row' && S.tab === 'settings' ? `<div class="layoutbox">${layoutBars((node.children || []).map((c) => c.props?.width_medium || '1-1'))}<small>${layoutName(node.children || [])}</small><button class="btn small" id="changeLayout">Change layout</button></div>` : ''}${entries.filter(([, f]) => (f.tab || 'content') === S.tab).map(([k, f]) => fieldHtml(node, k, f)).join('') || '<div class="hint">No settings.</div>'}
+    ${tabs.length > 1 ? tabsHtml(tabs, S.tab, 'data-tab') : ''}
+    <div class="fields">${node.type === 'row' && S.tab === 'settings' ? `<div class="layoutbox">${layoutBars((node.children || []).map((c) => c.props?.width_medium || '1-1'))}<small>${layoutName(node.children || [])}</small><button class="btn small" id="changeLayout">Change layout</button></div>` : ''}${sectionsHtml(node, entries.filter(([, f]) => (f.tab || 'content') === S.tab), S.tab) || '<div class="hint">No settings.</div>'}
     ${d.accepts?.some((t) => def(t).item) ? itemsHtml(node, d) : ''}
     ${S.tab === 'settings' && !d.item ? styleLinksHtml(node, info) : ''}
     ${d.item && isContainer(node.type) && S.tab === 'content' ? contentHtml(node) : ''}</div>
@@ -744,6 +823,7 @@ function setupPanel() {
     if (t.dataset.page) {
       change(() => (S.doc[t.dataset.page] = t.value), `page.${t.dataset.page}`);
       if (t.dataset.page === 'title') refreshDocSelect();
+      const sp = el.querySelector('#seoPrev'); if (sp) sp.innerHTML = seoPreviewHtml();
       return;
     }
     if (t.dataset.pageChk) return change(() => (S.doc[t.dataset.pageChk] = t.checked));
@@ -769,6 +849,7 @@ function setupPanel() {
     }
   };
   el.addEventListener('input', onField);
+  el.addEventListener('toggle', (e) => { const d = e.target.closest?.('[data-sec]'); if (d) S.sec.set(d.dataset.sec, d.open); }, true);
   // Selects / checkboxes / images may change which fields are visible.
   el.addEventListener('change', (e) => {
     if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox' || e.target.dataset.k === 'image' || e.target.dataset.k === 'src') renderPanel();
@@ -777,6 +858,16 @@ function setupPanel() {
   el.addEventListener('click', async (e) => {
     const tab = e.target.closest('[data-tab]');
     if (tab) { S.tab = tab.dataset.tab; return renderPanel(); }
+    const ptab = e.target.closest('[data-ptab]');
+    if (ptab) { S.ptab = ptab.dataset.ptab; return renderPanel(); }
+    const info = e.target.closest('[data-info]');
+    if (info) { const hn = info.closest('.field').querySelector('.hint'); if (hn) hn.hidden = !hn.hidden; info.classList.toggle('on', !hn.hidden); return; }
+    const seg = e.target.closest('[data-seg]');
+    if (seg) { const k = seg.closest('[data-segk]').dataset.segk; setProp(find(S.sel).node, k, seg.dataset.seg); return renderPanel(); }
+    const spv = e.target.closest('[data-spv]');
+    if (spv) { S.sharePv = spv.dataset.spv; $('#seoPrev').innerHTML = seoPreviewHtml(); return; }
+    const ppick = e.target.closest('[data-ppick]');
+    if (ppick) { const v = await pickMedia(); if (v) { change(() => (S.doc[ppick.dataset.ppick] = v), `page.${ppick.dataset.ppick}`); renderPanel(); } return; }
     if (e.target.id === 'addItem' || e.target.id === 'addContent') return addInto(S.sel);
     if (e.target.id === 'backParent') return select(find(S.sel).parent.id);
     if (e.target.closest('[data-hide]')) return toggleHide(S.sel);
