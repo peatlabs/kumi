@@ -4,6 +4,7 @@ import { openTableEditor, blankData } from '/editor/table-editor.js';
 import { openSites } from '/editor/sites-panel.js';
 import { openPublish } from '/editor/publish-panel.js';
 import { openA11y } from '/editor/a11y-panel.js';
+import { checkTree } from '/editor/a11y-checks.js';
 import { richField, mountRich } from '/editor/rich-text.js';
 import { cardsHtml, wire } from '/editor/templates-ui.js';
 import { styleHtml, settingsFor, paintWells } from '/editor/style-panel.js';
@@ -164,6 +165,7 @@ function renderTree() {
   const el = $('#tree');
   const title = S.kind === 'page' ? 'Layout' : S.kind === 'header' ? 'Header' : 'Footer';
   const rows = [];
+  const a11y = checkTree(root(), S.kind);
   const gap = (parentId, index, parentType) => (accepts(parentType).length ? `<div class="gap" data-gap="${parentId || ''}" data-index="${index}"><button tabindex="-1" aria-label="Add here"><i>+</i><span>${parentType === 'root' ? 'Add Section' : 'Add'}</span></button></div>` : '');
   // A row with a single column is just a wrapper: hide it and show the column's elements directly.
   // Small header above every row: its layout, a way to pick the row (settings), change the layout, or delete it.
@@ -217,7 +219,7 @@ function renderTree() {
           <button data-act="dup" title="Duplicate">⧉</button>
           <button data-act="preset" title="Save to library">☆</button>
           <button data-act="del" title="Delete">✕</button>
-        </span><button class="eye ${hid ? 'on' : ''}" data-act="hide" title="${hid ? 'Hidden: click to show' : 'Hide'}">◉</button></div>`);
+        </span>${a11y.has(n.id) ? `<span class="a11y-chip" title="${h(a11y.get(n.id).join('\n'))}">!</span>` : ''}<button class="eye ${hid ? 'on' : ''}" data-act="hide" title="${hid ? 'Hidden: click to show' : 'Hide'}">◉</button></div>`);
       if (open && (kids.length || d.item)) {
         rows.push(`<div class="kids d${depth % 4}">`);
         if (d.item && !kids.length) rows.push(gap(n.id, 0, n.type));
