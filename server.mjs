@@ -11,7 +11,8 @@ import { listSites, addSite, updateSite, removeSite, activate, initActive, getSi
 import * as publisher from './lib/publish.mjs';
 import { schemaForClient } from './lib/elements.mjs';
 import { compileTheme, compileThemeWithValues, THEME_GROUPS } from './lib/styles.mjs';
-import { build } from './build.mjs';
+import { build, stage } from './build.mjs';
+import { analyze, MANUAL } from './lib/preflight.mjs';
 import { buildExtension } from './lib/mcpb.mjs';
 import { loadLibrary, status as library } from './lib/plugins.mjs';
 import { inlineSource } from './lib/inline.mjs';
@@ -365,6 +366,35 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true });
     }
     if (p === '/api/publish/status' && req.method === 'GET') return send(res, 200, PUBLISH);
+
+    // ── Preflight: checks the site as it would be built, never changes anything ──
+    if (p === '/api/preflight' && req.method === 'GET') {
+      let st = null;
+      try {
+        st = await stage({ quick: true });
+        const cur = getSite(listSites().active);
+        const res2 = await analyze({ ...st, siteDir: SITE, publish: cur && cur.publish });
+        let ticks = {};
+        ticks = (readJson(path.join(SITE, '.kumi', 'preflight.json'), {}) || {}).ticks || {};
+        res2.manual = MANUAL.map(([id, title, detail]) => ({ id, title, detail, done: !!ticks[id] }));
+        return send(res, 200, res2);
+      } catch (e) {
+        return send(res, 500, { error: e.message });
+      } finally {
+        if (st && st.dist) fs.rmSync(st.dist, { recursive: true, force: true });
+      }
+    }
+    if (p === '/api/preflight/manual' && req.method === 'PUT') {
+      const { id, done } = await json(req);
+      if (!MANUAL.some((m) => m[0] === id)) return send(res, 400, { error: 'Unknown item.' });
+      const f = path.join(SITE, '.kumi', 'preflight.json');
+      let d = { ticks: {} };
+      d = readJson(f, { ticks: {} }) || { ticks: {} }; d.ticks ||= {};
+      if (done) d.ticks[id] = true; else delete d.ticks[id];
+      fs.mkdirSync(path.dirname(f), { recursive: true });
+      writeJson(f, d);
+      return send(res, 200, { ok: true });
+    }
 
     if (p === '/api/build' && req.method === 'POST') {
       try {

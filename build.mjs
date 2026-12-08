@@ -36,7 +36,8 @@ function syncOutput(stage, out) {
   return files;
 }
 
-export async function build() {
+// Build into a temporary folder. `quick` skips the slow image, favicon and CSS-trimming steps (Preflight only needs to read the files).
+export async function stage({ quick = false } = {}) {
   if (!SITE) throw new Error('No site is open.');
   const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'kumi-build-'));
   fs.mkdirSync(path.join(dist, 'css'), { recursive: true });
@@ -56,13 +57,14 @@ export async function build() {
     warnings.push(...d.warnings);
   }
 
-  const written = [];
+  const written = [], rendered = [];
   for (const page of site.pages) {
     const slug = page.slug.replace(/^\/+|\/+$/g, '');
     const flat = site.settings.urlStyle === 'flat';
     const notFound = isNotFound(page);   // the 404 page is always 404.html at the top, whatever the URL style
     const depth = slug === 'index' || notFound ? 0 : flat ? slug.split('/').length - 1 : slug.split('/').length;
     const { html, warnings: w, lint } = renderPage(site, page, { root: '../'.repeat(depth) });
+    rendered.push({ page, html, lint });
     if (page.review) warnings.push(`${page.slug}: this page is still an unedited starter template (open it, read it and edit it before you publish).`);
     warnings.push(...w.map((x) => `${page.slug}: ${x}`), ...lint.map((x) => `${page.slug} (accessibility): ${x}`));
     const out = slug === 'index' ? 'index.html' : notFound ? '404.html' : flat ? `${slug}.html` : `${slug}/index.html`;
@@ -77,9 +79,15 @@ export async function build() {
     if (file.endsWith('.html')) written.push(file);
   }
   checkLinks(dist, warnings);
+  if (quick) return { dist, site, warnings, written, rendered };
   await generateFavicons(SITE, site.settings, dist, warnings);
   const uikit = await trimUikit(dist, site.settings, warnings);
   const speed = await optimize(dist, site.settings, warnings);
+  return { dist, site, warnings, written, rendered, uikit, speed };
+}
+
+export async function build() {
+  const { dist, warnings, written, uikit, speed } = await stage();
   const files = syncOutput(dist, DIST);
   fs.rmSync(dist, { recursive: true, force: true });
   return { dist: DIST, pages: written, files: files.length, speed, uikit, warnings: [...new Set(warnings)] };

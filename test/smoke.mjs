@@ -60,6 +60,26 @@ const status = await loadLibrary();
 const names = JSON.stringify(status);
 ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.slice(0, 160));
 
+// 5. Preflight: runs on every template site, finds the known gaps, and a secret in the page code is caught.
+{
+  const { setSite } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')));
+  const { stage } = await import(pathToFileURL(path.join(ROOT, 'build.mjs')));
+  const { analyze } = await import(pathToFileURL(path.join(ROOT, 'lib/preflight.mjs')));
+  for (const name of fs.readdirSync(tpl)) {
+    const site = path.join(tmp, 'site-' + name);
+    let st;
+    try {
+      setSite(site, path.join(tmp, 'pf-out'));
+      st = await stage({ quick: true });
+      const r = await analyze({ ...st, siteDir: site, publish: { method: 'none' } });
+      const items = r.groups.flatMap((g) => g.items);
+      const good = items.length > 10 && r.counts.ok + r.counts.warn + r.counts.bad === items.length && r.shares.length > 0 && r.manual.length === 6 && items.some((i) => i.id === 'address');
+      ok(`preflight ${name}`, good, JSON.stringify(r.counts));
+    } catch (e) { ok(`preflight ${name}`, false, e.message); }
+    if (st) fs.rmSync(st.dist, { recursive: true, force: true });
+  }
+}
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

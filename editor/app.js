@@ -4,6 +4,7 @@ import { openTableEditor, blankData } from '/editor/table-editor.js';
 import { openSites } from '/editor/sites-panel.js';
 import { openPublish } from '/editor/publish-panel.js';
 import { openA11y } from '/editor/a11y-panel.js';
+import { openPreflight } from '/editor/preflight-panel.js';
 import { openConnect } from '/editor/connect-panel.js';
 import { checkTree } from '/editor/a11y-checks.js';
 import { richField, mountRich } from '/editor/rich-text.js';
@@ -1862,7 +1863,15 @@ async function boot() {
     S.pages = (await api('/api/state')).pages;
     openDoc('page:index');
   };
-  $('#preflight').onclick = () => toast('Preflight is on its way. This button will check the site before it goes live.');
+  const preflightFix = async (fix) => {
+    if (fix.type === 'page') { if (S.dirty) await save(); if (`${S.kind}:${S.slug}` !== `page:${fix.slug}`) await openDoc(`page:${fix.slug}`); }
+    else if (fix.type === 'settings') openSettings(fix.tab || 'site');
+    else if (fix.type === 'a11y') $('#a11y').click();
+    else if (fix.type === 'newpage') newPageFlow();
+    else showSites(false, S.siteId);
+  };
+  const runPreflight = async () => { if (S.dirty) await save(); openPreflight({ api, h, toast, onFix: preflightFix }); };
+  $('#preflight').onclick = runPreflight;
   $('#undo').onclick = undo;
   $('#redo').onclick = redo;
   $('#save').onclick = save;
@@ -1875,7 +1884,7 @@ async function boot() {
     if (`${S.kind}:${S.slug}` !== (kind === 'page' ? want : `${kind}:${kind}`)) await openDoc(want);
     if (id) select(id, { scroll: true });
   } });
-  $('#publish').onclick = async () => { if (S.dirty) await save(); openPublish({ api, h, toast }); };
+  $('#publish').onclick = async () => { if (S.dirty) await save(); openPublish({ api, h, toast, onPreflight: runPreflight }); };
   $('#openLive').onclick = () => window.open(`/live/${S.kind === 'page' ? S.slug : 'index'}.html`, 'pb-live');
   $('#openSettings').onclick = () => openSettings();
   $('#devices').addEventListener('click', (e) => {
