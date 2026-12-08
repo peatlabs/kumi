@@ -587,7 +587,7 @@ function fieldHtml(node, k, f) {
       input = `<select id="${id}" data-k="${k}">${f.options.map(([l, val]) => `<option value="${h(val)}" ${String(v) === String(val) ? 'selected' : ''}>${h(l)}</option>`).join('')}</select>`;
       break;
     case 'checkbox':
-      return `<div class="field check"><label><input type="checkbox" id="${id}" data-k="${k}" ${v ? 'checked' : ''}> ${h(f.label)}</label></div>`;
+      return `<div class="field check"><label><input type="checkbox" id="${id}" data-k="${k}" ${v ? 'checked' : ''}> ${h(f.label)}</label>${f.hint ? `<div class="hint">${h(f.hint)}</div>` : ''}</div>`;
     case 'textarea':
       if (f.rich && effective(node, 'format') !== 'markdown') { input = richField({ id, k, value: v, rows: f.rows || 8, h, inline: f.rich === 'inline', more: !!f.more }); break; }
       input = `<textarea id="${id}" data-k="${k}" rows="${f.rows || 4}" class="${f.mono ? 'mono' : ''}">${h(v)}</textarea>`;
