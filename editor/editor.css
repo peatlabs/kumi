@@ -758,3 +758,43 @@ input.switch:checked::after { transform: translateX(12px); }
 .rowbox .rowbar:hover, .rowbox .rowbar.sel { background: #e6edf6; }
 
 #modal2 { position: fixed; inset: 0; background: rgba(20,24,31,.5); display: flex; align-items: center; justify-content: center; z-index: 60; }
+
+/* ---- Right panel: group titles are bold and blue, outlines darker, so it is easy to see where the next group starts ---- */
+details.sec { border-color: #aab3c2; }
+details.sec > summary { color: var(--accent); font-weight: 700; font-size: 13px; }
+details.sec > summary::before { border-color: var(--accent); }
+details.sec[open] > summary { border-bottom: 1px solid #d3d9e3; }
+details.sec > summary .n { color: var(--muted); font-weight: 400; }
+
+/* ---- Layout tree, tighter: elements use the row's own inset, and an open container becomes a blue box holding its items ---- */
+.rowbox { padding: 2px 6px 6px; border-color: #9fb0c7; }
+.rowbox .trow.el, .rowbox .trow.cont, .rowbox .trow.item { margin-left: 0; margin-right: 0; }
+.trow.el.item { margin-left: 0; }
+.kids, .kids.d1, .kids.d2, .kids.d3 { border: 0; }
+.trow.item { background: #fff; border-color: #e3e7ed; }
+.trow.item.sel { border-color: var(--accent); background: var(--accent-soft); }
+.trow.item + .kids { border-left: 0; }
+.cbox { border: 1.5px solid #2f7de1; border-radius: 8px; background: #f2f8ff; margin-top: 4px; padding-bottom: 4px; }
+.cbox > .trow { margin: -1px -1px 0; border-radius: 7px 7px 0 0; background: #2f7de1; border-color: #2f7de1; box-shadow: none; --rb: #2f7de1; }
+.cbox > .trow:hover { background: #2570cf; --rb: #2570cf; }
+.cbox > .trow.sel { background: #1b5fba; border-color: #1b5fba; box-shadow: none; }
+.cbox > .trow .tt, .cbox > .trow .tw { color: #fff; }
+.cbox > .trow .tm { color: rgba(255,255,255,.8); }
+.cbox > .trow .ti { background: rgba(255,255,255,.2); color: #fff; }
+.cbox > .kids { padding: 0 6px 2px 16px; }
+.cbox > .kids .gap { margin: 0; }
+.cbox > .kids .trow.el, .cbox > .kids .trow.cont, .cbox > .kids .trow.item { margin-left: 0; margin-right: 0; }
+.cbox.sel { box-shadow: 0 0 0 1px #1b5fba; }
+.cbox .cbox { margin-top: 4px; }
+
+/* Drag and drop: a clear target line, taller strips between rows while dragging */
+#tree.dnd .gap { height: 12px; }
+#tree.dnd .colcell .gap { height: auto; }
+.gap.drop-on::after { content: ''; position: absolute; left: 4px; right: 4px; top: 50%; height: 3px; margin-top: -1.5px; background: var(--accent); border-radius: 2px; z-index: 4; }
+.gap.empty.drop-on { background: var(--accent-soft); border-radius: 8px; outline: 2px solid var(--accent); }
+.gap.empty.drop-on::after { display: none; }
+.trow.drop-before::before, .trow.drop-after::after { height: 3px; border-radius: 2px; left: 2px; right: 2px; z-index: 4; }
+.trow.drop-inside { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--accent-soft); }
+.cbox > .trow.drop-inside { background: #1b5fba; outline-color: #fff; }
+.secbox.drop-before { box-shadow: 0 -4px 0 var(--accent); } .secbox.drop-after { box-shadow: 0 4px 0 var(--accent); }
+.trow.dragging { opacity: .5; }

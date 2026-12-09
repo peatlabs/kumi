@@ -250,6 +250,8 @@ function renderTree() {
       if (n.type === 'section') { meta = n.props?.style ? String(n.props.style) : 'No style'; rows.push(`<div class="secbox st-${h(n.props?.style || 'none')}">`); }
       if (d.item) { label = itemLabel(n, (find(n.id)?.list || []).indexOf(n)); meta = !isContainer(n.type) ? snippet(n) : kids.length ? `${kids.length} element${kids.length > 1 ? 's' : ''}` : 'empty'; }
       const hid = !!n.props?.hidden;
+      const boxed = n.type !== 'section' && open && (kids.length || d.item) && isContainer(n.type);
+      if (boxed) rows.push(`<div class="cbox ${S.sel === n.id ? 'sel' : ''}">`);
       rows.push(`<div class="trow ${kind} ${d.item ? 'item' : ''} ${S.sel === n.id ? 'sel' : ''} ${S.multi.has(n.id) ? 'multi' : ''} ${hid ? 'hid' : ''}" data-id="${n.id}" title="${h(label)}" draggable="true">
         <span class="tw" data-act="toggle">${shown(kids) || (d.item && isContainer(n.type)) ? (open ? '▾' : '▸') : ''}</span>
         <span class="ti ${kind === 'sec' ? '' : 'tg-' + (d.item ? 'purple' : tone(n))}" ${d.item && isContainer(n.type) ? 'title="This item\'s content is elements"' : ''}>${kind === 'sec' ? '' : d.item && isContainer(n.type) ? '⊞' : icon(n.type)}</span>
@@ -267,6 +269,7 @@ function renderTree() {
         walk(kids, depth + 1, n.type, n.id);
         rows.push('</div>');
       }
+      if (boxed) rows.push('</div>');
       if (n.type === 'section') rows.push('</div>');
       rows.push(gap(parentId, i + 1, parentType));
     });
@@ -620,46 +623,100 @@ function setupDnd() {
     if (many) tree.querySelectorAll('.trow.multi').forEach((x) => x.classList.add('dragging'));
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', r.dataset.id);
+    setTimeout(() => tree.classList.add('dnd'), 0);
   });
-  const clear = () => tree.querySelectorAll('.drop-before,.drop-after,.drop-inside').forEach((x) => x.classList.remove('drop-before', 'drop-after', 'drop-inside'));
-  const zone = (e, r) => {
+  const MARKS = '.drop-before,.drop-after,.drop-inside,.drop-on';
+  const clear = () => tree.querySelectorAll(MARKS).forEach((x) => x.classList.remove('drop-before', 'drop-after', 'drop-inside', 'drop-on'));
+  const listOf = (parentId) => (parentId ? find(parentId)?.node.children : root());
+  const typeOf = (parentId) => (parentId ? find(parentId)?.node.type : 'root');
+  // Dropping on a row of the tree: top and bottom edges place beside it, the middle places inside (containers only).
+  const rowTarget = (e, r, dragged) => {
+    const t = find(r.dataset.id);
+    if (!t) return null;
+    if (dragged.some((x) => r.dataset.id === x.node.id || contains(x.node, r.dataset.id))) return null;
     const b = r.getBoundingClientRect();
     const y = (e.clientY - b.top) / b.height;
-    return y < 0.28 ? 'before' : y > 0.72 ? 'after' : 'inside';
-  };
-  // Resolve where a drop would land, or null when not allowed.
-  const target = (e) => {
-    const r = e.target.closest('.trow');
-    if (!r || !S.drag) return null;
-    const dragged = S.drag.ids.map((id) => find(id)).filter(Boolean);
-    if (!dragged.length || dragged.some((x) => r.dataset.id === x.node.id || contains(x.node, r.dataset.id))) return null;
-    const t = find(r.dataset.id);
-    let z = zone(e, r);
-    if (z === 'inside' && !dragged.every((x) => canContain(t.node.type, x.node.type))) z = 'after';
+    const box = r.closest('.cbox, .secbox') || r;
+    const isSec = t.node.type === 'section';
+    const canIn = dragged.every((x) => canContain(t.node.type, x.node.type));
+    let z;
+    if (isSec && dragged.some((x) => x.node.type !== 'section')) z = canIn ? 'inside' : null;
+    else if (isSec) z = y < 0.5 ? 'before' : 'after';
+    else if (canIn) z = y < 0.25 ? 'before' : y > 0.75 ? 'after' : 'inside';
+    else z = y < 0.5 ? 'before' : 'after';
+    if (!z) return null;
+    const open = !!r.nextElementSibling?.classList.contains('kids');
+    let first = false;
+    if (z === 'after' && open && canIn) { z = 'inside'; first = true; }   // under an open container's header means "at its start"
     const parentType = z === 'inside' ? t.node.type : t.parent ? t.parent.type : 'root';
     if (!dragged.every((x) => canContain(parentType, x.node.type))) return null;
-    return { r, t, z, dragged };
+    return { mark: isSec && z !== 'inside' ? box : r, z, kind: 'row', t, first };
+  };
+  // Dropping on one of the thin "+" strips between rows, or on an empty column.
+  const gapTarget = (g, dragged) => {
+    const parentId = g.dataset.gap || null;
+    const pt = typeOf(parentId);
+    if (!pt || !dragged.every((x) => canContain(pt, x.node.type))) return null;
+    if (parentId && dragged.some((x) => parentId === x.node.id || contains(x.node, parentId))) return null;
+    return { mark: g, z: 'on', kind: 'gap', parentId, index: +g.dataset.index };
+  };
+  const target = (e) => {
+    if (!S.drag) return null;
+    const dragged = S.drag.ids.map((id) => find(id)).filter(Boolean);
+    if (!dragged.length) return null;
+    const r = e.target.closest?.('.trow');
+    if (r && r.dataset.id) { const d = rowTarget(e, r, dragged); if (d) return { ...d, dragged }; }
+    const g = e.target.closest?.('.gap');
+    if (g) { const d = gapTarget(g, dragged); if (d) return { ...d, dragged }; }
+    // Not exactly on something: take the nearest row or gap (inside the same column if the pointer is in one).
+    const scope = e.target.closest?.('.colcell') || tree;
+    let best = null, bd = 28;
+    for (const c of scope.querySelectorAll('.trow, .gap')) {
+      if (scope === tree && c.closest('.colcell')) continue;
+      const b = c.getBoundingClientRect();
+      if (!b.height) continue;
+      const dist = e.clientY < b.top ? b.top - e.clientY : e.clientY > b.bottom ? e.clientY - b.bottom : 0;
+      const d2 = dist - (c.classList.contains('gap') ? 3 : 0);
+      if (d2 < bd) {
+        const d = c.classList.contains('gap') ? gapTarget(c, dragged) : c.dataset.id ? rowTarget({ clientY: e.clientY < b.top ? b.top + 1 : b.bottom - 1 }, c, dragged) : null;
+        if (d) { best = { ...d, dragged }; bd = d2; }
+      }
+    }
+    return best;
+  };
+  const autoscroll = (e) => {
+    const b = tree.getBoundingClientRect();
+    const edge = 46;
+    if (e.clientY < b.top + edge) tree.scrollTop -= Math.ceil((b.top + edge - e.clientY) / 3);
+    else if (e.clientY > b.bottom - edge) tree.scrollTop += Math.ceil((e.clientY - (b.bottom - edge)) / 3);
   };
   tree.addEventListener('dragover', (e) => {
+    autoscroll(e);
     const d = target(e);
     clear();
     if (!d) return;
     e.preventDefault();
-    d.r.classList.add(`drop-${d.z}`);
+    e.dataTransfer.dropEffect = 'move';
+    d.mark.classList.add(`drop-${d.z}`);
   });
   tree.addEventListener('dragleave', (e) => { if (!tree.contains(e.relatedTarget)) clear(); });
-  tree.addEventListener('dragend', () => { S.drag = null; clear(); tree.querySelectorAll('.dragging').forEach((x) => x.classList.remove('dragging')); });
+  tree.addEventListener('dragend', () => { S.drag = null; tree.classList.remove('dnd'); clear(); tree.querySelectorAll('.dragging').forEach((x) => x.classList.remove('dragging')); });
   tree.addEventListener('drop', (e) => {
     const d = target(e);
     clear();
+    tree.classList.remove('dnd');
     if (!d) return;
     e.preventDefault();
     const nodes = d.dragged.map((x) => x.node);
     change(() => {
+      // Work out the destination before removing anything, then correct for items that leave the same list ahead of it.
+      let dest, at;
+      if (d.kind === 'gap') { dest = listOf(d.parentId); at = d.index; }
+      else if (d.z === 'inside') { dest = (find(d.t.node.id).node.children ||= []); at = d.first ? 0 : dest.length; }
+      else { dest = d.t.list; at = d.t.index + (d.z === 'after' ? 1 : 0); }
+      const before = nodes.filter((n) => { const f = find(n.id); return f && f.list === dest && f.index < at; }).length;
       for (const n of nodes) { const from = find(n.id); from.list.splice(from.index, 1); }
-      const t = find(d.t.node.id);
-      if (d.z === 'inside') (t.node.children ||= []).push(...nodes);
-      else t.list.splice(t.index + (d.z === 'after' ? 1 : 0), 0, ...nodes);
+      dest.splice(at - before, 0, ...nodes);
     });
     S.drag = null;
   });
