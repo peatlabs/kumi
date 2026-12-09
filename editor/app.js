@@ -206,7 +206,7 @@ function renderTree() {
   const title = S.kind === 'page' ? 'Layout' : S.kind === 'header' ? 'Header' : 'Footer';
   const rows = [];
   const a11y = checkTree(root(), S.kind);
-  const gap = (parentId, index, parentType) => (accepts(parentType).length ? `<div class="gap" data-gap="${parentId || ''}" data-index="${index}"><button tabindex="-1" aria-label="Add here"><i>+</i><span>${parentType === 'root' ? 'Add Section' : 'Add'}</span></button></div>` : '');
+  const gap = (parentId, index, parentType, empty = false) => (!accepts(parentType).length ? '' : empty ? `<div class="gap empty" data-gap="${parentId || ''}" data-index="${index}"><button type="button"><i>+</i><span>Empty: click to add an element</span></button></div>` : `<div class="gap" data-gap="${parentId || ''}" data-index="${index}"><button tabindex="-1" aria-label="Add here"><i>+</i><span>${parentType === 'root' ? 'Add Section' : 'Add'}</span></button></div>`);
   // A row with a single column is just a wrapper: hide it and show the column's elements directly.
   // Small header above every row: its layout, a way to pick the row (settings), change the layout, or delete it.
   const rowBar = (n, kids) => `<div class="rowbar ${S.sel === n.id ? 'sel' : ''}" data-rowbar="${n.id}"><button type="button" class="rb-main" data-rowsel="${n.id}" title="Select this row (its settings open on the right)">${layoutBars(kids.map((c) => c.props?.width_medium || '1-1'))}<span>Row · ${h(layoutName(kids))}</span></button><button type="button" class="rb-btn" data-relayout="${n.id}" title="Change the columns of this row">Layout</button><button type="button" class="rb-btn rb-del" data-rowdel="${n.id}" title="Delete this row" aria-label="Delete this row">✕</button></div>`;
@@ -221,24 +221,25 @@ function renderTree() {
       const open = d.item ? S.expanded.has(n.id) : !S.collapsed.has(n.id);
       if (flat(n)) {
         const col = kids[0];
-        rows.push(rowBar(n, kids));
-        if (!(col.children || []).length) rows.push(gap(col.id, 0, 'column'));
+        rows.push(`<div class="rowbox ${S.sel === n.id ? 'sel' : ''}">`, rowBar(n, kids));
+        if (!(col.children || []).length) rows.push(gap(col.id, 0, 'column', true));
         else if (!S.collapsed.has(col.id)) { rows.push(gap(col.id, 0, 'column')); walk(col.children, depth, 'column', col.id); }
+        rows.push('</div>');
         return;
       }
       if (n.type === 'row') {
         const fr = kids.map((c) => { const m = String(c.props?.width_medium || '').match(/^(\d+)-(\d+)$/); return `minmax(0,${m ? (m[1] / m[2]).toFixed(3) : 1}fr)`; });
-        rows.push(rowBar(n, kids));
+        rows.push(`<div class="rowbox ${S.sel === n.id ? 'sel' : ''}">`, rowBar(n, kids));
         rows.push(`<div class="rowgrid ${S.sel === n.id ? 'sel' : ''}" data-rowid="${n.id}" style="grid-template-columns:${wrapCols(kids, fr)}">`);
         kids.forEach((col) => {
           const wm = String(col.props?.width_medium || '').replace('-', '/');
           rows.push(`<div class="colcell ${S.sel === col.id ? 'sel' : ''}" data-colid="${col.id}" title="${h(col.props?.name || 'Column')}">`);
           rows.push(`<div class="colh"><span class="cn">${h(col.props?.name || `Column ${kids.indexOf(col) + 1}`)}</span>${wm ? `<span class="cw">${h(wm)}</span>` : ''}</div>`);
-          rows.push(gap(col.id, 0, 'column'));
+          rows.push(gap(col.id, 0, 'column', !(col.children || []).length));
           walk(col.children || [], depth + 1, 'column', col.id);
           rows.push('</div>');
         });
-        rows.push('</div>');
+        rows.push('</div>', '</div>');
         rows.push(gap(parentId, i + 1, parentType));
         return;
       }

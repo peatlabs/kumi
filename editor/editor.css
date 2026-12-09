@@ -60,6 +60,11 @@ textarea.mono { font: 12px/1.45 ui-monospace, Menlo, monospace; }
 .gap button span { background: #fff; border: 1px solid var(--line); border-radius: 3px; padding: 1px 6px; font-size: 11px; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
 .gap:hover button { display: inline-flex; }
 .gap:hover { height: 8px; }
+.gap.empty { height: auto; margin: 4px 12px 8px; }
+.gap.empty button { position: static; transform: none; display: flex; width: 100%; justify-content: center; padding: 14px 8px; border: 1.5px dashed var(--accent); border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+.gap.empty button span { background: none; border: 0; box-shadow: none; padding: 0; font-size: 12px; display: inline; }
+.colcell .gap.empty { margin: 4px; } .colcell .gap.empty button { padding: 10px 4px; } .colcell .gap.empty button span { display: inline; font-size: 11px; }
+.gap.empty button:hover { background: #fff; }
 table.lib { width: 100%; border-collapse: collapse; margin-top: 8px; }
 table.lib th { text-align: left; font-size: 11px; text-transform: uppercase; color: var(--muted); font-weight: 500; padding: 6px 8px; }
 table.lib td { padding: 8px; border-top: 1px solid var(--line); }
@@ -744,3 +749,10 @@ input.switch:checked::after { transform: translateX(12px); }
 
 .mb-al { display: inline-flex; gap: 2px; margin-right: 6px; }
 .mb-bar { gap: 4px; }
+
+/* A row gets its own frame in the layout tree, like a section does, so it is clear what belongs to it. */
+.rowbox { margin: 6px 6px 8px; padding: 2px 4px 6px; border: 1.5px solid #b9c7da; border-radius: 8px; background: #f4f7fb; }
+.rowbox.sel { border-color: var(--accent); background: var(--accent-soft); }
+.rowbox > .rowbar { margin: 2px 0 4px; }
+.rowbox > .rowgrid { margin: 4px 0 0; }
+.rowbox .rowbar:hover, .rowbox .rowbar.sel { background: #e6edf6; }
