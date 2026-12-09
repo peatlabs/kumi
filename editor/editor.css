@@ -810,3 +810,7 @@ details.sec > summary .n { color: var(--muted); font-weight: 400; }
 .cbox > .trow.drop-inside { background: color-mix(in srgb, var(--cb) 50%, #1b5fba); }
 .cbox.sel { box-shadow: 0 0 0 1px color-mix(in srgb, var(--cb) 50%, #1b5fba); }
 .cbox > .kids { padding: 0 6px 2px; }
+
+/* Second level keeps white text (a touch deeper blue to carry it); items sit one standard gap (12px, like between siblings) below a container's header */
+.cbox .cbox { --cb: #6a9fe8; --cbt: #fff; --cbm: rgba(255,255,255,.85); --cbi: rgba(255,255,255,.2); }
+.cbox > .kids { padding-top: 8px; }
