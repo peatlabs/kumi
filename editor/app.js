@@ -783,13 +783,6 @@ const pageField = (key, label, o = {}) => {
   return `<div class="field"><label class="lbl"><span>${h(label)}</span>${o.hint ? '<button type="button" class="info" data-info title="More about this">i</button>' : ''}</label>${pick ? `<div class="row2">${ctl}${pick}</div>` : ctl}${o.hint ? `<div class="hint" hidden>${h(o.hint)}</div>` : ''}</div>`;
 };
 const pageSwitch = (key, label, hint) => `<div class="field row check"><label class="lbl"><span>${h(label)}</span>${hint ? '<button type="button" class="info" data-info title="More about this">i</button>' : ''}</label><div class="ctl"><input type="checkbox" class="switch" data-page-chk="${key}" ${(key.startsWith('show') ? S.doc[key] !== false : S.doc[key]) ? 'checked' : ''}></div>${hint ? `<div class="hint" hidden>${h(hint)}</div>` : ''}</div>`;
-function firstImage(nodes) {
-  for (const n of nodes || []) {
-    for (const v of Object.values(n.props || {})) if (typeof v === 'string' && /^media\/.+\.(jpe?g|png|webp|gif|avif)$/i.test(v)) return v;
-    const c = firstImage(n.children); if (c) return c;
-  }
-  return '';
-}
 const count = (n, max) => `<span class="cnt ${n > max ? 'over' : n && n >= max * 0.5 ? 'ok' : ''}">${n} / ${max}</span>`;
 function seoPreviewHtml() {
   const p = S.doc;
@@ -801,7 +794,7 @@ function seoPreviewHtml() {
   const desc = p.description || '';
   const sTitle = p.shareTitle || title;
   const sDesc = p.shareDescription || desc;
-  const img = p.shareImage || firstImage(S.doc.children || S.doc.sections || S.doc.tree) || firstImage(root()) || S.settings.shareImage || '';
+  const img = p.shareImage || S.settings.shareImage || '';   // the same rule the build uses for og:image
   const pv = S.sharePv || 'facebook';
   const image = img ? `<img src="/${h(img)}" alt="">` : '<div class="noimg">No image</div>';
   const card = pv === 'x'
@@ -814,7 +807,7 @@ function seoPreviewHtml() {
     <div class="cnts">Title ${count(title.length, 60)} Description ${count(desc.length, 160)}</div>
     <div class="pvlabel">Share card</div>
     <div class="seg" data-sharepv>${[['facebook', 'Facebook'], ['x', 'X'], ['messages', 'Messages']].map(([id, l]) => `<button type="button" data-spv="${id}" title="${id === 'facebook' ? 'Facebook and LinkedIn' : id === 'x' ? 'X' : 'Messages'}" class="${pv === id ? 'on' : ''}">${l}</button>`).join('')}</div>
-    ${card}${img && !p.shareImage ? '<div class="cardnote">Using an image found on the page. Choose one below to override.</div>' : ''}`;
+    ${card}${img && !p.shareImage ? '<div class="cardnote">Using the site-wide share image (Site settings → Search & sharing). Choose one below to override it for this page.</div>' : ''}`;
 }
 function pagePanelHtml() {
   const p = S.doc;
