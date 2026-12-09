@@ -798,3 +798,18 @@ details.sec > summary .n { color: var(--muted); font-weight: 400; }
 .cbox > .trow.drop-inside { background: #1b5fba; outline-color: #fff; }
 .secbox.drop-before { box-shadow: 0 -4px 0 var(--accent); } .secbox.drop-after { box-shadow: 0 4px 0 var(--accent); }
 .trow.dragging { opacity: .5; }
+
+/* Open containers: each nested level is a lighter blue, and the items sit at the same inset as the box's own sides */
+.cbox { --cb: #2f7de1; --cbt: #fff; --cbm: rgba(255,255,255,.8); --cbi: rgba(255,255,255,.2); border-color: var(--cb); background: color-mix(in srgb, var(--cb) 7%, #fff); }
+.cbox .cbox { --cb: #7eaeee; --cbt: #0b2a52; --cbm: rgba(11,42,82,.7); --cbi: rgba(255,255,255,.45); }
+.cbox .cbox .cbox { --cb: #b4d1f6; --cbt: #0b2a52; --cbm: rgba(11,42,82,.7); --cbi: rgba(255,255,255,.55); }
+.cbox .cbox .cbox .cbox { --cb: #d3e4fa; --cbt: #0b2a52; --cbm: rgba(11,42,82,.7); --cbi: rgba(255,255,255,.6); }
+.cbox > .trow { background: var(--cb); border-color: var(--cb); --rb: var(--cb); }
+.cbox > .trow:hover { background: color-mix(in srgb, var(--cb) 85%, #1b5fba); --rb: color-mix(in srgb, var(--cb) 85%, #1b5fba); }
+.cbox > .trow.sel { background: color-mix(in srgb, var(--cb) 45%, #2f7de1); border-color: color-mix(in srgb, var(--cb) 45%, #2f7de1); }
+.cbox > .trow .tt, .cbox > .trow .tw { color: var(--cbt); }
+.cbox > .trow .tm { color: var(--cbm); }
+.cbox > .trow .ti { background: var(--cbi); color: var(--cbt); }
+.cbox > .trow.drop-inside { background: color-mix(in srgb, var(--cb) 50%, #1b5fba); }
+.cbox.sel { box-shadow: 0 0 0 1px color-mix(in srgb, var(--cb) 50%, #1b5fba); }
+.cbox > .kids { padding: 0 6px 2px; }
