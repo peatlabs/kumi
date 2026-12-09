@@ -1094,6 +1094,19 @@ function pickMedia() {
   });
 }
 
+// The same media chooser, opened on a layer of its own so it can sit on top of another window (the site settings).
+function pickMediaOver() {
+  const m = document.createElement('div');
+  m.id = 'modal2';
+  m.innerHTML = `<div class="dlg wide" role="dialog" aria-label="Choose media"><header><span class="grow">Choose media</span><button class="btn small" data-close>✕</button></header><div class="body"><div class="mg-wrap">${mediaGrid(true)}</div></div></div>`;
+  document.body.appendChild(m);
+  return new Promise((res) => {
+    const done = (v) => { m.remove(); res(v); };
+    wireMedia(m, (p) => done(p));
+    m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) done(null); });
+  });
+}
+
 /* ───────── site settings (variables, theme, menus, media) ───────── */
 const WEIGHTS = { thin: 100, hairline: 100, extralight: 200, ultralight: 200, light: 300, regular: 400, normal: 400, book: 400, medium: 500, semibold: 600, demibold: 600, bold: 700, extrabold: 800, ultrabold: 800, heavy: 800, black: 900 };
 function guessFont(file) {
@@ -1142,8 +1155,8 @@ function openSettings(tab = 'site') {
         <div class="field"><label class="lbl">Language</label><input data-s="lang" value="${h(s.lang)}"></div>
         <div class="field"><label class="lbl">Mode</label><select data-s="mode"><option value="light" ${s.mode !== 'dark' ? 'selected' : ''}>Light</option><option value="dark" ${s.mode === 'dark' ? 'selected' : ''}>Dark (whole site inverse; set colors under Theme → Dark mode colors)</option></select></div>
         <div class="field"><label class="lbl">Page URLs</label><select data-s="urlStyle"><option value="folders" ${s.urlStyle !== 'flat' ? 'selected' : ''}>Folders — about/index.html</option><option value="flat" ${s.urlStyle === 'flat' ? 'selected' : ''}>Flat files — about.html</option></select></div>
-        <div class="field"><label class="lbl">Site logo</label><input data-s="logo" value="${h(s.logo || '')}" placeholder="media/logo.svg"><div class="hint">Used by every <b>Logo</b> element (e.g. in the header). Put the file in <code>media/</code> and enter its path. SVG or PNG.</div></div>
-        <div class="field"><label class="lbl">Favicon</label><input data-s="favicon" value="${h(s.favicon || '')}" placeholder="media/favicon.png"><div class="hint">Point this at one square PNG (512×512 or larger) in <code>media/</code> and the build makes the .ico, 32/192/512 px and Apple touch icons and adds the tags. Any other file (svg, ico) is linked as-is.</div></div>
+        <div class="field"><label class="lbl">Site logo</label><div class="row2">${s.logo ? `<img class="thumb" src="/${h(String(s.logo).replace(/^\//, ''))}" alt="">` : ''}<input data-s="logo" value="${h(s.logo || '')}" placeholder="media/logo.svg"><button class="btn small" type="button" data-spick="logo">Choose…</button></div><div class="hint">Used by every <b>Logo</b> element (e.g. in the header). Put the file in <code>media/</code> and enter its path. SVG or PNG.</div></div>
+        <div class="field"><label class="lbl">Favicon</label><div class="row2">${s.favicon ? `<img class="thumb" src="/${h(String(s.favicon).replace(/^\//, ''))}" alt="">` : ''}<input data-s="favicon" value="${h(s.favicon || '')}" placeholder="media/favicon.png"><button class="btn small" type="button" data-spick="favicon">Choose…</button></div><div class="hint">Point this at one square PNG (512×512 or larger) in <code>media/</code> and the build makes the .ico, 32/192/512 px and Apple touch icons and adds the tags. Any other file (svg, ico) is linked as-is.</div></div>
         <div class="field"><label class="lbl">Favicon background</label><input data-s="faviconBg" value="${h(s.faviconBg || '')}" placeholder="#20202b (blank keeps transparency)"></div>
         <div class="field"><label class="lbl">Favicon padding (%)</label><input data-s="faviconPad" type="number" min="0" max="30" value="${h(s.faviconPad || '')}" placeholder="0"><div class="hint">Margin around the artwork inside the icon. The Apple touch icon is always opaque (white if no background is set).</div></div>
         <div class="field check"><label><input type="checkbox" data-sc="smoothScroll" ${s.smoothScroll !== false ? 'checked' : ''}> Smooth scrolling for links to a spot on the same page (<code>#anchor</code>); respects the visitor's reduced-motion setting</label></div>
@@ -1156,7 +1169,7 @@ function openSettings(tab = 'site') {
     } else if (tab === 'seo') {
       body.innerHTML = `<div class="fields" style="padding:0;max-width:640px">
         <div class="field"><label class="lbl">Site address</label><input data-s="siteUrl" value="${h(s.siteUrl || '')}" placeholder="https://www.example.com"><div class="hint">Where the site will live. Needed for the sitemap, canonical addresses and share images. Include <code>https://</code>.</div></div>
-        <div class="field"><label class="lbl">Share image</label><input data-s="shareImage" value="${h(s.shareImage || '')}" placeholder="media/share.jpg"><div class="hint">Shown when any page is shared and has no image of its own. About 1200 × 630 px, in <code>media/</code>.</div></div>
+        <div class="field"><label class="lbl">Share image</label><div class="row2">${s.shareImage ? `<img class="thumb" src="/${h(String(s.shareImage).replace(/^\//, ''))}" alt="">` : ''}<input data-s="shareImage" value="${h(s.shareImage || '')}" placeholder="media/share.jpg"><button class="btn small" type="button" data-spick="shareImage">Choose…</button></div><div class="hint">Shown when any page is shared and has no image of its own. About 1200 × 630 px, in <code>media/</code>.</div></div>
         <div class="field"><label class="lbl">Browser theme color</label><input data-s="themeColor" value="${h(s.themeColor || '')}" placeholder="#8c2f3a"><div class="hint">Colors the address bar on phones. Optional.</div></div>
         <div class="field check"><label><input type="checkbox" data-sc="noindexSite" ${s.noindexSite ? 'checked' : ''}> Ask search engines not to list any page of this site (use while it is being built)</label></div>
         <div class="field check"><label><input type="checkbox" data-sc="seoFiles" ${s.seoFiles !== false ? 'checked' : ''}> Write <code>sitemap.xml</code> and <code>robots.txt</code> when building</label></div>
@@ -1225,6 +1238,8 @@ function openSettings(tab = 'site') {
   draw();
 
   m.onclick = async (e) => {
+    const sp = e.target.closest('[data-spick]');
+    if (sp) { const v = await pickMediaOver(); if (v) { work.settings[sp.dataset.spick] = v; draw(); } return; }
     const st = e.target.closest('[data-st]');
     if (st) { tab = st.dataset.st; return draw(); }
     if (e.target === m || e.target.closest('[data-close]') || e.target.dataset.a === 'cancel') {

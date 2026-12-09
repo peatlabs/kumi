@@ -756,3 +756,5 @@ input.switch:checked::after { transform: translateX(12px); }
 .rowbox > .rowbar { margin: 2px 0 4px; }
 .rowbox > .rowgrid { margin: 4px 0 0; }
 .rowbox .rowbar:hover, .rowbox .rowbar.sel { background: #e6edf6; }
+
+#modal2 { position: fixed; inset: 0; background: rgba(20,24,31,.5); display: flex; align-items: center; justify-content: center; z-index: 60; }
