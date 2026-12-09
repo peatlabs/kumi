@@ -374,10 +374,7 @@ tm-more[inline]::before { content: '⋯ ' attr(label) ' · inline link'; }
 .trow.sec { padding: 8px 10px 6px 8px; align-items: center; }
 .trow.sec .tb { display: flex; gap: 8px; align-items: baseline; }
 .trow.sec .tm { display: inline; font-size: 11px; text-transform: capitalize; }
-.secbox { border-left: 3px solid #cfd5de; overflow: visible; background: #f7f9fb; }
-.secbox.st-primary { border-left-color: var(--accent); } .secbox.st-secondary { border-left-color: #222; }
-.secbox.st-muted { border-left-color: #b8c0cc; } .secbox.st-default { border-left-color: #dfe3e9; }
-.secbox:has(> .trow.sec.sel) { border-left-color: var(--accent); }
+.secbox { overflow: visible; background: #f7f9fb; }
 .rowgrid { gap: 5px; background: transparent; }
 .colcell { padding: 4px; }
 .colh { font-size: 10px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); padding: 1px 3px 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
