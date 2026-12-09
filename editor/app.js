@@ -1050,6 +1050,10 @@ function mediaGrid(selectable) {
 }
 async function upload(files) {
   for (const f of files) {
+    // Same name as a file already there: it will be replaced everywhere it is used.
+    const clean = f.name.replace(/[^\w.\- ]+/g, '_');
+    const old = S.media.find((x) => x.name.toLowerCase() === clean.toLowerCase());
+    if (old && !confirm(`“${old.name}” is already in your media. Replace it with this file?\n\nEvery place that uses it will show the new image.`)) continue;
     const r = await fetch(`/api/media?name=${encodeURIComponent(f.name)}`, { method: 'POST', body: f });
     const d = await r.json();
     if (!r.ok) toast(d.error || 'Upload failed', true);
@@ -1068,7 +1072,10 @@ function wireMedia(root_, onPick) {
       m.onclick = async (e) => {
         const del = e.target.closest('[data-del]');
         if (del) {
-          if (!confirm(`Delete ${del.dataset.del}?`)) return;
+          let used = [];
+          try { used = (await api(`/api/media-usage/${encodeURIComponent(del.dataset.del)}`)).used || []; } catch { /* just ask without the list */ }
+          const where = used.length ? `\n\nIt is still used here:\n• ${used.slice(0, 8).join('\n• ')}${used.length > 8 ? `\n• and ${used.length - 8} more` : ''}\n\nThose places will show a broken image.` : '\n\nIt is not used anywhere that Kumi can see.';
+          if (!confirm(`Delete ${del.dataset.del}?${where}`)) return;
           S.media = (await api(`/api/media/${encodeURIComponent(del.dataset.del)}`, { method: 'DELETE' })).media;
           return refresh();
         }
