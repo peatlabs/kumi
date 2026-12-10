@@ -1852,6 +1852,7 @@ function wireMedia(root_, onPick) {
           try {
             const d = await api('/api/openverse/import', { method: 'POST', body: JSON.stringify({ id: card.dataset.fid }) });
             S.media = d.media;
+            (S.credits ||= {})[d.name] = d.credit;
             toast(
               d.credit.license === 'cc0' || d.credit.license === 'pdm'
                 ? 'Added to your media'
