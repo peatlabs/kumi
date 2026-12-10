@@ -279,6 +279,22 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   );
 }
 
+// Link underline setting
+{
+  const { compileTheme } = await import(pathToFileURL(path.join(ROOT, 'lib/styles.mjs')).href);
+  // a rule that switches the underline off for content links: ends in "a:not([class]) { text-decoration: none; }"
+  const off = (css, tagName) =>
+    new RegExp(
+      `\\.tm-main ${tagName} a:not\\(\\[class\\]\\)(?:,\\s*\\.tm-main \\w+ a:not\\(\\[class\\]\\))*\\s*\\{\\s*text-decoration:\\s*none`,
+    ).test(css);
+  const a = await compileTheme({});
+  const t = await compileTheme({ linkUnderline: 'text' });
+  const h = await compileTheme({ linkUnderline: 'hover' });
+  ok('link underlines: default keeps them on', !off(a, 'li') && !off(a, 'p'));
+  ok('link underlines: "text" turns off lists and tables only', off(t, 'td') && !off(t, 'p'));
+  ok('link underlines: "hover" turns off paragraphs too, and shows them on focus', off(h, 'td') && /:focus-visible/.test(h));
+}
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);
