@@ -8,16 +8,19 @@ import path from 'node:path';
 import { checkTree } from '../editor/a11y-checks.js';
 
 const HOME = process.env.KUMI_HOME || (process.platform === 'darwin' ? path.join(os.homedir(), 'Library/Application Support/Kumi') : path.join(os.homedir(), '.kumi'));
+const running = () => { try { return JSON.parse(fs.readFileSync(path.join(HOME, 'running.json'), 'utf8')); } catch { return {}; } };
+const LOOPBACK = /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/;
 const base = () => {
-  if (process.env.KUMI_URL) return process.env.KUMI_URL.replace(/\/$/, '');
-  try { return `http://127.0.0.1:${JSON.parse(fs.readFileSync(path.join(HOME, 'running.json'), 'utf8')).port}`; } catch { return 'http://127.0.0.1:4000'; }
+  const env = (process.env.KUMI_URL || '').replace(/\/$/, '');
+  if (env && LOOPBACK.test(env)) return env;
+  return `http://127.0.0.1:${running().port || 4000}`;
 };
 const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
 
 async function api(p, opts = {}) {
   let r;
   try {
-    r = await fetch(base() + p, { ...opts, headers: { 'X-Kumi-Source': 'mcp', ...(opts.body ? { 'Content-Type': 'application/json' } : {}) } });
+    r = await fetch(base() + p, { ...opts, headers: { 'X-Kumi-Source': 'mcp', 'X-Kumi-Token': running().token || '', ...(opts.body ? { 'Content-Type': 'application/json' } : {}) } });
   } catch {
     throw new Error('Kumi is not running. Open the Kumi app (with a site open), then try again.');
   }

@@ -61,7 +61,9 @@ function serveFile(res, file) {
 }
 const within = (base, rel) => {
   const f = path.join(base, decodeURIComponent(rel));
-  return f.startsWith(base + path.sep) || f === base ? f : null;
+  if (!(f.startsWith(base + path.sep) || f === base)) return null;
+  try { const real = fs.realpathSync(f), root = fs.realpathSync(base); return real.startsWith(root + path.sep) || real === root ? f : null; }   // a symlink must not lead out of the folder
+  catch { return f; }
 };
 
 const PREVIEW_SCRIPT = `<style id="pb-style">[data-pb-id]{cursor:default}[data-pb-id].pb-hover{outline:1px dashed #1e87f0;outline-offset:-1px}[data-pb-shared].pb-hover{outline:1px dashed #1e87f0;outline-offset:-1px}[data-pb-id].pb-sel{outline:2px solid #1e87f0!important;outline-offset:-2px}
@@ -128,7 +130,7 @@ const PREVIEW_SCRIPT = `<style id="pb-style">[data-pb-id]{cursor:default}[data-p
 async function pickFolder(prompt = 'Choose a folder') {
   if (globalThis.__kumiPickFolder) return globalThis.__kumiPickFolder(prompt);
   if (process.platform !== 'darwin') return null;
-  return new Promise((ok) => execFile('osascript', ['-e', `POSIX path of (choose folder with prompt ${JSON.stringify(prompt)})`], (err, out) => ok(err ? null : out.trim().replace(/\/$/, '') || null)));
+  return new Promise((ok) => execFile('osascript', ['-e', 'on run argv', '-e', 'POSIX path of (choose folder with prompt (item 1 of argv))', '-e', 'end run', String(prompt).slice(0, 120)], (err, out) => ok(err ? null : out.trim().replace(/\/$/, '') || null)));
 }
 
 // The editor is the only page allowed to talk to this server. Without these checks any web page open in the user's
@@ -136,8 +138,11 @@ async function pickFolder(prompt = 'Choose a folder') {
 const LOCAL_HOST = /^(127\.0\.0\.1|localhost|\[::1\]):\d+$/;
 const PREVIEW_HOST = 'preview.localhost';   // browsers treat *.localhost as this computer, and as a different site from 127.0.0.1
 const PREVIEW_PATHS = /^\/(__preview\/|fonts\/|css\/|js\/|media\/|vendor\/|dist\/)/;
+const EDITOR_CSP = () => `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; frame-src http://${PREVIEW_HOST}:${PORT}; object-src 'none'; base-uri http://${PREVIEW_HOST}:${PORT}; form-action 'self'`;
 const previewHost = (req) => String(req.headers.host || '') === `${PREVIEW_HOST}:${PORT}`;
 const PREVIEWS = new Map();   // pages waiting to be shown in the preview frame (kept in memory, newest few)
+const TOKEN = crypto.randomBytes(24).toString('hex');   // proves a request comes from the editor page this server handed out
+const hasToken = (req, url) => req.headers['x-kumi-token'] === TOKEN || (url.pathname === '/kumi.mcpb' && url.searchParams.get('t') === TOKEN);
 const sameOrigin = (req) => LOCAL_HOST.test(req.headers.host || '') && (!req.headers.origin || req.headers.origin === `http://${req.headers.host}`);
 
 const server = http.createServer(async (req, res) => {
@@ -149,6 +154,7 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host}`);
     let p = url.pathname;
     let m;
+    if (!previewHost(req) && (p.startsWith('/api/') || p === '/kumi.mcpb') && !hasToken(req, url)) return send(res, 403, { error: 'This request did not come from the open editor. Reload the editor window and try again.' });
 
     // ── Live site: the saved pages rendered exactly as built (no editor wrapper), fresh on every load ──
     if (p === '/live' || p.startsWith('/live/')) {
@@ -458,7 +464,11 @@ const server = http.createServer(async (req, res) => {
 
     // ── Static ──────────────────────────────────────
     if ((m = p.match(/^\/__preview\/([a-f0-9]+)$/)) && previewHost(req)) return PREVIEWS.has(m[1]) ? send(res, 200, PREVIEWS.get(m[1]), 'text/html; charset=utf-8') : send(res, 404, 'Gone', 'text/plain');
-    if (p === '/' || p === '/editor' || p === '/editor/') return serveFile(res, path.join(ROOT, 'editor/index.html'));
+    if (p === '/' || p === '/editor' || p === '/editor/') {
+      const html = fs.readFileSync(path.join(ROOT, 'editor/index.html'), 'utf8').replace('</head>', `<meta name="kumi-token" content="${TOKEN}">\n</head>`);
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': EDITOR_CSP(), 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
+      return res.end(html);
+    }
     if (p === '/vendor/axe.js') return serveFile(res, path.join(ROOT, 'node_modules/axe-core/axe.min.js'));
     if (p.startsWith('/editor/')) return serveFile(res, within(path.join(ROOT, 'editor'), p.slice(8)) || '');
     if (p.startsWith('/css/') && p !== '/css/theme.css') return serveFile(res, within(path.join(SITE, 'css'), p.slice(5)) || '');
@@ -494,7 +504,7 @@ export async function startServer(port = PORT) {
     server.listen(Number(port), '127.0.0.1', () => {
       PORT = server.address().port;
       // The Claude connector finds the running app through this file.
-      try { fs.mkdirSync(HOME, { recursive: true }); fs.writeFileSync(path.join(HOME, 'running.json'), JSON.stringify({ port: PORT, pid: process.pid })); } catch {}
+      try { fs.mkdirSync(HOME, { recursive: true }); fs.writeFileSync(path.join(HOME, 'running.json'), JSON.stringify({ port: PORT, pid: process.pid, token: TOKEN }), { mode: 0o600 }); } catch {}
       process.on('exit', () => { try { const f = path.join(HOME, 'running.json'); if (JSON.parse(fs.readFileSync(f, 'utf8')).pid === process.pid) fs.rmSync(f); } catch {} });
       ok(PORT);
     });

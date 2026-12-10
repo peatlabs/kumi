@@ -37,6 +37,9 @@ function syncOutput(stage, out) {
   return files;
 }
 
+// Symlinks, .DS_Store and .git are never copied into a build.
+const plainFile = (src) => !fs.lstatSync(src).isSymbolicLink() && !['.DS_Store', '.git'].includes(path.basename(src));
+
 // Build into a temporary folder. `quick` skips the slow image, favicon and CSS-trimming steps (Preflight only needs to read the files).
 export async function stage({ quick = false } = {}) {
   if (!SITE) throw new Error('No site is open.');
@@ -49,9 +52,9 @@ export async function stage({ quick = false } = {}) {
 
   fs.writeFileSync(path.join(dist, 'css/theme.css'), await compileTheme(site.settings));
   for (const f of ['uikit.min.js', 'uikit-icons.min.js']) fs.copyFileSync(path.join(ROOT, 'node_modules/uikit/dist/js', f), path.join(dist, 'js', f));
-  if (fs.existsSync(path.join(SITE, 'media'))) fs.cpSync(path.join(SITE, 'media'), path.join(dist, 'media'), { recursive: true });
-  for (const d of ['css', 'js', 'fonts']) if (fs.existsSync(path.join(SITE, d))) fs.cpSync(path.join(SITE, d), path.join(dist, d), { recursive: true });
-  if (fs.existsSync(path.join(SITE, 'static'))) fs.cpSync(path.join(SITE, 'static'), dist, { recursive: true });
+  if (fs.existsSync(path.join(SITE, 'media'))) fs.cpSync(path.join(SITE, 'media'), path.join(dist, 'media'), { recursive: true, filter: plainFile });
+  for (const d of ['css', 'js', 'fonts']) if (fs.existsSync(path.join(SITE, d))) fs.cpSync(path.join(SITE, d), path.join(dist, d), { recursive: true, filter: plainFile });
+  if (fs.existsSync(path.join(SITE, 'static'))) fs.cpSync(path.join(SITE, 'static'), dist, { recursive: true, filter: plainFile });
 
   for (const [name, d] of Object.entries(buildDataScripts(SITE))) {
     fs.writeFileSync(path.join(dist, 'js', `data-${name}.js`), d.js);

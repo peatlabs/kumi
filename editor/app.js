@@ -24,8 +24,9 @@ const S = {
   sel: null, dirty: false, hist: [], fut: [], collapsed: new Set(), expanded: new Set(), tab: 'content', multi: new Set(), ptab: 'page', sec: new Map(), sharePv: 'facebook', drag: null,
 };
 
+const TOKEN = document.querySelector('meta[name=kumi-token]')?.content || '';
 async function api(path, opts = {}) {
-  const headers = { ...(opts.body && typeof opts.body === 'string' ? { 'Content-Type': 'application/json' } : {}), ...(S.siteId ? { 'X-Kumi-Site': S.siteId } : {}) };
+  const headers = { 'X-Kumi-Token': TOKEN, ...(opts.body && typeof opts.body === 'string' ? { 'Content-Type': 'application/json' } : {}), ...(S.siteId ? { 'X-Kumi-Site': S.siteId } : {}) };
   const r = await fetch(path, { ...opts, headers });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.error || r.statusText);
@@ -1157,7 +1158,7 @@ async function upload(files) {
     const clean = f.name.replace(/[^\w.\- ]+/g, '_');
     const old = S.media.find((x) => x.name.toLowerCase() === clean.toLowerCase());
     if (old && !confirm(`“${old.name}” is already in your media. Replace it with this file?\n\nEvery place that uses it will show the new image.`)) continue;
-    const r = await fetch(`/api/media?name=${encodeURIComponent(f.name)}`, { method: 'POST', body: f });
+    const r = await fetch(`/api/media?name=${encodeURIComponent(f.name)}`, { method: 'POST', body: f, headers: { 'X-Kumi-Token': TOKEN } });
     const d = await r.json();
     if (!r.ok) toast(d.error || 'Upload failed', true);
     else S.media = d.media;
@@ -1270,7 +1271,7 @@ function openSettings(tab = 'site') {
         <div class="field check"><label><input type="checkbox" data-sc="htaccess" ${s.htaccess ? 'checked' : ''}> Write an <code>.htaccess</code> with compression and caching rules (Apache / FTP hosts only; GitHub Pages ignores it)</label></div>
         <div class="group-title">Images (applied when you build; your original files are never changed)</div>
         <div class="field check"><label><input type="checkbox" data-sc="imgCompress" ${s.imgCompress !== false ? 'checked' : ''}> Compress and resize images: each picture ships at the size it is shown, never larger than the maximum width</label></div>
-        <div class="field"><label class="lbl">Quality (<span id="imgqv">${h(s.imgQuality || 80)}</span>)</label><input type="range" min="40" max="100" step="1" data-s="imgQuality" value="${h(s.imgQuality || 80)}" oninput="document.getElementById('imgqv').textContent=this.value"><div class="hint">80 is a good balance. Below 70 shows softness on photos; above 90 mostly adds file size.</div></div>
+        <div class="field"><label class="lbl">Quality (<span id="imgqv">${h(s.imgQuality || 80)}</span>)</label><input type="range" min="40" max="100" step="1" data-s="imgQuality" value="${h(s.imgQuality || 80)}"><div class="hint">80 is a good balance. Below 70 shows softness on photos; above 90 mostly adds file size.</div></div>
         <div class="field check"><label><input type="checkbox" data-sc="imgWebp" ${s.imgWebp !== false ? 'checked' : ''}> Use WebP (about 30% smaller than JPEG; all current browsers show it). Off keeps JPEG as JPEG and PNG as PNG</label></div>
         <div class="field check"><label><input type="checkbox" data-sc="imgRetina" ${s.imgRetina !== false ? 'checked' : ''}> Retina (2×) copy when the original is big enough</label></div>
         <div class="field"><label class="lbl">Maximum width (px)</label><input data-s="imgMaxWidth" type="number" min="400" max="8000" value="${h(s.imgMaxWidth || 2000)}"><div class="hint">Applies to full-width and background pictures, and anything without a set width.</div></div>
@@ -1306,7 +1307,7 @@ function openSettings(tab = 'site') {
           <button class="btn small danger" data-fdel="${h(f.file)}">✕</button></div>`).join('') || '<div class="empty">No fonts installed.</div>'}`;
       const up = async (files) => {
         for (const file of files) {
-          const r = await fetch(`/api/fonts?name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file });
+          const r = await fetch(`/api/fonts?name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file, headers: { 'X-Kumi-Token': TOKEN } });
           const d = await r.json();
           if (!r.ok) toast(d.error || 'Upload failed', true);
           else S.fontFiles = d.fonts;
@@ -1412,6 +1413,7 @@ function openSettings(tab = 'site') {
     const t = e.target, s = work.settings;
     if (t.dataset.fn) { const [i, k] = t.dataset.fn.split(':'); s.fonts[+i][k] = t.type === 'checkbox' ? t.checked : t.value; }
     if (t.dataset.sn) { const [i, k] = t.dataset.sn.split(':'); s.snippets[+i][k] = t.type === 'checkbox' ? t.checked : t.value; }
+    if (t.dataset.s === 'imgQuality') { const o = m.querySelector('#imgqv'); if (o) o.textContent = t.value; }
     if (t.dataset.s) s[t.dataset.s] = t.value;
     if (t.dataset.sc) s[t.dataset.sc] = t.checked;
     if (t.dataset.vk != null || t.dataset.vv != null) {

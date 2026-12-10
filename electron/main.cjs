@@ -22,11 +22,12 @@ async function startEditor() {
 }
 
 function createWindow() {
-  win = new BrowserWindow({ width: 1500, height: 940, minWidth: 1000, minHeight: 640, title: 'Kumi', backgroundColor: '#20242b', webPreferences: { contextIsolation: true } });
+  win = new BrowserWindow({ width: 1500, height: 940, minWidth: 1000, minHeight: 640, title: 'Kumi', backgroundColor: '#20242b', webPreferences: { contextIsolation: true, sandbox: true, webviewTag: false } });
   win.loadURL(`http://127.0.0.1:${port}/`);
   // Links that leave the editor (and the "Live" view) open in your normal browser.
-  win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
-  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(`http://127.0.0.1:${port}/`)) { e.preventDefault(); shell.openExternal(url); } });
+  const openOutside = (url) => { if (/^(https?|mailto):/i.test(url)) shell.openExternal(url); };
+  win.webContents.setWindowOpenHandler(({ url }) => { openOutside(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(`http://127.0.0.1:${port}/`)) { e.preventDefault(); openOutside(url); } });
   // The editor warns about unsaved changes when the window closes or reloads. Ask in a normal dialog, with a way out.
   win.webContents.on('will-prevent-unload', (e) => {
     const choice = dialog.showMessageBoxSync(win, { type: 'question', buttons: ['Keep editing', 'Discard changes'], defaultId: 0, cancelId: 0, message: 'You have unsaved changes.', detail: 'Quit or reload anyway and lose them?' });
