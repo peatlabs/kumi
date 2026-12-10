@@ -19,6 +19,7 @@ import { buildExtension } from './lib/mcpb.mjs';
 import { loadLibrary, status as library } from './lib/plugins.mjs';
 import { inlineSource } from './lib/inline.mjs';
 import { renderMarkdown } from './lib/markdown.mjs';
+import { estimateOne, parseCrop } from './lib/images.mjs';
 
 let PORT = process.env.PORT || 4000;
 // Changes made by the Claude connector (MCP). The open editor polls this and reloads when it moves.
@@ -419,6 +420,21 @@ const server = http.createServer(async (req, res) => {
       fs.mkdirSync(path.join(SITE, 'media'), { recursive: true });
       fs.writeFileSync(path.join(SITE, 'media', name), await readBody(req));
       return send(res, 200, { ok: true, media: listMedia() });
+    }
+    if (p === '/api/image-estimate' && req.method === 'POST') {
+      try {
+        const b = await json(req);
+        if (b.all) {   // every picture in media/, at the site's settings
+          const dir = path.join(SITE, 'media');
+          const names = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)) : [];
+          let before = 0, after = 0, n = 0;
+          for (const f of names) { const r = await estimateOne(SITE, `media/${f}`, { settings: b.settings || {} }); if (r.ok && !r.off) { before += r.orig; after += Math.min(r.bytes, r.orig); n++; } }
+          return send(res, 200, { ok: true, count: n, before, after });
+        }
+        const rel = String(b.src || '').replace(/^\//, '');
+        if (rel.includes('..')) return send(res, 400, { error: 'Bad path.' });
+        return send(res, 200, await estimateOne(SITE, rel, { width: Math.round(+b.width || 0), crop: parseCrop(b.crop), settings: b.settings || {} }));
+      } catch (e) { return send(res, 200, { ok: false, note: e.message }); }
     }
     if (p.startsWith('/api/media-usage/') && req.method === 'GET') return send(res, 200, { used: mediaUsage(SITE, safeFile(decodeURIComponent(p.slice(17)))) });
     if (p.startsWith('/api/media/') && req.method === 'DELETE') {

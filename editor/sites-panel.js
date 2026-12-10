@@ -48,7 +48,11 @@ export function openSites({ api, h, toast, dirty, forced = false, editId = '' })
     const p = s.publish || { method: 'none' };
     const opt = (v, t) => `<option value="${v}" ${p.method === v ? 'selected' : ''}>${t}</option>`;
     return `<fieldset class="pubset"><legend>Publish</legend>
-      <label>Method<select name="pmethod">${opt('none', 'Not set up yet')}${opt('git', 'GitHub / git push (output folder is a repository)')}${opt('sftp', 'SFTP (SSH) upload')}${opt('ftp', 'FTP / FTPS upload')}${opt('nova', 'Open the output folder in Nova')}</select></label>
+      <label>Method<select name="pmethod">${opt('none', 'Not set up yet')}${opt('git', 'GitHub / git push (output folder is a repository)')}${opt('sftp', 'SFTP (SSH) upload')}${opt('ftp', 'FTP / FTPS upload')}${opt('zip', 'Zip file (clean, ready to upload by hand)')}${opt('nova', 'Open the output folder in Nova')}</select></label>
+      <div class="pub-zip">
+        <label>Save the zip in<input name="pzip" value="${h(p.zipFolder || '')}" placeholder="~/Downloads"></label>
+        <label class="chk"><input type="checkbox" name="pznh" ${p.zipNoHeaders ? 'checked' : ''}> Leave out <code>_headers</code> (only Netlify and Cloudflare Pages use it)</label>
+      </div>
       <div class="pub-remote">
         <label>Server<span class="row2"><input name="phost" value="${h(p.host || '')}" placeholder="example.com"><input name="pport" value="${h(p.port || '')}" placeholder="port" style="max-width:80px"></span></label>
         <label>User name<input name="puser" value="${h(p.username || '')}"></label>
@@ -63,6 +67,7 @@ export function openSites({ api, h, toast, dirty, forced = false, editId = '' })
   const syncPub = () => {
     const f = ov.querySelector('#sform')?.elements; if (!f?.pmethod) return;
     const m = f.pmethod.value;
+    ov.querySelector('.pub-zip').style.display = m === 'zip' ? '' : 'none';
     ov.querySelector('.pub-remote').style.display = m === 'sftp' || m === 'ftp' ? '' : 'none';
     ov.querySelectorAll('.pub-sftp').forEach((x) => (x.style.display = m === 'sftp' ? '' : 'none'));
     ov.querySelectorAll('.pub-ftp').forEach((x) => (x.style.display = m === 'ftp' ? '' : 'none'));
@@ -104,7 +109,7 @@ export function openSites({ api, h, toast, dirty, forced = false, editId = '' })
     const body = { name: f.name.value.trim(), source: f.source.value.trim(), output: f.output.value.trim() || undefined };
     try {
       if (mode === 'edit') {
-        body.publish = { method: f.pmethod.value, host: f.phost.value.trim(), port: f.pport.value.trim(), username: f.puser.value.trim(), keyFile: f.pkey.value.trim(), secure: f.psecure.value, remotePath: f.ppath.value.trim(), deleteRemoved: f.pdel.checked };
+        body.publish = { method: f.pmethod.value, host: f.phost.value.trim(), port: f.pport.value.trim(), username: f.puser.value.trim(), keyFile: f.pkey.value.trim(), secure: f.psecure.value, remotePath: f.ppath.value.trim(), deleteRemoved: f.pdel.checked, zipFolder: f.pzip.value.trim(), zipNoHeaders: f.pznh.checked };
         if (f.ppass.value) await api(`/api/sites/${editing.id}/secret`, { method: 'PUT', body: JSON.stringify({ password: f.ppass.value, account: f.puser.value.trim() }) });
         await api(`/api/sites/${editing.id}`, { method: 'PUT', body: JSON.stringify(body) }); if (editing.id === data.active) return location.reload(); }
       else {

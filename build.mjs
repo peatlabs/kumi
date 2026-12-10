@@ -13,6 +13,7 @@ import { trimUikit } from './lib/uikit-trim.mjs';
 import { loadLibrary } from './lib/plugins.mjs';
 import { extraFiles, isNotFound } from './lib/seo.mjs';
 import { checkLinks } from './lib/linkcheck.mjs';
+import { processImages } from './lib/images.mjs';
 
 // Copy the freshly built files into the output folder. Only files Kumi wrote before are ever deleted,
 // so the output can safely be a git repository or a folder with other files (.git, CNAME, ...).
@@ -82,15 +83,16 @@ export async function stage({ quick = false } = {}) {
   if (quick) return { dist, site, warnings, written, rendered };
   await generateFavicons(SITE, site.settings, dist, warnings);
   const uikit = await trimUikit(dist, site.settings, warnings);
+  const images = await processImages(dist, SITE, site.settings, warnings);
   const speed = await optimize(dist, site.settings, warnings);
-  return { dist, site, warnings, written, rendered, uikit, speed };
+  return { dist, site, warnings, written, rendered, uikit, speed, images };
 }
 
 export async function build() {
-  const { dist, warnings, written, uikit, speed } = await stage();
+  const { dist, warnings, written, uikit, speed, images } = await stage();
   const files = syncOutput(dist, DIST);
   fs.rmSync(dist, { recursive: true, force: true });
-  return { dist: DIST, pages: written, files: files.length, speed, uikit, warnings: [...new Set(warnings)] };
+  return { dist: DIST, pages: written, files: files.length, speed, uikit, images, warnings: [...new Set(warnings)] };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

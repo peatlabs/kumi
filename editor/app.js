@@ -11,6 +11,7 @@ import { openConnect } from '/editor/connect-panel.js';
 import { checkTree } from '/editor/a11y-checks.js';
 import { richField, mountRich } from '/editor/rich-text.js';
 import { askText } from '/editor/ask.js';
+import { cropImage } from '/editor/crop.js';
 import { cardsHtml, wire } from '/editor/templates-ui.js';
 import { styleHtml, settingsFor, paintWells, markRef } from '/editor/style-panel.js';
 const $ = (s, el = document) => el.querySelector(s);
@@ -768,7 +769,30 @@ const tabsHtml = (tabs, cur, attr) => `<div class="tabs icons" role="tablist">${
 const infoBtn = (f) => (f.hint ? `<button type="button" class="info" data-info title="More about this">i</button>` : '');
 const hintDiv = (f) => (f.hint ? `<div class="hint" hidden>${h(f.hint)}</div>` : '');
 
+const mbs = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+function imageToolsHtml(node) {
+  const p = node.props || {};
+  if (!p.src || !/^media\//.test(p.src) || !/\.(jpe?g|png|webp)$/i.test(p.src)) return '';
+  return `<div class="field imgtools"><div class="row2"><button type="button" class="btn small" data-imgcrop>${p.crop ? 'Change crop…' : 'Crop…'}</button>${p.crop ? '<button type="button" class="btn small" data-imgcrop-clear>Remove crop</button>' : ''}<span class="hint" style="margin:0">${p.crop ? 'Cropped when you build.' : 'Trims the picture itself.'}</span></div><div class="imgest" data-imgest>Estimating…</div></div>`;
+}
+async function loadImageEstimate() {
+  const box = document.querySelector('[data-imgest]'); const info = S.sel && find(S.sel);
+  if (!box || !info) return;
+  const p = info.node.props || {}, id = info.node.id;
+  try {
+    const r = await api('/api/image-estimate', { method: 'POST', body: JSON.stringify({ src: p.src, width: p.width, crop: p.crop, settings: S.settings }) });
+    const b = document.querySelector('[data-imgest]'); if (!b || S.sel !== id) return;
+    if (!r.ok) b.textContent = r.note || '';
+    else if (p.nocompress) b.textContent = `Original kept: ${mbs(r.orig)}, ${r.origW} × ${r.origH}.`;
+    else if (r.off) b.textContent = `Compression is off for this site. Original ${mbs(r.orig)}, ${r.origW} × ${r.origH}.`;
+    else {
+      const save = r.orig ? Math.round((1 - r.bytes / r.orig) * 100) : 0;
+      b.innerHTML = `Original ${mbs(r.orig)} (${r.origW} × ${r.origH}) → ships as ${r.w} × ${r.h} ${String(r.ext).slice(1).toUpperCase()}, about <b>${mbs(r.bytes)}</b>${save > 0 ? ` (${Math.min(save, 99)}% smaller)` : ''}.${r.retinaBytes ? ` Retina copy ${r.retinaW}px, about ${mbs(r.retinaBytes)}.` : ''}`;
+    }
+  } catch { const b = document.querySelector('[data-imgest]'); if (b) b.textContent = ''; }
+}
 function fieldHtml(node, k, f) {
+  if (node.type === 'image' && k === 'src' && !f._plain) { setTimeout(loadImageEstimate, 0); return fieldHtml(node, k, { ...f, _plain: true }) + imageToolsHtml(node); }
   if (node.type === 'text' && k === 'format') return '';   // chosen with the Visual / HTML / Markdown tabs of the editor
   const v = effective(node, k);
   const id = `f_${k}`;
@@ -1070,6 +1094,15 @@ function setupPanel() {
     if (e.target.closest('[data-action="table"]')) return editTable(S.sel);
     if (e.target.id === 'changeLayout') return changeLayout(S.sel);
     if (e.target.id === 'presetBtn') return savePreset(find(S.sel).node);
+    if (e.target.closest('[data-imgcrop]') || e.target.closest('[data-imgcrop-clear]')) {
+      const node = find(S.sel).node, p = node.props || {};
+      let v;
+      if (e.target.closest('[data-imgcrop-clear]')) v = '';
+      else v = await cropImage(p.src, p.crop || '', p.width && p.height ? Number(p.width) / Number(p.height) : 0);
+      if (v == null) return;
+      change(() => { node.props.crop = v; if (!v) delete node.props.crop; }, `${node.id}.crop`);
+      renderPanel(); return;
+    }
     const pick = e.target.closest('[data-pick]');
     if (pick) {
       const v = await pickMedia();
@@ -1235,6 +1268,14 @@ function openSettings(tab = 'site') {
         <div class="field check"><label><input type="checkbox" data-sc="optimize" ${s.optimize !== false ? 'checked' : ''}> Optimise the built site: combine and shrink CSS and scripts into a few cached files, and trim the HTML</label></div>
         <div class="field check"><label><input type="checkbox" data-sc="trimUikit" ${s.trimUikit !== false ? 'checked' : ''}> Trim unused UIkit: include only the UIkit scripts and icons the pages use (a page with none gets no UIkit script). Kept in full automatically if your own scripts mention UIkit</label></div>
         <div class="field check"><label><input type="checkbox" data-sc="htaccess" ${s.htaccess ? 'checked' : ''}> Write an <code>.htaccess</code> with compression and caching rules (Apache / FTP hosts only; GitHub Pages ignores it)</label></div>
+        <div class="group-title">Images (applied when you build; your original files are never changed)</div>
+        <div class="field check"><label><input type="checkbox" data-sc="imgCompress" ${s.imgCompress !== false ? 'checked' : ''}> Compress and resize images: each picture ships at the size it is shown, never larger than the maximum width</label></div>
+        <div class="field"><label class="lbl">Quality (<span id="imgqv">${h(s.imgQuality || 80)}</span>)</label><input type="range" min="40" max="100" step="1" data-s="imgQuality" value="${h(s.imgQuality || 80)}" oninput="document.getElementById('imgqv').textContent=this.value"><div class="hint">80 is a good balance. Below 70 shows softness on photos; above 90 mostly adds file size.</div></div>
+        <div class="field check"><label><input type="checkbox" data-sc="imgWebp" ${s.imgWebp !== false ? 'checked' : ''}> Use WebP (about 30% smaller than JPEG; all current browsers show it). Off keeps JPEG as JPEG and PNG as PNG</label></div>
+        <div class="field check"><label><input type="checkbox" data-sc="imgRetina" ${s.imgRetina !== false ? 'checked' : ''}> Retina (2×) copy when the original is big enough</label></div>
+        <div class="field"><label class="lbl">Maximum width (px)</label><input data-s="imgMaxWidth" type="number" min="400" max="8000" value="${h(s.imgMaxWidth || 2000)}"><div class="hint">Applies to full-width and background pictures, and anything without a set width.</div></div>
+        <div class="field"><button class="btn small" type="button" data-estall>Estimate all images</button> <span class="hint" id="estallout"></span></div>
+        <div class="field check"><label><input type="checkbox" data-sc="pruneMedia" ${s.pruneMedia !== false ? 'checked' : ''}> Leave out files in <code>media/</code> that nothing uses</label></div>
         <div class="field"><label class="lbl">Allowed external hosts</label><input data-s="externalOk" value="${h(s.externalOk || '')}" placeholder="gc.zgo.at, www.youtube-nocookie.com"><div class="hint">Everything is served from your own site. If the build finds a script, style, image or frame loaded from another host, it warns you, unless the host is listed here.</div></div></div>`;
     } else if (tab === 'seo') {
       body.innerHTML = `<div class="fields" style="padding:0;max-width:640px">
@@ -1308,6 +1349,14 @@ function openSettings(tab = 'site') {
   draw();
 
   m.onclick = async (e) => {
+    if (e.target.closest('[data-estall]')) {
+      const out = m.querySelector('#estallout'); out.textContent = 'Working it out…';
+      try {
+        const r = await api('/api/image-estimate', { method: 'POST', body: JSON.stringify({ all: true, settings: work.settings }) });
+        out.textContent = r.count ? `${r.count} picture${r.count === 1 ? '' : 's'}: ${mbs(r.before)} → about ${mbs(r.after)} (${Math.round((1 - r.after / r.before) * 100)}% smaller). Pictures shown smaller than their maximum size shrink further.` : 'No JPEG, PNG or WebP pictures in the media folder yet.';
+      } catch (err) { out.textContent = err.message; }
+      return;
+    }
     const sp = e.target.closest('[data-spick]');
     if (sp) { const v = await pickMediaOver(); if (v) { work.settings[sp.dataset.spick] = v; draw(); } return; }
     const st = e.target.closest('[data-st]');
