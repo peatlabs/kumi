@@ -4565,35 +4565,35 @@ details.sec > summary .n {
   padding-top: 8px;
 }
 
-/* Hover buttons run across the whole top edge of an element: a big, easy strip to grab and drag */
+/* Hover buttons: a small tab, flush right, hanging a little above the element's top edge */
 .trow:not(.sec) .acts {
-  left: 0;
-  right: 0;
-  top: 0;
+  left: auto;
+  right: -1px;
+  top: -14px;
   justify-content: flex-end;
   align-items: center;
-  gap: 2px;
-  padding: 2px 4px;
+  gap: 0;
+  padding: 0 2px;
   height: 26px;
-  border: 0;
-  border-bottom: 1px solid #dbe1ea;
-  border-radius: 8px 8px 0 0;
-  background: rgba(255, 255, 255, 0.95);
-  box-shadow: none;
+  width: auto;
+  border: 1px solid #4a86e8;
+  border-radius: 4px 4px 0 0;
+  background: #fff;
+  box-shadow: 0 -1px 4px rgba(40, 80, 160, 0.15);
   cursor: grab;
-  z-index: 3;
+  z-index: 5;
 }
 .trow:not(.sec) .acts button {
   cursor: pointer;
   font-size: 14px;
-  padding: 2px 7px;
+  padding: 2px 6px;
   color: #4a5260;
 }
 .trow:not(.sec) .acts:active {
   cursor: grabbing;
 }
 .cbox > .trow:not(.sec) .acts {
-  border-radius: 7px 7px 0 0;
+  right: -1px;
 }
 .ibtn.on {
   background: var(--accent-soft);
