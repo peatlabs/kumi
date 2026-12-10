@@ -1,7 +1,7 @@
 // Accessibility scan: renders every page the way the editor shows it, runs axe-core on each in a hidden frame,
 // and lists the problems grouped by page, each with a button that jumps to the element in the layout.
 import { parseColor } from '/editor/style-panel.js';
-// ── contrast helpers: find the closest color to the text color that passes against its background ──
+// contrast helpers: find the closest color to the text color that passes against its background
 const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
 const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const lum = (hex) => { const [r, g, b] = rgbOf(hex).map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
@@ -20,7 +20,7 @@ function suggestFg(fg, bg, need) {
 const IMPACT = { critical: 0, serious: 1, moderate: 2, minor: 3 };
 const WHAT = { critical: 'Critical', serious: 'Serious', moderate: 'Moderate', minor: 'Minor' };
 
-export async function openA11y({ api, h, toast, getState, goto }) {
+export async function openA11y({ api, h, getState, goto }) {
   const S = getState();
   const ov = document.createElement('div');
   ov.id = 'sites-ov';
@@ -146,6 +146,6 @@ export async function openA11y({ api, h, toast, getState, goto }) {
     host.innerHTML = '';
     draw();
   }
-  if (!S.themeVals) { try { const r = await api('/api/theme-preview', { method: 'POST', body: JSON.stringify(S.styleDraft || S.settings) }); if (r.values) S.themeVals = r.values; } catch {} }
+  if (!S.themeVals) { try { const r = await api('/api/theme-preview', { method: 'POST', body: JSON.stringify(S.styleDraft || S.settings) }); if (r.values) S.themeVals = r.values; } catch { /* colours fall back to defaults */ } }
   await run();
 }

@@ -12,19 +12,17 @@ const reset = () => { n = 0; };
 const id = () => `t${(++n).toString(36)}`;
 const el = (type, props = {}, children = []) => ({ id: id(), type, props: type === 'panel' && props.title && !props.title_element ? { ...props, title_element: 'h2' } : props, children });
 
-// ── building blocks ─────────────────────────────────────────────
+// building blocks
 const H = (title, o = {}) => el('headline', { title, title_element: 'h2', ...o });
 const T = (content, o = {}) => el('text', { content, ...o });
 const P = (title, note = '', ratio = '16-9', o = {}) => el('placeholder', { title, note, ratio, frame: true, ...o });
-const BTN = (...b) => el('button', { margin: 'default' }, b.map(([content, link, style = 'primary'], i) => el('button_item', { content, link, style })));
+const BTN = (...b) => el('button', { margin: 'default' }, b.map(([content, link, style = 'primary']) => el('button_item', { content, link, style })));
 const COL = (kids, o = {}) => el('column', { width_default: '1-1', ...o }, kids);
 const ROW = (cols, o = {}) => el('row', o, cols);
 const SEC = (rows, o = {}) => el('section', { style: '', padding: 'large', ...o }, rows);
 const centered = (kids, o = {}, rowWidth = 'small') => SEC([ROW([COL(kids, { text_align: 'center' })], { width: rowWidth })], o);
-const cols = (items, o = {}, per = '1-3') => ROW(items.map((k) => COL(Array.isArray(k) ? k : [k], { width_medium: per, width_small: per === '1-4' ? '1-2' : '' })), { column_gap: 'large', ...o });
 
 const intro = (title, lead) => [...(title ? [H(title, { text_align: 'center' })] : []), ...(lead ? [T(lead, { text_align: 'center', text_color: '', color: 'muted' })] : [])];
-const sectionHead = (title, lead) => centered(intro(title, lead), { padding: 'large', remove_bottom: true }, 'small');
 
 const feature = (icon, title, text) => [el('icon', { icon, ratio: '2', color: 'primary' }), el('headline', { title, title_element: 'h2', style: 'h4', margin: 'small' }), T(text, { color: 'muted' })];
 const featureGrid = (title, lead, items, o = {}) => SEC([
@@ -76,7 +74,7 @@ const contactBlock = (extra = []) => SEC([ROW([
   ])], { width_medium: '1-2' }),
 ], { column_gap: 'large' })], { padding: 'large' });
 
-// ── page library (each can be a standalone page template) ───────
+// page library (each can be a standalone page template)
 const PAGES = {
   'home-product': { name: 'Home: product launch', description: 'Hero with a screenshot, feature grid, how it works, quotes and a call to action.', slug: 'index', build: () => page('Home', 'The product that makes your day shorter.', [
     SEC([ROW([COL([el('headline', { title: 'Do more of what matters, with less busywork', title_element: 'h1', style: 'heading-large' }), T('{{company}} brings your plans, files and teammates into one calm place, so nothing slips through the cracks.', { text_size: 'lead' }), BTN(['Start free trial', '/pricing', 'default'], ['See how it works', '/features', 'text'])], { width_medium: '1-2', vertical_align: 'middle' }), COL([P('Product screenshot', 'App window, 2000 x 1097', 'app')], { width_medium: '1-2' })], { column_gap: 'large', vertical_align: 'middle' })], { style: 'primary', text_color: 'light', padding: 'large' }),
@@ -236,7 +234,7 @@ const PAGES = {
   ]) },
 };
 
-// ── logos (fake, as SVG) ────────────────────────────────────────
+// logos (fake, as SVG)
 const svg = (mark, color) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 56" role="img" aria-label="__NAME__"><title>__NAME__</title>${mark}<text x="64" y="37" font-family="-apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="26" font-weight="700" fill="${color}" letter-spacing="-.3">__NAME__</text></svg>\n`;
 const LOGOS = {
   beacon: svg('<circle cx="28" cy="28" r="24" fill="#4f46e5"/><path d="M28 12v14l10 10" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28" cy="28" r="3.5" fill="#fff"/>', '#0f172a'),
@@ -245,7 +243,7 @@ const LOGOS = {
   greenfield: svg('<path d="M28 4C46 8 54 26 44 44 36 52 18 52 10 42 4 30 12 10 28 4Z" fill="#1f7a5c"/><path d="M14 46C22 34 30 26 40 16" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>', '#17332b'),
 };
 
-// ── site templates ──────────────────────────────────────────────
+// site templates
 const link = (label, href, children) => ({ label, href, ...(children ? { children } : {}) });
 const SITES = {
   beacon: {
@@ -273,14 +271,14 @@ const SITES = {
 const w = (file, data) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, typeof data === 'string' ? data : JSON.stringify(data, null, 2) + '\n'); };
 const slugOf = (key) => PAGES[key].slug;
 
-function header(spec) {
+function header() {
   reset();
   return { layout: [SEC([ROW([
     COL([el('logo', { height: '40', link: '/' })], { width_default: 'expand' }),
     COL([el('navbar', { menu: 'main', show_logo: false, transparent: true })], { width_default: 'auto' }),
   ], { vertical_align: 'middle' })], { style: '', padding: 'remove' })] };
 }
-function footer(spec) {
+function footer() {
   reset();
   return { layout: [SEC([
     ROW([
@@ -297,14 +295,14 @@ fs.rmSync(path.join(ROOT, 'pages'), { recursive: true, force: true });
 
 for (const [sid, spec] of Object.entries(SITES)) {
   const dir = path.join(ROOT, 'sites', sid);
-  w(path.join(dir, 'template.json'), { id: sid, name: spec.name, description: spec.description, accent: spec.accent, pages: spec.pages.map(([k, t]) => t) });
+  w(path.join(dir, 'template.json'), { id: sid, name: spec.name, description: spec.description, accent: spec.accent, pages: spec.pages.map(([, t]) => t) });
   w(path.join(dir, 'settings.json'), { lang: 'en', urlStyle: 'flat', prettyUrls: false, logo: 'media/logo.svg', ...spec.settings, customLess: '', headCode: '', footCode: '' });
   w(path.join(dir, 'menus.json'), {
     main: [...spec.pages.filter((p) => !p[3]).map(([k, t, sl]) => link(t, k.startsWith('home') ? '/' : `/${sl || slugOf(k)}`)), { ...link(spec.cta[0], spec.cta[1]), button: 'primary' }],
     footer: spec.pages.filter((p) => !p[3]).map(([k, t, sl]) => link(t, k.startsWith('home') ? '/' : `/${sl || slugOf(k)}`)),
   });
-  w(path.join(dir, 'partials/header.json'), header(spec));
-  w(path.join(dir, 'partials/footer.json'), footer(spec));
+  w(path.join(dir, 'partials/header.json'), header());
+  w(path.join(dir, 'partials/footer.json'), footer());
   w(path.join(dir, 'media/logo.svg'), spec.logo.replaceAll('__NAME__', spec.brand));
   for (const [key, title, sl] of spec.pages) {
     reset();
@@ -319,7 +317,7 @@ for (const [key, def] of Object.entries(PAGES)) {
   w(path.join(ROOT, 'pages', `${key}.json`), { ...p, id: key, name: def.name, metaDescription: p.description, description: def.description, slug: def.slug });
 }
 
-// ── section library (the Sections tab in the Library) ───────────
+// section library (the Sections tab in the Library)
 const SECTION_DEFS = [
   ['Hero', 'Centered hero', 'A big centered headline with two buttons.', () => centered([el('headline', { title: 'A clear promise in one line', title_element: 'h1', style: 'heading-xlarge' }), T('One or two sentences that say who it is for and why it helps.', { text_size: 'lead' }), BTN(['Get started', '#', 'default'], ['Learn more', '#', 'text'])], { style: 'primary', text_color: 'light', padding: 'xlarge' })],
   ['Hero', 'Hero with screenshot', 'Headline and buttons on the left, a screenshot on the right.', () => SEC([ROW([COL([el('headline', { title: 'Do more with less busywork', title_element: 'h1', style: 'heading-large' }), T('A short supporting sentence that explains the product.', { text_size: 'lead' }), BTN(['Start free trial', '#', 'default'], ['See how it works', '#', 'text'])], { width_medium: '1-2', vertical_align: 'middle' }), COL([P('Product screenshot', '', 'app')], { width_medium: '1-2' })], { column_gap: 'large', vertical_align: 'middle' })], { style: 'primary', text_color: 'light', padding: 'large' })],

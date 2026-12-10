@@ -156,7 +156,7 @@ const server = http.createServer(async (req, res) => {
     let m;
     if (!previewHost(req) && (p.startsWith('/api/') || p === '/kumi.mcpb') && !hasToken(req, url)) return send(res, 403, { error: 'This request did not come from the open editor. Reload the editor window and try again.' });
 
-    // ── Live site: the saved pages rendered exactly as built (no editor wrapper), fresh on every load ──
+    // Live site: the saved pages rendered exactly as built (no editor wrapper), fresh on every load
     if (p === '/live' || p.startsWith('/live/')) {
       const sub = p.slice(5) || '/';
       const pm = sub.match(/^\/([\w-]*?)(?:\.html)?$/);
@@ -171,7 +171,7 @@ const server = http.createServer(async (req, res) => {
       p = sub;   // assets: /live/css/…, /live/js/… share the normal routes below
     }
 
-    // ── Sites (the list Kumi manages) ───────────────
+    // Sites (the list Kumi manages)
     if (p === '/api/templates' && req.method === 'GET') {
       const sd = path.join(ROOT, 'templates/sites'), pd = path.join(ROOT, 'templates/pages');
       const sites = fs.existsSync(sd) ? fs.readdirSync(sd).filter((d) => fs.existsSync(path.join(sd, d, 'template.json'))).map((d) => ({ ...readJson(path.join(sd, d, 'template.json')), home: readJson(path.join(sd, d, 'pages/index.json'), { layout: [] }).layout })) : [];
@@ -243,7 +243,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (p.startsWith('/api/') && !SITE && p !== '/api/state') return send(res, 409, { error: 'No site is open. Add or choose a site first.' });
 
-    // ── API ─────────────────────────────────────────
+    // API
     if (p === '/api/state' && req.method === 'GET') {
       if (!SITE) return send(res, 200, { noSite: true, ...listSites(), schema: schemaForClient(), themeGroups: THEME_GROUPS });
       const site = loadSite();
@@ -367,7 +367,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { html, warnings: out.warnings });
     }
 
-    // ── Publish (the active site) ───────────────────
+    // Publish (the active site)
     if (p === '/api/publish/plan' && req.method === 'POST') {
       try {
         const cur = listSites().active;
@@ -393,7 +393,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/publish/status' && req.method === 'GET') return send(res, 200, PUBLISH);
 
-    // ── Preflight: checks the site as it would be built, never changes anything ──
+    // Preflight: checks the site as it would be built, never changes anything
     if (p === '/api/addresses' && req.method === 'POST') {
       try { const { changes, redirect } = await json(req); return send(res, 200, { ok: true, ...applyChanges(SITE, changes || [], { redirect: redirect !== false }) }); }
       catch (e) { return send(res, 400, { error: e.message }); }
@@ -462,7 +462,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true, media: listMedia() });
     }
 
-    // ── Static ──────────────────────────────────────
+    // Static
     if ((m = p.match(/^\/__preview\/([a-f0-9]+)$/)) && previewHost(req)) return PREVIEWS.has(m[1]) ? send(res, 200, PREVIEWS.get(m[1]), 'text/html; charset=utf-8') : send(res, 404, 'Gone', 'text/plain');
     if (p === '/' || p === '/editor' || p === '/editor/') {
       const html = fs.readFileSync(path.join(ROOT, 'editor/index.html'), 'utf8').replace('</head>', `<meta name="kumi-token" content="${TOKEN}">\n</head>`);
@@ -504,8 +504,8 @@ export async function startServer(port = PORT) {
     server.listen(Number(port), '127.0.0.1', () => {
       PORT = server.address().port;
       // The Claude connector finds the running app through this file.
-      try { fs.mkdirSync(HOME, { recursive: true }); fs.writeFileSync(path.join(HOME, 'running.json'), JSON.stringify({ port: PORT, pid: process.pid, token: TOKEN }), { mode: 0o600 }); } catch {}
-      process.on('exit', () => { try { const f = path.join(HOME, 'running.json'); if (JSON.parse(fs.readFileSync(f, 'utf8')).pid === process.pid) fs.rmSync(f); } catch {} });
+      try { fs.mkdirSync(HOME, { recursive: true }); fs.writeFileSync(path.join(HOME, 'running.json'), JSON.stringify({ port: PORT, pid: process.pid, token: TOKEN }), { mode: 0o600 }); } catch { /* the connector then falls back to the default port */ }
+      process.on('exit', () => { try { const f = path.join(HOME, 'running.json'); if (JSON.parse(fs.readFileSync(f, 'utf8')).pid === process.pid) fs.rmSync(f); } catch { /* already gone */ } });
       ok(PORT);
     });
   });

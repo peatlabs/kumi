@@ -1,5 +1,5 @@
 // Manage menus: drag pages and tools into the menu bar, turn an item into a dropdown, and drag things into its columns.
-// Menu items: { type: page|link|heading|divider|spacer|image, label, href, target, src, alt, dropdown: { cols, cells: [[item…]…] } }
+// Menu item: { type, label, href, target, src, alt, dropdown: { cols, cells } }
 const kindOf = (i) => i.type || (!i.href && !i.label ? 'spacer' : /^(https?:|mailto:|tel:|\/\/)/.test(i.href || '') ? 'link' : 'page');
 function normalise(items) {
   return (items || []).map((i) => {
@@ -13,7 +13,6 @@ function normalise(items) {
     return o;
   });
 }
-const ICON = { page: 'file', link: 'external-link', heading: 'heading', divider: 'minus', spacer: 'arrows-horizontal', image: 'photo' };
 const NICE = { page: 'Page', link: 'Link', heading: 'Heading', divider: 'Divider', spacer: 'Spacer', image: 'Image' };
 const TOOLS = [['link', 'Link'], ['heading', 'Heading'], ['spacer', 'Spacer'], ['divider', 'Divider'], ['image', 'Image']];
 
@@ -51,7 +50,6 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
   const bar = () => work[cur];
   const hrefOf = (p) => (p.slug === 'index' ? '/' : '/' + p.slug);
   const usedHref = (href) => { let u = false; const w = (a) => a.forEach((x) => { if (x.type === 'page' && x.href === href) u = true; x.dropdown?.cells.forEach(w); }); w(bar()); return u; };
-  const topOf = (item) => bar().find((t) => t === item || t.dropdown?.cells.some((c) => c.includes(item))) || null;
   const label = (i) => i.label || (i.type === 'image' ? 'Image' : NICE[i.type]);
 
   ov.innerHTML = `<div class="sites-win mb-win" role="dialog" aria-label="Manage menus"><header><b>Manage menus</b><span class="grow"></span><button class="btn small" data-a="close">✕</button></header><div class="sbody" id="mbody"></div><div class="sfoot mb-foot"><span class="hint" id="mhint"></span><span class="grow"></span><button class="btn" data-a="close">Cancel</button><button class="btn primary" data-a="save">Save menus</button></div></div>`;
@@ -115,7 +113,7 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
     el.ondrop = (e) => { e.preventDefault(); e.stopPropagation(); const w = where(e); clearGap(); drop(list, w.idx); };
   };
   const dragEnd = () => { clearGap(); ov.querySelectorAll('.dragging').forEach((x) => x.classList.remove('dragging')); ov.classList.remove('mb-dragging'); };
-  const startDrag = (e, el, d) => { e.stopPropagation(); drag = d; e.dataTransfer.effectAllowed = 'copyMove'; try { e.dataTransfer.setData('text/plain', 'menu'); } catch {} setTimeout(() => { el.classList.add('dragging'); ov.classList.add('mb-dragging'); }, 0); };
+  const startDrag = (e, el, d) => { e.stopPropagation(); drag = d; e.dataTransfer.effectAllowed = 'copyMove'; try { e.dataTransfer.setData('text/plain', 'menu'); } catch { /* some browsers refuse */ } setTimeout(() => { el.classList.add('dragging'); ov.classList.add('mb-dragging'); }, 0); };
 
   const drawTray = (t) => {
     t.innerHTML = '';

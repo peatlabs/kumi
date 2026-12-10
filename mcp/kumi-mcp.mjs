@@ -40,7 +40,7 @@ async function state() {
 }
 const schema = async () => schemaCache || (await state()).schema;
 
-// ── documents ──
+// documents
 const docUrl = (target) => (target === 'header' || target === 'footer' ? `/api/doc/${target}` : `/api/doc/page/${encodeURIComponent(target)}`);
 const getDoc = async (target) => {
   if (target !== 'header' && target !== 'footer') {
@@ -80,9 +80,8 @@ async function checkProps(type, props) {
     if (f?.type === 'select' && v !== '' && !f.options.some(([, val]) => String(val) === String(v))) throw new Error(`"${v}" is not a valid value for ${type}.${k}. Options: ${f.options.map(([l, val]) => `${val === '' ? '(empty)' : val} = ${l}`).join('; ')}.`);
   }
 }
-const treeCheck = (n, bad) => { for (const c of n.children || []) treeCheck(c, bad); };
 
-// ── tools ──
+// tools
 const J = (x) => ({ content: [{ type: 'text', text: typeof x === 'string' ? x : JSON.stringify(x, null, 1) }] });
 const TARGET = { type: 'string', description: 'Which document: a page slug (e.g. "index", "about") or "header" or "footer".' };
 
@@ -221,7 +220,7 @@ const TOOLS = [
     async run() { const r = await post('/api/build'); return J({ pages: r.pages, warnings: r.warnings }); } },
 ];
 
-// ── minimal MCP (JSON-RPC 2.0 over stdio, one message per line) ──
+// minimal MCP (JSON-RPC 2.0 over stdio, one message per line)
 const send = (o) => process.stdout.write(JSON.stringify(o) + '\n');
 async function handle(msg) {
   const { id, method, params } = msg;

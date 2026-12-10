@@ -20,7 +20,9 @@
     "build": "node build.mjs",
     "test": "node test/smoke.mjs",
     "app": "electron .",
-    "package": "electron-packager . Kumi --platform=darwin --arch=arm64 --out=release --overwrite --icon=electron/icon.icns --no-asar --prune=true --ignore='^/(release|dist|site|sites|\\.claude|\\.git|.*\\.zip)'"
+    "package": "electron-packager . Kumi --platform=darwin --arch=arm64 --out=release --overwrite --icon=electron/icon.icns --no-asar --prune=true --ignore='^/(release|dist|site|sites|\\.claude|\\.git|.*\\.zip)'",
+    "lint": "eslint .",
+    "format": "prettier --write \"{lib,editor,electron,mcp,test}/**/*.{js,mjs,cjs,css}\" server.mjs build.mjs"
   },
   "dependencies": {
     "axe-core": "^4.14.1",
@@ -35,7 +37,11 @@
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",
-    "electron": "^45.6.1"
+    "@eslint/js": "^10.0.1",
+    "electron": "^45.6.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2"
   },
   "main": "electron/main.cjs"
 }

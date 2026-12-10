@@ -13,7 +13,7 @@ export const blankData = (rows = 3, cols = 3) => ({
   rowStyle: [], colStyle: [],
 });
 
-/* ───── structure helpers (pure) ───── */
+// structure helpers (pure)
 const clone = (x) => JSON.parse(JSON.stringify(x));
 function anchorOf(cells, r, c) {
   if (!cells[r][c].cover) return [r, c];
@@ -110,7 +110,7 @@ function split(d, r, c) {
   delete a.cs; delete a.rs;
 }
 
-/* ───── mount ───── */
+// mount
 export function openTableEditor({ data, headerRows = 0, headerCols = 0, pickMedia, h, onApply }) {
   const D = clone(data && data.cells ? data : blankData());
   D.rowStyle ||= []; D.colStyle ||= [];

@@ -43,7 +43,7 @@ function toast(msg, bad = false, ms = 3500, html = false) {
   toast.t = setTimeout(() => (t.hidden = true), ms);
 }
 
-/* ───────── document helpers ───────── */
+// document helpers
 const root = () => S.doc.layout;
 function find(id, list = root(), parent = null) {
   for (let i = 0; i < list.length; i++) {
@@ -70,7 +70,7 @@ function contains(node, id) {
   return (node.children || []).some((c) => c.id === id || contains(c, id));
 }
 
-/* ───────── history / dirty ───────── */
+// history / dirty
 function change(fn, coalesce) {
   const now = Date.now();
   if (!(coalesce && S.lastCo === coalesce && now - S.lastCoAt < 900)) {
@@ -120,7 +120,7 @@ async function revertDoc() {
   if (a === 'discard') await openDoc(S.kind === 'page' ? `page:${S.slug}` : S.kind);
 }
 
-/* ───────── tree ───────── */
+// tree
 const snippet = (n) => {
   const p = n.props || {};
   const raw = p.title || p.content || p.text || p.logo_text || p.menu || p.src || p.icon || '';
@@ -196,12 +196,12 @@ function renderStyle() {
   paintWells(el, S.themeVals);
   if (!S.themeVals) loadThemeVals();
 }
-// What every style variable currently evaluates to (resolved by the server's Less compile): used for the color wells and placeholders.
+// Resolved value of every style variable, for the color wells and placeholders.
 async function loadThemeVals() {
   try {
     const r = await api('/api/theme-preview', { method: 'POST', body: JSON.stringify(S.styleDraft || S.settings) });
     if (r.values) { S.themeVals = r.values; if (S.left === 'style') paintWells($('#tree'), S.themeVals); }
-  } catch {}
+  } catch { /* the wells keep their previous colours */ }
 }
 const following = () => localStorage.getItem('pb-follow') === '1';
 const sendFollow = () => $('#preview').contentWindow?.postMessage({ pb: 'follow', on: following() }, '*');
@@ -518,7 +518,7 @@ async function savePreset(node) {
   toast(`Saved “${h(name)}” to the library`);
 }
 
-/* ───────── library: My Layouts (sections + pages) and My Presets (elements) ───────── */
+// library: My Layouts (sections + pages) and My Presets (elements)
 const download = (name, data) => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
@@ -727,7 +727,7 @@ function setupDnd() {
   });
 }
 
-/* ───────── settings panel ───────── */
+// settings panel
 function select(id, { scroll = false } = {}) {
   S.multi.clear();
   if (id !== S.sel) S.tab = 'content';   // a newly selected element opens on its first tab
@@ -900,7 +900,7 @@ function pagePanelHtml() {
   const p = S.doc;
   const tabs = ['page', 'seo', 'advanced'];
   if (!tabs.includes(S.ptab)) S.ptab = 'page';
-  let body = '';
+  let body;
   if (S.ptab === 'page') {
     body = pageField('title', 'Title') + pageField('slug', 'Slug', { disabled: p.slug === 'index', hint: 'The page’s address, such as about or services/branding (a page inside a services folder). Links and menus follow a change, and the old address forwards. “index” is the home page. A page with the slug “404” becomes the page visitors see when an address doesn’t exist.' }) +
       pageField('pageTitle', 'Browser title', { ph: 'Title – Site title', hint: 'Overrides “Title – Site title”.' }) +
@@ -950,7 +950,7 @@ function renderPanel() {
 }
 
 // "Colors and fonts for this element come from Style": each name jumps to that setting in the Style tab.
-function styleLinksHtml(node, info) {
+function styleLinksHtml(node) {
   const light = lightAround(node);
   const list = settingsFor(node, S, (S.styleDraft || S.settings).mode === 'dark' || light);
   if (!list.length) return '';
@@ -986,7 +986,7 @@ function itemsHtml(node, d) {
 }
 function contentHtml(node) {
   const kids = node.children || [];
-  return `<div class="field"><label class="lbl">Elements in this item</label><div class="itemlist" data-parent="${node.id}">${kids.map((c, i) => `<div class="irow ${c.props?.hidden ? 'hid' : ''}" data-iid="${c.id}"><span class="grip">${icon(c.type)}</span><span class="il">${h(def(c.type).title)} <small>${h(snippet(c))}</small></span><span class="ia"><button data-iact="hide" class="eye ${c.props?.hidden ? 'on' : ''}">◉</button><button data-iact="del">✕</button></span></div>`).join('') || '<div class="hint">Empty. Add elements, or use the “+” in the tree.</div>'}</div><button class="btn" id="addContent" style="margin-top:8px">+ Add element</button></div>`;
+  return `<div class="field"><label class="lbl">Elements in this item</label><div class="itemlist" data-parent="${node.id}">${kids.map((c) => `<div class="irow ${c.props?.hidden ? 'hid' : ''}" data-iid="${c.id}"><span class="grip">${icon(c.type)}</span><span class="il">${h(def(c.type).title)} <small>${h(snippet(c))}</small></span><span class="ia"><button data-iact="hide" class="eye ${c.props?.hidden ? 'on' : ''}">◉</button><button data-iact="del">✕</button></span></div>`).join('') || '<div class="hint">Empty. Add elements, or use the “+” in the tree.</div>'}</div><button class="btn" id="addContent" style="margin-top:8px">+ Add element</button></div>`;
 }
 
 function setProp(node, k, value, coalesce) {
@@ -1125,7 +1125,7 @@ function setupPanel() {
   });
 }
 
-/* ───────── modals & pickers ───────── */
+// modals & pickers
 function modal(title, bodyHtml, { wide = false, buttons = [['Close', 'close']] } = {}) {
   const m = $('#modal');
   m.hidden = false;
@@ -1147,7 +1147,7 @@ function pickVariable() {
   });
 }
 
-function mediaGrid(selectable) {
+function mediaGrid() {
   const isImg = (f) => /\.(png|jpe?g|gif|webp|avif|svg|ico)$/i.test(f);
   return `<div class="dropzone" id="dz">Drop files here or <label style="color:var(--accent);cursor:pointer;text-decoration:underline">browse<input type="file" id="upl" multiple hidden></label><br><small>Files are stored in <code>site/media/</code> and copied to the built site.</small></div>
   <div class="media-grid">${S.media.map((f) => `<div class="m" data-path="${h(f.path)}">${isImg(f.name) ? `<img src="/${h(f.path)}" alt="" loading="lazy">` : `<div class="ph">${h(f.name.split('.').pop())}</div>`}<div class="nm" title="${h(f.name)}">${h(f.name)}</div><button class="x" data-del="${h(f.name)}" title="Delete">✕</button></div>`).join('') || '<div class="empty">No media yet.</div>'}</div>`;
@@ -1211,7 +1211,7 @@ function pickMediaOver() {
   });
 }
 
-/* ───────── site settings (variables, theme, menus, media) ───────── */
+// site settings (variables, theme, menus, media)
 const WEIGHTS = { thin: 100, hairline: 100, extralight: 200, ultralight: 200, light: 300, regular: 400, normal: 400, book: 400, medium: 500, semibold: 600, demibold: 600, bold: 700, extrabold: 800, ultrabold: 800, heavy: 800, black: 900 };
 function guessFont(file) {
   const base = file.replace(/\.[^.]+$/, '');
@@ -1426,7 +1426,7 @@ function openSettings(tab = 'site') {
   });
 }
 
-/* ───────── inline text editing (headline + text) ───────── */
+// inline text editing (headline + text)
 const INLINE = { headline: 'title', text: 'content', site_title: 'text' };
 function editTable(id) {
   const n = find(id).node;
@@ -1519,10 +1519,10 @@ function htmlToMarkdown(html, locks = []) {
   return walk(doc.body).replace(/\n{3,}/g, '\n\n').trim();
 }
 
-/* ───────── preview ───────── */
+// preview
 let previewTimer;
 
-/* ───────── Style panel (left sidebar): live theme editing ───────── */
+// Style panel (left sidebar): live theme editing
 function ensureDraft() {
   if (!S.styleDraft) { S.styleDraft = JSON.parse(JSON.stringify(S.settings)); S.styleDraft.theme ||= {}; }
   return S.styleDraft;
@@ -1722,7 +1722,7 @@ async function refreshPreview() {
   }
 }
 
-/* ───────── documents ───────── */
+// documents
 function refreshDocSelect() {
   const cur = S.kind === 'page' ? `page:${S.slug}` : S.kind;
   const canDel = S.kind === 'page' && S.slug !== 'index';
@@ -1813,7 +1813,7 @@ async function buildSite() {
 
 function renderAll() { renderTree(); renderPanel(); }
 
-/* ───────── boot ───────── */
+// boot
 const showAddresses = async () => {
   if (S.dirty) await save();
   openAddresses({ api, h, toast, pages: S.pages, menus: S.menus, settings: S.settings, onSaved: async (map) => {
@@ -1861,7 +1861,7 @@ async function toggleSiteMenu() {
 function closeSiteMenu() { $('#sitemenu')?.remove(); $('#sitemenu-cover')?.remove(); $('#siteBtn').setAttribute('aria-expanded', 'false'); document.removeEventListener('mousedown', outSiteMenu, true); document.removeEventListener('keydown', escSiteMenu, true); }
 function outSiteMenu(e) { if (!e.target.closest('#sitemenu') && !e.target.closest('#siteBtn')) closeSiteMenu(); }
 function escSiteMenu(e) { if (e.key === 'Escape') closeSiteMenu(); }
-/* ───────── changes made by Claude (the connector) ───────── */
+// changes made by Claude (the connector)
 // The connector writes through the server and bumps a counter; the open editor notices and loads the new version.
 // Your own unsaved edits are never replaced without asking, and Claude's change can be undone with Cmd+Z.
 async function syncFromClaude() {
@@ -1927,7 +1927,7 @@ async function boot() {
     $('#splitter').setPointerCapture(e.pointerId);
     document.body.classList.add('resizing');
     const mv = (m) => setW(m.clientX);
-    const up = (u) => { $('#splitter').removeEventListener('pointermove', mv); $('#splitter').removeEventListener('pointerup', up); document.body.classList.remove('resizing'); localStorage.setItem('pb-treew', Math.round($('#tree').getBoundingClientRect().width)); };
+    const up = () => { $('#splitter').removeEventListener('pointermove', mv); $('#splitter').removeEventListener('pointerup', up); document.body.classList.remove('resizing'); localStorage.setItem('pb-treew', Math.round($('#tree').getBoundingClientRect().width)); };
     $('#splitter').addEventListener('pointermove', mv); $('#splitter').addEventListener('pointerup', up);
   });
   $('#splitter').addEventListener('dblclick', () => { setW(300); localStorage.setItem('pb-treew', 300); });
@@ -1982,7 +1982,7 @@ async function boot() {
   });
   const newPageFlow = async () => {
     let tpls = [];
-    try { tpls = (await api('/api/templates')).pages; } catch {}
+    try { tpls = (await api('/api/templates')).pages; } catch { /* no templates: the picker stays empty */ }
     let sel = '';
     const m = modal('New page', `<form id="npForm"><label class="lbl">Page title<input id="npTitle" placeholder="About us" autofocus></label>
       <div class="lbl" style="margin-top:12px">Start from</div><div id="npCards">${cardsHtml(tpls, sel, h, { blank: true })}</div><div class="err" id="npErr"></div></form>`, { wide: true, buttons: [['Create page', 'ok']] });

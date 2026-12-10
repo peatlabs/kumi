@@ -22,7 +22,7 @@ function syncOutput(stage, out) {
   const files = walk(stage);
   const mf = path.join(SITE, '.kumi', 'manifest.json');
   let old = [];
-  try { old = JSON.parse(fs.readFileSync(mf, 'utf8')).files || []; } catch {}
+  try { old = JSON.parse(fs.readFileSync(mf, 'utf8')).files || []; } catch { /* first build: no manifest yet */ }
   fs.mkdirSync(out, { recursive: true });
   for (const f of files) {
     const to = path.join(out, f), from = path.join(stage, f);
@@ -40,7 +40,7 @@ function syncOutput(stage, out) {
 // Symlinks, .DS_Store and .git are never copied into a build.
 const plainFile = (src) => !fs.lstatSync(src).isSymbolicLink() && !['.DS_Store', '.git'].includes(path.basename(src));
 
-// Build into a temporary folder. `quick` skips the slow image, favicon and CSS-trimming steps (Preflight only needs to read the files).
+// Build into a temporary folder. `quick` skips the slow steps (images, favicons, CSS trimming).
 export async function stage({ quick = false } = {}) {
   if (!SITE) throw new Error('No site is open.');
   const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'kumi-build-'));

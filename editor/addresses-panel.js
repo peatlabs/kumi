@@ -9,7 +9,6 @@ export function openAddresses({ api, h, toast, pages, menus, settings, onSaved }
   const rows = pages.map((p) => ({ slug: p.slug, title: p.title, val: p.slug, fixed: p.slug === 'index' || p.slug === '404' }));
   let style = settings.urlStyle === 'flat' ? 'flat' : 'folders';
   let redirect = true;
-  const host = (settings.siteUrl || settings.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '') || 'yoursite.com';
   const clean = (v) => String(v || '').trim().toLowerCase().replace(/^\/+|\/+$/g, '').replace(/\.html$/, '');
   const changed = () => rows.filter((r) => !r.fixed && clean(r.val) !== r.slug);
   const problem = (r) => {

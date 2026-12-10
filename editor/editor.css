@@ -211,7 +211,7 @@ table.dt input:focus { background: #fff; outline: 2px solid var(--accent); outli
 table.dt input.bad { background: #fde8ec; }
 table.dt td:nth-child(2) input, table.dt td:nth-child(3) input { min-width: 160px; }
 
-/* ───── Table Builder editor ───── */
+/* Table Builder editor */
 #tbl-ov { position: fixed; inset: 0; z-index: 60; background: rgba(20,24,31,.55); display: flex; align-items: center; justify-content: center; }
 .tb-win { background: #fff; width: min(1280px, 97vw); height: min(780px, 94vh); border-radius: 8px; display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0,0,0,.35); overflow: hidden; }
 .tb-win > header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
@@ -249,7 +249,7 @@ table.tb-grid { border-collapse: collapse; background: #fff; user-select: none; 
 .tb-grid .fakebtn.b-danger { background: #f0506e; color: #fff; border-color: #f0506e; }
 @media (max-width: 800px) { .tb-main { flex-direction: column; } .tb-insp { width: auto; border-left: 0; border-top: 1px solid var(--line); max-height: 45%; } .tb-gridwrap { min-height: 120px; } }
 
-/* ───── Sites screen ───── */
+/* Sites screen */
 #sites-ov { position: fixed; inset: 0; z-index: 70; background: rgba(20,24,31,.55); display: flex; align-items: center; justify-content: center; }
 .sites-win { background: #fff; width: min(720px, 94vw); max-height: 88vh; border-radius: 8px; display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
 .sites-win header { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
@@ -353,7 +353,7 @@ tm-more[inline]::before { content: '⋯ ' attr(label) ' · inline link'; }
 .srow2 > label { margin: 0; line-height: 1.25; }
 .srow2.stack { grid-template-columns: 1fr; row-gap: 2px; } .srow2.stack > label { margin-bottom: 2px; }
 
-/* ───── Tree, refined cards ───── */
+/* Tree, refined cards */
 .trow .tg-blue { background: #e8f2fd; color: #1a62b3; } .trow .tg-teal { background: #e1f5ee; color: #0f6e56; }
 .trow .tg-purple { background: #eeedfe; color: #534ab7; } .trow .tg-amber { background: #faeeda; color: #854f0b; }
 .trow .tg-coral { background: #faece7; color: #993c1d; }

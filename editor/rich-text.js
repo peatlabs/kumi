@@ -23,7 +23,7 @@ const groupClasses = (g) => [...new Set(g.items.flatMap(([, c]) => c.split(' '))
 const styleSelect = (inline) => `<select class="rte-style" title="Style: wrap the selected text in a span with UIkit classes"><option value="">Style</option>${STYLES.map((g, gi) => (inline && g.scope === 'block' ? '' : `<optgroup label="${g.label}">${g.items.map(([n], ii) => `<option value="${gi}.${ii}">${n}</option>`).join('')}</optgroup>`)).join('')}</select>`;
 const BLOCK_SEL = 'p, h1, h2, h3, h4, h5, h6, li, blockquote';
 
-export const displayHtml = (s = '', inline = false) => {
+const displayHtml = (s = '', inline = false) => {
   if (!s.trim()) return '';
   if (inline || BLOCKS.test(s)) return s;
   return s.trim().split(/\n{2,}/).map((p) => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
@@ -160,7 +160,7 @@ export function mountRich(root, { pickMedia, mdTools = null, vars = () => [], pi
       blockSel.value = n && /^H[2-6]$/.test(n.nodeName) ? n.nodeName.toLowerCase() : 'p';
     };
 
-    // ── Style menu and the class bar ──
+    // Style menu and the class bar
     const bar = box.querySelector('.rte-sbar'), chips = bar.querySelector('.sb-chips'), addIn = bar.querySelector('.sb-add');
     let cur = null, msgTimer = 0;   // cur: the span (or paragraph) the bar is editing
     const elOf = (n) => (n.nodeType === 3 ? n.parentNode : n);
@@ -266,7 +266,7 @@ export function mountRich(root, { pickMedia, mdTools = null, vars = () => [], pi
     });
 
 
-    // ── Tabs: Visual / HTML / Markdown ──
+    // Tabs: Visual / HTML / Markdown
     const needsWarn = (html) => /\sclass="|<tm-more|<table|<img|<hr|<blockquote|<iframe|<(u|s|sub|sup)\b/i.test(html);
     const fire = () => code.dispatchEvent(new Event('input', { bubbles: true }));
     const switchTab = async (to) => {
@@ -295,7 +295,7 @@ export function mountRich(root, { pickMedia, mdTools = null, vars = () => [], pi
       mode(to);
     };
 
-    // ── Link popover (the desktop app has no prompt box) ──
+    // Link popover (the desktop app has no prompt box)
     let editingA = null;
     const escA = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
     const lf = (n) => lpop.querySelector(`[name="${n}"]`);
@@ -326,7 +326,7 @@ export function mountRich(root, { pickMedia, mdTools = null, vars = () => [], pi
     lpop.addEventListener('click', (e) => { const b = e.target.closest('[data-lp]'); if (!b) return; const a = b.dataset.lp; if (a === 'apply') applyLink(); else if (a === 'cancel') closeLink(); else if (a === 'remove') { lf('href').value = ''; applyLink(); } });
     lpop.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyLink(); } else if (e.key === 'Escape') { e.preventDefault(); closeLink(); } });
 
-    // ── Variable pills ──
+    // Variable pills
     let vpop = null;
     const closeVar = () => { vpop?.remove(); vpop = null; };
     const caretNode = () => { const s = getSelection(); return s.rangeCount && s.isCollapsed ? s.anchorNode : null; };
@@ -410,7 +410,7 @@ export function mountRich(root, { pickMedia, mdTools = null, vars = () => [], pi
       }
       exec(c);
     });
-    // ── Read more token ──
+    // Read more token
     let editing = null;   // the <tm-more> being edited, or null when adding a new one
     const f = (n) => pop.querySelector(`[name="${n}"]`);
     const syncPop = () => { const btn = f('kind').value === 'button'; pop.querySelectorAll('.pp-btn').forEach((x) => (x.style.display = btn ? '' : 'none')); pop.querySelectorAll('.pp-link').forEach((x) => (x.style.display = btn ? 'none' : '')); };

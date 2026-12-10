@@ -12,7 +12,7 @@ export function openSites({ api, h, toast, dirty, forced = false, editId = '' })
 
   async function load() { data = await api('/api/sites'); try { tpls = (await api('/api/templates')).sites; } catch { tpls = []; } if (editId) { editing = data.sites.find((x) => x.id === editId) || null; if (editing) mode = 'edit'; editId = ''; } draw(); }
 
-  function draw() {
+  function drawList() {
     const rows = data.sites.map((s) => `<div class="srow ${s.id === data.active ? 'on' : ''}" data-id="${h(s.id)}">
       <div class="sinfo"><b>${h(s.name)}</b>${s.id === data.active ? ' <span class="pill">open</span>' : ''}${!s.exists ? ' <span class="pill bad">folder missing</span>' : ''}
         <small>Edit: ${h(s.source)}</small><small>Build to: ${h(s.output)}</small></div>
@@ -74,8 +74,7 @@ export function openSites({ api, h, toast, dirty, forced = false, editId = '' })
     ov.querySelectorAll('.pub-ftp').forEach((x) => (x.style.display = m === 'ftp' ? '' : 'none'));
   };
   ov.addEventListener('change', (e) => { if (e.target.name === 'pmethod') syncPub(); if (e.target.name === 'tpl') { tplSel = e.target.value; ov.querySelectorAll('.tcard').forEach((c) => c.classList.toggle('on', c.querySelector('input').checked)); } });
-  const afterDraw = draw;
-  draw = function () { afterDraw(); syncPub(); if (mode === 'edit' && editing) api(`/api/sites/${editing.id}/secret`).then((r) => { const el = ov.querySelector('#pwstate'); if (el) el.textContent = r.has ? '(saved ✓)' : '(none saved)'; }).catch(() => {}); };
+  function draw() { drawList(); syncPub(); if (mode === 'edit' && editing) api(`/api/sites/${editing.id}/secret`).then((r) => { const el = ov.querySelector('#pwstate'); if (el) el.textContent = r.has ? '(saved ✓)' : '(none saved)'; }).catch(() => {}); };
 
   ov.addEventListener('click', async (e) => {
     if (e.target.name === 'tpl') return;

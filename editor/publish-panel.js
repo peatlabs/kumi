@@ -10,7 +10,7 @@ export async function openPublish({ api, h, toast, onPreflight }) {
   ov.addEventListener('click', (e) => { if (e.target.closest('[data-a="close"]')) close(); if (e.target.closest('#pfopen')) { close(); onPreflight(); } });
   win('<p>Building and comparing…</p>');
 
-  let plan, pf = null;
+  let plan, pf;
   try { await api('/api/build', { method: 'POST' }); [plan, pf] = await Promise.all([api('/api/publish/plan', { method: 'POST', body: '{}' }), fetchPreflight(api).catch(() => null)]); }
   catch (e) { win(`<p class="err">${h(e.message)}</p>`); return; }
 

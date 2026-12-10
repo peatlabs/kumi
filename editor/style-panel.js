@@ -44,7 +44,7 @@ export function styleHtml(S, h, draft, openGroups) {
     <div class="stylepane">
     <div class="stylehint">Changes show in the preview as you type.</div>
     <label class="styleopt"><span>Show which settings affect an element when I hover it in the preview</span><input type="checkbox" class="switch" id="styleTipsOpt" ${localStorage.getItem('kumi.styleTips') === '1' ? 'checked' : ''}></label>
-    ${S.themeGroups.map((g, i) => `<details class="sg" data-g="${h(g.group)}" ${openGroups.has(g.group) ? 'open' : ''}><summary>${h(g.group.replace(/ \(.*/, ''))}${/ \(/.test(g.group) ? `<small>${h(g.group.replace(/^[^(]*\(|\)$/g, ''))}</small>` : ''}<span class="n">${g.vars.length}</span></summary>${g.vars.map((v) => row(h, th, v, S.themeVals || {}, g.group !== 'Colors', mains)).join('')}</details>`).join('')}
+    ${S.themeGroups.map((g) => `<details class="sg" data-g="${h(g.group)}" ${openGroups.has(g.group) ? 'open' : ''}><summary>${h(g.group.replace(/ \(.*/, ''))}${/ \(/.test(g.group) ? `<small>${h(g.group.replace(/^[^(]*\(|\)$/g, ''))}</small>` : ''}<span class="n">${g.vars.length}</span></summary>${g.vars.map((v) => row(h, th, v, S.themeVals || {}, g.group !== 'Colors', mains)).join('')}</details>`).join('')}
     <details class="sg" data-g="Other variables" ${openGroups.has('Other variables') ? 'open' : ''}><summary>Other variables</summary><textarea class="mono" rows="4" id="sExtra" placeholder="@card-title-font-size: 1.5rem;">${h(extra)}</textarea></details>
     <details class="sg" data-g="Custom Less" ${openGroups.has('Custom Less') ? 'open' : ''}><summary>Custom Less</summary><textarea class="mono" rows="8" id="sLess" placeholder="Rules added after UIkit">${h(s.customLess || '')}</textarea></details>
     <div class="err" id="styleErr"></div>
@@ -52,7 +52,7 @@ export function styleHtml(S, h, draft, openGroups) {
     <div class="stylefoot"><span id="styleState">${draft ? 'Unsaved style changes' : 'Style saved'}</span><span class="grow"></span><button class="btn small" id="styleRevert" ${draft ? '' : 'disabled'}>Revert</button><button class="btn small primary" id="styleSave" ${draft ? '' : 'disabled'}>Save style</button></div>`;
 }
 
-/* ───────── which settings affect which element ───────── */
+// which settings affect which element
 // Specs: exact variable names, or a prefix ending in * . "L:" = only in light mode, "D:" = only in dark mode.
 const TEXT = ['@global-font-family', '@base-body-font-weight', '@global-font-size', '@global-line-height', 'L:@global-color', 'D:@inverse-global-color', 'L:@base-link-*', 'D:@inverse-base-link-*', '@base-link-text-decoration', '@base-link-hover-text-decoration'];
 const HEADING = ['@base-heading-font-family', '@base-heading-font-weight', '@base-heading-color', 'L:@global-emphasis-color', 'D:@inverse-global-emphasis-color'];
@@ -71,7 +71,7 @@ const MAP = {
   column: () => [...LAYOUT, ...CARD],
   panel: () => [...CARD, ...TEXT, ...BUTTON],
   image: () => ['@border-rounded-border-radius'],
-  navbar: (p) => [...NAV, '@offcanvas-*', '@nav-default-*', ...BUTTON.slice(0, 1)],
+  navbar: () => [...NAV, '@offcanvas-*', '@nav-default-*', ...BUTTON.slice(0, 1)],
   menu: (p) => (String(p.style || 'subnav').startsWith('nav') ? ['@nav-default-*', '@nav-primary-*', '@global-font-family', '@base-link-*'] : ['@subnav-*', 'D:@inverse-subnav-*', '@global-muted-color', '@global-font-family', '@base-link-*']),
   nav: () => ['@nav-default-*', '@nav-primary-*', '@offcanvas-*', ...TEXT.slice(0, 3)],
   subnav: () => ['@subnav-*', 'D:@inverse-subnav-*', '@global-muted-color', ...TEXT.slice(0, 3)],
