@@ -27,12 +27,12 @@ Create a site from the site menu at the top left, edit it, and press **Build** o
 - [Site folder reference](docs/SITE-FOLDER.md): what each file in a site does
 - [Publishing](docs/PUBLISHING.md): git, SFTP/FTP, zip and Nova
 - [Add-ons](docs/ADD-ONS.md): custom elements and data sources
-- [Security](SECURITY.md) and [third-party software](NOTICE.md)
+- [Security](SECURITY.md) and [third-party software](THIRD-PARTY.md)
 
 ## Contributing
 
-Issues and pull requests are welcome. Run `npm test` and `npx eslint .` before sending a change.
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 
-[MIT](LICENSE). UIkit is © YOOtheme GmbH and also MIT licensed. Kumi is independent and not affiliated with YOOtheme.
+[Apache 2.0](LICENSE). UIkit is © YOOtheme GmbH and MIT licensed. Kumi is independent and not affiliated with YOOtheme.

@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "A visual page builder that compiles to a static site, using UIkit",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "engines": {
     "node": ">=20"
   },
