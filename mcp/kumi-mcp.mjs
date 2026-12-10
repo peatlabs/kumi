@@ -86,15 +86,35 @@ const compact = (n, sc) => ({
   ...(n.children?.length ? { children: n.children.map((c) => compact(c, sc)) } : {}),
 });
 
-async function make(spec) {
+// Form fields are allowed anywhere inside a Form (in its columns too), and a Form never inside another Form.
+function canHold(sc, parentType, childType, inForm) {
+  if (inForm && childType === 'form') return false;
+  return sc[parentType].accepts.includes(childType) || (inForm && !!sc[childType].inForm && sc[parentType].accepts.length > 0);
+}
+
+// Is the element with this id a Form, or somewhere inside one?
+function insideForm(layout, id, within = false) {
+  for (const n of layout || []) {
+    const here = within || n.type === 'form';
+    if (n.id === id) return here;
+    const r = insideForm(n.children, id, here);
+    if (r) return true;
+  }
+  return false;
+}
+
+async function make(spec, inForm = false) {
   const sc = await schema();
   const d = sc[spec.type];
   if (!d) throw new Error(`Unknown element type "${spec.type}". Use kumi_list_elements to see the valid types.`);
+  const inside = inForm || spec.type === 'form';
   const kids = spec.children
-    ? await Promise.all(spec.children.map(make))
-    : await Promise.all((d.placeholder || []).map((t) => make({ type: t })));
+    ? await Promise.all(spec.children.map((c) => make(c, inside)))
+    : await Promise.all(
+        (d.placeholder || []).map((t) => (Array.isArray(t) ? make({ type: t[0], props: t[1] }, inside) : make({ type: t }, inside))),
+      );
   for (const k of kids)
-    if (!d.accepts.includes(k.type))
+    if (!canHold(sc, spec.type, k.type, inside))
       throw new Error(`"${spec.type}" cannot contain "${k.type}". It accepts: ${d.accepts.join(', ') || 'nothing'}.`);
   return { id: uid(), type: spec.type, props: { ...(spec.props || {}) }, children: kids };
 }
@@ -154,7 +174,7 @@ const TOOLS = [
           title: d.title,
           group: d.group,
           accepts: d.accepts,
-          creates_by_default: d.placeholder,
+          creates_by_default: (d.placeholder || []).map((t) => (Array.isArray(t) ? t[0] : t)),
           defaults: d.defaults,
           settings: Object.fromEntries(
             Object.entries(d.fields).map(([k, f]) => [
@@ -260,14 +280,15 @@ const TOOLS = [
       const doc = await getDoc(target);
       const par = find(doc.layout, parent_id);
       if (!par) throw new Error(`No element with id "${parent_id}" on "${target}".`);
-      if (!sc[par.node.type].accepts.includes(type))
+      const inForm = insideForm(doc.layout, parent_id);
+      if (!canHold(sc, par.node.type, type, inForm))
         throw new Error(`"${par.node.type}" cannot contain "${type}". It accepts: ${sc[par.node.type].accepts.join(', ') || 'nothing'}.`);
       const walkCheck = async (spec) => {
         await checkProps(spec.type, spec.props);
         for (const c of spec.children || []) await walkCheck(c);
       };
       await walkCheck({ type, props, children });
-      const node = await make({ type, props, children });
+      const node = await make({ type, props, children }, inForm);
       const list = (par.node.children ||= []);
       list.splice(index == null ? list.length : Math.max(0, Math.min(index, list.length)), 0, node);
       await saveDoc(target, doc);

@@ -212,6 +212,68 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   );
 }
 
+// Form element
+{
+  const { ELEMENTS, schemaForClient: schemaOf } = await import(pathToFileURL(path.join(ROOT, 'lib/elements.mjs')).href);
+  const acceptedChildren = (t) => schemaOf()[t].accepts;
+  const { target } = await import(pathToFileURL(path.join(ROOT, 'lib/elements-form.mjs')).href);
+  const mk = (type, props) => ({ id: 'n' + Math.random().toString(36).slice(2, 6), type, props, children: [] });
+  const input = mk('form_input', { label: 'E"mail <x>', type: 'email', required: true });
+  const submit = mk('form_submit', { text: 'Go' });
+  const render = (props) => {
+    const warnings = [];
+    const form = mk('form', props);
+    form.children = [input, submit];
+    const ctx = {
+      warnings,
+      url: (u) => u,
+      children: (n) => n.children.map((c) => ELEMENTS[c.type].render(c.props, ctx, c)).join(''),
+    };
+    return { html: ELEMENTS.form.render(props, ctx, form), warnings, ctx };
+  };
+  const a = render({ send: 'formspree', formspree_id: 'abcd1234', subject: 'Hi', honeypot: true });
+  ok(
+    'form: formspree action, honeypot, required, escaped label, flags script',
+    /action="https:\/\/formspree\.io\/f\/abcd1234"/.test(a.html) &&
+      /name="_gotcha"/.test(a.html) &&
+      /required/.test(a.html) &&
+      /E&quot;mail &lt;x&gt;/.test(a.html) &&
+      a.ctx.hasForm,
+  );
+  ok(
+    'form: no service id gives a warning and no action',
+    render({ send: 'formspree' }).warnings.some((w) => /Formspree/.test(w)),
+  );
+  ok('form: custom endpoint must be https', target({ send: 'custom', endpoint: 'http://x.test' }, { warnings: [] }).action === '');
+  const m = target({ send: 'mailto', mailto_to: 'a@b.co', subject: 'A B' }, { warnings: [] });
+  ok('form: mailto action, text/plain, no honeypot', m.action === 'mailto:a@b.co?subject=A%20B' && m.enctype === 'text/plain' && !m.trap);
+  ok(
+    'form: field outside a form warns',
+    (() => {
+      const w = [];
+      ELEMENTS.form_input.render({ label: 'X' }, { warnings: w }, { id: 'z' });
+      return w.length > 0;
+    })(),
+  );
+  ok(
+    'form: fields only accepted inside a form, and a form not inside a form',
+    acceptedChildren('form').includes('form_input') &&
+      !acceptedChildren('form').includes('form') &&
+      !acceptedChildren('column').includes('form_input'),
+  );
+  ok(
+    'form: duplicate names warn',
+    (() => {
+      const form = mk('form', { send: 'formspree', formspree_id: 'abcd1234' });
+      form.children = [mk('form_input', { label: 'A', name: 'x' }), mk('form_input', { label: 'B', name: 'x' }), submit];
+      const warnings = [];
+      const ctx = { warnings, url: (u) => u, children: (n) => n.children.map((c) => ELEMENTS[c.type].render(c.props, ctx, c)).join('') };
+      ELEMENTS.form.render(form.props, ctx, form);
+      return warnings.some((w) => /two fields/.test(w));
+    })(),
+  );
+}
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

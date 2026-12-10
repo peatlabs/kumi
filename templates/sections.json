@@ -2712,6 +2712,99 @@
   {
     "id": "s20",
     "group": "Contact",
+    "name": "Contact form",
+    "description": "A heading and a working form: name, email, message. Add your form service details to the Form.",
+    "node": {
+      "id": "t9",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t8",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t7",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "Send us a message",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t6",
+                  "type": "form",
+                  "props": {
+                    "send": "formspree",
+                    "ajax": true,
+                    "honeypot": true,
+                    "success_message": "Thank you. Your message has been sent."
+                  },
+                  "children": [
+                    {
+                      "id": "t2",
+                      "type": "form_input",
+                      "props": {
+                        "label": "Name",
+                        "autocomplete": "name",
+                        "required": true
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t3",
+                      "type": "form_input",
+                      "props": {
+                        "label": "Email",
+                        "type": "email",
+                        "autocomplete": "email",
+                        "required": true
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t4",
+                      "type": "form_textarea",
+                      "props": {
+                        "label": "Message",
+                        "required": true
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t5",
+                      "type": "form_submit",
+                      "props": {
+                        "text": "Send message"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "s21",
+    "group": "Contact",
     "name": "Opening hours and map",
     "description": "Hours on one side, address and a map on the other.",
     "node": {
@@ -2828,7 +2921,7 @@
     }
   },
   {
-    "id": "s21",
+    "id": "s22",
     "group": "Call to action",
     "name": "Call to action",
     "description": "A colored band with a headline and a button.",
@@ -2901,7 +2994,7 @@
     }
   },
   {
-    "id": "s22",
+    "id": "s23",
     "group": "Call to action",
     "name": "Dark call to action",
     "description": "The same on a dark background.",

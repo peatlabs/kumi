@@ -87,14 +87,30 @@ function find(id, list = root(), parent = null) {
   return null;
 }
 const def = (type) => S.schema[type] || { title: type, fields: {}, defaults: {}, accepts: [], placeholder: [] };
-const accepts = (type) => (type === 'root' ? ['section'] : def(type).accepts);
-const canContain = (parentType, childType) => accepts(parentType).includes(childType);
+// Form fields can go anywhere inside a Form (its columns too), and a Form never inside another Form.
+const inForm = (id) => {
+  for (let r = id && find(id); r; r = r.parent && find(r.parent.id)) if (r.node.type === 'form') return true;
+  return false;
+};
+const accepts = (type, id) => {
+  if (type === 'root') return ['section'];
+  const own = def(type).accepts;
+  if (!own.length || !id || !inForm(id)) return own;
+  const fields = Object.keys(S.schema).filter((t) => S.schema[t].inForm);
+  return [...own.filter((t) => t !== 'form'), ...fields.filter((t) => !own.includes(t))];
+};
+const canContain = (parentType, childType, id) => accepts(parentType, id).includes(childType);
 const isContainer = (type) => accepts(type).length > 0;
 
 function makeNode(type, props = {}) {
   const d = def(type);
   if (type === 'table_builder' && !props.data) props = { ...props, data: blankData() };
-  return { id: uid(), type, props: { ...props }, children: (d.placeholder || []).map((t) => makeNode(t)) };
+  return {
+    id: uid(),
+    type,
+    props: { ...props },
+    children: (d.placeholder || []).map((t) => (Array.isArray(t) ? makeNode(t[0], t[1]) : makeNode(t))),
+  };
 }
 function cloneNode(n) {
   return { ...JSON.parse(JSON.stringify(n)), id: uid(), children: (n.children || []).map(cloneNode) };
@@ -169,7 +185,7 @@ async function revertDoc() {
 // tree
 const snippet = (n) => {
   const p = n.props || {};
-  const raw = p.title || p.content || p.text || p.logo_text || p.menu || p.src || p.icon || '';
+  const raw = p.title || p.label || p.content || p.text || p.logo_text || p.menu || p.src || p.icon || '';
   return decodeEntities(String(raw).replace(/<[^>]+>/g, ' '))
     .replace(/\s+/g, ' ')
     .trim()
@@ -535,7 +551,7 @@ function toggleHide(id) {
 async function addInto(parentId, index) {
   const parent = parentId ? find(parentId).node : null;
   const ptype = parent ? parent.type : 'root';
-  const types = accepts(ptype);
+  const types = accepts(ptype, parentId);
   if (!types.length) return;
   let node;
   if (ptype === 'root') {
@@ -655,7 +671,7 @@ async function changeLayout(rowId) {
   renderAll();
 }
 
-const GROUP_LABEL = { layout: 'Layout', basic: 'Basic', multiple: 'Multiple items', navigation: 'Navigation' };
+const GROUP_LABEL = { layout: 'Layout', basic: 'Basic', multiple: 'Multiple items', navigation: 'Navigation', form: 'Form fields' };
 const presetsFor = (types) =>
   ['site', 'global'].flatMap((scope) => S.presets[scope].filter((x) => types.includes(x.node.type)).map((x) => ({ ...x, scope })));
 
@@ -978,7 +994,7 @@ function setupDnd() {
     const y = (e.clientY - b.top) / b.height;
     const box = r.closest('.cbox, .secbox') || r;
     const isSec = t.node.type === 'section';
-    const canIn = dragged.every((x) => canContain(t.node.type, x.node.type));
+    const canIn = dragged.every((x) => canContain(t.node.type, x.node.type, t.node.id));
     let z;
     if (isSec && dragged.some((x) => x.node.type !== 'section')) z = canIn ? 'inside' : null;
     else if (isSec) z = y < 0.5 ? 'before' : 'after';
@@ -992,14 +1008,14 @@ function setupDnd() {
       first = true;
     } // under an open container's header means "at its start"
     const parentType = z === 'inside' ? t.node.type : t.parent ? t.parent.type : 'root';
-    if (!dragged.every((x) => canContain(parentType, x.node.type))) return null;
+    if (!dragged.every((x) => canContain(parentType, x.node.type, z === 'inside' ? t.node.id : t.parent?.id))) return null;
     return { mark: isSec && z !== 'inside' ? box : r, z, kind: 'row', t, first };
   };
   // Dropping on one of the thin "+" strips between rows, or on an empty column.
   const gapTarget = (g, dragged) => {
     const parentId = g.dataset.gap || null;
     const pt = typeOf(parentId);
-    if (!pt || !dragged.every((x) => canContain(pt, x.node.type))) return null;
+    if (!pt || !dragged.every((x) => canContain(pt, x.node.type, parentId))) return null;
     if (parentId && dragged.some((x) => parentId === x.node.id || contains(x.node, parentId))) return null;
     return { mark: g, z: 'on', kind: 'gap', parentId, index: +g.dataset.index };
   };
@@ -3428,8 +3444,8 @@ async function boot() {
       const n = cloneNode(JSON.parse(S.clip));
       const t = S.sel && find(S.sel);
       change(() => {
-        if (t && canContain(t.node.type, n.type)) (t.node.children ||= []).push(n);
-        else if (t && canContain(t.parent ? t.parent.type : 'root', n.type)) t.list.splice(t.index + 1, 0, n);
+        if (t && canContain(t.node.type, n.type, t.node.id)) (t.node.children ||= []).push(n);
+        else if (t && canContain(t.parent ? t.parent.type : 'root', n.type, t.parent?.id)) t.list.splice(t.index + 1, 0, n);
         else if (n.type === 'section') root().push(n);
         else return toast('Nowhere to paste that here.', true);
       });

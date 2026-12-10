@@ -26,6 +26,7 @@ Create a site from the site menu at the top left, edit it, and press **Build** o
 - [Getting started](docs/GETTING-STARTED.md): installing, sites, the command line
 - [Site folder reference](docs/SITE-FOLDER.md): what each file in a site does
 - [Publishing](docs/PUBLISHING.md): git, SFTP/FTP, zip and Nova
+- [Forms](docs/FORMS.md): contact forms on a static site
 - [Add-ons](docs/ADD-ONS.md): custom elements and data sources
 - [Security](SECURITY.md) and [third-party software](THIRD-PARTY.md)
 
