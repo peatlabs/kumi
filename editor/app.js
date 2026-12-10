@@ -1733,7 +1733,7 @@ function ownMediaGrid() {
   return `<div class="dropzone" id="dz">Drop files here or <label style="color:var(--accent);cursor:pointer;text-decoration:underline">browse<input type="file" id="upl" multiple hidden></label><br><small>Files are stored in <code>site/media/</code> and copied to the built site.</small></div>
   <div class="media-grid">${S.media.map((f) => `<div class="m" data-path="${h(f.path)}">${isImg(f.name) ? `<img src="/${h(f.path)}" alt="" loading="lazy">` : `<div class="ph">${h(f.name.split('.').pop())}</div>`}<div class="nm" title="${h(f.name)}">${h(f.name)}</div><button class="x" data-del="${h(f.name)}" title="Delete">✕</button></div>`).join('') || '<div class="empty">No media yet.</div>'}</div>`;
 }
-const FREE = { q: '', page: 1, results: null, pages: 0, total: 0, sa: false, shape: '', size: '', svg: false, busy: false, error: '' };
+const FREE = { q: '', page: 1, results: null, pages: 0, total: 0, lic: 'credit', shape: '', size: '', svg: false, busy: false, error: '' };
 function mediaGrid() {
   if (S.settings?.freeImages === false && S.mtab === 'free') S.mtab = 'mine';
   const free = S.settings?.freeImages !== false;
@@ -1756,7 +1756,7 @@ function freeImagesHtml() {
       <select data-fif="shape" aria-label="Shape"><option value="">Any shape</option><option value="wide" ${f.shape === 'wide' ? 'selected' : ''}>Wide</option><option value="tall" ${f.shape === 'tall' ? 'selected' : ''}>Tall</option><option value="square" ${f.shape === 'square' ? 'selected' : ''}>Square</option></select>
       <select data-fif="size" aria-label="Size"><option value="">Any size</option><option value="large" ${f.size === 'large' ? 'selected' : ''}>Large only</option></select>
       <label><input type="checkbox" data-fif="svg" ${f.svg ? 'checked' : ''}> Drawings (SVG)</label>
-      <label><input type="checkbox" data-fif="sa" ${f.sa ? 'checked' : ''}> Include CC BY-SA</label>
+      <select data-fif="lic" aria-label="License"><option value="free" ${f.lic === 'free' ? 'selected' : ''}>No credit needed</option><option value="credit" ${f.lic === 'credit' ? 'selected' : ''}>Credit allowed (CC BY)</option><option value="sharealike" ${f.lic === 'sharealike' ? 'selected' : ''}>Also CC BY-SA</option></select>
     </div>
     <p class="hint">Only images that are free to use, including on commercial sites. CC0 and public domain need no credit; CC BY needs the creator credited, and Kumi adds the credit to the page for you. Searches go to openverse.org. You are responsible for checking the license on the image's own page.</p>
     ${f.error ? `<p class="fi-err">${h(f.error)}</p>` : ''}
@@ -1772,7 +1772,7 @@ async function freeSearch(root_, refresh, page = 1) {
     const q = new URLSearchParams({
       q: FREE.q,
       page: String(page),
-      sa: FREE.sa ? '1' : '0',
+      lic: FREE.lic,
       shape: FREE.shape,
       size: FREE.size,
       svg: FREE.svg ? '1' : '0',

@@ -604,7 +604,7 @@ const server = http.createServer(async (req, res) => {
             await openverse.search({
               q: q.get('q'),
               page: q.get('page'),
-              shareAlike: q.get('sa') === '1',
+              licenses: q.get('lic') || '',
               shape: q.get('shape') || '',
               size: q.get('size') || '',
               svg: q.get('svg') === '1',
