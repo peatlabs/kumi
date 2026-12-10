@@ -12,6 +12,7 @@ import { checkTree } from '/editor/a11y-checks.js';
 import { richField, mountRich } from '/editor/rich-text.js';
 import { askText } from '/editor/ask.js';
 import { cropImage } from '/editor/crop.js';
+import { openAbout } from '/editor/about-panel.js';
 import { cardsHtml, wire } from '/editor/templates-ui.js';
 import { styleHtml, settingsFor, paintWells, markRef } from '/editor/style-panel.js';
 const $ = (s, el = document) => el.querySelector(s);
@@ -2873,7 +2874,8 @@ async function toggleSiteMenu() {
         (x) =>
           `<div class="srow3 ${x.id === data.active ? 'cur' : ''}" data-id="${h(x.id)}"><button class="nm" data-sm="open" role="menuitem" ${x.exists ? '' : 'disabled'}>${h(x.name)}${x.exists ? '' : '<small>folder missing</small>'}</button><button class="gr" data-sm="settings" title="Settings for ${h(x.name)}" aria-label="Settings for ${h(x.name)}">${gear}</button></div>`,
       )
-      .join('') + '<hr><button class="manage" data-sm="manage">Manage sites…</button>';
+      .join('') +
+    '<hr><button class="manage" data-sm="manage">Manage sites…</button><button class="manage" data-sm="about">About Kumi…</button>';
   // The preview is its own document, so clicks in it never reach this page: a see-through cover over everything catches them.
   const cover = document.createElement('div');
   cover.id = 'sitemenu-cover';
@@ -2890,6 +2892,7 @@ async function toggleSiteMenu() {
     const id = e.target.closest('.srow3')?.dataset.id;
     closeSiteMenu();
     if (b.dataset.sm === 'open' && id === data.active) return; // already open: just close the menu
+    if (b.dataset.sm === 'about') return openAbout({ api, h }).catch((err) => toast(err.message, true));
     if (b.dataset.sm === 'manage') return showSites();
     if (b.dataset.sm === 'settings') return showSites(false, id);
     if (S.dirty && !confirm('You have unsaved changes in the open site. Open another site anyway?')) return;

@@ -19,6 +19,7 @@ import { buildExtension } from './lib/mcpb.mjs';
 import { loadLibrary, status as library } from './lib/plugins.mjs';
 import { inlineSource } from './lib/inline.mjs';
 import { renderMarkdown } from './lib/markdown.mjs';
+import { about, licenseText } from './lib/about.mjs';
 import { estimateOne, parseCrop } from './lib/images.mjs';
 
 let PORT = process.env.PORT || 4000;
@@ -585,6 +586,11 @@ const server = http.createServer(async (req, res) => {
       fs.mkdirSync(path.join(SITE, 'media'), { recursive: true });
       fs.writeFileSync(path.join(SITE, 'media', name), await readBody(req));
       return send(res, 200, { ok: true, media: listMedia() });
+    }
+    if (p === '/api/about' && req.method === 'GET') {
+      const name = url.searchParams.get('license');
+      if (name) return send(res, 200, { text: licenseText(name) });
+      return send(res, 200, about());
     }
     if (p === '/api/image-estimate' && req.method === 'POST') {
       try {
