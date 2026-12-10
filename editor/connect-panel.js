@@ -5,7 +5,13 @@ export async function openConnect({ api, h, toast }) {
   document.body.appendChild(ov);
   const close = () => ov.remove();
   let info;
-  try { info = await api('/api/connect-info'); } catch (e) { toast(e.message, true); ov.remove(); return; }
+  try {
+    info = await api('/api/connect-info');
+  } catch (e) {
+    toast(e.message, true);
+    ov.remove();
+    return;
+  }
   const env = info.electron ? { ELECTRON_RUN_AS_NODE: '1' } : null;
   const cfg = JSON.stringify({ mcpServers: { kumi: { command: info.node, args: [info.script], ...(env ? { env } : {}) } } }, null, 2);
   const q = (s) => `"${s}"`;
@@ -26,6 +32,9 @@ export async function openConnect({ api, h, toast }) {
   ov.addEventListener('click', (e) => {
     if (e.target.closest('[data-a="close"]') || e.target === ov) return close();
     const c = e.target.closest('[data-copy]');
-    if (c) { navigator.clipboard?.writeText(ov.querySelector('#' + c.dataset.copy).textContent); c.textContent = 'Copied'; }
+    if (c) {
+      navigator.clipboard?.writeText(ov.querySelector('#' + c.dataset.copy).textContent);
+      c.textContent = 'Copied';
+    }
   });
 }

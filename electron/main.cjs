@@ -7,14 +7,16 @@ const { pathToFileURL } = require('node:url');
 process.env.KUMI_HOME = process.env.KUMI_HOME || app.getPath('userData');
 app.setName('Kumi');
 
-let win = null, port = 0;
+let win = null,
+  port = 0;
 
 async function startEditor() {
   const root = path.join(__dirname, '..');
   const sites = await import(pathToFileURL(path.join(root, 'lib/sites.mjs')).href);
   const server = await import(pathToFileURL(path.join(root, 'server.mjs')).href);
-  sites.initActive(null);                                  // reopen the site you used last
-  globalThis.__kumiPickFolder = async (prompt) => {         // native folder chooser for the Sites screen
+  sites.initActive(null); // reopen the site you used last
+  globalThis.__kumiPickFolder = async (prompt) => {
+    // native folder chooser for the Sites screen
     const r = await dialog.showOpenDialog(win, { title: prompt, properties: ['openDirectory', 'createDirectory'] });
     return r.canceled ? null : r.filePaths[0];
   };
@@ -22,34 +24,79 @@ async function startEditor() {
 }
 
 function createWindow() {
-  win = new BrowserWindow({ width: 1500, height: 940, minWidth: 1000, minHeight: 640, title: 'Kumi', backgroundColor: '#20242b', webPreferences: { contextIsolation: true, sandbox: true, webviewTag: false } });
+  win = new BrowserWindow({
+    width: 1500,
+    height: 940,
+    minWidth: 1000,
+    minHeight: 640,
+    title: 'Kumi',
+    backgroundColor: '#20242b',
+    webPreferences: { contextIsolation: true, sandbox: true, webviewTag: false },
+  });
   win.loadURL(`http://127.0.0.1:${port}/`);
   // Links that leave the editor (and the "Live" view) open in your normal browser.
-  const openOutside = (url) => { if (/^(https?|mailto):/i.test(url)) shell.openExternal(url); };
-  win.webContents.setWindowOpenHandler(({ url }) => { openOutside(url); return { action: 'deny' }; });
-  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(`http://127.0.0.1:${port}/`)) { e.preventDefault(); openOutside(url); } });
+  const openOutside = (url) => {
+    if (/^(https?|mailto):/i.test(url)) shell.openExternal(url);
+  };
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    openOutside(url);
+    return { action: 'deny' };
+  });
+  win.webContents.on('will-navigate', (e, url) => {
+    if (!url.startsWith(`http://127.0.0.1:${port}/`)) {
+      e.preventDefault();
+      openOutside(url);
+    }
+  });
   // The editor warns about unsaved changes when the window closes or reloads. Ask in a normal dialog, with a way out.
   win.webContents.on('will-prevent-unload', (e) => {
-    const choice = dialog.showMessageBoxSync(win, { type: 'question', buttons: ['Keep editing', 'Discard changes'], defaultId: 0, cancelId: 0, message: 'You have unsaved changes.', detail: 'Quit or reload anyway and lose them?' });
-    if (choice === 1) e.preventDefault();   // preventDefault here lets the window close
+    const choice = dialog.showMessageBoxSync(win, {
+      type: 'question',
+      buttons: ['Keep editing', 'Discard changes'],
+      defaultId: 0,
+      cancelId: 0,
+      message: 'You have unsaved changes.',
+      detail: 'Quit or reload anyway and lose them?',
+    });
+    if (choice === 1) e.preventDefault(); // preventDefault here lets the window close
   });
-  win.on('closed', () => { win = null; });
+  win.on('closed', () => {
+    win = null;
+  });
 }
 
 app.whenReady().then(async () => {
   await startEditor();
-  Menu.setApplicationMenu(Menu.buildFromTemplate([
-    { role: 'appMenu' }, { role: 'editMenu' },
-    { label: 'View', submenu: [{ role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'togglefullscreen' }] },
-    { role: 'windowMenu' },
-  ]));
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      { role: 'appMenu' },
+      { role: 'editMenu' },
+      {
+        label: 'View',
+        submenu: [
+          { role: 'reload' },
+          { role: 'toggleDevTools' },
+          { type: 'separator' },
+          { role: 'resetZoom' },
+          { role: 'zoomIn' },
+          { role: 'zoomOut' },
+          { role: 'togglefullscreen' },
+        ],
+      },
+      { role: 'windowMenu' },
+    ]),
+  );
   // Downloads (the Claude extension file) go to Downloads and are shown in Finder.
   session.defaultSession.on('will-download', (_e, item) => {
     const dest = path.join(app.getPath('downloads'), item.getFilename());
     item.setSavePath(dest);
-    item.once('done', (_ev, state) => { if (state === 'completed') shell.showItemInFolder(dest); });
+    item.once('done', (_ev, state) => {
+      if (state === 'completed') shell.showItemInFolder(dest);
+    });
   });
   createWindow();
-  app.on('activate', () => { if (!win) createWindow(); });
+  app.on('activate', () => {
+    if (!win) createWindow();
+  });
 });
 app.on('window-all-closed', () => app.quit());

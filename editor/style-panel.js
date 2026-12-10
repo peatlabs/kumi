@@ -3,9 +3,9 @@
 
 const row = (h, th, [name, label, type, dflt], vals = {}, menu = false, mains = {}) => {
   const val = vals[name] ?? '';
-  const linked = th['@global-link-color'] === '@global-primary-background';   // Link color follows Primary
+  const linked = th['@global-link-color'] === '@global-primary-background'; // Link color follows Primary
   const lock = name === '@global-link-color' && linked;
-  const stacked = type === 'font' || String(dflt || '').length > 26;   // fonts and long values need the whole width, so their label sits above
+  const stacked = type === 'font' || String(dflt || '').length > 26; // fonts and long values need the whole width, so their label sits above
   return `<div class="srow2${stacked ? ' stack' : ''}" data-var="${h(name)}" title="${h(name)}${val ? ' = ' + h(val) : ''}">
   <label>${h(label)}${name === '@global-primary-background' ? `<button type="button" class="linkbtn${linked ? ' on' : ''}" data-linkprimary title="${linked ? 'Link color is linked to Primary. Click to unlink.' : 'Make the link color follow Primary'}" aria-pressed="${linked}"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 013.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 014.5 9l1-1"/></svg></button>` : ''}${lock ? '<small class="lk"> linked to Primary</small>' : ''}</label>
   <div class="row2">${type === 'color' ? `<span class="cwell"><input type="color" data-svc="${h(name)}" value="#ffffff"${lock ? ' disabled' : ''}></span>` : ''}<span class="ifw${mains[th[name]] && !lock ? ' isref' : ''}"><input data-sv="${h(name)}" value="${lock ? '' : h(th[name] || '')}" placeholder="${h(val || dflt)}" ${type === 'font' ? 'list="fontstacks"' : ''}${lock ? ' disabled' : ''}><span class="refname">${h(mains[th[name]] || '')}</span></span>${type === 'color' && menu && !lock ? `<button type="button" class="colmenu" data-colmenu="${h(name)}" title="Use one of the main colors" aria-label="Use one of the main colors" aria-haspopup="menu"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>` : ''}</div></div>`;
@@ -14,7 +14,8 @@ const row = (h, th, [name, label, type, dflt], vals = {}, menu = false, mains = 
 // Any CSS color → { hex: '#rrggbb', a: 0..1 } (the browser does the parsing, so rgba(), names, 3-digit hex all work)
 export function parseColor(css) {
   const c = document.createElement('canvas').getContext('2d');
-  c.fillStyle = '#000'; c.fillStyle = String(css || '').trim() || '#000';
+  c.fillStyle = '#000';
+  c.fillStyle = String(css || '').trim() || '#000';
   const v = c.fillStyle;
   if (v[0] === '#') return { hex: v, a: 1 };
   const m = v.match(/rgba?\(([^)]+)\)/);
@@ -26,20 +27,35 @@ export function parseColor(css) {
 // Show every color well in the panel with the color its variable really has (resolved by the server's Less compile).
 export function paintWells(root, vals) {
   root.querySelectorAll('.srow2[data-var]').forEach((r) => {
-    const name = r.dataset.var, val = vals?.[name];
+    const name = r.dataset.var,
+      val = vals?.[name];
     const txt = r.querySelector('[data-sv]');
-    if (val) { r.title = `${name} = ${val}`; if (txt && !txt.value) txt.placeholder = val; }
+    if (val) {
+      r.title = `${name} = ${val}`;
+      if (txt && !txt.value) txt.placeholder = val;
+    }
     const well = r.querySelector('.cwell input');
-    if (well && val != null) { const { hex, a } = parseColor(val); well.value = hex; well.style.opacity = a; well.title = val; }
+    if (well && val != null) {
+      const { hex, a } = parseColor(val);
+      well.value = hex;
+      well.style.opacity = a;
+      well.title = val;
+    }
   });
 }
 
 export function styleHtml(S, h, draft, openGroups) {
-  const s = draft || S.settings, th = s.theme || {};
+  const s = draft || S.settings,
+    th = s.theme || {};
   const families = [...new Set((s.fonts || []).map((f) => f.family))];
-  const mains = Object.fromEntries((S.themeGroups.find((g) => g.group === 'Colors')?.vars || []).map((v) => [v[0], v[1].replace(/ \(.*/, '')]));   // main color variable → its name
+  const mains = Object.fromEntries(
+    (S.themeGroups.find((g) => g.group === 'Colors')?.vars || []).map((v) => [v[0], v[1].replace(/ \(.*/, '')]),
+  ); // main color variable → its name
   const known = new Set(S.themeGroups.flatMap((g) => g.vars.map((v) => v[0])));
-  const extra = Object.entries(th).filter(([k]) => !known.has(k)).map(([k, v]) => `${k}: ${v};`).join('\n');
+  const extra = Object.entries(th)
+    .filter(([k]) => !known.has(k))
+    .map(([k, v]) => `${k}: ${v};`)
+    .join('\n');
   return `<datalist id="fontstacks">${families.map((f) => `<option value="&quot;${h(f)}&quot;, sans-serif">${h(f)}</option>`).join('')}<option value="Georgia, 'Times New Roman', serif">Georgia (system serif)</option><option value="ui-monospace, Menlo, Consolas, monospace">System monospace</option><option value="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">System sans-serif</option></datalist>
     <div class="stylepane">
     <div class="stylehint">Changes show in the preview as you type.</div>
@@ -54,16 +70,49 @@ export function styleHtml(S, h, draft, openGroups) {
 
 // which settings affect which element
 // Specs: exact variable names, or a prefix ending in * . "L:" = only in light mode, "D:" = only in dark mode.
-const TEXT = ['@global-font-family', '@base-body-font-weight', '@global-font-size', '@global-line-height', 'L:@global-color', 'D:@inverse-global-color', 'L:@base-link-*', 'D:@inverse-base-link-*', '@base-link-text-decoration', '@base-link-hover-text-decoration'];
-const HEADING = ['@base-heading-font-family', '@base-heading-font-weight', '@base-heading-color', 'L:@global-emphasis-color', 'D:@inverse-global-emphasis-color'];
+const TEXT = [
+  '@global-font-family',
+  '@base-body-font-weight',
+  '@global-font-size',
+  '@global-line-height',
+  'L:@global-color',
+  'D:@inverse-global-color',
+  'L:@base-link-*',
+  'D:@inverse-base-link-*',
+  '@base-link-text-decoration',
+  '@base-link-hover-text-decoration',
+];
+const HEADING = [
+  '@base-heading-font-family',
+  '@base-heading-font-weight',
+  '@base-heading-color',
+  'L:@global-emphasis-color',
+  'D:@inverse-global-emphasis-color',
+];
 const BUTTON = ['@button-*', 'D:@inverse-button-*'];
 const CARD = ['@card-*', '@global-gutter'];
 const LAYOUT = ['@container-*', '@global-gutter'];
 const NAV = ['@navbar-*', '@tm-nav-line-*', '@navbar-dropdown-*', 'D:@inverse-navbar-*', '@base-heading-font-family'];
 const SECTION = ['@section-*', '@page-*', 'D:@page-background', '@global-background', '@global-muted-background', '@container-*'];
 const MAP = {
-  text: (p) => [...TEXT, ...(p.text_size === 'lead' ? ['@text-lead-*'] : []), ...(p.text_size === 'small' ? ['@global-small-font-size'] : []), ...(p.color === 'muted' ? ['@global-muted-color', 'D:@inverse-global-muted-color'] : [])],
-  headline: (p) => [...HEADING, ...({ h1: ['@base-h1-*'], h2: ['@base-h2-*'], h3: ['@base-h3-font-size'], h4: ['@base-h4-font-size'], h5: ['@base-h5-font-size'], h6: ['@base-h6-font-size'] }[p.title_element || 'h2'] || []), '@global-line-height'],
+  text: (p) => [
+    ...TEXT,
+    ...(p.text_size === 'lead' ? ['@text-lead-*'] : []),
+    ...(p.text_size === 'small' ? ['@global-small-font-size'] : []),
+    ...(p.color === 'muted' ? ['@global-muted-color', 'D:@inverse-global-muted-color'] : []),
+  ],
+  headline: (p) => [
+    ...HEADING,
+    ...({
+      h1: ['@base-h1-*'],
+      h2: ['@base-h2-*'],
+      h3: ['@base-h3-font-size'],
+      h4: ['@base-h4-font-size'],
+      h5: ['@base-h5-font-size'],
+      h6: ['@base-h6-font-size'],
+    }[p.title_element || 'h2'] || []),
+    '@global-line-height',
+  ],
   button: () => [...BUTTON, '@global-font-family'],
   button_item: () => [...BUTTON, '@global-font-family'],
   section: (p) => (p.style === 'navbar' ? ['@navbar-background', ...SECTION] : SECTION),
@@ -72,7 +121,10 @@ const MAP = {
   panel: () => [...CARD, ...TEXT, ...BUTTON],
   image: () => ['@border-rounded-border-radius'],
   navbar: () => [...NAV, '@offcanvas-*', '@nav-default-*', ...BUTTON.slice(0, 1)],
-  menu: (p) => (String(p.style || 'subnav').startsWith('nav') ? ['@nav-default-*', '@nav-primary-*', '@global-font-family', '@base-link-*'] : ['@subnav-*', 'D:@inverse-subnav-*', '@global-muted-color', '@global-font-family', '@base-link-*']),
+  menu: (p) =>
+    String(p.style || 'subnav').startsWith('nav')
+      ? ['@nav-default-*', '@nav-primary-*', '@global-font-family', '@base-link-*']
+      : ['@subnav-*', 'D:@inverse-subnav-*', '@global-muted-color', '@global-font-family', '@base-link-*'],
   nav: () => ['@nav-default-*', '@nav-primary-*', '@offcanvas-*', ...TEXT.slice(0, 3)],
   subnav: () => ['@subnav-*', 'D:@inverse-subnav-*', '@global-muted-color', ...TEXT.slice(0, 3)],
   grid: (p) => [...(p.panel ? CARD : ['@global-gutter']), ...HEADING.slice(0, 3), ...TEXT.slice(0, 5)],
@@ -101,12 +153,24 @@ const MAP = {
 
 export function settingsFor(node, S, dark) {
   const spec = (MAP[node.type] || (() => TEXT))({ ...(S.schema?.[node.type]?.defaults || {}), ...(node.props || {}) });
-  const seen = new Set(), out = [];
-  const take = (g, v) => { if (!seen.has(v[0])) { seen.add(v[0]); out.push({ group: g.group, name: v[0], label: v[1] }); } };
+  const seen = new Set(),
+    out = [];
+  const take = (g, v) => {
+    if (!seen.has(v[0])) {
+      seen.add(v[0]);
+      out.push({ group: g.group, name: v[0], label: v[1] });
+    }
+  };
   for (const raw of spec) {
     let sp = raw;
-    if (sp.startsWith('L:')) { if (dark) continue; sp = sp.slice(2); }
-    if (sp.startsWith('D:')) { if (!dark) continue; sp = sp.slice(2); }
+    if (sp.startsWith('L:')) {
+      if (dark) continue;
+      sp = sp.slice(2);
+    }
+    if (sp.startsWith('D:')) {
+      if (!dark) continue;
+      sp = sp.slice(2);
+    }
     const pre = sp.endsWith('*') ? sp.slice(0, -1) : null;
     for (const g of S.themeGroups) for (const v of g.vars) if (pre != null ? v[0].startsWith(pre) : v[0] === sp) take(g, v);
   }
@@ -115,8 +179,10 @@ export function settingsFor(node, S, dark) {
 
 // A field that points at a main color shows that color's name instead of the variable.
 export function markRef(input, mains) {
-  const w = input.closest('.ifw'); if (!w) return;
+  const w = input.closest('.ifw');
+  if (!w) return;
   const name = mains[input.value.trim()];
   w.classList.toggle('isref', !!name);
-  const r = w.querySelector('.refname'); if (r) r.textContent = name || '';
+  const r = w.querySelector('.refname');
+  if (r) r.textContent = name || '';
 }

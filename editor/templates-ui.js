@@ -17,6 +17,7 @@ export function wire(layout = [], accent) {
 }
 
 export function cardsHtml(list, selected, h, { blank = false } = {}) {
-  const card = (id, name, desc, layout, accent) => `<label class="tcard ${selected === id ? 'on' : ''}"><input type="radio" name="tpl" value="${h(id)}" ${selected === id ? 'checked' : ''}>${wire(layout, accent)}<b>${h(name)}</b><small>${h(desc || '')}</small></label>`;
+  const card = (id, name, desc, layout, accent) =>
+    `<label class="tcard ${selected === id ? 'on' : ''}"><input type="radio" name="tpl" value="${h(id)}" ${selected === id ? 'checked' : ''}>${wire(layout, accent)}<b>${h(name)}</b><small>${h(desc || '')}</small></label>`;
   return `<div class="tgrid">${blank ? card('', 'Blank', 'Start from nothing.', [], '') : ''}${list.map((t) => card(t.id, t.name, t.description, t.layout || t.home, t.accent)).join('')}</div>`;
 }

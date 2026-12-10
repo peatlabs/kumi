@@ -25,7 +25,26 @@ let PORT = process.env.PORT || 4000;
 // Changes made by the Claude connector (MCP). The open editor polls this and reloads when it moves.
 let REV = { n: 0, by: '', what: '' };
 let PUBLISH = { running: false, log: [], done: false, error: null, message: '' };
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.avif': 'image/avif', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.mp4': 'video/mp4', '.webm': 'video/webm', '.pdf': 'application/pdf' };
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.avif': 'image/avif',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.pdf': 'application/pdf',
+};
 const FONT_EXT = /\.(woff2?|ttf|otf)$/i;
 const IMG_EXT = /\.(png|jpe?g|gif|webp|avif|svg|ico|mp4|webm|pdf)$/i;
 
@@ -34,24 +53,40 @@ const send = (res, code, body, type = 'application/json') => {
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 };
 const MAX_BODY = 256 * 1024 * 1024;
-const readBody = (req) => new Promise((ok, fail) => {
-  const chunks = [];
-  let size = 0;
-  req.on('data', (c) => { size += c.length; if (size > MAX_BODY) { fail(new Error('That upload is too large.')); req.destroy(); } else chunks.push(c); });
-  req.on('end', () => ok(Buffer.concat(chunks)));
-  req.on('error', fail);
-});
+const readBody = (req) =>
+  new Promise((ok, fail) => {
+    const chunks = [];
+    let size = 0;
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > MAX_BODY) {
+        fail(new Error('That upload is too large.'));
+        req.destroy();
+      } else chunks.push(c);
+    });
+    req.on('end', () => ok(Buffer.concat(chunks)));
+    req.on('error', fail);
+  });
 const json = async (req) => JSON.parse((await readBody(req)).toString() || '{}');
 
 // Only allow simple file names / slugs — keeps all writes inside site/.
-const safeSlug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9/_-]+/g, '-').replace(/^-+|-+$/g, '').replace(/\/{2,}/g, '/');
+const safeSlug = (s) =>
+  String(s || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9/_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .replace(/\/{2,}/g, '/');
 const safeFile = (s) => path.basename(String(s || '')).replace(/[^\w.\- ]+/g, '_');
 const pagePath = (slug) => path.join(SITE, 'pages', `${slug.replace(/\//g, '__')}.json`);
 
 function listMedia() {
   const dir = path.join(SITE, 'media');
   fs.mkdirSync(dir, { recursive: true });
-  return fs.readdirSync(dir).filter((f) => IMG_EXT.test(f)).sort().map((f) => ({ name: f, path: `media/${f}`, size: fs.statSync(path.join(dir, f)).size }));
+  return fs
+    .readdirSync(dir)
+    .filter((f) => IMG_EXT.test(f))
+    .sort()
+    .map((f) => ({ name: f, path: `media/${f}`, size: fs.statSync(path.join(dir, f)).size }));
 }
 
 function serveFile(res, file) {
@@ -62,8 +97,14 @@ function serveFile(res, file) {
 const within = (base, rel) => {
   const f = path.join(base, decodeURIComponent(rel));
   if (!(f.startsWith(base + path.sep) || f === base)) return null;
-  try { const real = fs.realpathSync(f), root = fs.realpathSync(base); return real.startsWith(root + path.sep) || real === root ? f : null; }   // a symlink must not lead out of the folder
-  catch { return f; }
+  try {
+    const real = fs.realpathSync(f),
+      root = fs.realpathSync(base);
+    return real.startsWith(root + path.sep) || real === root ? f : null;
+  } catch {
+    // a symlink must not lead out of the folder
+    return f;
+  }
 };
 
 const PREVIEW_SCRIPT = `<style id="pb-style">[data-pb-id]{cursor:default}[data-pb-id].pb-hover{outline:1px dashed #1e87f0;outline-offset:-1px}[data-pb-shared].pb-hover{outline:1px dashed #1e87f0;outline-offset:-1px}[data-pb-id].pb-sel{outline:2px solid #1e87f0!important;outline-offset:-2px}
@@ -130,31 +171,50 @@ const PREVIEW_SCRIPT = `<style id="pb-style">[data-pb-id]{cursor:default}[data-p
 async function pickFolder(prompt = 'Choose a folder') {
   if (globalThis.__kumiPickFolder) return globalThis.__kumiPickFolder(prompt);
   if (process.platform !== 'darwin') return null;
-  return new Promise((ok) => execFile('osascript', ['-e', 'on run argv', '-e', 'POSIX path of (choose folder with prompt (item 1 of argv))', '-e', 'end run', String(prompt).slice(0, 120)], (err, out) => ok(err ? null : out.trim().replace(/\/$/, '') || null)));
+  return new Promise((ok) =>
+    execFile(
+      'osascript',
+      [
+        '-e',
+        'on run argv',
+        '-e',
+        'POSIX path of (choose folder with prompt (item 1 of argv))',
+        '-e',
+        'end run',
+        String(prompt).slice(0, 120),
+      ],
+      (err, out) => ok(err ? null : out.trim().replace(/\/$/, '') || null),
+    ),
+  );
 }
 
 // The editor is the only page allowed to talk to this server. Without these checks any web page open in the user's
 // browser could send requests to it (other sites can reach 127.0.0.1, and DNS rebinding can fake the host name).
 const LOCAL_HOST = /^(127\.0\.0\.1|localhost|\[::1\]):\d+$/;
-const PREVIEW_HOST = 'preview.localhost';   // browsers treat *.localhost as this computer, and as a different site from 127.0.0.1
+const PREVIEW_HOST = 'preview.localhost'; // browsers treat *.localhost as this computer, and as a different site from 127.0.0.1
 const PREVIEW_PATHS = /^\/(__preview\/|fonts\/|css\/|js\/|media\/|vendor\/|dist\/)/;
-const EDITOR_CSP = () => `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; frame-src http://${PREVIEW_HOST}:${PORT}; object-src 'none'; base-uri http://${PREVIEW_HOST}:${PORT}; form-action 'self'`;
+const EDITOR_CSP = () =>
+  `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; frame-src http://${PREVIEW_HOST}:${PORT}; object-src 'none'; base-uri http://${PREVIEW_HOST}:${PORT}; form-action 'self'`;
 const previewHost = (req) => String(req.headers.host || '') === `${PREVIEW_HOST}:${PORT}`;
-const PREVIEWS = new Map();   // pages waiting to be shown in the preview frame (kept in memory, newest few)
-const TOKEN = crypto.randomBytes(24).toString('hex');   // proves a request comes from the editor page this server handed out
-const hasToken = (req, url) => req.headers['x-kumi-token'] === TOKEN || (url.pathname === '/kumi.mcpb' && url.searchParams.get('t') === TOKEN);
-const sameOrigin = (req) => LOCAL_HOST.test(req.headers.host || '') && (!req.headers.origin || req.headers.origin === `http://${req.headers.host}`);
+const PREVIEWS = new Map(); // pages waiting to be shown in the preview frame (kept in memory, newest few)
+const TOKEN = crypto.randomBytes(24).toString('hex'); // proves a request comes from the editor page this server handed out
+const hasToken = (req, url) =>
+  req.headers['x-kumi-token'] === TOKEN || (url.pathname === '/kumi.mcpb' && url.searchParams.get('t') === TOKEN);
+const sameOrigin = (req) =>
+  LOCAL_HOST.test(req.headers.host || '') && (!req.headers.origin || req.headers.origin === `http://${req.headers.host}`);
 
 const server = http.createServer(async (req, res) => {
   try {
     if (previewHost(req)) {
       // The preview is served from its own address, so the browser keeps it apart from the editor. It gets the site's files, never the API.
-      if (!['GET', 'HEAD'].includes(req.method) || !PREVIEW_PATHS.test(req.url)) return send(res, 403, { error: 'The preview can only read the site\'s files.' });
+      if (!['GET', 'HEAD'].includes(req.method) || !PREVIEW_PATHS.test(req.url))
+        return send(res, 403, { error: "The preview can only read the site's files." });
     } else if (!sameOrigin(req)) return send(res, 403, { error: 'Requests from other websites are not allowed.' });
     const url = new URL(req.url, `http://${req.headers.host}`);
     let p = url.pathname;
     let m;
-    if (!previewHost(req) && (p.startsWith('/api/') || p === '/kumi.mcpb') && !hasToken(req, url)) return send(res, 403, { error: 'This request did not come from the open editor. Reload the editor window and try again.' });
+    if (!previewHost(req) && (p.startsWith('/api/') || p === '/kumi.mcpb') && !hasToken(req, url))
+      return send(res, 403, { error: 'This request did not come from the open editor. Reload the editor window and try again.' });
 
     // Live site: the saved pages rendered exactly as built (no editor wrapper), fresh on every load
     if (p === '/live' || p.startsWith('/live/')) {
@@ -168,19 +228,41 @@ const server = http.createServer(async (req, res) => {
         const out = renderPage(site, page, { editor: false, root: '/live/' });
         return send(res, 200, out.html, 'text/html; charset=utf-8');
       }
-      p = sub;   // assets: /live/css/…, /live/js/… share the normal routes below
+      p = sub; // assets: /live/css/…, /live/js/… share the normal routes below
     }
 
     // Sites (the list Kumi manages)
     if (p === '/api/templates' && req.method === 'GET') {
-      const sd = path.join(ROOT, 'templates/sites'), pd = path.join(ROOT, 'templates/pages');
-      const sites = fs.existsSync(sd) ? fs.readdirSync(sd).filter((d) => fs.existsSync(path.join(sd, d, 'template.json'))).map((d) => ({ ...readJson(path.join(sd, d, 'template.json')), home: readJson(path.join(sd, d, 'pages/index.json'), { layout: [] }).layout })) : [];
-      const pages = fs.existsSync(pd) ? fs.readdirSync(pd).filter((f) => f.endsWith('.json')).map((f) => { const t = readJson(path.join(pd, f)); return { id: t.id, name: t.name, description: t.description, layout: t.layout }; }) : [];
+      const sd = path.join(ROOT, 'templates/sites'),
+        pd = path.join(ROOT, 'templates/pages');
+      const sites = fs.existsSync(sd)
+        ? fs
+            .readdirSync(sd)
+            .filter((d) => fs.existsSync(path.join(sd, d, 'template.json')))
+            .map((d) => ({
+              ...readJson(path.join(sd, d, 'template.json')),
+              home: readJson(path.join(sd, d, 'pages/index.json'), { layout: [] }).layout,
+            }))
+        : [];
+      const pages = fs.existsSync(pd)
+        ? fs
+            .readdirSync(pd)
+            .filter((f) => f.endsWith('.json'))
+            .map((f) => {
+              const t = readJson(path.join(pd, f));
+              return { id: t.id, name: t.name, description: t.description, layout: t.layout };
+            })
+        : [];
       return send(res, 200, { sites, pages, sections: readJson(path.join(ROOT, 'templates/sections.json'), []) });
     }
     if (p === '/api/sites' && req.method === 'GET') return send(res, 200, { ...listSites(), current: SITE });
     if (p === '/api/sites' && req.method === 'POST') {
-      try { const s = addSite(await json(req)); return send(res, 200, { ok: true, site: s, ...listSites() }); } catch (e) { return send(res, 400, { error: e.message }); }
+      try {
+        const s = addSite(await json(req));
+        return send(res, 200, { ok: true, site: s, ...listSites() });
+      } catch (e) {
+        return send(res, 400, { error: e.message });
+      }
     }
     if (p === '/api/pick-folder' && req.method === 'POST') {
       const { prompt } = await json(req);
@@ -195,8 +277,10 @@ const server = http.createServer(async (req, res) => {
         let msg = String(e.message || e);
         if (/ENOTFOUND|EAI_AGAIN/.test(msg)) msg = `Can't find a server called that. Check the address. (${msg})`;
         else if (/ECONNREFUSED/.test(msg)) msg = `The server refused the connection. Check the port and the Security setting. (${msg})`;
-        else if (/ETIMEDOUT|Timed out|timeout/i.test(msg)) msg = `The server didn't answer in time. Check the address and port, and whether a firewall is in the way. (${msg})`;
-        else if (/530|Authentication|All configured authentication methods failed|Login/i.test(msg)) msg = `The server rejected the user name or password. (${msg})`;
+        else if (/ETIMEDOUT|Timed out|timeout/i.test(msg))
+          msg = `The server didn't answer in time. Check the address and port, and whether a firewall is in the way. (${msg})`;
+        else if (/530|Authentication|All configured authentication methods failed|Login/i.test(msg))
+          msg = `The server rejected the user name or password. (${msg})`;
         return send(res, 200, { ok: false, note: msg });
       }
     }
@@ -206,26 +290,45 @@ const server = http.createServer(async (req, res) => {
         if (req.method === 'PUT') {
           const { password, account } = await json(req);
           if (!getSite(m[1])) throw new Error('No such site.');
-          if (password) await publisher.setSecret(m[1], account, password); else await publisher.deleteSecret(m[1]);
+          if (password) await publisher.setSecret(m[1], account, password);
+          else await publisher.deleteSecret(m[1]);
           return send(res, 200, { ok: true, has: await publisher.hasSecret(m[1]) });
         }
-      } catch (e) { return send(res, 400, { error: e.message }); }
+      } catch (e) {
+        return send(res, 400, { error: e.message });
+      }
     }
     if ((m = p.match(/^\/api\/sites\/([\w-]+)(\/activate)?$/))) {
       try {
-        if (m[2] && req.method === 'POST') { activate(m[1]); return send(res, 200, { ok: true }); }
+        if (m[2] && req.method === 'POST') {
+          activate(m[1]);
+          return send(res, 200, { ok: true });
+        }
         if (req.method === 'PUT') return send(res, 200, { ok: true, site: updateSite(m[1], await json(req)), ...listSites() });
-        if (req.method === 'DELETE') { removeSite(m[1]); return send(res, 200, { ok: true, ...listSites() }); }
-      } catch (e) { return send(res, 400, { error: e.message }); }
+        if (req.method === 'DELETE') {
+          removeSite(m[1]);
+          return send(res, 200, { ok: true, ...listSites() });
+        }
+      } catch (e) {
+        return send(res, 400, { error: e.message });
+      }
     }
-    if (p === '/kumi.mcpb' && req.method === 'GET') {   // the Claude Desktop extension, built on demand
+    if (p === '/kumi.mcpb' && req.method === 'GET') {
+      // the Claude Desktop extension, built on demand
       try {
         const f = await buildExtension();
-        res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="kumi.mcpb"', 'Cache-Control': 'no-store' });
+        res.writeHead(200, {
+          'Content-Type': 'application/zip',
+          'Content-Disposition': 'attachment; filename="kumi.mcpb"',
+          'Cache-Control': 'no-store',
+        });
         return fs.createReadStream(f).pipe(res);
-      } catch (e) { return send(res, 500, { error: `Could not build the extension: ${e.message}` }); }
+      } catch (e) {
+        return send(res, 500, { error: `Could not build the extension: ${e.message}` });
+      }
     }
-    if (p === '/api/preview' && req.method === 'POST') {   // the editor hands over the page to show; the frame then loads it from the preview address
+    if (p === '/api/preview' && req.method === 'POST') {
+      // the editor hands over the page to show; the frame then loads it from the preview address
       const { html } = await json(req);
       const id = crypto.randomBytes(8).toString('hex');
       PREVIEWS.set(id, String(html || ''));
@@ -233,15 +336,30 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { url: `http://${PREVIEW_HOST}:${PORT}/__preview/${id}` });
     }
     if (p === '/api/library' && req.method === 'GET') return send(res, 200, library);
-    if (p === '/api/library/reload' && req.method === 'POST') return send(res, 200, { ...(await loadLibrary()), schema: schemaForClient() });
+    if (p === '/api/library/reload' && req.method === 'POST')
+      return send(res, 200, { ...(await loadLibrary()), schema: schemaForClient() });
     if (p === '/api/rev' && req.method === 'GET') return send(res, 200, REV);
-    if (p === '/api/connect-info' && req.method === 'GET') return send(res, 200, { port: PORT, node: process.execPath, electron: !!process.versions.electron, script: path.join(ROOT, 'mcp/kumi-mcp.mjs') });
-    if (req.method !== 'GET' && p.startsWith('/api/') && req.headers['x-kumi-source'] === 'mcp') REV = { n: REV.n + 1, by: 'claude', what: `${req.method} ${p}` };
+    if (p === '/api/connect-info' && req.method === 'GET')
+      return send(res, 200, {
+        port: PORT,
+        node: process.execPath,
+        electron: !!process.versions.electron,
+        script: path.join(ROOT, 'mcp/kumi-mcp.mjs'),
+      });
+    if (req.method !== 'GET' && p.startsWith('/api/') && req.headers['x-kumi-source'] === 'mcp')
+      REV = { n: REV.n + 1, by: 'claude', what: `${req.method} ${p}` };
     // A window that was opened for another site must never write into the one that is open now.
-    if (req.method !== 'GET' && req.headers['x-kumi-site'] && p.startsWith('/api/') && !/^\/api\/(sites|pick-folder|render|theme-preview)/.test(p) && req.headers['x-kumi-site'] !== listSites().active) {
+    if (
+      req.method !== 'GET' &&
+      req.headers['x-kumi-site'] &&
+      p.startsWith('/api/') &&
+      !/^\/api\/(sites|pick-folder|render|theme-preview)/.test(p) &&
+      req.headers['x-kumi-site'] !== listSites().active
+    ) {
       return send(res, 409, { error: 'The open site was switched in another window or tab, so nothing was saved here. Reload this page.' });
     }
-    if (p.startsWith('/api/') && !SITE && p !== '/api/state') return send(res, 409, { error: 'No site is open. Add or choose a site first.' });
+    if (p.startsWith('/api/') && !SITE && p !== '/api/state')
+      return send(res, 409, { error: 'No site is open. Add or choose a site first.' });
 
     // API
     if (p === '/api/state' && req.method === 'GET') {
@@ -295,15 +413,21 @@ const server = http.createServer(async (req, res) => {
       const doc = { title: title || s, slug: s, description: tpl?.metaDescription || '', layout: tpl?.layout || [] };
       if (tpl && tpl.showHeader === false) doc.showHeader = false;
       if (tpl && tpl.showFooter === false) doc.showFooter = false;
-      if (tpl && tpl.review) doc.review = true;   // a generic starter (e.g. a privacy policy): must be edited before it can be saved
+      if (tpl && tpl.review) doc.review = true; // a generic starter (e.g. a privacy policy): must be edited before it can be saved
       writeJson(pagePath(s), doc);
       return send(res, 200, { ok: true, slug: s });
     }
 
-    if (p === '/api/markdown' && req.method === 'POST') return send(res, 200, { html: renderMarkdown(String((await json(req)).src ?? '')) });   // Markdown → HTML for the editor's Markdown tab
-    if (p === '/api/inline-source' && req.method === 'POST') return send(res, 200, inlineSource(await json(req)));   // raw text of an element, ready for editing in place
-    if (p === '/api/theme-preview' && req.method === 'POST') {   // compile unsaved style settings for the live preview
-      try { return send(res, 200, await compileThemeWithValues(await json(req))); } catch (e) { return send(res, 200, { error: `${e.message} (line ${e.line ?? '?'})` }); }
+    if (p === '/api/markdown' && req.method === 'POST')
+      return send(res, 200, { html: renderMarkdown(String((await json(req)).src ?? '')) }); // Markdown → HTML for the editor's Markdown tab
+    if (p === '/api/inline-source' && req.method === 'POST') return send(res, 200, inlineSource(await json(req))); // raw text of an element, ready for editing in place
+    if (p === '/api/theme-preview' && req.method === 'POST') {
+      // compile unsaved style settings for the live preview
+      try {
+        return send(res, 200, await compileThemeWithValues(await json(req)));
+      } catch (e) {
+        return send(res, 200, { error: `${e.message} (line ${e.line ?? '?'})` });
+      }
     }
     if (p === '/api/settings' && req.method === 'PUT') {
       const body = await json(req);
@@ -329,9 +453,17 @@ const server = http.createServer(async (req, res) => {
     if ((m = p.match(/^\/api\/data\/([a-z0-9-]+)$/))) {
       try {
         if (req.method === 'GET') return send(res, 200, readTable(SITE, m[1]));
-        if (req.method === 'PUT') { const b = await json(req); return send(res, 200, { ok: true, warnings: writeTable(SITE, m[1], b) }); }
-        if (req.method === 'DELETE') { deleteTable(SITE, m[1]); return send(res, 200, { ok: true }); }
-      } catch (e) { return send(res, 400, { error: e.message }); }
+        if (req.method === 'PUT') {
+          const b = await json(req);
+          return send(res, 200, { ok: true, warnings: writeTable(SITE, m[1], b) });
+        }
+        if (req.method === 'DELETE') {
+          deleteTable(SITE, m[1]);
+          return send(res, 200, { ok: true });
+        }
+      } catch (e) {
+        return send(res, 400, { error: e.message });
+      }
     }
     if (p === '/api/fonts' && req.method === 'POST') {
       const name = safeFile(url.searchParams.get('name'));
@@ -363,7 +495,9 @@ const server = http.createServer(async (req, res) => {
       }
       const out = renderPage(site, page, { editor: true });
       const scroll = Number(url.searchParams.get('y')) || 0;
-      const html = out.html.replace('</body>', scan ? '</body>' : `<script>window.__pbScroll=${scroll}</script>${PREVIEW_SCRIPT}\n</body>`).replace('<head>', `<head>\n<base href="http://${PREVIEW_HOST}:${PORT}/">`);
+      const html = out.html
+        .replace('</body>', scan ? '</body>' : `<script>window.__pbScroll=${scroll}</script>${PREVIEW_SCRIPT}\n</body>`)
+        .replace('<head>', `<head>\n<base href="http://${PREVIEW_HOST}:${PORT}/">`);
       return send(res, 200, { html, warnings: out.warnings });
     }
 
@@ -373,7 +507,9 @@ const server = http.createServer(async (req, res) => {
         const cur = listSites().active;
         const { force } = await json(req);
         return send(res, 200, await publisher.plan(getSite(cur), { force }));
-      } catch (e) { return send(res, 500, { error: e.message }); }
+      } catch (e) {
+        return send(res, 500, { error: e.message });
+      }
     }
     if (p === '/api/publish/run' && req.method === 'POST') {
       if (PUBLISH.running) return send(res, 409, { error: 'A publish is already running.' });
@@ -386,8 +522,11 @@ const server = http.createServer(async (req, res) => {
           job.log.push('Building the site…');
           await build();
           job.message = (await publisher.publish(st, opts, (l) => job.log.push(l))).message;
-        } catch (e) { job.error = e.message; }
-        job.running = false; job.done = true;
+        } catch (e) {
+          job.error = e.message;
+        }
+        job.running = false;
+        job.done = true;
       })();
       return send(res, 200, { ok: true });
     }
@@ -395,8 +534,12 @@ const server = http.createServer(async (req, res) => {
 
     // Preflight: checks the site as it would be built, never changes anything
     if (p === '/api/addresses' && req.method === 'POST') {
-      try { const { changes, redirect } = await json(req); return send(res, 200, { ok: true, ...applyChanges(SITE, changes || [], { redirect: redirect !== false }) }); }
-      catch (e) { return send(res, 400, { error: e.message }); }
+      try {
+        const { changes, redirect } = await json(req);
+        return send(res, 200, { ok: true, ...applyChanges(SITE, changes || [], { redirect: redirect !== false }) });
+      } catch (e) {
+        return send(res, 400, { error: e.message });
+      }
     }
     if (p === '/api/preflight' && req.method === 'GET') {
       let st = null;
@@ -419,8 +562,10 @@ const server = http.createServer(async (req, res) => {
       if (!MANUAL.some((m) => m[0] === id)) return send(res, 400, { error: 'Unknown item.' });
       const f = path.join(SITE, '.kumi', 'preflight.json');
       let d = { ticks: {} };
-      d = readJson(f, { ticks: {} }) || { ticks: {} }; d.ticks ||= {};
-      if (done) d.ticks[id] = true; else delete d.ticks[id];
+      d = readJson(f, { ticks: {} }) || { ticks: {} };
+      d.ticks ||= {};
+      if (done) d.ticks[id] = true;
+      else delete d.ticks[id];
       fs.mkdirSync(path.dirname(f), { recursive: true });
       writeJson(f, d);
       return send(res, 200, { ok: true });
@@ -444,36 +589,63 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/image-estimate' && req.method === 'POST') {
       try {
         const b = await json(req);
-        if (b.all) {   // every picture in media/, at the site's settings
+        if (b.all) {
+          // every picture in media/, at the site's settings
           const dir = path.join(SITE, 'media');
           const names = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.(jpe?g|png|webp)$/i.test(f)) : [];
-          let before = 0, after = 0, n = 0;
-          for (const f of names) { const r = await estimateOne(SITE, `media/${f}`, { settings: b.settings || {} }); if (r.ok && !r.off) { before += r.orig; after += Math.min(r.bytes, r.orig); n++; } }
+          let before = 0,
+            after = 0,
+            n = 0;
+          for (const f of names) {
+            const r = await estimateOne(SITE, `media/${f}`, { settings: b.settings || {} });
+            if (r.ok && !r.off) {
+              before += r.orig;
+              after += Math.min(r.bytes, r.orig);
+              n++;
+            }
+          }
           return send(res, 200, { ok: true, count: n, before, after });
         }
         const rel = String(b.src || '').replace(/^\//, '');
         if (rel.includes('..')) return send(res, 400, { error: 'Bad path.' });
-        return send(res, 200, await estimateOne(SITE, rel, { width: Math.round(+b.width || 0), crop: parseCrop(b.crop), settings: b.settings || {} }));
-      } catch (e) { return send(res, 200, { ok: false, note: e.message }); }
+        return send(
+          res,
+          200,
+          await estimateOne(SITE, rel, { width: Math.round(+b.width || 0), crop: parseCrop(b.crop), settings: b.settings || {} }),
+        );
+      } catch (e) {
+        return send(res, 200, { ok: false, note: e.message });
+      }
     }
-    if (p.startsWith('/api/media-usage/') && req.method === 'GET') return send(res, 200, { used: mediaUsage(SITE, safeFile(decodeURIComponent(p.slice(17)))) });
+    if (p.startsWith('/api/media-usage/') && req.method === 'GET')
+      return send(res, 200, { used: mediaUsage(SITE, safeFile(decodeURIComponent(p.slice(17)))) });
     if (p.startsWith('/api/media/') && req.method === 'DELETE') {
       fs.rmSync(path.join(SITE, 'media', safeFile(decodeURIComponent(p.slice(11)))), { force: true });
       return send(res, 200, { ok: true, media: listMedia() });
     }
 
     // Static
-    if ((m = p.match(/^\/__preview\/([a-f0-9]+)$/)) && previewHost(req)) return PREVIEWS.has(m[1]) ? send(res, 200, PREVIEWS.get(m[1]), 'text/html; charset=utf-8') : send(res, 404, 'Gone', 'text/plain');
+    if ((m = p.match(/^\/__preview\/([a-f0-9]+)$/)) && previewHost(req))
+      return PREVIEWS.has(m[1]) ? send(res, 200, PREVIEWS.get(m[1]), 'text/html; charset=utf-8') : send(res, 404, 'Gone', 'text/plain');
     if (p === '/' || p === '/editor' || p === '/editor/') {
-      const html = fs.readFileSync(path.join(ROOT, 'editor/index.html'), 'utf8').replace('</head>', `<meta name="kumi-token" content="${TOKEN}">\n</head>`);
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': EDITOR_CSP(), 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
+      const html = fs
+        .readFileSync(path.join(ROOT, 'editor/index.html'), 'utf8')
+        .replace('</head>', `<meta name="kumi-token" content="${TOKEN}">\n</head>`);
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'Content-Security-Policy': EDITOR_CSP(),
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'no-referrer',
+      });
       return res.end(html);
     }
     if (p === '/vendor/axe.js') return serveFile(res, path.join(ROOT, 'node_modules/axe-core/axe.min.js'));
     if (p.startsWith('/editor/')) return serveFile(res, within(path.join(ROOT, 'editor'), p.slice(8)) || '');
     if (p.startsWith('/css/') && p !== '/css/theme.css') return serveFile(res, within(path.join(SITE, 'css'), p.slice(5)) || '');
     if (p.startsWith('/fonts/')) return serveFile(res, within(path.join(SITE, 'fonts'), p.slice(7)) || '');
-    if ((m = p.match(/^\/js\/data-(.+)\.js$/)) && buildDataScripts(SITE)[m[1]]) return send(res, 200, buildDataScripts(SITE)[m[1]].js, 'application/javascript; charset=utf-8');
+    if ((m = p.match(/^\/js\/data-(.+)\.js$/)) && buildDataScripts(SITE)[m[1]])
+      return send(res, 200, buildDataScripts(SITE)[m[1]].js, 'application/javascript; charset=utf-8');
     if (p.startsWith('/js/') && !p.startsWith('/js/uikit')) return serveFile(res, within(path.join(SITE, 'js'), p.slice(4)) || '');
     if (p === '/css/theme.css') {
       try {
@@ -504,8 +676,20 @@ export async function startServer(port = PORT) {
     server.listen(Number(port), '127.0.0.1', () => {
       PORT = server.address().port;
       // The Claude connector finds the running app through this file.
-      try { fs.mkdirSync(HOME, { recursive: true }); fs.writeFileSync(path.join(HOME, 'running.json'), JSON.stringify({ port: PORT, pid: process.pid, token: TOKEN }), { mode: 0o600 }); } catch { /* the connector then falls back to the default port */ }
-      process.on('exit', () => { try { const f = path.join(HOME, 'running.json'); if (JSON.parse(fs.readFileSync(f, 'utf8')).pid === process.pid) fs.rmSync(f); } catch { /* already gone */ } });
+      try {
+        fs.mkdirSync(HOME, { recursive: true });
+        fs.writeFileSync(path.join(HOME, 'running.json'), JSON.stringify({ port: PORT, pid: process.pid, token: TOKEN }), { mode: 0o600 });
+      } catch {
+        /* the connector then falls back to the default port */
+      }
+      process.on('exit', () => {
+        try {
+          const f = path.join(HOME, 'running.json');
+          if (JSON.parse(fs.readFileSync(f, 'utf8')).pid === process.pid) fs.rmSync(f);
+        } catch {
+          /* already gone */
+        }
+      });
       ok(PORT);
     });
   });

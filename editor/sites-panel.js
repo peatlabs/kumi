@@ -5,29 +5,56 @@ export function openSites({ api, h, toast, dirty, forced = false, editId = '' })
   const ov = document.createElement('div');
   ov.id = 'sites-ov';
   document.body.appendChild(ov);
-  let data = null, mode = 'list', editing = null, tpls = null, tplSel = '';
+  let data = null,
+    mode = 'list',
+    editing = null,
+    tpls = null,
+    tplSel = '';
 
   const close = () => ov.remove();
   const pick = async (prompt) => (await api('/api/pick-folder', { method: 'POST', body: JSON.stringify({ prompt }) })).path;
 
-  async function load() { data = await api('/api/sites'); try { tpls = (await api('/api/templates')).sites; } catch { tpls = []; } if (editId) { editing = data.sites.find((x) => x.id === editId) || null; if (editing) mode = 'edit'; editId = ''; } draw(); }
+  async function load() {
+    data = await api('/api/sites');
+    try {
+      tpls = (await api('/api/templates')).sites;
+    } catch {
+      tpls = [];
+    }
+    if (editId) {
+      editing = data.sites.find((x) => x.id === editId) || null;
+      if (editing) mode = 'edit';
+      editId = '';
+    }
+    draw();
+  }
 
   function drawList() {
-    const rows = data.sites.map((s) => `<div class="srow ${s.id === data.active ? 'on' : ''}" data-id="${h(s.id)}">
+    const rows =
+      data.sites
+        .map(
+          (s) => `<div class="srow ${s.id === data.active ? 'on' : ''}" data-id="${h(s.id)}">
       <div class="sinfo"><b>${h(s.name)}</b>${s.id === data.active ? ' <span class="pill">open</span>' : ''}${!s.exists ? ' <span class="pill bad">folder missing</span>' : ''}
         <small>Edit: ${h(s.source)}</small><small>Build to: ${h(s.output)}</small></div>
       <div class="sbtn">${s.id === data.active ? '' : `<button class="btn small primary" data-a="open" ${s.exists ? '' : 'disabled'}>Open</button>`}<button class="btn small" data-a="edit">Settings</button><button class="btn small" data-a="remove">Remove</button></div>
-    </div>`).join('') || '<div class="empty">No sites yet. Create a new site or add a folder you already have.</div>';
+    </div>`,
+        )
+        .join('') || '<div class="empty">No sites yet. Create a new site or add a folder you already have.</div>';
     const form = mode === 'list' ? '' : formHtml();
     ov.innerHTML = `<div class="sites-win" role="dialog" aria-label="Sites">
       <header><b>Your sites</b><span class="grow"></span>${forced ? '' : '<button class="btn small" data-a="close">✕</button>'}</header>
-      <div class="sbody">${mode === 'list' ? `<div class="slist">${rows}</div><div class="sfoot"><button class="btn primary" data-a="new">+ New site</button><button class="btn" data-a="existing">Add existing folder</button></div>
-      <p class="hint">Removing a site only takes it off this list. Your files are never deleted.</p>` : form}</div></div>`;
+      <div class="sbody">${
+        mode === 'list'
+          ? `<div class="slist">${rows}</div><div class="sfoot"><button class="btn primary" data-a="new">+ New site</button><button class="btn" data-a="existing">Add existing folder</button></div>
+      <p class="hint">Removing a site only takes it off this list. Your files are never deleted.</p>`
+          : form
+      }</div></div>`;
   }
 
   function formHtml() {
     const s = editing || {};
-    const isNew = mode === 'new', isEdit = mode === 'edit';
+    const isNew = mode === 'new',
+      isEdit = mode === 'edit';
     const title = isNew ? 'New site' : isEdit ? `Settings: ${h(s.name)}` : 'Add an existing site folder';
     return `<form id="sform" autocomplete="off">
       <h3>${title}</h3>
@@ -66,15 +93,32 @@ export function openSites({ api, h, toast, dirty, forced = false, editId = '' })
       </div></fieldset>`;
   }
   const syncPub = () => {
-    const f = ov.querySelector('#sform')?.elements; if (!f?.pmethod) return;
+    const f = ov.querySelector('#sform')?.elements;
+    if (!f?.pmethod) return;
     const m = f.pmethod.value;
     ov.querySelector('.pub-zip').style.display = m === 'zip' ? '' : 'none';
     ov.querySelector('.pub-remote').style.display = m === 'sftp' || m === 'ftp' ? '' : 'none';
     ov.querySelectorAll('.pub-sftp').forEach((x) => (x.style.display = m === 'sftp' ? '' : 'none'));
     ov.querySelectorAll('.pub-ftp').forEach((x) => (x.style.display = m === 'ftp' ? '' : 'none'));
   };
-  ov.addEventListener('change', (e) => { if (e.target.name === 'pmethod') syncPub(); if (e.target.name === 'tpl') { tplSel = e.target.value; ov.querySelectorAll('.tcard').forEach((c) => c.classList.toggle('on', c.querySelector('input').checked)); } });
-  function draw() { drawList(); syncPub(); if (mode === 'edit' && editing) api(`/api/sites/${editing.id}/secret`).then((r) => { const el = ov.querySelector('#pwstate'); if (el) el.textContent = r.has ? '(saved ✓)' : '(none saved)'; }).catch(() => {}); };
+  ov.addEventListener('change', (e) => {
+    if (e.target.name === 'pmethod') syncPub();
+    if (e.target.name === 'tpl') {
+      tplSel = e.target.value;
+      ov.querySelectorAll('.tcard').forEach((c) => c.classList.toggle('on', c.querySelector('input').checked));
+    }
+  });
+  function draw() {
+    drawList();
+    syncPub();
+    if (mode === 'edit' && editing)
+      api(`/api/sites/${editing.id}/secret`)
+        .then((r) => {
+          const el = ov.querySelector('#pwstate');
+          if (el) el.textContent = r.has ? '(saved ✓)' : '(none saved)';
+        })
+        .catch(() => {});
+  }
 
   ov.addEventListener('click', async (e) => {
     if (e.target.name === 'tpl') return;
@@ -82,52 +126,120 @@ export function openSites({ api, h, toast, dirty, forced = false, editId = '' })
     const id = e.target.closest('.srow')?.dataset.id;
     const pk = e.target.closest('[data-pick]');
     if (pk) {
-      const f = pk.dataset.pick, form = ov.querySelector('#sform');
-      const p = await pick(f === 'source' ? 'Choose the site\'s source folder' : 'Choose the output folder');
-      if (p) { form.elements[f].value = p; if (f === 'source' && !form.elements.name.value) form.elements.name.value = p.split('/').pop(); }
-      else toast('Type the folder path, or use a Mac app to choose it.', false);
+      const f = pk.dataset.pick,
+        form = ov.querySelector('#sform');
+      const p = await pick(f === 'source' ? "Choose the site's source folder" : 'Choose the output folder');
+      if (p) {
+        form.elements[f].value = p;
+        if (f === 'source' && !form.elements.name.value) form.elements.name.value = p.split('/').pop();
+      } else toast('Type the folder path, or use a Mac app to choose it.', false);
       return;
     }
     if (a === 'testconn') {
-      const f = ov.querySelector('#sform').elements, out = ov.querySelector('#testout');
-      out.className = 'hint'; out.textContent = 'Connecting…';
-      const publish = { method: f.pmethod.value, host: f.phost.value.trim(), port: f.pport.value.trim(), username: f.puser.value.trim(), keyFile: f.pkey.value.trim(), secure: f.psecure.value, remotePath: f.ppath.value.trim() };
+      const f = ov.querySelector('#sform').elements,
+        out = ov.querySelector('#testout');
+      out.className = 'hint';
+      out.textContent = 'Connecting…';
+      const publish = {
+        method: f.pmethod.value,
+        host: f.phost.value.trim(),
+        port: f.pport.value.trim(),
+        username: f.puser.value.trim(),
+        keyFile: f.pkey.value.trim(),
+        secure: f.psecure.value,
+        remotePath: f.ppath.value.trim(),
+      };
       try {
-        const r = await api(`/api/sites/${editing ? editing.id : 'new'}/test-connection`, { method: 'POST', body: JSON.stringify({ publish, password: f.ppass.value }) });
-        out.textContent = (r.ok ? '✓ ' : '✗ ') + r.note; out.style.color = r.ok ? '#1a7f37' : '#b3261e';
-      } catch (err) { out.textContent = '✗ ' + err.message; out.style.color = '#b3261e'; }
+        const r = await api(`/api/sites/${editing ? editing.id : 'new'}/test-connection`, {
+          method: 'POST',
+          body: JSON.stringify({ publish, password: f.ppass.value }),
+        });
+        out.textContent = (r.ok ? '✓ ' : '✗ ') + r.note;
+        out.style.color = r.ok ? '#1a7f37' : '#b3261e';
+      } catch (err) {
+        out.textContent = '✗ ' + err.message;
+        out.style.color = '#b3261e';
+      }
       return;
     }
     if (a === 'close') return close();
-    if (a === 'back') { mode = 'list'; return draw(); }
-    if (a === 'new' || a === 'existing') { mode = a; editing = null; return draw(); }
-    if (a === 'edit') { mode = 'edit'; editing = data.sites.find((s) => s.id === id); return draw(); }
+    if (a === 'back') {
+      mode = 'list';
+      return draw();
+    }
+    if (a === 'new' || a === 'existing') {
+      mode = a;
+      editing = null;
+      return draw();
+    }
+    if (a === 'edit') {
+      mode = 'edit';
+      editing = data.sites.find((s) => s.id === id);
+      return draw();
+    }
     if (a === 'open') {
       if (dirty() && !confirm('You have unsaved changes in the open site. Open another site anyway?')) return;
-      try { await api(`/api/sites/${id}/activate`, { method: 'POST' }); location.reload(); } catch (err) { toast(h(err.message), true); }
+      try {
+        await api(`/api/sites/${id}/activate`, { method: 'POST' });
+        location.reload();
+      } catch (err) {
+        toast(h(err.message), true);
+      }
     }
     if (a === 'remove') {
       const s = data.sites.find((x) => x.id === id);
       if (!confirm(`Remove “${s.name}” from Kumi's list?\n\nYour files stay where they are.`)) return;
-      try { await api(`/api/sites/${id}`, { method: 'DELETE' }); if (id === data.active) return location.reload(); await load(); } catch (err) { toast(h(err.message), true); }
+      try {
+        await api(`/api/sites/${id}`, { method: 'DELETE' });
+        if (id === data.active) return location.reload();
+        await load();
+      } catch (err) {
+        toast(h(err.message), true);
+      }
     }
   });
 
   ov.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const f = e.target.elements, err = ov.querySelector('#serr');
+    const f = e.target.elements,
+      err = ov.querySelector('#serr');
     const body = { name: f.name.value.trim(), source: f.source.value.trim(), output: f.output.value.trim() || undefined };
     try {
       if (mode === 'edit') {
-        body.publish = { method: f.pmethod.value, host: f.phost.value.trim(), port: f.pport.value.trim(), username: f.puser.value.trim(), keyFile: f.pkey.value.trim(), secure: f.psecure.value, remotePath: f.ppath.value.trim(), deleteRemoved: f.pdel.checked, zipFolder: f.pzip.value.trim(), zipNoHeaders: f.pznh.checked };
-        if (f.ppass.value) await api(`/api/sites/${editing.id}/secret`, { method: 'PUT', body: JSON.stringify({ password: f.ppass.value, account: f.puser.value.trim() }) });
-        await api(`/api/sites/${editing.id}`, { method: 'PUT', body: JSON.stringify(body) }); if (editing.id === data.active) return location.reload(); }
-      else {
-        const r = await api('/api/sites', { method: 'POST', body: JSON.stringify({ ...body, create: mode === 'new', template: mode === 'new' ? tplSel : '' }) });
-        if (!data.active || forced) { await api(`/api/sites/${r.site.id}/activate`, { method: 'POST' }); return location.reload(); }
+        body.publish = {
+          method: f.pmethod.value,
+          host: f.phost.value.trim(),
+          port: f.pport.value.trim(),
+          username: f.puser.value.trim(),
+          keyFile: f.pkey.value.trim(),
+          secure: f.psecure.value,
+          remotePath: f.ppath.value.trim(),
+          deleteRemoved: f.pdel.checked,
+          zipFolder: f.pzip.value.trim(),
+          zipNoHeaders: f.pznh.checked,
+        };
+        if (f.ppass.value)
+          await api(`/api/sites/${editing.id}/secret`, {
+            method: 'PUT',
+            body: JSON.stringify({ password: f.ppass.value, account: f.puser.value.trim() }),
+          });
+        await api(`/api/sites/${editing.id}`, { method: 'PUT', body: JSON.stringify(body) });
+        if (editing.id === data.active) return location.reload();
+      } else {
+        const r = await api('/api/sites', {
+          method: 'POST',
+          body: JSON.stringify({ ...body, create: mode === 'new', template: mode === 'new' ? tplSel : '' }),
+        });
+        if (!data.active || forced) {
+          await api(`/api/sites/${r.site.id}/activate`, { method: 'POST' });
+          return location.reload();
+        }
       }
-      mode = 'list'; await load();
-    } catch (x) { err.textContent = x.message; }
+      mode = 'list';
+      await load();
+    } catch (x) {
+      err.textContent = x.message;
+    }
   });
 
   load();

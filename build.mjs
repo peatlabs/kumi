@@ -18,19 +18,30 @@ import { processImages } from './lib/images.mjs';
 // Copy the freshly built files into the output folder. Only files Kumi wrote before are ever deleted,
 // so the output can safely be a git repository or a folder with other files (.git, CNAME, ...).
 function syncOutput(stage, out) {
-  const walk = (d, base = '') => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name), path.join(base, e.name)) : [path.join(base, e.name)]));
+  const walk = (d, base = '') =>
+    fs
+      .readdirSync(d, { withFileTypes: true })
+      .flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name), path.join(base, e.name)) : [path.join(base, e.name)]));
   const files = walk(stage);
   const mf = path.join(SITE, '.kumi', 'manifest.json');
   let old = [];
-  try { old = JSON.parse(fs.readFileSync(mf, 'utf8')).files || []; } catch { /* first build: no manifest yet */ }
+  try {
+    old = JSON.parse(fs.readFileSync(mf, 'utf8')).files || [];
+  } catch {
+    /* first build: no manifest yet */
+  }
   fs.mkdirSync(out, { recursive: true });
   for (const f of files) {
-    const to = path.join(out, f), from = path.join(stage, f);
+    const to = path.join(out, f),
+      from = path.join(stage, f);
     fs.mkdirSync(path.dirname(to), { recursive: true });
-    if (!fs.existsSync(to) || !fs.readFileSync(to).equals(fs.readFileSync(from))) fs.copyFileSync(from, to);   // unchanged files keep their timestamp
+    if (!fs.existsSync(to) || !fs.readFileSync(to).equals(fs.readFileSync(from))) fs.copyFileSync(from, to); // unchanged files keep their timestamp
   }
   const keep = new Set(files);
-  const inside = (f) => { const t = path.resolve(out, f); return t.startsWith(path.resolve(out) + path.sep); };   // a copied site's manifest must not reach outside the output folder
+  const inside = (f) => {
+    const t = path.resolve(out, f);
+    return t.startsWith(path.resolve(out) + path.sep);
+  }; // a copied site's manifest must not reach outside the output folder
   for (const f of old) if (!keep.has(f) && inside(f)) fs.rmSync(path.join(out, f), { force: true });
   fs.mkdirSync(path.dirname(mf), { recursive: true });
   fs.writeFileSync(mf, JSON.stringify({ built: new Date().toISOString(), files }, null, 2));
@@ -51,9 +62,12 @@ export async function stage({ quick = false } = {}) {
   const warnings = [];
 
   fs.writeFileSync(path.join(dist, 'css/theme.css'), await compileTheme(site.settings));
-  for (const f of ['uikit.min.js', 'uikit-icons.min.js']) fs.copyFileSync(path.join(ROOT, 'node_modules/uikit/dist/js', f), path.join(dist, 'js', f));
-  if (fs.existsSync(path.join(SITE, 'media'))) fs.cpSync(path.join(SITE, 'media'), path.join(dist, 'media'), { recursive: true, filter: plainFile });
-  for (const d of ['css', 'js', 'fonts']) if (fs.existsSync(path.join(SITE, d))) fs.cpSync(path.join(SITE, d), path.join(dist, d), { recursive: true, filter: plainFile });
+  for (const f of ['uikit.min.js', 'uikit-icons.min.js'])
+    fs.copyFileSync(path.join(ROOT, 'node_modules/uikit/dist/js', f), path.join(dist, 'js', f));
+  if (fs.existsSync(path.join(SITE, 'media')))
+    fs.cpSync(path.join(SITE, 'media'), path.join(dist, 'media'), { recursive: true, filter: plainFile });
+  for (const d of ['css', 'js', 'fonts'])
+    if (fs.existsSync(path.join(SITE, d))) fs.cpSync(path.join(SITE, d), path.join(dist, d), { recursive: true, filter: plainFile });
   if (fs.existsSync(path.join(SITE, 'static'))) fs.cpSync(path.join(SITE, 'static'), dist, { recursive: true, filter: plainFile });
 
   for (const [name, d] of Object.entries(buildDataScripts(SITE))) {
@@ -61,22 +75,25 @@ export async function stage({ quick = false } = {}) {
     warnings.push(...d.warnings);
   }
 
-  const written = [], rendered = [];
+  const written = [],
+    rendered = [];
   for (const page of site.pages) {
     const slug = page.slug.replace(/^\/+|\/+$/g, '');
     const flat = site.settings.urlStyle === 'flat';
-    const notFound = isNotFound(page);   // the 404 page is always 404.html at the top, whatever the URL style
+    const notFound = isNotFound(page); // the 404 page is always 404.html at the top, whatever the URL style
     const depth = slug === 'index' || notFound ? 0 : flat ? slug.split('/').length - 1 : slug.split('/').length;
     const { html, warnings: w, lint } = renderPage(site, page, { root: '../'.repeat(depth) });
     rendered.push({ page, html, lint });
-    if (page.review) warnings.push(`${page.slug}: this page is still an unedited starter template (open it, read it and edit it before you publish).`);
+    if (page.review)
+      warnings.push(`${page.slug}: this page is still an unedited starter template (open it, read it and edit it before you publish).`);
     warnings.push(...w.map((x) => `${page.slug}: ${x}`), ...lint.map((x) => `${page.slug} (accessibility): ${x}`));
     const out = slug === 'index' ? 'index.html' : notFound ? '404.html' : flat ? `${slug}.html` : `${slug}/index.html`;
     fs.mkdirSync(path.dirname(path.join(dist, out)), { recursive: true });
     fs.writeFileSync(path.join(dist, out), html);
     written.push(out);
   }
-  for (const [file, text] of Object.entries(extraFiles(site, warnings))) {   // sitemap, robots, redirects, security headers
+  for (const [file, text] of Object.entries(extraFiles(site, warnings))) {
+    // sitemap, robots, redirects, security headers
     if (written.includes(file)) continue;
     fs.mkdirSync(path.dirname(path.join(dist, file)), { recursive: true });
     fs.writeFileSync(path.join(dist, file), text);
@@ -100,8 +117,14 @@ export async function build() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   initActive(process.argv[2] && !process.argv[2].startsWith('-') ? process.argv[2] : null);
-  loadLibrary().then(build).then((r) => {
-    console.log(`Built ${r.pages.length} page(s) → ${r.dist}`);
-    r.warnings.forEach((w) => console.warn('warning:', w));
-  }).catch((e) => { console.error(e.message); process.exit(1); });
+  loadLibrary()
+    .then(build)
+    .then((r) => {
+      console.log(`Built ${r.pages.length} page(s) → ${r.dist}`);
+      r.warnings.forEach((w) => console.warn('warning:', w));
+    })
+    .catch((e) => {
+      console.error(e.message);
+      process.exit(1);
+    });
 }

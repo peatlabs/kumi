@@ -19,14 +19,45 @@ const h = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<':
 const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
 
 const S = {
-  schema: {}, settings: {}, menus: {}, pages: [], media: [], fontFiles: [], presets: { site: [], global: [] }, layouts: [], clip: null, sitePath: '', themeGroups: [],
-  kind: 'page', slug: 'index', doc: { layout: [] }, left: 'layout', styleDraft: null, liveCss: null, openGroups: new Set(),
-  sel: null, dirty: false, hist: [], fut: [], collapsed: new Set(), expanded: new Set(), tab: 'content', multi: new Set(), ptab: 'page', sec: new Map(), sharePv: 'facebook', drag: null,
+  schema: {},
+  settings: {},
+  menus: {},
+  pages: [],
+  media: [],
+  fontFiles: [],
+  presets: { site: [], global: [] },
+  layouts: [],
+  clip: null,
+  sitePath: '',
+  themeGroups: [],
+  kind: 'page',
+  slug: 'index',
+  doc: { layout: [] },
+  left: 'layout',
+  styleDraft: null,
+  liveCss: null,
+  openGroups: new Set(),
+  sel: null,
+  dirty: false,
+  hist: [],
+  fut: [],
+  collapsed: new Set(),
+  expanded: new Set(),
+  tab: 'content',
+  multi: new Set(),
+  ptab: 'page',
+  sec: new Map(),
+  sharePv: 'facebook',
+  drag: null,
 };
 
 const TOKEN = document.querySelector('meta[name=kumi-token]')?.content || '';
 async function api(path, opts = {}) {
-  const headers = { 'X-Kumi-Token': TOKEN, ...(opts.body && typeof opts.body === 'string' ? { 'Content-Type': 'application/json' } : {}), ...(S.siteId ? { 'X-Kumi-Site': S.siteId } : {}) };
+  const headers = {
+    'X-Kumi-Token': TOKEN,
+    ...(opts.body && typeof opts.body === 'string' ? { 'Content-Type': 'application/json' } : {}),
+    ...(S.siteId ? { 'X-Kumi-Site': S.siteId } : {}),
+  };
   const r = await fetch(path, { ...opts, headers });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.error || r.statusText);
@@ -36,7 +67,8 @@ const put = (path, body) => api(path, { method: 'PUT', body: JSON.stringify(body
 
 function toast(msg, bad = false, ms = 3500, html = false) {
   const t = $('#toast');
-  if (html) t.innerHTML = msg; else t.textContent = msg;   // plain text unless the caller built (and escaped) the markup
+  if (html) t.innerHTML = msg;
+  else t.textContent = msg; // plain text unless the caller built (and escaped) the markup
   t.className = bad ? 'bad' : '';
   t.hidden = false;
   clearTimeout(toast.t);
@@ -105,17 +137,30 @@ function afterHistory() {
 }
 function setDirty(v) {
   S.dirty = v;
-  const el = $('#status'), sd = !!S.styleDraft;   // Style changes have their own Save (left sidebar) and also count
+  const el = $('#status'),
+    sd = !!S.styleDraft; // Style changes have their own Save (left sidebar) and also count
   el.textContent = v ? '● Unsaved' : sd ? '● Unsaved style' : 'Saved';
   el.title = v ? 'You have unsaved changes' : sd ? 'You have unsaved Style changes: open the Style tab and press Save or Revert' : '';
   el.className = v || sd ? 'dirty' : '';
-  const rv = $('#revert'); if (rv) rv.hidden = !v;
+  const rv = $('#revert');
+  if (rv) rv.hidden = !v;
 }
 // Throw away unsaved changes to the open page / header / footer and load it again from disk.
 async function revertDoc() {
   if (!S.dirty) return;
-  const m = modal('Discard changes?', `<p>Throw away the unsaved changes to this ${S.kind} and go back to the last saved version?</p>`, { buttons: [['Keep editing', 'cancel'], ['Discard changes', 'discard', 'primary']] });
-  const a = await new Promise((res) => { m.onclick = (e) => { const x = e.target.dataset.a; if (x) res(x); else if (e.target === m || e.target.closest('[data-close]')) res('cancel'); }; });
+  const m = modal('Discard changes?', `<p>Throw away the unsaved changes to this ${S.kind} and go back to the last saved version?</p>`, {
+    buttons: [
+      ['Keep editing', 'cancel'],
+      ['Discard changes', 'discard', 'primary'],
+    ],
+  });
+  const a = await new Promise((res) => {
+    m.onclick = (e) => {
+      const x = e.target.dataset.a;
+      if (x) res(x);
+      else if (e.target === m || e.target.closest('[data-close]')) res('cancel');
+    };
+  });
   closeModal();
   if (a === 'discard') await openDoc(S.kind === 'page' ? `page:${S.slug}` : S.kind);
 }
@@ -124,16 +169,56 @@ async function revertDoc() {
 const snippet = (n) => {
   const p = n.props || {};
   const raw = p.title || p.content || p.text || p.logo_text || p.menu || p.src || p.icon || '';
-  return decodeEntities(String(raw).replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim().slice(0, 80);
+  return decodeEntities(String(raw).replace(/<[^>]+>/g, ' '))
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80);
 };
-const decodeEntities = (t) => { const e = document.createElement('textarea'); e.innerHTML = t; return e.value; };
+const decodeEntities = (t) => {
+  const e = document.createElement('textarea');
+  e.innerHTML = t;
+  return e.value;
+};
 
 const itemLabel = (n, i) => {
   const p = n.props || {};
   const raw = p.name || p.title || p.nav_label || p.content || p.src || '';
-  return String(raw).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || `${def(n.type).title} ${i + 1}`;
+  return (
+    String(raw)
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 40) || `${def(n.type).title} ${i + 1}`
+  );
 };
-const ICON = { section: '▤', row: '☰', column: '▯', headline: '═', text: '≡', image: '▣', button: '▭', divider: '─', icon: '★', list: '☷', accordion: '☰', grid: '▦', navbar: '▬', site_title: 'T', logo: '◐', menu: '≣', html: '‹›', switcher: '⊟', slideshow: '▶', gallery: '▦', video: '▷', table: '▦', code: '‹›', panel: '▢', overlay: '◪', placeholder: '▨' };
+const ICON = {
+  section: '▤',
+  row: '☰',
+  column: '▯',
+  headline: '═',
+  text: '≡',
+  image: '▣',
+  button: '▭',
+  divider: '─',
+  icon: '★',
+  list: '☷',
+  accordion: '☰',
+  grid: '▦',
+  navbar: '▬',
+  site_title: 'T',
+  logo: '◐',
+  menu: '≣',
+  html: '‹›',
+  switcher: '⊟',
+  slideshow: '▶',
+  gallery: '▦',
+  video: '▷',
+  table: '▦',
+  code: '‹›',
+  panel: '▢',
+  overlay: '◪',
+  placeholder: '▨',
+};
 const icon = (t) => ICON[t] || '▫';
 // 16px line icons for the "Add to" picker
 const EL_SVG = {
@@ -152,7 +237,8 @@ const EL_SVG = {
   totop: '<path d="M8 13V3M4 7l4-4 4 4"/>',
   button: '<rect x="2" y="5" width="12" height="6" rx="3"/><path d="M6 8h4"/>',
   list: '<circle cx="3.5" cy="4" r=".8"/><circle cx="3.5" cy="8" r=".8"/><circle cx="3.5" cy="12" r=".8"/><path d="M6.5 4H14M6.5 8H14M6.5 12H14"/>',
-  accordion: '<rect x="2" y="2.5" width="12" height="3.5" rx="1"/><rect x="2" y="7.5" width="12" height="3.5" rx="1"/><path d="M2.5 13h11"/>',
+  accordion:
+    '<rect x="2" y="2.5" width="12" height="3.5" rx="1"/><rect x="2" y="7.5" width="12" height="3.5" rx="1"/><path d="M2.5 13h11"/>',
   grid: '<rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/>',
   switcher: '<path d="M2 6V3.5h4V6M6 6V3.5h4V6"/><rect x="2" y="6" width="12" height="7.5" rx="1.2"/>',
   description_list: '<path d="M2 4h4M8 4h6M2 8h4M8 8h6M2 12h4M8 12h6"/>',
@@ -169,7 +255,8 @@ const EL_SVG = {
   site_title: '<path d="M3 4h10M8 4v9"/>',
   logo: '<circle cx="8" cy="8" r="5.5"/><path d="M5.5 9.5L8 5l2.5 4.5z"/>',
 };
-const elSvg = (t) => `<svg class="elico" viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EL_SVG[t] || '<rect x="3" y="3" width="10" height="10" rx="2"/>'}</svg>`;
+const elSvg = (t) =>
+  `<svg class="elico" viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EL_SVG[t] || '<rect x="3" y="3" width="10" height="10" rx="2"/>'}</svg>`;
 // colour of an element's icon chip in the tree: by kind of element
 // columns that add up to more than one line wrap, like the page does (six 1/3 columns are two rows of three)
 function wrapCols(kids, fr) {
@@ -187,7 +274,8 @@ const tone = (n) => {
   return g === 'multiple' ? 'purple' : g === 'navigation' ? 'amber' : g === 'layout' ? 'coral' : 'blue';
 };
 
-const leftTabs = () => `<div class="ltabs"><button data-ltab="layout" class="${S.left === 'layout' ? 'on' : ''}">Layout</button><button data-ltab="style" class="${S.left === 'style' ? 'on' : ''}">Style${S.styleDraft ? ' •' : ''}</button></div>`;
+const leftTabs = () =>
+  `<div class="ltabs"><button data-ltab="layout" class="${S.left === 'layout' ? 'on' : ''}">Layout</button><button data-ltab="style" class="${S.left === 'style' ? 'on' : ''}">Style${S.styleDraft ? ' •' : ''}</button></div>`;
 function renderStyle() {
   const el = $('#tree');
   const keep = el.scrollTop;
@@ -200,8 +288,13 @@ function renderStyle() {
 async function loadThemeVals() {
   try {
     const r = await api('/api/theme-preview', { method: 'POST', body: JSON.stringify(S.styleDraft || S.settings) });
-    if (r.values) { S.themeVals = r.values; if (S.left === 'style') paintWells($('#tree'), S.themeVals); }
-  } catch { /* the wells keep their previous colours */ }
+    if (r.values) {
+      S.themeVals = r.values;
+      if (S.left === 'style') paintWells($('#tree'), S.themeVals);
+    }
+  } catch {
+    /* the wells keep their previous colours */
+  }
 }
 const following = () => localStorage.getItem('pb-follow') === '1';
 const sendFollow = () => $('#preview').contentWindow?.postMessage({ pb: 'follow', on: following() }, '*');
@@ -211,10 +304,16 @@ function renderTree() {
   const title = S.kind === 'page' ? 'Layout' : S.kind === 'header' ? 'Header' : 'Footer';
   const rows = [];
   const a11y = checkTree(root(), S.kind);
-  const gap = (parentId, index, parentType, empty = false) => (!accepts(parentType).length ? '' : empty ? `<div class="gap empty" data-gap="${parentId || ''}" data-index="${index}"><button type="button"><i>+</i><span>Empty: click to add an element</span></button></div>` : `<div class="gap" data-gap="${parentId || ''}" data-index="${index}"><button tabindex="-1" aria-label="Add here"><i>+</i><span>${parentType === 'root' ? 'Add Section' : 'Add'}</span></button></div>`);
+  const gap = (parentId, index, parentType, empty = false) =>
+    !accepts(parentType).length
+      ? ''
+      : empty
+        ? `<div class="gap empty" data-gap="${parentId || ''}" data-index="${index}"><button type="button"><i>+</i><span>Empty: click to add an element</span></button></div>`
+        : `<div class="gap" data-gap="${parentId || ''}" data-index="${index}"><button tabindex="-1" aria-label="Add here"><i>+</i><span>${parentType === 'root' ? 'Add Section' : 'Add'}</span></button></div>`;
   // A row with a single column is just a wrapper: hide it and show the column's elements directly.
   // Small header above every row: its layout, a way to pick the row (settings), change the layout, or delete it.
-  const rowBar = (n, kids) => `<div class="rowbar ${S.sel === n.id ? 'sel' : ''}" data-rowbar="${n.id}"><button type="button" class="rb-main" data-rowsel="${n.id}" title="Select this row (its settings open on the right)">${layoutBars(kids.map((c) => c.props?.width_medium || '1-1'))}<span>Row · ${h(layoutName(kids))}</span></button><button type="button" class="rb-btn" data-relayout="${n.id}" title="Change the columns of this row">Layout</button><button type="button" class="rb-btn rb-del" data-rowdel="${n.id}" title="Delete this row" aria-label="Delete this row">✕</button></div>`;
+  const rowBar = (n, kids) =>
+    `<div class="rowbar ${S.sel === n.id ? 'sel' : ''}" data-rowbar="${n.id}"><button type="button" class="rb-main" data-rowsel="${n.id}" title="Select this row (its settings open on the right)">${layoutBars(kids.map((c) => c.props?.width_medium || '1-1'))}<span>Row · ${h(layoutName(kids))}</span></button><button type="button" class="rb-btn" data-relayout="${n.id}" title="Change the columns of this row">Layout</button><button type="button" class="rb-btn rb-del" data-rowdel="${n.id}" title="Delete this row" aria-label="Delete this row">✕</button></div>`;
   // Children that are items of this element (buttons in a Button, items in an accordion...) live in the right-hand panel, not in the tree, so they don't earn a disclosure triangle.
   const shown = (kids) => kids.length > 0;
   const flat = (n) => n.type === 'row' && (n.children || []).length === 1 && n.children[0].type === 'column';
@@ -228,18 +327,30 @@ function renderTree() {
         const col = kids[0];
         rows.push(`<div class="rowbox ${S.sel === n.id ? 'sel' : ''}">`, rowBar(n, kids));
         if (!(col.children || []).length) rows.push(gap(col.id, 0, 'column', true));
-        else if (!S.collapsed.has(col.id)) { rows.push(gap(col.id, 0, 'column')); walk(col.children, depth, 'column', col.id); }
+        else if (!S.collapsed.has(col.id)) {
+          rows.push(gap(col.id, 0, 'column'));
+          walk(col.children, depth, 'column', col.id);
+        }
         rows.push('</div>');
         return;
       }
       if (n.type === 'row') {
-        const fr = kids.map((c) => { const m = String(c.props?.width_medium || '').match(/^(\d+)-(\d+)$/); return `minmax(0,${m ? (m[1] / m[2]).toFixed(3) : 1}fr)`; });
+        const fr = kids.map((c) => {
+          const m = String(c.props?.width_medium || '').match(/^(\d+)-(\d+)$/);
+          return `minmax(0,${m ? (m[1] / m[2]).toFixed(3) : 1}fr)`;
+        });
         rows.push(`<div class="rowbox ${S.sel === n.id ? 'sel' : ''}">`, rowBar(n, kids));
-        rows.push(`<div class="rowgrid ${S.sel === n.id ? 'sel' : ''}" data-rowid="${n.id}" style="grid-template-columns:${wrapCols(kids, fr)}">`);
+        rows.push(
+          `<div class="rowgrid ${S.sel === n.id ? 'sel' : ''}" data-rowid="${n.id}" style="grid-template-columns:${wrapCols(kids, fr)}">`,
+        );
         kids.forEach((col) => {
           const wm = String(col.props?.width_medium || '').replace('-', '/');
-          rows.push(`<div class="colcell ${S.sel === col.id ? 'sel' : ''}" data-colid="${col.id}" title="${h(col.props?.name || 'Column')}">`);
-          rows.push(`<div class="colh"><span class="cn">${h(col.props?.name || `Column ${kids.indexOf(col) + 1}`)}</span>${wm ? `<span class="cw">${h(wm)}</span>` : ''}</div>`);
+          rows.push(
+            `<div class="colcell ${S.sel === col.id ? 'sel' : ''}" data-colid="${col.id}" title="${h(col.props?.name || 'Column')}">`,
+          );
+          rows.push(
+            `<div class="colh"><span class="cn">${h(col.props?.name || `Column ${kids.indexOf(col) + 1}`)}</span>${wm ? `<span class="cw">${h(wm)}</span>` : ''}</div>`,
+          );
           rows.push(gap(col.id, 0, 'column', !(col.children || []).length));
           walk(col.children || [], depth + 1, 'column', col.id);
           rows.push('</div>');
@@ -249,11 +360,25 @@ function renderTree() {
         return;
       }
       const kind = n.type === 'section' ? 'sec' : isContainer(n.type) && !d.item ? 'cont' : 'el';
-      let label = n.props?.name || d.title, meta = n.props?.name ? d.title : snippet(n);
-      if (n.type === 'row') { label = n.props?.name || 'Row'; meta = `${kids.length} columns`; }
-      if (n.type === 'column') { const sib = find(n.id)?.list || []; label = n.props?.name || `Column ${sib.indexOf(n) + 1}`; meta = n.props?.width_medium ? n.props.width_medium.replace('-', '/') : ''; }
-      if (n.type === 'section') { meta = n.props?.style ? String(n.props.style) : 'No style'; rows.push(`<div class="secbox st-${h(n.props?.style || 'none')}">`); }
-      if (d.item) { label = itemLabel(n, (find(n.id)?.list || []).indexOf(n)); meta = !isContainer(n.type) ? snippet(n) : kids.length ? `${kids.length} element${kids.length > 1 ? 's' : ''}` : 'empty'; }
+      let label = n.props?.name || d.title,
+        meta = n.props?.name ? d.title : snippet(n);
+      if (n.type === 'row') {
+        label = n.props?.name || 'Row';
+        meta = `${kids.length} columns`;
+      }
+      if (n.type === 'column') {
+        const sib = find(n.id)?.list || [];
+        label = n.props?.name || `Column ${sib.indexOf(n) + 1}`;
+        meta = n.props?.width_medium ? n.props.width_medium.replace('-', '/') : '';
+      }
+      if (n.type === 'section') {
+        meta = n.props?.style ? String(n.props.style) : 'No style';
+        rows.push(`<div class="secbox st-${h(n.props?.style || 'none')}">`);
+      }
+      if (d.item) {
+        label = itemLabel(n, (find(n.id)?.list || []).indexOf(n));
+        meta = !isContainer(n.type) ? snippet(n) : kids.length ? `${kids.length} element${kids.length > 1 ? 's' : ''}` : 'empty';
+      }
       const hid = !!n.props?.hidden;
       const boxed = n.type !== 'section' && open && (kids.length || d.item) && isContainer(n.type);
       if (boxed) rows.push(`<div class="cbox ${S.sel === n.id ? 'sel' : ''}">`);
@@ -317,7 +442,12 @@ function nodeActions(e) {
 // Several elements at once: Cmd/Ctrl-click adds or removes one, Shift-click takes the run of siblings from the last click.
 function docOrder(ids) {
   const out = [];
-  const go = (list) => { for (const n of list || []) { if (ids.has(n.id)) out.push(n.id); go(n.children); } };
+  const go = (list) => {
+    for (const n of list || []) {
+      if (ids.has(n.id)) out.push(n.id);
+      go(n.children);
+    }
+  };
   go(root());
   return out;
 }
@@ -325,11 +455,16 @@ function pickMany(id, range) {
   const cur = S.sel && find(S.sel);
   if (!S.multi.size && S.sel) S.multi.add(S.sel);
   if (range && cur && cur.list.some((n) => n.id === id)) {
-    const a = cur.index, b = cur.list.findIndex((n) => n.id === id);
+    const a = cur.index,
+      b = cur.list.findIndex((n) => n.id === id);
     for (const n of cur.list.slice(Math.min(a, b), Math.max(a, b) + 1)) S.multi.add(n.id);
   } else S.multi.has(id) ? S.multi.delete(id) : S.multi.add(id);
   S.sel = id;
-  if (S.multi.size < 2) { const only = [...S.multi][0] || id; S.multi.clear(); return select(only, { scroll: true }); }
+  if (S.multi.size < 2) {
+    const only = [...S.multi][0] || id;
+    S.multi.clear();
+    return select(only, { scroll: true });
+  }
   renderTree();
   renderPanel();
 }
@@ -346,24 +481,48 @@ function multiAction(a) {
   const ids = pickedTop();
   if (a === 'clear') return select(S.sel);
   if (a === 'hide') {
-    const nodes = ids.map((id) => find(id).node), allHidden = nodes.every((n) => n.props?.hidden);
-    change(() => nodes.forEach((n) => { n.props ||= {}; if (allHidden) delete n.props.hidden; else n.props.hidden = true; }));
+    const nodes = ids.map((id) => find(id).node),
+      allHidden = nodes.every((n) => n.props?.hidden);
+    change(() =>
+      nodes.forEach((n) => {
+        n.props ||= {};
+        if (allHidden) delete n.props.hidden;
+        else n.props.hidden = true;
+      }),
+    );
     return renderAll();
   }
   if (a === 'dup') {
-    change(() => { for (const id of [...ids].reverse()) { const i = find(id); i.list.splice(i.index + 1, 0, cloneNode(i.node)); } });
-    S.multi.clear(); return renderAll();
+    change(() => {
+      for (const id of [...ids].reverse()) {
+        const i = find(id);
+        i.list.splice(i.index + 1, 0, cloneNode(i.node));
+      }
+    });
+    S.multi.clear();
+    return renderAll();
   }
   if (a === 'del') {
     if (!confirm(`Delete ${ids.length} elements?`)) return;
-    change(() => { for (const id of [...ids].reverse()) { const i = find(id); i.list.splice(i.index, 1); } });
-    S.multi.clear(); S.sel = null; return renderAll();
+    change(() => {
+      for (const id of [...ids].reverse()) {
+        const i = find(id);
+        i.list.splice(i.index, 1);
+      }
+    });
+    S.multi.clear();
+    S.sel = null;
+    return renderAll();
   }
 }
 
 function toggleHide(id) {
   const n = find(id).node;
-  change(() => { n.props ||= {}; if (n.props.hidden) delete n.props.hidden; else n.props.hidden = true; });
+  change(() => {
+    n.props ||= {};
+    if (n.props.hidden) delete n.props.hidden;
+    else n.props.hidden = true;
+  });
   renderPanel();
 }
 
@@ -374,7 +533,10 @@ async function addInto(parentId, index) {
   if (!types.length) return;
   let node;
   if (ptype === 'root') {
-    const saved = [...S.layouts.filter((l) => l.type === 'section').map((l) => ({ name: l.name, node: l.node })), ...presetsFor(['section']).map((x) => ({ name: x.name, node: x.node }))];
+    const saved = [
+      ...S.layouts.filter((l) => l.type === 'section').map((l) => ({ name: l.name, node: l.node })),
+      ...presetsFor(['section']).map((x) => ({ name: x.name, node: x.node })),
+    ];
     if (!saved.length) node = makeNode('section');
     else {
       const i = await pickSaved(saved);
@@ -401,25 +563,70 @@ async function addInto(parentId, index) {
 
 // Small window: empty section or one of the saved sections.
 async function pickSaved(saved) {
-  const m = modal('Add section', `<div class="picker"><button data-i="empty"><b>Empty section</b><small>Start from scratch</small></button>${saved.map((x, i) => `<button data-i="${i}">${h(x.name)}<small>Saved section</small></button>`).join('')}</div>`, { buttons: [] });
-  const r = await new Promise((res) => { m.onclick = (e) => { const b = e.target.closest('[data-i]'); if (b) res(b.dataset.i === 'empty' ? 'empty' : +b.dataset.i); else if (e.target.id === 'modal' || e.target.closest('[data-close]')) res(null); }; });
+  const m = modal(
+    'Add section',
+    `<div class="picker"><button data-i="empty"><b>Empty section</b><small>Start from scratch</small></button>${saved.map((x, i) => `<button data-i="${i}">${h(x.name)}<small>Saved section</small></button>`).join('')}</div>`,
+    { buttons: [] },
+  );
+  const r = await new Promise((res) => {
+    m.onclick = (e) => {
+      const b = e.target.closest('[data-i]');
+      if (b) res(b.dataset.i === 'empty' ? 'empty' : +b.dataset.i);
+      else if (e.target.id === 'modal' || e.target.closest('[data-close]')) res(null);
+    };
+  });
   closeModal();
   return r;
 }
 
 const LAYOUTS = [
-  ['Whole', ['1-1']], ['Halves', ['1-2', '1-2']], ['Thirds', ['1-3', '1-3', '1-3']], ['Quarters', ['1-4', '1-4', '1-4', '1-4']], ['Fifths', ['1-5', '1-5', '1-5', '1-5', '1-5']], ['Sixths', ['1-6', '1-6', '1-6', '1-6', '1-6', '1-6']],
-  ['Thirds 2-1', ['2-3', '1-3']], ['Thirds 1-2', ['1-3', '2-3']], ['Quarters 3-1', ['3-4', '1-4']], ['Quarters 1-3', ['1-4', '3-4']], ['Quarters 2-1-1', ['1-2', '1-4', '1-4']], ['Quarters 1-1-2', ['1-4', '1-4', '1-2']], ['Quarters 1-2-1', ['1-4', '1-2', '1-4']],
-  ['Fifths 2-3', ['2-5', '3-5']], ['Fifths 3-2', ['3-5', '2-5']], ['Fifths 1-4', ['1-5', '4-5']], ['Fifths 4-1', ['4-5', '1-5']], ['Fifths 3-1-1', ['3-5', '1-5', '1-5']], ['Fifths 1-1-3', ['1-5', '1-5', '3-5']], ['Fifths 1-3-1', ['1-5', '3-5', '1-5']], ['Fifths 2-1-1-1', ['2-5', '1-5', '1-5', '1-5']], ['Fifths 1-1-1-2', ['1-5', '1-5', '1-5', '2-5']],
-  ['Sixths 1-5', ['1-6', '5-6']], ['Sixths 5-1', ['5-6', '1-6']],
+  ['Whole', ['1-1']],
+  ['Halves', ['1-2', '1-2']],
+  ['Thirds', ['1-3', '1-3', '1-3']],
+  ['Quarters', ['1-4', '1-4', '1-4', '1-4']],
+  ['Fifths', ['1-5', '1-5', '1-5', '1-5', '1-5']],
+  ['Sixths', ['1-6', '1-6', '1-6', '1-6', '1-6', '1-6']],
+  ['Thirds 2-1', ['2-3', '1-3']],
+  ['Thirds 1-2', ['1-3', '2-3']],
+  ['Quarters 3-1', ['3-4', '1-4']],
+  ['Quarters 1-3', ['1-4', '3-4']],
+  ['Quarters 2-1-1', ['1-2', '1-4', '1-4']],
+  ['Quarters 1-1-2', ['1-4', '1-4', '1-2']],
+  ['Quarters 1-2-1', ['1-4', '1-2', '1-4']],
+  ['Fifths 2-3', ['2-5', '3-5']],
+  ['Fifths 3-2', ['3-5', '2-5']],
+  ['Fifths 1-4', ['1-5', '4-5']],
+  ['Fifths 4-1', ['4-5', '1-5']],
+  ['Fifths 3-1-1', ['3-5', '1-5', '1-5']],
+  ['Fifths 1-1-3', ['1-5', '1-5', '3-5']],
+  ['Fifths 1-3-1', ['1-5', '3-5', '1-5']],
+  ['Fifths 2-1-1-1', ['2-5', '1-5', '1-5', '1-5']],
+  ['Fifths 1-1-1-2', ['1-5', '1-5', '1-5', '2-5']],
+  ['Sixths 1-5', ['1-6', '5-6']],
+  ['Sixths 5-1', ['5-6', '1-6']],
 ];
-const COMMON_LAYOUTS = [0, 1, 2, 3, 6, 7, 10, 12];   // Whole, Halves, Thirds, Quarters, 2/3+1/3, 1/3+2/3, 1/2+1/4+1/4, 1/4+1/2+1/4
-const layoutBars = (ws) => `<div class="bars">${ws.map((w) => { const [a, b] = w.split('-'); return `<i style="flex:${a / b}"></i>`; }).join('')}</div>`;
-const layoutName = (cols) => { const ws = cols.map((c) => c.props?.width_medium || '1-1').join(','); return (LAYOUTS.find(([, w]) => w.join(',') === ws) || [cols.length === 1 ? 'Whole' : 'Custom'])[0]; };
+const COMMON_LAYOUTS = [0, 1, 2, 3, 6, 7, 10, 12]; // Whole, Halves, Thirds, Quarters, 2/3+1/3, 1/3+2/3, 1/2+1/4+1/4, 1/4+1/2+1/4
+const layoutBars = (ws) =>
+  `<div class="bars">${ws
+    .map((w) => {
+      const [a, b] = w.split('-');
+      return `<i style="flex:${a / b}"></i>`;
+    })
+    .join('')}</div>`;
+const layoutName = (cols) => {
+  const ws = cols.map((c) => c.props?.width_medium || '1-1').join(',');
+  return (LAYOUTS.find(([, w]) => w.join(',') === ws) || [cols.length === 1 ? 'Whole' : 'Custom'])[0];
+};
 async function pickLayout(title = 'Choose row layout') {
   const body = `<div class="layouts">${LAYOUTS.map(([n, l], i) => `<button data-i="${i}">${layoutBars(l)}<small>${n}</small></button>`).join('')}</div>`;
   const root_ = modal(title, body, { buttons: [] });
-  const i = await new Promise((res) => { root_.onclick = (e) => { const b = e.target.closest('[data-i]'); if (b) res(+b.dataset.i); else if (e.target.id === 'modal' || e.target.closest('[data-close]')) res(null); }; });
+  const i = await new Promise((res) => {
+    root_.onclick = (e) => {
+      const b = e.target.closest('[data-i]');
+      if (b) res(+b.dataset.i);
+      else if (e.target.id === 'modal' || e.target.closest('[data-close]')) res(null);
+    };
+  });
   closeModal();
   return i == null ? null : LAYOUTS[i][1];
 }
@@ -429,8 +636,13 @@ async function changeLayout(rowId) {
   const ws = await pickLayout('Change row layout');
   if (!ws) return;
   change(() => {
-    const row = find(rowId).node, old = row.children || [];
-    const cols = ws.map((w, i) => { const c = old[i] || makeNode('column'); c.props = { ...c.props, ...colProps(ws, w) }; return c; });
+    const row = find(rowId).node,
+      old = row.children || [];
+    const cols = ws.map((w, i) => {
+      const c = old[i] || makeNode('column');
+      c.props = { ...c.props, ...colProps(ws, w) };
+      return c;
+    });
     old.slice(ws.length).forEach((c) => (cols[cols.length - 1].children ||= []).push(...(c.children || [])));
     row.children = cols;
   });
@@ -438,7 +650,8 @@ async function changeLayout(rowId) {
 }
 
 const GROUP_LABEL = { layout: 'Layout', basic: 'Basic', multiple: 'Multiple items', navigation: 'Navigation' };
-const presetsFor = (types) => ['site', 'global'].flatMap((scope) => S.presets[scope].filter((x) => types.includes(x.node.type)).map((x) => ({ ...x, scope })));
+const presetsFor = (types) =>
+  ['site', 'global'].flatMap((scope) => S.presets[scope].filter((x) => types.includes(x.node.type)).map((x) => ({ ...x, scope })));
 
 async function pickType(ptype, types) {
   const isAddon = (t) => !!def(t).addon;
@@ -449,28 +662,43 @@ async function pickType(ptype, types) {
   let etab = 'included';
   const draw = () => {
     const pre = presetsFor(types);
-    const rowPick = types.includes('row') ? `<div class="group-title">Row · choose the columns</div><div class="layouts compact">${COMMON_LAYOUTS.map((i) => `<button data-t="row:${i}">${layoutBars(LAYOUTS[i][1])}<small>${LAYOUTS[i][0]}</small></button>`).join('')}<button data-t="row:more" class="more"><small>More layouts…</small></button></div>` : '';
+    const rowPick = types.includes('row')
+      ? `<div class="group-title">Row · choose the columns</div><div class="layouts compact">${COMMON_LAYOUTS.map((i) => `<button data-t="row:${i}">${layoutBars(LAYOUTS[i][1])}<small>${LAYOUTS[i][0]}</small></button>`).join('')}<button data-t="row:more" class="more"><small>More layouts…</small></button></div>`
+      : '';
     const tabList = [['included', 'Included'], ['saved', 'Saved'], ...(addons.length ? [['addons', 'Add-ons']] : [])];
     if (!tabList.some(([k]) => k === etab)) etab = 'included';
     const btn = (t) => `<button data-t="${t}" class="withico">${elSvg(t)}<span>${h(def(t).title)}</span></button>`;
     let body;
-    if (etab === 'included') body = Object.entries(groups).map(([g, ts]) => [g, ts.filter((t) => t !== 'row')]).filter(([, ts]) => ts.length).map(([g, ts]) => `<div class="group-title sub">${GROUP_LABEL[g] || g}</div><div class="picker">${ts.map(btn).join('')}</div>`).join('');
+    if (etab === 'included')
+      body = Object.entries(groups)
+        .map(([g, ts]) => [g, ts.filter((t) => t !== 'row')])
+        .filter(([, ts]) => ts.length)
+        .map(([g, ts]) => `<div class="group-title sub">${GROUP_LABEL[g] || g}</div><div class="picker">${ts.map(btn).join('')}</div>`)
+        .join('');
     else if (etab === 'addons') body = `<div class="picker">${addons.map(btn).join('')}</div>`;
-    else body = `<div class="libbar"><span class="hint" style="margin:0">Elements you saved with ☆. Click one to add it.</span><span class="grow"></span><button class="btn small" data-a="upload">Upload</button><button class="btn small" data-a="dlall">Download all</button></div>`
-      + (pre.length ? `<div class="picker">${pre.map((x) => `<button data-t="preset:${x.scope}:${x.id}">${h(x.name)}<small>${h(def(x.node.type).title)} · ${x.scope === 'global' ? 'all sites' : 'this site'} <span data-pdel="${x.scope}:${x.id}" title="Delete" style="float:right;color:var(--danger)">✕</span></small></button>`).join('')}</div>` : '<div class="empty">Nothing saved yet. Select an element and use ☆ to save it here.</div>');
+    else
+      body =
+        `<div class="libbar"><span class="hint" style="margin:0">Elements you saved with ☆. Click one to add it.</span><span class="grow"></span><button class="btn small" data-a="upload">Upload</button><button class="btn small" data-a="dlall">Download all</button></div>` +
+        (pre.length
+          ? `<div class="picker">${pre.map((x) => `<button data-t="preset:${x.scope}:${x.id}">${h(x.name)}<small>${h(def(x.node.type).title)} · ${x.scope === 'global' ? 'all sites' : 'this site'} <span data-pdel="${x.scope}:${x.id}" title="Delete" style="float:right;color:var(--danger)">✕</span></small></button>`).join('')}</div>`
+          : '<div class="empty">Nothing saved yet. Select an element and use ☆ to save it here.</div>');
     return `${rowPick}<div class="group-title">Elements</div><div class="stabs inline">${tabList.map(([k, l]) => `<button data-etab="${k}" class="${etab === k ? 'on' : ''}">${l}</button>`).join('')}</div>${body}`;
   };
   const root_ = modal(ptype === 'root' ? 'Add section' : `Add to ${def(ptype).title}`, `<div id="pk">${draw()}</div>`, { buttons: [] });
   const fileIn = document.createElement('input');
-  fileIn.type = 'file'; fileIn.accept = '.json,application/json';
+  fileIn.type = 'file';
+  fileIn.accept = '.json,application/json';
   fileIn.onchange = async () => {
     try {
       const data = JSON.parse(await fileIn.files[0].text());
       const arr = (Array.isArray(data) ? data : data.items || [data]).filter((x) => x.node).map((x) => ({ ...x, id: uid() }));
       S.presets.site.push(...arr);
       await put('/api/presets', S.presets);
-      $('#pk').innerHTML = draw(); toast(`Imported ${arr.length}`);
-    } catch (err) { toast(`Import failed: ${err.message}`, true); }
+      $('#pk').innerHTML = draw();
+      toast(`Imported ${arr.length}`);
+    } catch (err) {
+      toast(`Import failed: ${err.message}`, true);
+    }
     fileIn.value = '';
   };
   const t = await new Promise((res) => {
@@ -486,7 +714,11 @@ async function pickType(ptype, types) {
         return;
       }
       const et = e.target.closest('[data-etab]');
-      if (et) { etab = et.dataset.etab; $('#pk').innerHTML = draw(); return; }
+      if (et) {
+        etab = et.dataset.etab;
+        $('#pk').innerHTML = draw();
+        return;
+      }
       const act = e.target.dataset.a;
       if (act === 'upload') return fileIn.click();
       if (act === 'dlall') return download('my-elements.json', S.presets.site);
@@ -502,8 +734,22 @@ async function pickType(ptype, types) {
 // Sections go to the layout library; any other element is a preset. Both are site-wide.
 async function savePreset(node) {
   const isSec = node.type === 'section';
-  const m = modal(isSec ? 'Save section to library' : 'Save as preset', `<div class="fields" style="padding:0"><div class="field"><label class="lbl">Name</label><input id="pname" value="${h(node.props?.name || def(node.type).title)}"></div></div>`, { buttons: [['Cancel', 'cancel'], ['Save', 'save', 'primary']] });
-  const go = await new Promise((res) => { m.onclick = (e) => { if (e.target.dataset.a === 'save') res(true); else if (e.target === m || e.target.closest('[data-close]') || e.target.dataset.a === 'cancel') res(false); }; });
+  const m = modal(
+    isSec ? 'Save section to library' : 'Save as preset',
+    `<div class="fields" style="padding:0"><div class="field"><label class="lbl">Name</label><input id="pname" value="${h(node.props?.name || def(node.type).title)}"></div></div>`,
+    {
+      buttons: [
+        ['Cancel', 'cancel'],
+        ['Save', 'save', 'primary'],
+      ],
+    },
+  );
+  const go = await new Promise((res) => {
+    m.onclick = (e) => {
+      if (e.target.dataset.a === 'save') res(true);
+      else if (e.target === m || e.target.closest('[data-close]') || e.target.dataset.a === 'cancel') res(false);
+    };
+  });
   if (!go) return closeModal();
   const name = $('#pname').value.trim() || def(node.type).title;
   closeModal();
@@ -526,49 +772,103 @@ const download = (name, data) => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
-const slugName = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'item';
+const slugName = (s) =>
+  String(s)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '') || 'item';
 
 async function openLibrary(tab = 'pages') {
   let mode = tab === 'sections' ? 'after' : 'replace';
-  if (!S.tplLib) { try { S.tplLib = await api('/api/templates'); } catch { S.tplLib = { pages: [], sections: [] }; } }
+  if (!S.tplLib) {
+    try {
+      S.tplLib = await api('/api/templates');
+    } catch {
+      S.tplLib = { pages: [], sections: [] };
+    }
+  }
   const when = (x) => (x ? new Date(x).toLocaleString() : '–');
   const draw = () => {
-    const TABS = [['pages', 'Pages'], ['sections', 'Sections'], ['layouts', 'My Layouts']];
+    const TABS = [
+      ['pages', 'Pages'],
+      ['sections', 'Sections'],
+      ['layouts', 'My Layouts'],
+    ];
     const tabs = `<div class="stabs">${TABS.map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
     if (tab === 'pages' || tab === 'sections') {
-      const opts = tab === 'pages' ? [['replace', 'Replace layout'], ['top', 'Insert at the top'], ['bottom', 'Insert at the bottom']] : [['after', S.sel && root().some((n) => n.id === S.sel) ? 'Insert after the selected section' : 'Insert at the bottom'], ['top', 'Insert at the top'], ['bottom', 'Insert at the bottom']];
+      const opts =
+        tab === 'pages'
+          ? [
+              ['replace', 'Replace layout'],
+              ['top', 'Insert at the top'],
+              ['bottom', 'Insert at the bottom'],
+            ]
+          : [
+              ['after', S.sel && root().some((n) => n.id === S.sel) ? 'Insert after the selected section' : 'Insert at the bottom'],
+              ['top', 'Insert at the top'],
+              ['bottom', 'Insert at the bottom'],
+            ];
       const modeSel = `<select id="libMode" style="width:auto">${opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
-      const card = (x) => `<button class="tcard libcard" data-lib="${h(x.id)}">${wire(tab === 'pages' ? x.layout : [x.node])}<b>${h(x.name)}</b><small>${h(x.description || '')}</small></button>`;
+      const card = (x) =>
+        `<button class="tcard libcard" data-lib="${h(x.id)}">${wire(tab === 'pages' ? x.layout : [x.node])}<b>${h(x.name)}</b><small>${h(x.description || '')}</small></button>`;
       let body;
       if (tab === 'pages') body = `<div class="tgrid">${S.tplLib.pages.map(card).join('')}</div>`;
-      else { const groups = [...new Set(S.tplLib.sections.map((x) => x.group))]; body = groups.map((g) => `<div class="group-title">${h(g)}</div><div class="tgrid">${S.tplLib.sections.filter((x) => x.group === g).map(card).join('')}</div>`).join(''); }
+      else {
+        const groups = [...new Set(S.tplLib.sections.map((x) => x.group))];
+        body = groups
+          .map(
+            (g) =>
+              `<div class="group-title">${h(g)}</div><div class="tgrid">${S.tplLib.sections
+                .filter((x) => x.group === g)
+                .map(card)
+                .join('')}</div>`,
+          )
+          .join('');
+      }
       return `${tabs}<div class="libbar"><span class="hint" style="margin:0">${tab === 'pages' ? 'Complete pages made with placeholder pictures and sample text. Click one to use it.' : 'Ready-made sections to drop into your page. Click one to add it.'}</span><span class="grow"></span>${modeSel}</div>${body}`;
     }
     const items = S.layouts;
-    const list = items.length ? `<table class="lib"><tr><th>Name</th><th>Type</th><th>Modified</th><th></th></tr>${items.map((x) => `<tr><td>${h(x.name)}</td><td>${tab === 'layouts' ? (x.type === 'page' ? 'Layout (page)' : 'Section') : h(def(x.node.type).title)}</td><td>${when(x.modified)}</td><td class="r">${tab === 'layouts' ? `<button class="btn small" data-ins="${x.id}">Insert</button> ` : ''}<button class="btn small" data-dl="${x.id}">Download</button> <button class="btn small danger" data-rm="${x.id}">Delete</button></td></tr>`).join('')}</table>` : `<div class="empty">Nothing saved yet.</div>`;
-    const modeSel = tab === 'layouts' ? `<select id="libMode" style="width:auto"><option value="replace">Replace layout</option><option value="top">Insert at the top</option><option value="bottom">Insert at the bottom</option></select>` : '';
+    const list = items.length
+      ? `<table class="lib"><tr><th>Name</th><th>Type</th><th>Modified</th><th></th></tr>${items.map((x) => `<tr><td>${h(x.name)}</td><td>${tab === 'layouts' ? (x.type === 'page' ? 'Layout (page)' : 'Section') : h(def(x.node.type).title)}</td><td>${when(x.modified)}</td><td class="r">${tab === 'layouts' ? `<button class="btn small" data-ins="${x.id}">Insert</button> ` : ''}<button class="btn small" data-dl="${x.id}">Download</button> <button class="btn small danger" data-rm="${x.id}">Delete</button></td></tr>`).join('')}</table>`
+      : `<div class="empty">Nothing saved yet.</div>`;
+    const modeSel =
+      tab === 'layouts'
+        ? `<select id="libMode" style="width:auto"><option value="replace">Replace layout</option><option value="top">Insert at the top</option><option value="bottom">Insert at the bottom</option></select>`
+        : '';
     return `${tabs}<div class="libbar"><button class="btn" data-a="upload">Upload</button><button class="btn" data-a="dlall">Download all</button><span class="grow"></span>${tab === 'layouts' ? '<button class="btn primary" data-a="savepage">Save this page</button><button class="btn primary" data-a="savesel" title="Select a section first">Save selected section</button>' : ''}</div>${list}<div class="libfoot">${modeSel}</div>`;
   };
   const m = modal('Library', '<div id="lib"></div>', { wide: true, buttons: [] });
-  const paint = () => { $('#lib').innerHTML = draw(); if ($('#libMode')) $('#libMode').value = mode; };
+  const paint = () => {
+    $('#lib').innerHTML = draw();
+    if ($('#libMode')) $('#libMode').value = mode;
+  };
   paint();
   const persist = () => put('/api/layouts', S.layouts);
   const fileIn = document.createElement('input');
-  fileIn.type = 'file'; fileIn.accept = '.json,application/json';
+  fileIn.type = 'file';
+  fileIn.accept = '.json,application/json';
   fileIn.onchange = async () => {
     try {
       const data = JSON.parse(await fileIn.files[0].text());
       const arr = (Array.isArray(data) ? data : data.items || [data]).map((x) => ({ ...x, id: uid() }));
       S.layouts.push(...arr.filter((x) => x.type));
-      await persist(); paint(); toast(`Imported ${arr.length}`);
-    } catch (err) { toast(`Import failed: ${err.message}`, true); }
+      await persist();
+      paint();
+      toast(`Imported ${arr.length}`);
+    } catch (err) {
+      toast(`Import failed: ${err.message}`, true);
+    }
     fileIn.value = '';
   };
   m.onclick = async (e) => {
     if (e.target.id === 'modal' || e.target.closest('[data-close]')) return closeModal();
     if ($('#libMode')) mode = $('#libMode').value;
     const t = e.target.closest('[data-tab]');
-    if (t) { tab = t.dataset.tab; mode = tab === 'sections' ? 'after' : 'replace'; return paint(); }
+    if (t) {
+      tab = t.dataset.tab;
+      mode = tab === 'sections' ? 'after' : 'replace';
+      return paint();
+    }
     const lib = e.target.closest('[data-lib]');
     if (lib) {
       const x = (tab === 'pages' ? S.tplLib.pages : S.tplLib.sections).find((y) => y.id === lib.dataset.lib);
@@ -577,10 +877,15 @@ async function openLibrary(tab = 'pages') {
         const list = root();
         if (mode === 'replace') S.doc.layout = nodes;
         else if (mode === 'top') list.unshift(...nodes);
-        else if (mode === 'after') { const i = list.findIndex((n) => n.id === S.sel); list.splice(i < 0 ? list.length : i + 1, 0, ...nodes); }
-        else list.push(...nodes);
+        else if (mode === 'after') {
+          const i = list.findIndex((n) => n.id === S.sel);
+          list.splice(i < 0 ? list.length : i + 1, 0, ...nodes);
+        } else list.push(...nodes);
       });
-      S.sel = null; renderAll(); closeModal(); toast(`Added “${x.name}”`);
+      S.sel = null;
+      renderAll();
+      closeModal();
+      toast(`Added “${x.name}”`);
       return;
     }
     const items = S.layouts;
@@ -591,26 +896,49 @@ async function openLibrary(tab = 'pages') {
     if (a === 'savepage' || a === 'savesel') {
       const node = a === 'savesel' ? (S.sel && find(S.sel)?.node.type === 'section' ? find(S.sel).node : null) : null;
       if (a === 'savesel' && !node) return toast('Select a section in the tree first.', true);
-      const name = await askText(a === 'savepage' ? 'Save page layout' : 'Save section', a === 'savepage' ? 'Name for this page layout' : 'Name for this section', a === 'savepage' ? S.doc.title || S.slug : node.props?.name || 'Section', { ok: 'Save' });
+      const name = await askText(
+        a === 'savepage' ? 'Save page layout' : 'Save section',
+        a === 'savepage' ? 'Name for this page layout' : 'Name for this section',
+        a === 'savepage' ? S.doc.title || S.slug : node.props?.name || 'Section',
+        { ok: 'Save' },
+      );
       if (!name) return;
-      S.layouts.push(a === 'savepage' ? { id: uid(), name, type: 'page', layout: JSON.parse(JSON.stringify(root())), modified: new Date().toISOString() } : { id: uid(), name, type: 'section', node: JSON.parse(JSON.stringify(node)), modified: new Date().toISOString() });
-      await persist(); return paint();
+      S.layouts.push(
+        a === 'savepage'
+          ? { id: uid(), name, type: 'page', layout: JSON.parse(JSON.stringify(root())), modified: new Date().toISOString() }
+          : { id: uid(), name, type: 'section', node: JSON.parse(JSON.stringify(node)), modified: new Date().toISOString() },
+      );
+      await persist();
+      return paint();
     }
     const dl = get('data-dl');
     if (dl) return download(`${slugName(dl.name)}.json`, dl);
     const rm = get('data-rm');
-    if (rm) { if (!confirm(`Delete “${rm.name}”?`)) return; const i = items.indexOf(rm); items.splice(i, 1); await persist(); return paint(); }
+    if (rm) {
+      if (!confirm(`Delete “${rm.name}”?`)) return;
+      const i = items.indexOf(rm);
+      items.splice(i, 1);
+      await persist();
+      return paint();
+    }
     const ins = get('data-ins');
     if (ins) {
       const nodes = (ins.type === 'page' ? ins.layout : [ins.node]).map(cloneNode);
-      change(() => { if (mode === 'replace') S.doc.layout = nodes; else if (mode === 'top') root().unshift(...nodes); else root().push(...nodes); });
-      S.sel = null; renderAll(); closeModal(); toast(`Inserted “${h(ins.name)}”`);
+      change(() => {
+        if (mode === 'replace') S.doc.layout = nodes;
+        else if (mode === 'top') root().unshift(...nodes);
+        else root().push(...nodes);
+      });
+      S.sel = null;
+      renderAll();
+      closeModal();
+      toast(`Inserted “${h(ins.name)}”`);
     }
   };
 }
 
 async function makeRow(given) {
-  const ws = given || await pickLayout();
+  const ws = given || (await pickLayout());
   if (!ws) return null;
   const row = makeNode('row');
   row.children = ws.map((w) => makeNode('column', colProps(ws, w)));
@@ -631,7 +959,8 @@ function setupDnd() {
     setTimeout(() => tree.classList.add('dnd'), 0);
   });
   const MARKS = '.drop-before,.drop-after,.drop-inside,.drop-on';
-  const clear = () => tree.querySelectorAll(MARKS).forEach((x) => x.classList.remove('drop-before', 'drop-after', 'drop-inside', 'drop-on'));
+  const clear = () =>
+    tree.querySelectorAll(MARKS).forEach((x) => x.classList.remove('drop-before', 'drop-after', 'drop-inside', 'drop-on'));
   const listOf = (parentId) => (parentId ? find(parentId)?.node.children : root());
   const typeOf = (parentId) => (parentId ? find(parentId)?.node.type : 'root');
   // Dropping on a row of the tree: top and bottom edges place beside it, the middle places inside (containers only).
@@ -652,7 +981,10 @@ function setupDnd() {
     if (!z) return null;
     const open = !!r.nextElementSibling?.classList.contains('kids');
     let first = false;
-    if (z === 'after' && open && canIn) { z = 'inside'; first = true; }   // under an open container's header means "at its start"
+    if (z === 'after' && open && canIn) {
+      z = 'inside';
+      first = true;
+    } // under an open container's header means "at its start"
     const parentType = z === 'inside' ? t.node.type : t.parent ? t.parent.type : 'root';
     if (!dragged.every((x) => canContain(parentType, x.node.type))) return null;
     return { mark: isSec && z !== 'inside' ? box : r, z, kind: 'row', t, first };
@@ -670,12 +1002,19 @@ function setupDnd() {
     const dragged = S.drag.ids.map((id) => find(id)).filter(Boolean);
     if (!dragged.length) return null;
     const r = e.target.closest?.('.trow');
-    if (r && r.dataset.id) { const d = rowTarget(e, r, dragged); if (d) return { ...d, dragged }; }
+    if (r && r.dataset.id) {
+      const d = rowTarget(e, r, dragged);
+      if (d) return { ...d, dragged };
+    }
     const g = e.target.closest?.('.gap');
-    if (g) { const d = gapTarget(g, dragged); if (d) return { ...d, dragged }; }
+    if (g) {
+      const d = gapTarget(g, dragged);
+      if (d) return { ...d, dragged };
+    }
     // Not exactly on something: take the nearest row or gap (inside the same column if the pointer is in one).
     const scope = e.target.closest?.('.colcell') || tree;
-    let best = null, bd = 28;
+    let best = null,
+      bd = 28;
     for (const c of scope.querySelectorAll('.trow, .gap')) {
       if (scope === tree && c.closest('.colcell')) continue;
       const b = c.getBoundingClientRect();
@@ -683,8 +1022,15 @@ function setupDnd() {
       const dist = e.clientY < b.top ? b.top - e.clientY : e.clientY > b.bottom ? e.clientY - b.bottom : 0;
       const d2 = dist - (c.classList.contains('gap') ? 3 : 0);
       if (d2 < bd) {
-        const d = c.classList.contains('gap') ? gapTarget(c, dragged) : c.dataset.id ? rowTarget({ clientY: e.clientY < b.top ? b.top + 1 : b.bottom - 1 }, c, dragged) : null;
-        if (d) { best = { ...d, dragged }; bd = d2; }
+        const d = c.classList.contains('gap')
+          ? gapTarget(c, dragged)
+          : c.dataset.id
+            ? rowTarget({ clientY: e.clientY < b.top ? b.top + 1 : b.bottom - 1 }, c, dragged)
+            : null;
+        if (d) {
+          best = { ...d, dragged };
+          bd = d2;
+        }
       }
     }
     return best;
@@ -704,8 +1050,15 @@ function setupDnd() {
     e.dataTransfer.dropEffect = 'move';
     d.mark.classList.add(`drop-${d.z}`);
   });
-  tree.addEventListener('dragleave', (e) => { if (!tree.contains(e.relatedTarget)) clear(); });
-  tree.addEventListener('dragend', () => { S.drag = null; tree.classList.remove('dnd'); clear(); tree.querySelectorAll('.dragging').forEach((x) => x.classList.remove('dragging')); });
+  tree.addEventListener('dragleave', (e) => {
+    if (!tree.contains(e.relatedTarget)) clear();
+  });
+  tree.addEventListener('dragend', () => {
+    S.drag = null;
+    tree.classList.remove('dnd');
+    clear();
+    tree.querySelectorAll('.dragging').forEach((x) => x.classList.remove('dragging'));
+  });
   tree.addEventListener('drop', (e) => {
     const d = target(e);
     clear();
@@ -716,11 +1069,24 @@ function setupDnd() {
     change(() => {
       // Work out the destination before removing anything, then correct for items that leave the same list ahead of it.
       let dest, at;
-      if (d.kind === 'gap') { dest = listOf(d.parentId); at = d.index; }
-      else if (d.z === 'inside') { dest = (find(d.t.node.id).node.children ||= []); at = d.first ? 0 : dest.length; }
-      else { dest = d.t.list; at = d.t.index + (d.z === 'after' ? 1 : 0); }
-      const before = nodes.filter((n) => { const f = find(n.id); return f && f.list === dest && f.index < at; }).length;
-      for (const n of nodes) { const from = find(n.id); from.list.splice(from.index, 1); }
+      if (d.kind === 'gap') {
+        dest = listOf(d.parentId);
+        at = d.index;
+      } else if (d.z === 'inside') {
+        dest = find(d.t.node.id).node.children ||= [];
+        at = d.first ? 0 : dest.length;
+      } else {
+        dest = d.t.list;
+        at = d.t.index + (d.z === 'after' ? 1 : 0);
+      }
+      const before = nodes.filter((n) => {
+        const f = find(n.id);
+        return f && f.list === dest && f.index < at;
+      }).length;
+      for (const n of nodes) {
+        const from = find(n.id);
+        from.list.splice(from.index, 1);
+      }
       dest.splice(at - before, 0, ...nodes);
     });
     S.drag = null;
@@ -730,11 +1096,14 @@ function setupDnd() {
 // settings panel
 function select(id, { scroll = false } = {}) {
   S.multi.clear();
-  if (id !== S.sel) S.tab = 'content';   // a newly selected element opens on its first tab
+  if (id !== S.sel) S.tab = 'content'; // a newly selected element opens on its first tab
   S.sel = id;
   // Reveal the selection in the tree: open every collapsed parent.
-  for (let p = id && find(id)?.parent; p; p = find(p.id)?.parent) { S.expanded.add(p.id); S.collapsed.delete(p.id); }
-  if (id && find(id) && def(find(id).node.type).item) S.expanded.add(id);   // selecting an item opens it
+  for (let p = id && find(id)?.parent; p; p = find(p.id)?.parent) {
+    S.expanded.add(p.id);
+    S.collapsed.delete(p.id);
+  }
+  if (id && find(id) && def(find(id).node.type).item) S.expanded.add(id); // selecting an item opens it
   // Accordion behaviour for items (switcher / accordion items): opening the one that holds the selection closes its siblings.
   for (let n = id && find(id); n; n = n.parent && find(n.parent.id)) {
     if (def(n.node.type).item) for (const sib of n.list) if (sib.id !== n.node.id) S.expanded.delete(sib.id);
@@ -748,7 +1117,7 @@ function postSelect(scroll) {
   $('#preview').contentWindow?.postMessage({ pb: 'select', id: S.sel, scroll }, '*');
 }
 
-const effective = (node, k) => (k in (node.props || {}) ? node.props[k] : def(node.type).defaults?.[k] ?? '');
+const effective = (node, k) => (k in (node.props || {}) ? node.props[k] : (def(node.type).defaults?.[k] ?? ''));
 function visible(node, f) {
   if (!f.showIf) return true;
   return Object.entries(f.showIf).every(([k, v]) => {
@@ -766,7 +1135,8 @@ const TAB_ICON = {
   seo: '<circle cx="7" cy="7" r="4"/><path d="M10 10l3.5 3.5"/>',
 };
 const TAB_LABEL = { content: 'Content', settings: 'Style', advanced: 'Advanced', page: 'Page', seo: 'Search and share' };
-const tabsHtml = (tabs, cur, attr) => `<div class="tabs icons" role="tablist">${tabs.map((t) => `<button ${attr}="${t}" role="tab" class="${t === cur ? 'on' : ''}" title="${TAB_LABEL[t] || t}" aria-label="${TAB_LABEL[t] || t}"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${TAB_ICON[t] || TAB_ICON.settings}</svg></button>`).join('')}</div><div class="tabname">${TAB_LABEL[cur] || cur}</div>`;
+const tabsHtml = (tabs, cur, attr) =>
+  `<div class="tabs icons" role="tablist">${tabs.map((t) => `<button ${attr}="${t}" role="tab" class="${t === cur ? 'on' : ''}" title="${TAB_LABEL[t] || t}" aria-label="${TAB_LABEL[t] || t}"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${TAB_ICON[t] || TAB_ICON.settings}</svg></button>`).join('')}</div><div class="tabname">${TAB_LABEL[cur] || cur}</div>`;
 const infoBtn = (f) => (f.hint ? `<button type="button" class="info" data-info title="More about this">i</button>` : '');
 const hintDiv = (f) => (f.hint ? `<div class="hint" hidden>${h(f.hint)}</div>` : '');
 
@@ -777,12 +1147,18 @@ function imageToolsHtml(node) {
   return `<div class="field imgtools"><div class="row2"><button type="button" class="btn small" data-imgcrop>${p.crop ? 'Change crop…' : 'Crop…'}</button>${p.crop ? '<button type="button" class="btn small" data-imgcrop-clear>Remove crop</button>' : ''}<span class="hint" style="margin:0">${p.crop ? 'Cropped when you build.' : 'Trims the picture itself.'}</span></div><div class="imgest" data-imgest>Estimating…</div></div>`;
 }
 async function loadImageEstimate() {
-  const box = document.querySelector('[data-imgest]'); const info = S.sel && find(S.sel);
+  const box = document.querySelector('[data-imgest]');
+  const info = S.sel && find(S.sel);
   if (!box || !info) return;
-  const p = info.node.props || {}, id = info.node.id;
+  const p = info.node.props || {},
+    id = info.node.id;
   try {
-    const r = await api('/api/image-estimate', { method: 'POST', body: JSON.stringify({ src: p.src, width: p.width, crop: p.crop, settings: S.settings }) });
-    const b = document.querySelector('[data-imgest]'); if (!b || S.sel !== id) return;
+    const r = await api('/api/image-estimate', {
+      method: 'POST',
+      body: JSON.stringify({ src: p.src, width: p.width, crop: p.crop, settings: S.settings }),
+    });
+    const b = document.querySelector('[data-imgest]');
+    if (!b || S.sel !== id) return;
     if (!r.ok) b.textContent = r.note || '';
     else if (p.nocompress) b.textContent = `Original kept: ${mbs(r.orig)}, ${r.origW} × ${r.origH}.`;
     else if (r.off) b.textContent = `Compression is off for this site. Original ${mbs(r.orig)}, ${r.origW} × ${r.origH}.`;
@@ -790,14 +1166,22 @@ async function loadImageEstimate() {
       const save = r.orig ? Math.round((1 - r.bytes / r.orig) * 100) : 0;
       b.innerHTML = `Original ${mbs(r.orig)} (${r.origW} × ${r.origH}) → ships as ${r.w} × ${r.h} ${String(r.ext).slice(1).toUpperCase()}, about <b>${mbs(r.bytes)}</b>${save > 0 ? ` (${Math.min(save, 99)}% smaller)` : ''}.${r.retinaBytes ? ` Retina copy ${r.retinaW}px, about ${mbs(r.retinaBytes)}.` : ''}`;
     }
-  } catch { const b = document.querySelector('[data-imgest]'); if (b) b.textContent = ''; }
+  } catch {
+    const b = document.querySelector('[data-imgest]');
+    if (b) b.textContent = '';
+  }
 }
 function fieldHtml(node, k, f) {
-  if (node.type === 'image' && k === 'src' && !f._plain) { setTimeout(loadImageEstimate, 0); return fieldHtml(node, k, { ...f, _plain: true }) + imageToolsHtml(node); }
-  if (node.type === 'text' && k === 'format') return '';   // chosen with the Visual / HTML / Markdown tabs of the editor
+  if (node.type === 'image' && k === 'src' && !f._plain) {
+    setTimeout(loadImageEstimate, 0);
+    return fieldHtml(node, k, { ...f, _plain: true }) + imageToolsHtml(node);
+  }
+  if (node.type === 'text' && k === 'format') return ''; // chosen with the Visual / HTML / Markdown tabs of the editor
   const v = effective(node, k);
   const id = `f_${k}`;
-  const varBtn = ['text', 'textarea', 'link'].includes(f.type) ? `<button type="button" class="varbtn" data-var="${k}" title="Insert a {{variable}}"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 2.5C4 2.5 4 3.5 4 5s0 2-1.5 3C4 9 4 9.500 4 11s0 2.500 1.500 2.500M10.500 2.500C12 2.500 12 3.500 12 5s0 2 1.500 3c-1.500 1-1.500 1.500-1.500 3s0 2.500-1.500 2.500"/></svg></button>` : '';
+  const varBtn = ['text', 'textarea', 'link'].includes(f.type)
+    ? `<button type="button" class="varbtn" data-var="${k}" title="Insert a {{variable}}"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 2.5C4 2.5 4 3.5 4 5s0 2-1.5 3C4 9 4 9.500 4 11s0 2.500 1.500 2.500M10.500 2.500C12 2.500 12 3.500 12 5s0 2 1.500 3c-1.500 1-1.500 1.500-1.500 3s0 2.500-1.500 2.500"/></svg></button>`
+    : '';
   const lbl = `<label class="lbl" for="${id}"><span>${h(f.label)}</span>${infoBtn(f)}</label>`;
   const row = (input) => `<div class="field row">${lbl}<div class="ctl">${input}</div>${hintDiv(f)}</div>`;
   switch (f.type) {
@@ -808,18 +1192,29 @@ function fieldHtml(node, k, f) {
       if (opts.length >= 2 && opts.length <= 4 && opts.every(([l]) => String(l).length <= 11)) {
         return `<div class="field">${lbl}<div class="seg" data-segk="${k}">${opts.map(([l, val]) => `<button type="button" data-seg="${h(val)}" class="${String(v) === String(val) ? 'on' : ''}">${h(l)}</button>`).join('')}</div>${hintDiv(f)}</div>`;
       }
-      return row(`<select id="${id}" data-k="${k}">${opts.map(([l, val]) => `<option value="${h(val)}" ${String(v) === String(val) ? 'selected' : ''}>${h(l)}</option>`).join('')}</select>`);
+      return row(
+        `<select id="${id}" data-k="${k}">${opts.map(([l, val]) => `<option value="${h(val)}" ${String(v) === String(val) ? 'selected' : ''}>${h(l)}</option>`).join('')}</select>`,
+      );
     }
     case 'checkbox':
       return `<div class="field row check"><label class="lbl" for="${id}"><span>${h(f.label)}</span>${infoBtn(f)}</label><div class="ctl"><input type="checkbox" class="switch" id="${id}" data-k="${k}" ${v ? 'checked' : ''}></div>${hintDiv(f)}</div>`;
     case 'number':
       return row(`<input type="number" id="${id}" data-k="${k}" value="${h(v)}">`);
     case 'color':
-      return row(`<div class="row2"><input type="color" data-k="${k}" data-color value="${/^#[0-9a-f]{6}$/i.test(v) ? v : '#ffffff'}"><input id="${id}" data-k="${k}" value="${h(v)}" placeholder="none"></div>`);
+      return row(
+        `<div class="row2"><input type="color" data-k="${k}" data-color value="${/^#[0-9a-f]{6}$/i.test(v) ? v : '#ffffff'}"><input id="${id}" data-k="${k}" value="${h(v)}" placeholder="none"></div>`,
+      );
     case 'menu':
-      return row(`<select id="${id}" data-k="${k}">${Object.keys(S.menus).map((m) => `<option ${v === m ? 'selected' : ''}>${h(m)}</option>`).join('')}</select>`);
+      return row(
+        `<select id="${id}" data-k="${k}">${Object.keys(S.menus)
+          .map((m) => `<option ${v === m ? 'selected' : ''}>${h(m)}</option>`)
+          .join('')}</select>`,
+      );
     case 'textarea':
-      if (f.rich) { const isMd = node.type === 'text' && k === 'content'; return `<div class="field">${lbl}${richField({ id, k, value: v, rows: f.rows || 8, h, inline: f.rich === 'inline', more: !!f.more, md: isMd, mdOn: isMd && effective(node, 'format') === 'markdown' })}${hintDiv(f)}</div>`; }
+      if (f.rich) {
+        const isMd = node.type === 'text' && k === 'content';
+        return `<div class="field">${lbl}${richField({ id, k, value: v, rows: f.rows || 8, h, inline: f.rich === 'inline', more: !!f.more, md: isMd, mdOn: isMd && effective(node, 'format') === 'markdown' })}${hintDiv(f)}</div>`;
+      }
       return `<div class="field">${lbl}<div class="infield"><textarea id="${id}" data-k="${k}" rows="${f.rows || 4}" class="${f.mono ? 'mono' : ''}">${h(v)}</textarea>${varBtn}</div>${hintDiv(f)}</div>`;
     case 'offset': {
       const n = parseFloat(v);
@@ -843,7 +1238,9 @@ function groupFields(entries) {
   const groups = new Map();
   for (const [k, f] of entries) {
     const rare = RARE.test(k);
-    const name = rare ? 'More link options' : f.group || (prefix(k) && count[prefix(k)] >= 2 ? prefix(k)[0].toUpperCase() + prefix(k).slice(1) : 'General');
+    const name = rare
+      ? 'More link options'
+      : f.group || (prefix(k) && count[prefix(k)] >= 2 ? prefix(k)[0].toUpperCase() + prefix(k).slice(1) : 'General');
     if (!groups.has(name)) groups.set(name, { name, rare, items: [] });
     groups.get(name).items.push([k, f]);
   }
@@ -853,11 +1250,13 @@ function groupFields(entries) {
 function sectionsHtml(node, entries, tab) {
   const groups = groupFields(entries);
   if (groups.length < 2) return groups.map((g) => g.items.map(([k, f]) => fieldHtml(node, k, f)).join('')).join('');
-  return groups.map((g) => {
-    const key = `${node.type}:${tab}:${g.name}`;
-    const open = S.sec.has(key) ? S.sec.get(key) : !g.rare;
-    return `<details class="sec" data-sec="${h(key)}" ${open ? 'open' : ''}><summary>${h(g.name)}<span class="n">${g.items.length}</span></summary><div class="secbody">${g.items.map(([k, f]) => fieldHtml(node, k, f)).join('')}</div></details>`;
-  }).join('');
+  return groups
+    .map((g) => {
+      const key = `${node.type}:${tab}:${g.name}`;
+      const open = S.sec.has(key) ? S.sec.get(key) : !g.rare;
+      return `<details class="sec" data-sec="${h(key)}" ${open ? 'open' : ''}><summary>${h(g.name)}<span class="n">${g.items.length}</span></summary><div class="secbody">${g.items.map(([k, f]) => fieldHtml(node, k, f)).join('')}</div></details>`;
+    })
+    .join('');
 }
 
 // ---- Page settings with a Search and share tab (Google result and share-card previews) ----
@@ -869,7 +1268,8 @@ const pageField = (key, label, o = {}) => {
   const pick = o.pick ? `<button class="btn small" type="button" data-ppick="${key}">Choose</button>` : '';
   return `<div class="field"><label class="lbl"><span>${h(label)}</span>${o.hint ? '<button type="button" class="info" data-info title="More about this">i</button>' : ''}</label>${pick ? `<div class="row2">${ctl}${pick}</div>` : ctl}${o.hint ? `<div class="hint" hidden>${h(o.hint)}</div>` : ''}</div>`;
 };
-const pageSwitch = (key, label, hint) => `<div class="field row check"><label class="lbl"><span>${h(label)}</span>${hint ? '<button type="button" class="info" data-info title="More about this">i</button>' : ''}</label><div class="ctl"><input type="checkbox" class="switch" data-page-chk="${key}" ${(key.startsWith('show') ? S.doc[key] !== false : S.doc[key]) ? 'checked' : ''}></div>${hint ? `<div class="hint" hidden>${h(hint)}</div>` : ''}</div>`;
+const pageSwitch = (key, label, hint) =>
+  `<div class="field row check"><label class="lbl"><span>${h(label)}</span>${hint ? '<button type="button" class="info" data-info title="More about this">i</button>' : ''}</label><div class="ctl"><input type="checkbox" class="switch" data-page-chk="${key}" ${(key.startsWith('show') ? S.doc[key] !== false : S.doc[key]) ? 'checked' : ''}></div>${hint ? `<div class="hint" hidden>${h(hint)}</div>` : ''}</div>`;
 const count = (n, max) => `<span class="cnt ${n > max ? 'over' : n && n >= max * 0.5 ? 'ok' : ''}">${n} / ${max}</span>`;
 function seoPreviewHtml() {
   const p = S.doc;
@@ -881,19 +1281,29 @@ function seoPreviewHtml() {
   const desc = p.description || '';
   const sTitle = p.shareTitle || title;
   const sDesc = p.shareDescription || desc;
-  const img = p.shareImage || S.settings.shareImage || '';   // the same rule the build uses for og:image
+  const img = p.shareImage || S.settings.shareImage || ''; // the same rule the build uses for og:image
   const pv = S.sharePv || 'facebook';
   const image = img ? `<img src="/${h(img)}" alt="">` : '<div class="noimg">No image</div>';
-  const card = pv === 'x'
-    ? `<div class="card x">${image}<div class="cap">${h(sTitle)}</div></div><div class="cardnote">X shows the image with the title over it.</div>`
-    : pv === 'messages'
-      ? `<div class="card msg">${image}<div class="meta"><b>${h(sTitle)}</b><span>${h(host)}</span></div></div>`
-      : `<div class="card fb">${image}<div class="meta"><small>${h(host.toUpperCase())}</small><b>${h(sTitle)}</b><span>${h(sDesc)}</span></div></div>`;
+  const card =
+    pv === 'x'
+      ? `<div class="card x">${image}<div class="cap">${h(sTitle)}</div></div><div class="cardnote">X shows the image with the title over it.</div>`
+      : pv === 'messages'
+        ? `<div class="card msg">${image}<div class="meta"><b>${h(sTitle)}</b><span>${h(host)}</span></div></div>`
+        : `<div class="card fb">${image}<div class="meta"><small>${h(host.toUpperCase())}</small><b>${h(sTitle)}</b><span>${h(sDesc)}</span></div></div>`;
   return `<div class="pvlabel">Search result</div>
     <div class="gres"><div class="gsite"><i></i><div><b>${h(site || host)}</b><small>${h(host)}${h(path)}</small></div></div><div class="gtitle">${h(title)}</div><div class="gdesc">${h(desc) || '<em>No description yet. Search engines will pick text from the page.</em>'}</div></div>
     <div class="cnts">Title ${count(title.length, 60)} Description ${count(desc.length, 160)}</div>
     <div class="pvlabel">Share card</div>
-    <div class="seg" data-sharepv>${[['facebook', 'Facebook'], ['x', 'X'], ['messages', 'Messages']].map(([id, l]) => `<button type="button" data-spv="${id}" title="${id === 'facebook' ? 'Facebook and LinkedIn' : id === 'x' ? 'X' : 'Messages'}" class="${pv === id ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="seg" data-sharepv>${[
+      ['facebook', 'Facebook'],
+      ['x', 'X'],
+      ['messages', 'Messages'],
+    ]
+      .map(
+        ([id, l]) =>
+          `<button type="button" data-spv="${id}" title="${id === 'facebook' ? 'Facebook and LinkedIn' : id === 'x' ? 'X' : 'Messages'}" class="${pv === id ? 'on' : ''}">${l}</button>`,
+      )
+      .join('')}</div>
     ${card}${img && !p.shareImage ? '<div class="cardnote">Using the site-wide share image (Site settings → Search & sharing). Choose one below to override it for this page.</div>' : ''}`;
 }
 function pagePanelHtml() {
@@ -902,14 +1312,22 @@ function pagePanelHtml() {
   if (!tabs.includes(S.ptab)) S.ptab = 'page';
   let body;
   if (S.ptab === 'page') {
-    body = pageField('title', 'Title') + pageField('slug', 'Slug', { disabled: p.slug === 'index', hint: 'The page’s address, such as about or services/branding (a page inside a services folder). Links and menus follow a change, and the old address forwards. “index” is the home page. A page with the slug “404” becomes the page visitors see when an address doesn’t exist.' }) +
+    body =
+      pageField('title', 'Title') +
+      pageField('slug', 'Slug', {
+        disabled: p.slug === 'index',
+        hint: 'The page’s address, such as about or services/branding (a page inside a services folder). Links and menus follow a change, and the old address forwards. “index” is the home page. A page with the slug “404” becomes the page visitors see when an address doesn’t exist.',
+      }) +
       pageField('pageTitle', 'Browser title', { ph: 'Title – Site title', hint: 'Overrides “Title – Site title”.' }) +
       pageField('description', 'Meta description', { area: true, rows: 3 });
   } else if (S.ptab === 'seo') {
     body = `<div id="seoPrev" class="seoprev">${seoPreviewHtml()}</div>
       <details class="sec" open><summary>Share and search settings</summary><div class="secbody">${pageField('shareTitle', 'Share title', { ph: 'Same as page title', hint: 'Shown when the link is shared. Empty uses the page title.' })}${pageField('shareDescription', 'Share description', { area: true, rows: 2, hint: 'Empty uses the meta description.' })}${pageField('shareImage', 'Share image', { ph: 'media/share.jpg', pick: true, hint: 'About 1200 × 630 px. Empty uses an image from the page, then the site share image. Needs the site address in Site settings.' })}${pageField('canonical', 'Canonical address', { ph: '/other-page or https://…', hint: 'Only if this page repeats another one. Empty uses this page’s own address.' })}${pageSwitch('noindex', 'Hide from search engines', 'Also leaves the page out of the sitemap.')}</div></details>`;
   } else {
-    body = pageField('scripts', 'Page scripts', { area: true, rows: 3, mono: true, hint: 'One path per line, e.g. js/table.js.' }) + pageSwitch('showHeader', 'Show shared header') + pageSwitch('showFooter', 'Show shared footer');
+    body =
+      pageField('scripts', 'Page scripts', { area: true, rows: 3, mono: true, hint: 'One path per line, e.g. js/table.js.' }) +
+      pageSwitch('showHeader', 'Show shared header') +
+      pageSwitch('showFooter', 'Show shared footer');
   }
   return `<div class="pane-head">Page settings</div>${tabsHtml(tabs, S.ptab, 'data-ptab')}<div class="fields">${body}</div>`;
 }
@@ -917,13 +1335,18 @@ function pagePanelHtml() {
 function renderPanel() {
   const el = $('#panel');
   const info = S.sel && find(S.sel);
-  if (S.multi.size > 1) { el.innerHTML = multiPanelHtml(); return; }
+  if (S.multi.size > 1) {
+    el.innerHTML = multiPanelHtml();
+    return;
+  }
   if (!info) {
     if (S.kind !== 'page') {
       el.innerHTML = `<div class="pane-head">${S.kind === 'header' ? 'Header' : 'Footer'}</div><div class="empty">This is the shared ${S.kind}. It is included on every page. Select an element in the layout or preview to edit it. Put a <b>Navbar</b> element in the header for your menu.</div>`;
       return;
     }
-    el.innerHTML = pagePanelHtml() + `<datalist id="pagelist">${S.pages.map((p) => `<option value="${p.slug === 'index' ? '/' : '/' + p.slug}">${h(p.title)}</option>`).join('')}</datalist>`;
+    el.innerHTML =
+      pagePanelHtml() +
+      `<datalist id="pagelist">${S.pages.map((p) => `<option value="${p.slug === 'index' ? '/' : '/' + p.slug}">${h(p.title)}</option>`).join('')}</datalist>`;
     return;
   }
   const node = info.node;
@@ -934,17 +1357,32 @@ function renderPanel() {
   const par = d.item && info.parent;
   el.innerHTML = `<div class="pane-head">${par ? `<button class="btn small" id="backParent" title="Back to ${h(def(par.type).title)}">← ${h(def(par.type).title)}</button>` : ''}<span class="grow">${h(par ? itemLabel(node, info.index) : d.title)}</span><button class="eye big ${node.props?.hidden ? 'on' : ''}" data-hide title="${node.props?.hidden ? 'Hidden: click to show' : 'Hide'}">◉</button><button class="btn small" id="presetBtn" title="Save this and everything inside it as a preset">☆ Preset</button></div>
     ${tabs.length > 1 ? tabsHtml(tabs, S.tab, 'data-tab') : ''}
-    <div class="fields">${node.type === 'row' && S.tab === 'settings' ? `<div class="layoutbox">${layoutBars((node.children || []).map((c) => c.props?.width_medium || '1-1'))}<small>${layoutName(node.children || [])}</small><button class="btn small" id="changeLayout">Change layout</button></div>` : ''}${sectionsHtml(node, entries.filter(([, f]) => (f.tab || 'content') === S.tab), S.tab) || '<div class="hint">No settings.</div>'}
+    <div class="fields">${node.type === 'row' && S.tab === 'settings' ? `<div class="layoutbox">${layoutBars((node.children || []).map((c) => c.props?.width_medium || '1-1'))}<small>${layoutName(node.children || [])}</small><button class="btn small" id="changeLayout">Change layout</button></div>` : ''}${
+      sectionsHtml(
+        node,
+        entries.filter(([, f]) => (f.tab || 'content') === S.tab),
+        S.tab,
+      ) || '<div class="hint">No settings.</div>'
+    }
     ${d.accepts?.some((t) => def(t).item) ? itemsHtml(node, d) : ''}
     ${S.tab === 'settings' && !d.item ? styleLinksHtml(node, info) : ''}
     ${d.item && isContainer(node.type) && S.tab === 'content' ? contentHtml(node) : ''}</div>
     <datalist id="pagelist">${S.pages.map((p) => `<option value="${p.slug === 'index' ? '/' : '/' + p.slug}">${h(p.title)}</option>`).join('')}</datalist>`;
   mountRich(el, {
-    pickMedia, vars: variablesList, pickVariable,
+    pickMedia,
+    vars: variablesList,
+    pickVariable,
     mdTools: {
       toMarkdown: (html) => htmlToMarkdown(html),
       toHtml: async (src) => (await api('/api/markdown', { method: 'POST', body: JSON.stringify({ src }) })).html,
-      setFormat: (fmt) => { const n = find(S.sel)?.node; if (n) change(() => { n.props ||= {}; n.props.format = fmt; }); },
+      setFormat: (fmt) => {
+        const n = find(S.sel)?.node;
+        if (n)
+          change(() => {
+            n.props ||= {};
+            n.props.format = fmt;
+          });
+      },
     },
   });
 }
@@ -960,24 +1398,61 @@ function styleLinksHtml(node) {
 }
 // Is this element on a section that shows light text (so it uses the "inverse" colors)?
 function lightAround(node) {
-  return ancestors(node.id).some((a) => a.props?.text_color === 'light' || (a.type === 'section' && a.props?.style === 'custom' && !a.props?.text_color && isDarkColor(a.props?.background_color)));
+  return ancestors(node.id).some(
+    (a) =>
+      a.props?.text_color === 'light' ||
+      (a.type === 'section' && a.props?.style === 'custom' && !a.props?.text_color && isDarkColor(a.props?.background_color)),
+  );
 }
 function gotoStyleVar(name) {
   hideTip();
-  if (S.left !== 'style') { S.left = 'style'; renderTree(); }
-  const row = document.querySelector(`#tree .srow2[data-var="${CSS.escape(name)}"]`); if (!row) return;
-  const g = row.closest('.sg'); if (g) { document.querySelectorAll('#tree details.sg[open]').forEach((d) => { if (d !== g) d.open = false; }); S.openGroups.clear(); g.open = true; S.openGroups.add(g.dataset.g); }
+  if (S.left !== 'style') {
+    S.left = 'style';
+    renderTree();
+  }
+  const row = document.querySelector(`#tree .srow2[data-var="${CSS.escape(name)}"]`);
+  if (!row) return;
+  const g = row.closest('.sg');
+  if (g) {
+    document.querySelectorAll('#tree details.sg[open]').forEach((d) => {
+      if (d !== g) d.open = false;
+    });
+    S.openGroups.clear();
+    g.open = true;
+    S.openGroups.add(g.dataset.g);
+  }
   row.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 1800);
+  row.classList.add('flash');
+  setTimeout(() => row.classList.remove('flash'), 1800);
 }
-document.addEventListener('click', (e) => { const a = e.target.closest('[data-gostyle]'); if (a) { e.preventDefault(); gotoStyleVar(a.dataset.gostyle); } });
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-gostyle]');
+  if (a) {
+    e.preventDefault();
+    gotoStyleVar(a.dataset.gostyle);
+  }
+});
 function ancestors(id) {
   const out = [];
-  const go = (list, trail) => { for (const n of list || []) { if (n.id === id) { out.push(...trail); return true; } if (go(n.children, [...trail, n])) return true; } return false; };
+  const go = (list, trail) => {
+    for (const n of list || []) {
+      if (n.id === id) {
+        out.push(...trail);
+        return true;
+      }
+      if (go(n.children, [...trail, n])) return true;
+    }
+    return false;
+  };
   go(root(), []);
   return out;
 }
-function isDarkColor(c) { const m = String(c || '').match(/^#([0-9a-f]{6})$/i); if (!m) return false; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) < 140; }
+function isDarkColor(c) {
+  const m = String(c || '').match(/^#([0-9a-f]{6})$/i);
+  if (!m) return false;
+  const n = parseInt(m[1], 16);
+  return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 140;
+}
 
 function itemsHtml(node, d) {
   const kids = node.children || [];
@@ -990,20 +1465,36 @@ function contentHtml(node) {
 }
 
 function setProp(node, k, value, coalesce) {
-  change(() => {
-    node.props ||= {};
-    node.props[k] = value;
-  }, coalesce || `${node.id}.${k}`);
+  change(
+    () => {
+      node.props ||= {};
+      node.props[k] = value;
+    },
+    coalesce || `${node.id}.${k}`,
+  );
 }
 
 function setupPanel() {
   const el = $('#panel');
   let dragId = null;
-  el.addEventListener('dragstart', (e) => { const r = e.target.closest('[data-iid]'); if (r && r.draggable) { dragId = r.dataset.iid; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); } });
+  el.addEventListener('dragstart', (e) => {
+    const r = e.target.closest('[data-iid]');
+    if (r && r.draggable) {
+      dragId = r.dataset.iid;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', dragId);
+    }
+  });
   el.addEventListener('dragover', (e) => {
     const r = e.target.closest('[data-iid]');
     el.querySelectorAll('.idrop').forEach((x) => x.classList.remove('idrop', 'before', 'after'));
-    if (!dragId || !r || r.dataset.iid === dragId || r.parentElement !== el.querySelector(`.itemlist [data-iid="${dragId}"]`)?.parentElement) return;
+    if (
+      !dragId ||
+      !r ||
+      r.dataset.iid === dragId ||
+      r.parentElement !== el.querySelector(`.itemlist [data-iid="${dragId}"]`)?.parentElement
+    )
+      return;
     e.preventDefault();
     const b = r.getBoundingClientRect();
     r.classList.add('idrop', e.clientY < b.top + b.height / 2 ? 'before' : 'after');
@@ -1023,13 +1514,17 @@ function setupPanel() {
     dragId = null;
     renderPanel();
   });
-  el.addEventListener('dragend', () => { dragId = null; el.querySelectorAll('.idrop').forEach((x) => x.classList.remove('idrop', 'before', 'after')); });
+  el.addEventListener('dragend', () => {
+    dragId = null;
+    el.querySelectorAll('.idrop').forEach((x) => x.classList.remove('idrop', 'before', 'after'));
+  });
   const onField = (e) => {
     const t = e.target;
     if (t.dataset.page) {
       change(() => (S.doc[t.dataset.page] = t.value), `page.${t.dataset.page}`);
       if (t.dataset.page === 'title') refreshDocSelect();
-      const sp = el.querySelector('#seoPrev'); if (sp) sp.innerHTML = seoPreviewHtml();
+      const sp = el.querySelector('#seoPrev');
+      if (sp) sp.innerHTML = seoPreviewHtml();
       return;
     }
     if (t.dataset.pageChk) return change(() => (S.doc[t.dataset.pageChk] = t.checked));
@@ -1055,28 +1550,62 @@ function setupPanel() {
     }
   };
   el.addEventListener('input', onField);
-  el.addEventListener('toggle', (e) => { const d = e.target.closest?.('[data-sec]'); if (d) S.sec.set(d.dataset.sec, d.open); }, true);
+  el.addEventListener(
+    'toggle',
+    (e) => {
+      const d = e.target.closest?.('[data-sec]');
+      if (d) S.sec.set(d.dataset.sec, d.open);
+    },
+    true,
+  );
   // Selects / checkboxes / images may change which fields are visible.
   el.addEventListener('change', (e) => {
-    if (e.target.closest('.rte')) return;   // the text editor's own menus and popovers never change which fields show
-    if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox' || e.target.dataset.k === 'image' || e.target.dataset.k === 'src') renderPanel();
+    if (e.target.closest('.rte')) return; // the text editor's own menus and popovers never change which fields show
+    if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox' || e.target.dataset.k === 'image' || e.target.dataset.k === 'src')
+      renderPanel();
     else if (e.target.dataset.k && def(find(S.sel)?.node.type).fields[e.target.dataset.k]?.type === 'image') renderPanel();
   });
   el.addEventListener('click', async (e) => {
     const tab = e.target.closest('[data-tab]');
-    if (tab) { S.tab = tab.dataset.tab; return renderPanel(); }
+    if (tab) {
+      S.tab = tab.dataset.tab;
+      return renderPanel();
+    }
     const mb = e.target.closest('[data-multi]');
     if (mb) return multiAction(mb.dataset.multi);
     const ptab = e.target.closest('[data-ptab]');
-    if (ptab) { S.ptab = ptab.dataset.ptab; return renderPanel(); }
+    if (ptab) {
+      S.ptab = ptab.dataset.ptab;
+      return renderPanel();
+    }
     const info = e.target.closest('[data-info]');
-    if (info) { const hn = info.closest('.field').querySelector('.hint'); if (hn) hn.hidden = !hn.hidden; info.classList.toggle('on', !hn.hidden); return; }
+    if (info) {
+      const hn = info.closest('.field').querySelector('.hint');
+      if (hn) hn.hidden = !hn.hidden;
+      info.classList.toggle('on', !hn.hidden);
+      return;
+    }
     const seg = e.target.closest('[data-seg]');
-    if (seg) { const k = seg.closest('[data-segk]').dataset.segk; setProp(find(S.sel).node, k, seg.dataset.seg); return renderPanel(); }
+    if (seg) {
+      const k = seg.closest('[data-segk]').dataset.segk;
+      setProp(find(S.sel).node, k, seg.dataset.seg);
+      return renderPanel();
+    }
     const spv = e.target.closest('[data-spv]');
-    if (spv) { S.sharePv = spv.dataset.spv; $('#seoPrev').innerHTML = seoPreviewHtml(); return; }
+    if (spv) {
+      S.sharePv = spv.dataset.spv;
+      $('#seoPrev').innerHTML = seoPreviewHtml();
+      return;
+    }
     const ppick = e.target.closest('[data-ppick]');
-    if (ppick) { const v = await pickMedia(); if (v) { change(() => (S.doc[ppick.dataset.ppick] = v), `page.${ppick.dataset.ppick}`); renderPanel(); } return; }
+    if (ppick) {
+      const v = await pickMedia();
+      if (v) {
+        change(() => (S.doc[ppick.dataset.ppick] = v), `page.${ppick.dataset.ppick}`);
+        renderPanel();
+      }
+      return;
+    }
     if (e.target.id === 'addItem' || e.target.id === 'addContent') return addInto(S.sel);
     if (e.target.id === 'backParent') return select(find(S.sel).parent.id);
     if (e.target.closest('[data-hide]')) return toggleHide(S.sel);
@@ -1086,9 +1615,19 @@ function setupPanel() {
       const info = find(ir.dataset.iid);
       if (ib) {
         const a = ib.dataset.iact;
-        if (a === 'hide') { toggleHide(info.node.id); return; }
-        if (a === 'dup') { const c = cloneNode(info.node); change(() => info.list.splice(info.index + 1, 0, c)); return renderPanel(); }
-        if (a === 'del') { change(() => info.list.splice(info.index, 1)); return renderPanel(); }
+        if (a === 'hide') {
+          toggleHide(info.node.id);
+          return;
+        }
+        if (a === 'dup') {
+          const c = cloneNode(info.node);
+          change(() => info.list.splice(info.index + 1, 0, c));
+          return renderPanel();
+        }
+        if (a === 'del') {
+          change(() => info.list.splice(info.index, 1));
+          return renderPanel();
+        }
       }
       return select(info.node.id);
     }
@@ -1096,18 +1635,26 @@ function setupPanel() {
     if (e.target.id === 'changeLayout') return changeLayout(S.sel);
     if (e.target.id === 'presetBtn') return savePreset(find(S.sel).node);
     if (e.target.closest('[data-imgcrop]') || e.target.closest('[data-imgcrop-clear]')) {
-      const node = find(S.sel).node, p = node.props || {};
+      const node = find(S.sel).node,
+        p = node.props || {};
       let v;
       if (e.target.closest('[data-imgcrop-clear]')) v = '';
       else v = await cropImage(p.src, p.crop || '', p.width && p.height ? Number(p.width) / Number(p.height) : 0);
       if (v == null) return;
-      change(() => { node.props.crop = v; if (!v) delete node.props.crop; }, `${node.id}.crop`);
-      renderPanel(); return;
+      change(() => {
+        node.props.crop = v;
+        if (!v) delete node.props.crop;
+      }, `${node.id}.crop`);
+      renderPanel();
+      return;
     }
     const pick = e.target.closest('[data-pick]');
     if (pick) {
       const v = await pickMedia();
-      if (v) { setProp(find(S.sel).node, pick.dataset.pick, v); renderPanel(); }
+      if (v) {
+        setProp(find(S.sel).node, pick.dataset.pick, v);
+        renderPanel();
+      }
       return;
     }
     const vb = e.target.closest('[data-var]');
@@ -1130,10 +1677,17 @@ function modal(title, bodyHtml, { wide = false, buttons = [['Close', 'close']] }
   const m = $('#modal');
   m.hidden = false;
   m.innerHTML = `<div class="dlg ${wide ? 'wide' : ''}" role="dialog" aria-label="${h(title)}"><header><span class="grow">${h(title)}</span><button class="btn small" data-close>✕</button></header><div class="body">${bodyHtml}</div>${buttons.length ? `<footer>${buttons.map(([l, a, cls]) => `<button class="btn ${cls || ''}" data-a="${a}">${h(l)}</button>`).join('')}</footer>` : ''}</div>`;
-  m.onclick = (e) => { if (e.target === m || e.target.closest('[data-close]')) closeModal(); };
+  m.onclick = (e) => {
+    if (e.target === m || e.target.closest('[data-close]')) closeModal();
+  };
   return m;
 }
-const closeModal = () => { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; m.onclick = null; };
+const closeModal = () => {
+  const m = $('#modal');
+  m.hidden = true;
+  m.innerHTML = '';
+  m.onclick = null;
+};
 
 function variablesList() {
   const builtins = ['year', 'site.title', 'page.title'];
@@ -1141,9 +1695,22 @@ function variablesList() {
 }
 function pickVariable() {
   const vars = variablesList();
-  const m = modal('Insert variable', `<div class="picker">${vars.map((v) => `<button data-v="${h(v)}">{{${h(v)}}}<small>${h(String((S.settings.variables || {})[v] ?? (v === 'year' ? new Date().getFullYear() : '')).slice(0, 36))}</small></button>`).join('')}</div><p class="hint">Variables are defined under ⚙ Site settings → Variables.</p>`, { buttons: [] });
+  const m = modal(
+    'Insert variable',
+    `<div class="picker">${vars.map((v) => `<button data-v="${h(v)}">{{${h(v)}}}<small>${h(String((S.settings.variables || {})[v] ?? (v === 'year' ? new Date().getFullYear() : '')).slice(0, 36))}</small></button>`).join('')}</div><p class="hint">Variables are defined under ⚙ Site settings → Variables.</p>`,
+    { buttons: [] },
+  );
   return new Promise((res) => {
-    m.onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) { closeModal(); res(b.dataset.v); } else if (e.target === m || e.target.closest('[data-close]')) { closeModal(); res(null); } };
+    m.onclick = (e) => {
+      const b = e.target.closest('[data-v]');
+      if (b) {
+        closeModal();
+        res(b.dataset.v);
+      } else if (e.target === m || e.target.closest('[data-close]')) {
+        closeModal();
+        res(null);
+      }
+    };
   });
 }
 
@@ -1157,7 +1724,11 @@ async function upload(files) {
     // Same name as a file already there: it will be replaced everywhere it is used.
     const clean = f.name.replace(/[^\w.\- ]+/g, '_');
     const old = S.media.find((x) => x.name.toLowerCase() === clean.toLowerCase());
-    if (old && !confirm(`“${old.name}” is already in your media. Replace it with this file?\n\nEvery place that uses it will show the new image.`)) continue;
+    if (
+      old &&
+      !confirm(`“${old.name}” is already in your media. Replace it with this file?\n\nEvery place that uses it will show the new image.`)
+    )
+      continue;
     const r = await fetch(`/api/media?name=${encodeURIComponent(f.name)}`, { method: 'POST', body: f, headers: { 'X-Kumi-Token': TOKEN } });
     const d = await r.json();
     if (!r.ok) toast(d.error || 'Upload failed', true);
@@ -1165,20 +1736,40 @@ async function upload(files) {
   }
 }
 function wireMedia(root_, onPick) {
-  const refresh = () => { root_.querySelector('.mg-wrap').innerHTML = mediaGrid(!!onPick); wire(); };
+  const refresh = () => {
+    root_.querySelector('.mg-wrap').innerHTML = mediaGrid(!!onPick);
+    wire();
+  };
   const wire = () => {
     const dz = root_.querySelector('#dz');
-    root_.querySelector('#upl').onchange = async (e) => { await upload(e.target.files); refresh(); };
-    dz.ondragover = (e) => { e.preventDefault(); dz.classList.add('over'); };
+    root_.querySelector('#upl').onchange = async (e) => {
+      await upload(e.target.files);
+      refresh();
+    };
+    dz.ondragover = (e) => {
+      e.preventDefault();
+      dz.classList.add('over');
+    };
     dz.ondragleave = () => dz.classList.remove('over');
-    dz.ondrop = async (e) => { e.preventDefault(); dz.classList.remove('over'); await upload(e.dataTransfer.files); refresh(); };
+    dz.ondrop = async (e) => {
+      e.preventDefault();
+      dz.classList.remove('over');
+      await upload(e.dataTransfer.files);
+      refresh();
+    };
     root_.querySelectorAll('.m').forEach((m) => {
       m.onclick = async (e) => {
         const del = e.target.closest('[data-del]');
         if (del) {
           let used = [];
-          try { used = (await api(`/api/media-usage/${encodeURIComponent(del.dataset.del)}`)).used || []; } catch { /* just ask without the list */ }
-          const where = used.length ? `\n\nIt is still used here:\n• ${used.slice(0, 8).join('\n• ')}${used.length > 8 ? `\n• and ${used.length - 8} more` : ''}\n\nThose places will show a broken image.` : '\n\nIt is not used anywhere that Kumi can see.';
+          try {
+            used = (await api(`/api/media-usage/${encodeURIComponent(del.dataset.del)}`)).used || [];
+          } catch {
+            /* just ask without the list */
+          }
+          const where = used.length
+            ? `\n\nIt is still used here:\n• ${used.slice(0, 8).join('\n• ')}${used.length > 8 ? `\n• and ${used.length - 8} more` : ''}\n\nThose places will show a broken image.`
+            : '\n\nIt is not used anywhere that Kumi can see.';
           if (!confirm(`Delete ${del.dataset.del}?${where}`)) return;
           S.media = (await api(`/api/media/${encodeURIComponent(del.dataset.del)}`, { method: 'DELETE' })).media;
           return refresh();
@@ -1193,8 +1784,13 @@ function wireMedia(root_, onPick) {
 function pickMedia() {
   const m = modal('Choose media', `<div class="mg-wrap">${mediaGrid(true)}</div>`, { wide: true, buttons: [] });
   return new Promise((res) => {
-    wireMedia(m, (p) => { closeModal(); res(p); });
-    m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) res(null); });
+    wireMedia(m, (p) => {
+      closeModal();
+      res(p);
+    });
+    m.addEventListener('click', (e) => {
+      if (e.target === m || e.target.closest('[data-close]')) res(null);
+    });
   });
 }
 
@@ -1205,17 +1801,40 @@ function pickMediaOver() {
   m.innerHTML = `<div class="dlg wide" role="dialog" aria-label="Choose media"><header><span class="grow">Choose media</span><button class="btn small" data-close>✕</button></header><div class="body"><div class="mg-wrap">${mediaGrid(true)}</div></div></div>`;
   document.body.appendChild(m);
   return new Promise((res) => {
-    const done = (v) => { m.remove(); res(v); };
+    const done = (v) => {
+      m.remove();
+      res(v);
+    };
     wireMedia(m, (p) => done(p));
-    m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-close]')) done(null); });
+    m.addEventListener('click', (e) => {
+      if (e.target === m || e.target.closest('[data-close]')) done(null);
+    });
   });
 }
 
 // site settings (variables, theme, menus, media)
-const WEIGHTS = { thin: 100, hairline: 100, extralight: 200, ultralight: 200, light: 300, regular: 400, normal: 400, book: 400, medium: 500, semibold: 600, demibold: 600, bold: 700, extrabold: 800, ultrabold: 800, heavy: 800, black: 900 };
+const WEIGHTS = {
+  thin: 100,
+  hairline: 100,
+  extralight: 200,
+  ultralight: 200,
+  light: 300,
+  regular: 400,
+  normal: 400,
+  book: 400,
+  medium: 500,
+  semibold: 600,
+  demibold: 600,
+  bold: 700,
+  extrabold: 800,
+  ultrabold: 800,
+  heavy: 800,
+  black: 900,
+};
 function guessFont(file) {
   const base = file.replace(/\.[^.]+$/, '');
-  let weight = 400, style = 'normal';
+  let weight = 400,
+    style = 'normal';
   const parts = base.split(/[-_ ]+|(?<=[a-z])(?=[A-Z])/).filter(Boolean);
   const fam = [];
   for (const part of parts) {
@@ -1230,18 +1849,48 @@ function guessFont(file) {
 }
 
 function openSettings(tab = 'site') {
-  if (S.styleDraft) { S.left = 'style'; renderTree(); return toast('Save or revert your Style changes first (left sidebar).', true, 5000); }
+  if (S.styleDraft) {
+    S.left = 'style';
+    renderTree();
+    return toast('Save or revert your Style changes first (left sidebar).', true, 5000);
+  }
   const work = { settings: JSON.parse(JSON.stringify(S.settings)) };
   const ws = work.settings;
   ws.snippets ||= [];
-  if (ws.headCode?.trim()) { ws.snippets.push({ id: uid(), name: 'Extra head code', enabled: true, location: 'head', code: ws.headCode }); ws.headCode = ''; }
-  if (ws.footCode?.trim()) { ws.snippets.push({ id: uid(), name: 'Extra end-of-body code', enabled: true, location: 'body', code: ws.footCode }); ws.footCode = ''; }
+  if (ws.headCode?.trim()) {
+    ws.snippets.push({ id: uid(), name: 'Extra head code', enabled: true, location: 'head', code: ws.headCode });
+    ws.headCode = '';
+  }
+  if (ws.footCode?.trim()) {
+    ws.snippets.push({ id: uid(), name: 'Extra end-of-body code', enabled: true, location: 'body', code: ws.footCode });
+    ws.footCode = '';
+  }
   ws.fonts = (ws.fonts || []).filter((f) => S.fontFiles.includes(f.file));
   for (const f of S.fontFiles) if (!ws.fonts.some((x) => x.file === f)) ws.fonts.push(guessFont(f));
-  const TABS = [['site', 'Site'], ['vars', 'Variables'], ['fonts', 'Fonts'], ['seo', 'Search & sharing'], ['scripts', 'Scripts & tracking'], ['media', 'Media'], ['data', 'Data']];
-  const m = modal('Site settings', '', { wide: true, buttons: [['Cancel', 'cancel'], ['Save settings', 'save', 'primary']] });
+  const TABS = [
+    ['site', 'Site'],
+    ['vars', 'Variables'],
+    ['fonts', 'Fonts'],
+    ['seo', 'Search & sharing'],
+    ['scripts', 'Scripts & tracking'],
+    ['media', 'Media'],
+    ['data', 'Data'],
+  ];
+  const m = modal('Site settings', '', {
+    wide: true,
+    buttons: [
+      ['Cancel', 'cancel'],
+      ['Save settings', 'save', 'primary'],
+    ],
+  });
   const body = m.querySelector('.body');
-  m.querySelector('.dlg').insertBefore(Object.assign(document.createElement('div'), { className: 'stabs', innerHTML: TABS.map(([k, l]) => `<button data-st="${k}">${l}</button>`).join('') }), body);
+  m.querySelector('.dlg').insertBefore(
+    Object.assign(document.createElement('div'), {
+      className: 'stabs',
+      innerHTML: TABS.map(([k, l]) => `<button data-st="${k}">${l}</button>`).join(''),
+    }),
+    body,
+  );
 
   const draw = () => {
     m.querySelectorAll('[data-st]').forEach((b) => b.classList.toggle('on', b.dataset.st === tab));
@@ -1287,7 +1936,16 @@ function openSettings(tab = 'site') {
         <div class="field check"><label><input type="checkbox" data-sc="seoFiles" ${s.seoFiles !== false ? 'checked' : ''}> Write <code>sitemap.xml</code> and <code>robots.txt</code> when building</label></div>
         <div class="field check"><label><input type="checkbox" data-sc="securityHeaders" ${s.securityHeaders !== false ? 'checked' : ''}> Write security headers (recommended)</label><div class="hint">Stops browsers guessing file types, limits what is sent to other sites, and stops other sites framing yours. Saved as <code>_headers</code> (Netlify, Cloudflare Pages) and in <code>.htaccess</code> when that is switched on under Site → Speed.</div></div>
         <div class="group-title">Structured data (helps search engines show who you are)</div>
-        <div class="field"><label class="lbl">This site belongs to</label><select data-s="ldType">${[['', 'Nothing (no structured data)'], ['Organization', 'An organization or company'], ['Person', 'A person'], ['LocalBusiness', 'A local business (shop, studio, office)']].map(([v, l]) => `<option value="${v}" ${(s.ldType || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select><div class="hint">Written on the home page, other pages get a breadcrumb. Needs the site address above.</div></div>
+        <div class="field"><label class="lbl">This site belongs to</label><select data-s="ldType">${[
+          ['', 'Nothing (no structured data)'],
+          ['Organization', 'An organization or company'],
+          ['Person', 'A person'],
+          ['LocalBusiness', 'A local business (shop, studio, office)'],
+        ]
+          .map(([v, l]) => `<option value="${v}" ${(s.ldType || '') === v ? 'selected' : ''}>${l}</option>`)
+          .join(
+            '',
+          )}</select><div class="hint">Written on the home page, other pages get a breadcrumb. Needs the site address above.</div></div>
         <div class="field"><label class="lbl">Name (empty uses the site title)</label><input data-s="ldName" value="${h(s.ldName || '')}"></div>
         <div class="field"><label class="lbl">Phone</label><input data-s="ldPhone" value="${h(s.ldPhone || '')}"></div>
         <div class="field"><label class="lbl">Email</label><input data-s="ldEmail" value="${h(s.ldEmail || '')}"></div>
@@ -1299,15 +1957,28 @@ function openSettings(tab = 'site') {
       const fonts = s.fonts || [];
       body.innerHTML = `<p class="hint" style="margin-top:0">Upload font files (.woff2 preferred, also .woff, .ttf, .otf). They are stored in <code>fonts/</code>, copied to the built site and loaded from your own domain (no Google request). Then pick them by name under Theme → Fonts. Set the family name and weight for each file; files with the same family name become one family.</p>
         <div class="dropzone" id="fdz">Drop font files here or <label style="color:var(--accent);cursor:pointer;text-decoration:underline">browse<input type="file" id="fupl" multiple hidden accept=".woff2,.woff,.ttf,.otf"></label></div>
-        ${fonts.map((f, i) => `<div class="kv" style="grid-template-columns:1.2fr 1.2fr 90px 100px 70px 30px"><span title="${h(f.file)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${h(f.file)}</span>
+        ${
+          fonts
+            .map(
+              (
+                f,
+                i,
+              ) => `<div class="kv" style="grid-template-columns:1.2fr 1.2fr 90px 100px 70px 30px"><span title="${h(f.file)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${h(f.file)}</span>
           <input data-fn="${i}:family" value="${h(f.family)}" placeholder="Family name">
           <input data-fn="${i}:weight" value="${h(f.weight)}" title="One weight (400) or a range for variable fonts (300 700)" placeholder="400">
           <select data-fn="${i}:style"><option ${f.style !== 'italic' ? 'selected' : ''}>normal</option><option ${f.style === 'italic' ? 'selected' : ''}>italic</option></select>
           <label title="Preload this font for faster first paint"><input type="checkbox" data-fn="${i}:preload" ${f.preload ? 'checked' : ''} style="width:auto"> preload</label>
-          <button class="btn small danger" data-fdel="${h(f.file)}">✕</button></div>`).join('') || '<div class="empty">No fonts installed.</div>'}`;
+          <button class="btn small danger" data-fdel="${h(f.file)}">✕</button></div>`,
+            )
+            .join('') || '<div class="empty">No fonts installed.</div>'
+        }`;
       const up = async (files) => {
         for (const file of files) {
-          const r = await fetch(`/api/fonts?name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file, headers: { 'X-Kumi-Token': TOKEN } });
+          const r = await fetch(`/api/fonts?name=${encodeURIComponent(file.name)}`, {
+            method: 'POST',
+            body: file,
+            headers: { 'X-Kumi-Token': TOKEN },
+          });
           const d = await r.json();
           if (!r.ok) toast(d.error || 'Upload failed', true);
           else S.fontFiles = d.fonts;
@@ -1317,18 +1988,31 @@ function openSettings(tab = 'site') {
       };
       body.querySelector('#fupl').onchange = (e) => up(e.target.files);
       const dz = body.querySelector('#fdz');
-      dz.ondragover = (e) => { e.preventDefault(); dz.classList.add('over'); };
+      dz.ondragover = (e) => {
+        e.preventDefault();
+        dz.classList.add('over');
+      };
       dz.ondragleave = () => dz.classList.remove('over');
-      dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove('over'); up(e.dataTransfer.files); };
+      dz.ondrop = (e) => {
+        e.preventDefault();
+        dz.classList.remove('over');
+        up(e.dataTransfer.files);
+      };
     } else if (tab === 'scripts') {
       const sn = s.snippets || [];
       body.innerHTML = `<p class="hint" style="margin-top:0">Tracking and external scripts. Each one can be switched off or deleted on its own. They are added to the built site only, never to the editor preview. If you add analytics, make sure your privacy page says so.</p>
-        ${sn.map((x, i) => `<div class="snip" style="border:1px solid var(--line);border-radius:6px;padding:10px;margin-bottom:10px">
+        ${
+          sn
+            .map(
+              (x, i) => `<div class="snip" style="border:1px solid var(--line);border-radius:6px;padding:10px;margin-bottom:10px">
           <div class="row2" style="align-items:center;margin-bottom:6px"><label style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" data-sn="${i}:enabled" ${x.enabled !== false ? 'checked' : ''} style="width:auto"> On</label>
           <input data-sn="${i}:name" value="${h(x.name || '')}" placeholder="Name (e.g. GoatCounter)">
           <select data-sn="${i}:location" style="width:150px"><option value="head" ${x.location === 'head' ? 'selected' : ''}>In &lt;head&gt;</option><option value="body" ${x.location !== 'head' ? 'selected' : ''}>End of &lt;body&gt;</option></select>
           <button class="btn small danger" data-sndel="${i}">Delete</button></div>
-          <textarea class="mono" rows="3" data-sn="${i}:code" placeholder="&lt;script …&gt;&lt;/script&gt;">${h(x.code || '')}</textarea></div>`).join('') || '<div class="empty">No scripts yet.</div>'}
+          <textarea class="mono" rows="3" data-sn="${i}:code" placeholder="&lt;script …&gt;&lt;/script&gt;">${h(x.code || '')}</textarea></div>`,
+            )
+            .join('') || '<div class="empty">No scripts yet.</div>'
+        }
         <div class="row2"><button class="btn" data-snadd="blank">+ Custom snippet</button><button class="btn" data-snadd="goatcounter">+ GoatCounter</button><button class="btn" data-snadd="plausible">+ Plausible</button></div>`;
     } else if (tab === 'vars') {
       const vars = Object.entries(s.variables || {});
@@ -1340,7 +2024,12 @@ function openSettings(tab = 'site') {
       const families = [...new Set((s.fonts || []).map((f) => f.family))];
       body.innerHTML = `<datalist id="fontstacks">${families.map((f) => `<option value="&quot;${h(f)}&quot;, sans-serif">${h(f)}</option>`).join('')}<option value="Georgia, 'Times New Roman', serif">Georgia (system serif)</option><option value="ui-monospace, Menlo, Consolas, monospace">System monospace</option></datalist><p class="hint" style="margin-top:0">UIkit Less variables. Leave blank to keep the UIkit default. Values can reference other variables (e.g. <code>@global-primary-background</code>).</p>
         ${S.themeGroups.map((g) => `<div class="group-title">${h(g.group)}</div>${g.vars.map(([name, label, type, dflt]) => `<div class="theme-row"><div class="nm">${h(label)}<small>${h(name)}</small></div><div class="row2">${type === 'color' ? `<input type="color" data-tc="${h(name)}" value="${/^#[0-9a-f]{6}$/i.test(th[name] || dflt) ? th[name] || dflt : '#ffffff'}">` : ''}<input data-t="${h(name)}" value="${h(th[name] || '')}" placeholder="${h(dflt)}" ${type === 'font' ? 'list="fontstacks"' : ''}></div></div>`).join('')}`).join('')}
-        <div class="group-title">Other variables</div><textarea class="mono" rows="4" id="extraVars" placeholder="@card-title-font-size: 1.5rem;">${h(Object.entries(th).filter(([k]) => !S.themeGroups.some((g) => g.vars.some((v) => v[0] === k))).map(([k, v]) => `${k}: ${v};`).join('\n'))}</textarea>
+        <div class="group-title">Other variables</div><textarea class="mono" rows="4" id="extraVars" placeholder="@card-title-font-size: 1.5rem;">${h(
+          Object.entries(th)
+            .filter(([k]) => !S.themeGroups.some((g) => g.vars.some((v) => v[0] === k)))
+            .map(([k, v]) => `${k}: ${v};`)
+            .join('\n'),
+        )}</textarea>
         <div class="group-title">Custom Less (added after UIkit — hooks, extra rules)</div><textarea class="mono" rows="8" data-s="customLess">${h(s.customLess || '')}</textarea><div class="err" id="lessErr"></div>`;
     } else if (tab === 'media') {
       body.innerHTML = `<div class="mg-wrap">${mediaGrid(false)}</div>`;
@@ -1351,25 +2040,47 @@ function openSettings(tab = 'site') {
 
   m.onclick = async (e) => {
     if (e.target.closest('[data-estall]')) {
-      const out = m.querySelector('#estallout'); out.textContent = 'Working it out…';
+      const out = m.querySelector('#estallout');
+      out.textContent = 'Working it out…';
       try {
         const r = await api('/api/image-estimate', { method: 'POST', body: JSON.stringify({ all: true, settings: work.settings }) });
-        out.textContent = r.count ? `${r.count} picture${r.count === 1 ? '' : 's'}: ${mbs(r.before)} → about ${mbs(r.after)} (${Math.round((1 - r.after / r.before) * 100)}% smaller). Pictures shown smaller than their maximum size shrink further.` : 'No JPEG, PNG or WebP pictures in the media folder yet.';
-      } catch (err) { out.textContent = err.message; }
+        out.textContent = r.count
+          ? `${r.count} picture${r.count === 1 ? '' : 's'}: ${mbs(r.before)} → about ${mbs(r.after)} (${Math.round((1 - r.after / r.before) * 100)}% smaller). Pictures shown smaller than their maximum size shrink further.`
+          : 'No JPEG, PNG or WebP pictures in the media folder yet.';
+      } catch (err) {
+        out.textContent = err.message;
+      }
       return;
     }
     const sp = e.target.closest('[data-spick]');
-    if (sp) { const v = await pickMediaOver(); if (v) { work.settings[sp.dataset.spick] = v; draw(); } return; }
+    if (sp) {
+      const v = await pickMediaOver();
+      if (v) {
+        work.settings[sp.dataset.spick] = v;
+        draw();
+      }
+      return;
+    }
     const st = e.target.closest('[data-st]');
-    if (st) { tab = st.dataset.st; return draw(); }
+    if (st) {
+      tab = st.dataset.st;
+      return draw();
+    }
     if (e.target === m || e.target.closest('[data-close]') || e.target.dataset.a === 'cancel') {
       if (S.dataDirty && !confirm('A data table has unsaved changes. Close anyway?')) return;
       S.dataDirty = false;
       return closeModal();
     }
-    if (e.target.id === 'addVar') { (work.settings.variables ||= {})[`var${Object.keys(work.settings.variables).length + 1}`] = ''; return draw(); }
+    if (e.target.id === 'addVar') {
+      (work.settings.variables ||= {})[`var${Object.keys(work.settings.variables).length + 1}`] = '';
+      return draw();
+    }
     const vd = e.target.closest('[data-vdel]');
-    if (vd) { const ks = Object.keys(work.settings.variables); delete work.settings.variables[ks[+vd.dataset.vdel]]; return draw(); }
+    if (vd) {
+      const ks = Object.keys(work.settings.variables);
+      delete work.settings.variables[ks[+vd.dataset.vdel]];
+      return draw();
+    }
     const fd = e.target.closest('[data-fdel]');
     if (fd) {
       if (!confirm(`Delete font file ${fd.dataset.fdel}?`)) return;
@@ -1381,25 +2092,44 @@ function openSettings(tab = 'site') {
     if (sa) {
       const T = {
         blank: { name: 'Custom snippet', location: 'body', code: '' },
-        goatcounter: { name: 'GoatCounter', location: 'body', code: '<script data-goatcounter="https://YOURCODE.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>' },
-        plausible: { name: 'Plausible', location: 'head', code: '<script defer data-domain="example.com" src="https://plausible.io/js/script.js"></script>' },
+        goatcounter: {
+          name: 'GoatCounter',
+          location: 'body',
+          code: '<script data-goatcounter="https://YOURCODE.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>',
+        },
+        plausible: {
+          name: 'Plausible',
+          location: 'head',
+          code: '<script defer data-domain="example.com" src="https://plausible.io/js/script.js"></script>',
+        },
       }[sa.dataset.snadd];
       (work.settings.snippets ||= []).push({ id: uid(), enabled: true, ...T });
       return draw();
     }
     const sd = e.target.closest('[data-sndel]');
-    if (sd) { work.settings.snippets.splice(+sd.dataset.sndel, 1); return draw(); }
+    if (sd) {
+      work.settings.snippets.splice(+sd.dataset.sndel, 1);
+      return draw();
+    }
     if (e.target.dataset.a === 'save') {
       collectExtra();
       S.settings = work.settings;
       try {
         const r = await put('/api/settings', S.settings);
-        if (r.lessError) { closeModal(); S.left = 'style'; renderTree(); $('#styleErr').textContent = r.lessError; return toast('Saved, but the Less has an error — see the Style tab.', true, 6000); }
+        if (r.lessError) {
+          closeModal();
+          S.left = 'style';
+          renderTree();
+          $('#styleErr').textContent = r.lessError;
+          return toast('Saved, but the Less has an error — see the Style tab.', true, 6000);
+        }
         closeModal();
         toast('Settings saved');
         renderPanel();
         schedulePreview(true);
-      } catch (err) { toast(err.message, true); }
+      } catch (err) {
+        toast(err.message, true);
+      }
     }
   };
   const collectExtra = () => {
@@ -1407,22 +2137,45 @@ function openSettings(tab = 'site') {
     if (!ex) return;
     const th = work.settings.theme || {};
     for (const k of Object.keys(th)) if (!S.themeGroups.some((g) => g.vars.some((v) => v[0] === k))) delete th[k];
-    for (const line of ex.value.split('\n')) { const mm = line.match(/^\s*(@[\w-]+)\s*:\s*(.+?);?\s*$/); if (mm) th[mm[1]] = mm[2]; }
+    for (const line of ex.value.split('\n')) {
+      const mm = line.match(/^\s*(@[\w-]+)\s*:\s*(.+?);?\s*$/);
+      if (mm) th[mm[1]] = mm[2];
+    }
   };
   m.addEventListener('input', (e) => {
-    const t = e.target, s = work.settings;
-    if (t.dataset.fn) { const [i, k] = t.dataset.fn.split(':'); s.fonts[+i][k] = t.type === 'checkbox' ? t.checked : t.value; }
-    if (t.dataset.sn) { const [i, k] = t.dataset.sn.split(':'); s.snippets[+i][k] = t.type === 'checkbox' ? t.checked : t.value; }
-    if (t.dataset.s === 'imgQuality') { const o = m.querySelector('#imgqv'); if (o) o.textContent = t.value; }
+    const t = e.target,
+      s = work.settings;
+    if (t.dataset.fn) {
+      const [i, k] = t.dataset.fn.split(':');
+      s.fonts[+i][k] = t.type === 'checkbox' ? t.checked : t.value;
+    }
+    if (t.dataset.sn) {
+      const [i, k] = t.dataset.sn.split(':');
+      s.snippets[+i][k] = t.type === 'checkbox' ? t.checked : t.value;
+    }
+    if (t.dataset.s === 'imgQuality') {
+      const o = m.querySelector('#imgqv');
+      if (o) o.textContent = t.value;
+    }
     if (t.dataset.s) s[t.dataset.s] = t.value;
     if (t.dataset.sc) s[t.dataset.sc] = t.checked;
     if (t.dataset.vk != null || t.dataset.vv != null) {
       const rows = [...body.querySelectorAll('.kv')];
       s.variables = {};
-      rows.forEach((r) => { const [k, v] = r.querySelectorAll('input'); if (k.value.trim()) s.variables[k.value.trim()] = v.value; });
+      rows.forEach((r) => {
+        const [k, v] = r.querySelectorAll('input');
+        if (k.value.trim()) s.variables[k.value.trim()] = v.value;
+      });
     }
-    if (t.dataset.t) { (s.theme ||= {})[t.dataset.t] = t.value; const c = body.querySelector(`[data-tc="${t.dataset.t}"]`); if (c && /^#[0-9a-f]{6}$/i.test(t.value)) c.value = t.value; }
-    if (t.dataset.tc) { (s.theme ||= {})[t.dataset.tc] = t.value; body.querySelector(`[data-t="${t.dataset.tc}"]`).value = t.value; }
+    if (t.dataset.t) {
+      (s.theme ||= {})[t.dataset.t] = t.value;
+      const c = body.querySelector(`[data-tc="${t.dataset.t}"]`);
+      if (c && /^#[0-9a-f]{6}$/i.test(t.value)) c.value = t.value;
+    }
+    if (t.dataset.tc) {
+      (s.theme ||= {})[t.dataset.tc] = t.value;
+      body.querySelector(`[data-t="${t.dataset.tc}"]`).value = t.value;
+    }
   });
 }
 
@@ -1431,22 +2184,40 @@ const INLINE = { headline: 'title', text: 'content', site_title: 'text' };
 function editTable(id) {
   const n = find(id).node;
   openTableEditor({
-    data: n.props?.data, headerRows: +effective(n, 'header_rows') || 0, headerCols: +effective(n, 'header_cols') || 0, pickMedia, h,
-    onApply: (data) => { change(() => { n.props ||= {}; n.props.data = data; }); renderPanel(); },
+    data: n.props?.data,
+    headerRows: +effective(n, 'header_rows') || 0,
+    headerCols: +effective(n, 'header_cols') || 0,
+    pickMedia,
+    h,
+    onApply: (data) => {
+      change(() => {
+        n.props ||= {};
+        n.props.data = data;
+      });
+      renderPanel();
+    },
   });
 }
 const pillHtml = (k) => `<span class="pb-var" contenteditable="false" data-var="${h(k)}">${h(k)}</span>`;
 async function inlineEdit(id) {
-  const n = find(id).node, key = INLINE[n.type];
-  if (n.type === 'table_builder') { select(id); return editTable(id); }
+  const n = find(id).node,
+    key = INLINE[n.type];
+  if (n.type === 'table_builder') {
+    select(id);
+    return editTable(id);
+  }
   if (!key) return select(id);
   select(id);
   const send = (m) => $('#preview').contentWindow?.postMessage({ pb: 'edit', id, ...m }, '*');
-  if (n.type === 'site_title') return send({});   // plain text, no variables
+  if (n.type === 'site_title') return send({}); // plain text, no variables
   const format = n.type === 'text' ? effective(n, 'format') : 'html';
   let r;
-  try { r = await api('/api/inline-source', { method: 'POST', body: JSON.stringify({ type: n.type, src: String(effective(n, key)), format }) }); } catch (e) { return toast(`Can't edit here: ${e.message}`, true); }
-  if (r.unsafe) return toast('This text uses a layout the inline editor can\'t keep intact, so edit it in the panel on the right.');
+  try {
+    r = await api('/api/inline-source', { method: 'POST', body: JSON.stringify({ type: n.type, src: String(effective(n, key)), format }) });
+  } catch (e) {
+    return toast(`Can't edit here: ${e.message}`, true);
+  }
+  if (r.unsafe) return toast("This text uses a layout the inline editor can't keep intact, so edit it in the panel on the right.");
   S.inl = { id, locks: r.locks || [] };
   // Markdown has no underline, so Cmd-U is off there.
   send({ html: r.html.replace(/\uE000([\w.-]+)\uE001/g, (_, k) => pillHtml(k)), ul: format !== 'markdown' });
@@ -1454,69 +2225,125 @@ async function inlineEdit(id) {
 // Text of an item (button label, list item, accordion title ...): double-click it in the preview.
 async function inlineEditItem(ref) {
   const [id, key] = ref.split(':');
-  const info = find(id); if (!info) return;
+  const info = find(id);
+  if (!info) return;
   const n = info.node;
   const rich = n.type === 'accordion_item' && key === 'content';
   select(id);
   let r;
-  try { r = await api('/api/inline-source', { method: 'POST', body: JSON.stringify({ type: rich ? 'text' : 'plain', src: String(effective(n, key) ?? ''), format: 'html' }) }); } catch (e) { return toast(`Can't edit here: ${e.message}`, true); }
-  if (r.unsafe) return toast('This text uses a layout the inline editor can\'t keep intact, so edit it in the panel on the right.');
-  $('#preview').contentWindow?.postMessage({ pb: 'edit', id: ref, html: r.html.replace(/\uE000([\w.-]+)\uE001/g, (_, k) => pillHtml(k)), ul: true, line: !rich }, '*');
+  try {
+    r = await api('/api/inline-source', {
+      method: 'POST',
+      body: JSON.stringify({ type: rich ? 'text' : 'plain', src: String(effective(n, key) ?? ''), format: 'html' }),
+    });
+  } catch (e) {
+    return toast(`Can't edit here: ${e.message}`, true);
+  }
+  if (r.unsafe) return toast("This text uses a layout the inline editor can't keep intact, so edit it in the panel on the right.");
+  $('#preview').contentWindow?.postMessage(
+    { pb: 'edit', id: ref, html: r.html.replace(/\uE000([\w.-]+)\uE001/g, (_, k) => pillHtml(k)), ul: true, line: !rich },
+    '*',
+  );
 }
 function inlineSaveItem(ref, html) {
   const [id, key] = ref.split(':');
-  const info = find(id); if (!info) return;
+  const info = find(id);
+  if (!info) return;
   const n = info.node;
   const rich = n.type === 'accordion_item' && key === 'content';
   html = html.replace(/<span class="pb-var"[^>]*?data-var="([^"]*)"[^>]*>[^<]*<\/span>/g, (_, k) => `{{${k}}}`);
   let v = html.replace(/&nbsp;/g, ' ');
-  v = rich ? v.replace(/<div>/g, '<p>').replace(/<\/div>/g, '</p>').replace(/<br\s*\/?>\s*$/, '') : v.replace(/<\/?(div|p)>/g, ' ').replace(/<br\s*\/?>/g, ' ').replace(/\s+/g, ' ').trim();
+  v = rich
+    ? v
+        .replace(/<div>/g, '<p>')
+        .replace(/<\/div>/g, '</p>')
+        .replace(/<br\s*\/?>\s*$/, '')
+    : v
+        .replace(/<\/?(div|p)>/g, ' ')
+        .replace(/<br\s*\/?>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
   if (v === String(effective(n, key) ?? '')) return;
-  change(() => { n.props ||= {}; n.props[key] = v; }, `inline-${id}-${key}`);
+  change(() => {
+    n.props ||= {};
+    n.props[key] = v;
+  }, `inline-${id}-${key}`);
   renderPanel();
 }
 function inlineSave(id, html) {
-  const n = find(id).node, key = INLINE[n.type];
+  const n = find(id).node,
+    key = INLINE[n.type];
   const md = n.type === 'text' && effective(n, 'format') === 'markdown';
-  if (n.type === 'site_title') {   // plain text; leaving it unchanged keeps it attached to the Site title setting
+  if (n.type === 'site_title') {
+    // plain text; leaving it unchanged keeps it attached to the Site title setting
     const t = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
-    if (!t || t === String(S.settings.title || '').trim() && !String(n.props?.text || '').trim()) return;
+    if (!t || (t === String(S.settings.title || '').trim() && !String(n.props?.text || '').trim())) return;
     if (t === String(n.props?.text || '')) return;
-    change(() => { n.props ||= {}; n.props.text = t; }, `inline-${id}`);
+    change(() => {
+      n.props ||= {};
+      n.props.text = t;
+    }, `inline-${id}`);
     renderPanel();
     return;
   }
-  html = html.replace(/<span class="pb-var"[^>]*?data-var="([^"]*)"[^>]*>[^<]*<\/span>/g, (_, k) => `{{${k}}}`);   // pills back to {{variables}}
+  html = html.replace(/<span class="pb-var"[^>]*?data-var="([^"]*)"[^>]*>[^<]*<\/span>/g, (_, k) => `{{${k}}}`); // pills back to {{variables}}
   let v = (md ? html : html.replace(/<div>/g, '<p>').replace(/<\/div>/g, '</p>')).replace(/<br\s*\/?>\s*$/, '').replace(/&nbsp;/g, ' ');
   if (n.type === 'headline') v = v.replace(/<\/?(p|div)>/g, '');
   if (md) v = htmlToMarkdown(v, S.inl?.id === id ? S.inl.locks : []);
   if (v === String(effective(n, key))) return;
-  change(() => { n.props[key] = v; }, `inline-${id}`);
+  change(() => {
+    n.props[key] = v;
+  }, `inline-${id}`);
   renderPanel();
 }
 function htmlToMarkdown(html, locks = []) {
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
   // Spaces go outside the marks: "** bold**" is not bold in markdown.
-  const wrap = (m, t) => { const [, a, b, z] = t.match(/^(\s*)([\s\S]*?)(\s*)$/); return b ? `${a}${m}${b}${m}${z}` : t; };
-  const walk = (node, list = 0) => [...node.childNodes].map((c) => {
-    if (c.nodeType === 3) return c.textContent;
-    if (c.nodeType !== 1) return '';
-    const inner = () => walk(c, list);
-    if (c.classList?.contains('pb-lock')) return `${locks[+c.dataset.lock] ?? ''}\n\n`;   // a locked block goes back exactly as it was
-    switch (c.tagName) {
-      case 'STRONG': case 'B': return wrap('**', inner());
-      case 'EM': case 'I': return wrap('*', inner());
-      case 'CODE': return wrap('`', inner());
-      case 'A': return `[${inner()}](${c.getAttribute('href') || ''})`;
-      case 'BR': return '  \n';
-      case 'P': case 'DIV': return `${inner()}\n\n`;   // Enter in the editor makes a <div>
-      case 'H2': case 'H3': case 'H4': case 'H5': case 'H6': return `${'#'.repeat(+c.tagName[1])} ${inner()}\n\n`;
-      case 'UL': return `${[...c.children].map((li) => `- ${walk(li)}`).join('\n')}\n\n`;
-      case 'OL': return `${[...c.children].map((li, i) => `${i + 1}. ${walk(li)}`).join('\n')}\n\n`;
-      default: return inner();
-    }
-  }).join('');
-  return walk(doc.body).replace(/\n{3,}/g, '\n\n').trim();
+  const wrap = (m, t) => {
+    const [, a, b, z] = t.match(/^(\s*)([\s\S]*?)(\s*)$/);
+    return b ? `${a}${m}${b}${m}${z}` : t;
+  };
+  const walk = (node, list = 0) =>
+    [...node.childNodes]
+      .map((c) => {
+        if (c.nodeType === 3) return c.textContent;
+        if (c.nodeType !== 1) return '';
+        const inner = () => walk(c, list);
+        if (c.classList?.contains('pb-lock')) return `${locks[+c.dataset.lock] ?? ''}\n\n`; // a locked block goes back exactly as it was
+        switch (c.tagName) {
+          case 'STRONG':
+          case 'B':
+            return wrap('**', inner());
+          case 'EM':
+          case 'I':
+            return wrap('*', inner());
+          case 'CODE':
+            return wrap('`', inner());
+          case 'A':
+            return `[${inner()}](${c.getAttribute('href') || ''})`;
+          case 'BR':
+            return '  \n';
+          case 'P':
+          case 'DIV':
+            return `${inner()}\n\n`; // Enter in the editor makes a <div>
+          case 'H2':
+          case 'H3':
+          case 'H4':
+          case 'H5':
+          case 'H6':
+            return `${'#'.repeat(+c.tagName[1])} ${inner()}\n\n`;
+          case 'UL':
+            return `${[...c.children].map((li) => `- ${walk(li)}`).join('\n')}\n\n`;
+          case 'OL':
+            return `${[...c.children].map((li, i) => `${i + 1}. ${walk(li)}`).join('\n')}\n\n`;
+          default:
+            return inner();
+        }
+      })
+      .join('');
+  return walk(doc.body)
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 // preview
@@ -1524,39 +2351,66 @@ let previewTimer;
 
 // Style panel (left sidebar): live theme editing
 function ensureDraft() {
-  if (!S.styleDraft) { S.styleDraft = JSON.parse(JSON.stringify(S.settings)); S.styleDraft.theme ||= {}; }
+  if (!S.styleDraft) {
+    S.styleDraft = JSON.parse(JSON.stringify(S.settings));
+    S.styleDraft.theme ||= {};
+  }
   return S.styleDraft;
 }
 function styleChanged() {
   const f = $('#tree');
-  const st = f.querySelector('#styleState'); if (st) st.textContent = 'Unsaved style changes';
+  const st = f.querySelector('#styleState');
+  if (st) st.textContent = 'Unsaved style changes';
   f.querySelectorAll('#styleSave, #styleRevert').forEach((b) => (b.disabled = false));
-  const tab = f.querySelector('[data-ltab=style]'); if (tab && !tab.textContent.includes('•')) tab.textContent = 'Style •';
+  const tab = f.querySelector('[data-ltab=style]');
+  if (tab && !tab.textContent.includes('•')) tab.textContent = 'Style •';
   setDirty(S.dirty);
   clearTimeout(S.liveTimer);
   S.liveTimer = setTimeout(liveCompile, 350);
 }
-let liveBusy = false, livePending = false;
+let liveBusy = false,
+  livePending = false;
 async function liveCompile() {
   if (!S.styleDraft) return;
-  if (liveBusy) { livePending = true; return; }
+  if (liveBusy) {
+    livePending = true;
+    return;
+  }
   liveBusy = true;
   try {
     const r = await api('/api/theme-preview', { method: 'POST', body: JSON.stringify(S.styleDraft) });
     const err = $('#styleErr');
-    if (r.error) { if (err) err.textContent = r.error; } else { if (err) err.textContent = ''; S.liveCss = r.css; if (r.values) { S.themeVals = r.values; if (S.left === 'style') paintWells($('#tree'), S.themeVals); } applyLiveCss(); }
-  } catch (e) { toast(`Style preview failed: ${e.message}`, true); }
+    if (r.error) {
+      if (err) err.textContent = r.error;
+    } else {
+      if (err) err.textContent = '';
+      S.liveCss = r.css;
+      if (r.values) {
+        S.themeVals = r.values;
+        if (S.left === 'style') paintWells($('#tree'), S.themeVals);
+      }
+      applyLiveCss();
+    }
+  } catch (e) {
+    toast(`Style preview failed: ${e.message}`, true);
+  }
   liveBusy = false;
-  if (livePending) { livePending = false; liveCompile(); }
+  if (livePending) {
+    livePending = false;
+    liveCompile();
+  }
 }
 function applyLiveCss() {
   if (S.liveCss) $('#preview').contentWindow?.postMessage({ pb: 'css', css: S.liveCss }, '*');
 }
 function readExtra(draft) {
   const known = new Set(S.themeGroups.flatMap((g) => g.vars.map((v) => v[0])));
-  const th = draft.theme ||= {};
+  const th = (draft.theme ||= {});
   for (const k of Object.keys(th)) if (!known.has(k)) delete th[k];
-  for (const line of ($('#sExtra')?.value || '').split('\n')) { const mm = line.match(/^\s*(@[\w-]+)\s*:\s*(.+?);?\s*$/); if (mm) th[mm[1]] = mm[2]; }
+  for (const line of ($('#sExtra')?.value || '').split('\n')) {
+    const mm = line.match(/^\s*(@[\w-]+)\s*:\s*(.+?);?\s*$/);
+    if (mm) th[mm[1]] = mm[2];
+  }
 }
 function setupStyle() {
   const tree = $('#tree');
@@ -1566,24 +2420,42 @@ function setupStyle() {
     if (!e.target.checked) hideTip();
   });
   // ▾ beside a color: pick one of the main colors (the Colors group). The field then follows that color if it changes.
-  const mainColors = () => Object.fromEntries((S.themeGroups.find((g) => g.group === 'Colors')?.vars || []).map((v) => [v[0], v[1].replace(/ \(.*/, '')]));
-  const closeColMenu = () => { $('#colmenu')?.remove(); document.removeEventListener('mousedown', outColMenu, true); document.removeEventListener('keydown', escColMenu, true); };
-  const outColMenu = (e) => { if (!e.target.closest('#colmenu') && !e.target.closest('[data-colmenu]')) closeColMenu(); };
-  const escColMenu = (e) => { if (e.key === 'Escape') closeColMenu(); };
+  const mainColors = () =>
+    Object.fromEntries((S.themeGroups.find((g) => g.group === 'Colors')?.vars || []).map((v) => [v[0], v[1].replace(/ \(.*/, '')]));
+  const closeColMenu = () => {
+    $('#colmenu')?.remove();
+    document.removeEventListener('mousedown', outColMenu, true);
+    document.removeEventListener('keydown', escColMenu, true);
+  };
+  const outColMenu = (e) => {
+    if (!e.target.closest('#colmenu') && !e.target.closest('[data-colmenu]')) closeColMenu();
+  };
+  const escColMenu = (e) => {
+    if (e.key === 'Escape') closeColMenu();
+  };
   const openColMenu = (btn) => {
-    const was = $('#colmenu')?.dataset.for; closeColMenu();
+    const was = $('#colmenu')?.dataset.for;
+    closeColMenu();
     const name = btn.dataset.colmenu;
     if (was === name) return;
     const main = (S.themeGroups.find((g) => g.group === 'Colors')?.vars || []).filter((v) => v[0] !== name);
     const m = document.createElement('div');
-    m.id = 'colmenu'; m.dataset.for = name; m.setAttribute('role', 'menu');
-    m.innerHTML = main.map(([v, label, , dflt]) => { const c = S.themeVals?.[v] || dflt; return `<button type="button" role="menuitem" data-pickcol="${h(v)}"><span class="sw"><i style="background:${h(c)}"></i></span>${h(label.replace(/ \(.*/, ''))}</button>`; }).join('');
+    m.id = 'colmenu';
+    m.dataset.for = name;
+    m.setAttribute('role', 'menu');
+    m.innerHTML = main
+      .map(([v, label, , dflt]) => {
+        const c = S.themeVals?.[v] || dflt;
+        return `<button type="button" role="menuitem" data-pickcol="${h(v)}"><span class="sw"><i style="background:${h(c)}"></i></span>${h(label.replace(/ \(.*/, ''))}</button>`;
+      })
+      .join('');
     document.body.appendChild(m);
     const r = btn.getBoundingClientRect();
     m.style.left = `${Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8))}px`;
     m.style.top = `${Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8)}px`;
     m.onclick = (e) => {
-      const b = e.target.closest('[data-pickcol]'); if (!b) return;
+      const b = e.target.closest('[data-pickcol]');
+      if (!b) return;
       const x = tree.querySelector(`[data-sv="${CSS.escape(name)}"]`);
       closeColMenu();
       if (!x) return;
@@ -1598,51 +2470,92 @@ function setupStyle() {
     const lt = e.target.closest('[data-ltab]');
     const cm = e.target.closest('[data-colmenu]');
     if (cm) return openColMenu(cm);
-    if (lt) { S.left = lt.dataset.ltab; hideTip(); return renderTree(); }
+    if (lt) {
+      S.left = lt.dataset.ltab;
+      hideTip();
+      return renderTree();
+    }
     const lk = e.target.closest('[data-linkprimary]');
-    if (lk) {   // link color follows Primary, or goes back to its own value (keeping the color it has now)
+    if (lk) {
+      // link color follows Primary, or goes back to its own value (keeping the color it has now)
       const th = ensureDraft().theme;
-      if (th['@global-link-color'] === '@global-primary-background') th['@global-link-color'] = S.themeVals?.['@global-primary-background'] || th['@global-primary-background'] || '#1e87f0';
+      if (th['@global-link-color'] === '@global-primary-background')
+        th['@global-link-color'] = S.themeVals?.['@global-primary-background'] || th['@global-primary-background'] || '#1e87f0';
       else th['@global-link-color'] = '@global-primary-background';
-      renderStyle(); styleChanged(); return;
+      renderStyle();
+      styleChanged();
+      return;
     }
     if (e.target.id === 'styleSave') {
-      const d = S.styleDraft; if (!d) return;
+      const d = S.styleDraft;
+      if (!d) return;
       readExtra(d);
       try {
         const r = await put('/api/settings', d);
-        S.settings = d; S.styleDraft = null; S.liveCss = null; S.themeVals = null; $('#preview').dataset.sig = '';
-        if (r.lessError) { renderStyle(); $('#styleErr').textContent = r.lessError; return toast('Saved, but the Less has an error.', true, 6000); }
-        toast('Style saved'); setDirty(S.dirty); renderStyle(); schedulePreview(true);
-      } catch (err) { toast(err.message, true); }
+        S.settings = d;
+        S.styleDraft = null;
+        S.liveCss = null;
+        S.themeVals = null;
+        $('#preview').dataset.sig = '';
+        if (r.lessError) {
+          renderStyle();
+          $('#styleErr').textContent = r.lessError;
+          return toast('Saved, but the Less has an error.', true, 6000);
+        }
+        toast('Style saved');
+        setDirty(S.dirty);
+        renderStyle();
+        schedulePreview(true);
+      } catch (err) {
+        toast(err.message, true);
+      }
     }
     if (e.target.id === 'styleRevert') {
       if (!confirm('Discard your unsaved style changes?')) return;
-      S.styleDraft = null; S.liveCss = null; S.themeVals = null; $('#preview').dataset.sig = ''; setDirty(S.dirty); renderStyle(); schedulePreview(true);
+      S.styleDraft = null;
+      S.liveCss = null;
+      S.themeVals = null;
+      $('#preview').dataset.sig = '';
+      setDirty(S.dirty);
+      renderStyle();
+      schedulePreview(true);
     }
   });
   tree.addEventListener('input', (e) => {
     const t = e.target;
     if (!t.closest('.stylepane')) return;
-    const d = ensureDraft(), th = d.theme;
+    const d = ensureDraft(),
+      th = d.theme;
     if (t.dataset.sv) {
-      th[t.dataset.sv] = t.value; markRef(t, mainColors());
-      const c = tree.querySelector(`[data-svc="${CSS.escape(t.dataset.sv)}"]`); if (c && /^#[0-9a-f]{6}$/i.test(t.value)) c.value = t.value;
+      th[t.dataset.sv] = t.value;
+      markRef(t, mainColors());
+      const c = tree.querySelector(`[data-svc="${CSS.escape(t.dataset.sv)}"]`);
+      if (c && /^#[0-9a-f]{6}$/i.test(t.value)) c.value = t.value;
     } else if (t.dataset.svc) {
-      th[t.dataset.svc] = t.value; t.style.opacity = 1;
-      const x = tree.querySelector(`[data-sv="${CSS.escape(t.dataset.svc)}"]`); if (x) x.value = t.value;
+      th[t.dataset.svc] = t.value;
+      t.style.opacity = 1;
+      const x = tree.querySelector(`[data-sv="${CSS.escape(t.dataset.svc)}"]`);
+      if (x) x.value = t.value;
     } else if (t.id === 'sExtra') readExtra(d);
     else if (t.id === 'sLess') d.customLess = t.value;
     else return;
     styleChanged();
   });
   // Style groups behave as an accordion: opening one closes the others, which keeps the panel short.
-  tree.addEventListener('toggle', (e) => {
-    const g = e.target.dataset?.g; if (!g) return;
-    if (!e.target.open) return void S.openGroups.delete(g);
-    S.openGroups.clear(); S.openGroups.add(g);
-    tree.querySelectorAll('details.sg[open]').forEach((d) => { if (d !== e.target) d.open = false; });
-  }, true);
+  tree.addEventListener(
+    'toggle',
+    (e) => {
+      const g = e.target.dataset?.g;
+      if (!g) return;
+      if (!e.target.open) return void S.openGroups.delete(g);
+      S.openGroups.clear();
+      S.openGroups.add(g);
+      tree.querySelectorAll('details.sg[open]').forEach((d) => {
+        if (d !== e.target) d.open = false;
+      });
+    },
+    true,
+  );
 }
 
 // Hover tooltip over the preview: which style settings affect the element under the pointer.
@@ -1650,47 +2563,74 @@ let tip = null;
 let tipTimer = 0;
 let tipSwap = 0;
 function hideTip() {
-  clearTimeout(tipTimer); clearTimeout(tipSwap);
-  tip?.remove(); tip = null;
+  clearTimeout(tipTimer);
+  clearTimeout(tipSwap);
+  tip?.remove();
+  tip = null;
   document.querySelectorAll('#tree .srow2.hl, #tree .sg.hl').forEach((x) => x.classList.remove('hl'));
 }
 // The pointer leaving the preview (e.g. to move onto the popup) only hides the popup after a short delay.
-function leaveTip() { clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 450); }
+function leaveTip() {
+  clearTimeout(tipTimer);
+  tipTimer = setTimeout(hideTip, 450);
+}
 function showTip(m) {
-  if (localStorage.getItem('kumi.styleTips') !== '1') return;   // off unless ticked at the top of the Style tab
-  if (!m.id) { if (tip) leaveTip(); return; }
+  if (localStorage.getItem('kumi.styleTips') !== '1') return; // off unless ticked at the top of the Style tab
+  if (!m.id) {
+    if (tip) leaveTip();
+    return;
+  }
   // Same element as the popup already shown (e.g. the pointer crossing a link inside it): keep it, only cancel the pending hide.
-  if (tip && tip.dataset.for === m.id) { clearTimeout(tipTimer); clearTimeout(tipSwap); return; }
+  if (tip && tip.dataset.for === m.id) {
+    clearTimeout(tipTimer);
+    clearTimeout(tipSwap);
+    return;
+  }
   // A different element while a popup is open (the pointer is probably on its way to the popup): wait a moment before replacing it.
-  if (tip && !m.now) { clearTimeout(tipSwap); tipSwap = setTimeout(() => showTip({ ...m, now: true }), 450); return; }
+  if (tip && !m.now) {
+    clearTimeout(tipSwap);
+    tipSwap = setTimeout(() => showTip({ ...m, now: true }), 450);
+    return;
+  }
   clearTimeout(tipSwap);
   hideTip();
   if (S.left !== 'style') return;
-  const info = find(m.id); if (!info) return;
+  const info = find(m.id);
+  if (!info) return;
   const list = settingsFor(info.node, S, (S.styleDraft || S.settings).mode === 'dark' || lightAround(info.node));
   const byGroup = new Map();
   for (const x of list) (byGroup.get(x.group) || byGroup.set(x.group, []).get(x.group)).push(x);
   const label = def(info.node.type).title;
   tip = document.createElement('div');
-  tip.id = 'stip'; tip.dataset.for = m.id;
+  tip.id = 'stip';
+  tip.dataset.for = m.id;
   tip.innerHTML = `<b>${h(label)}</b>${list.length ? [...byGroup].map(([g, xs]) => `<div><u>${h(g.replace(/ \(.*/, ''))}</u> ${xs.map((x) => `<a href="#" data-tipvar="${h(x.name)}">${h(x.label)}</a>`).join(', ')}</div>`).join('') : '<div class="none">No style settings affect this element directly.</div>'}`;
   document.body.appendChild(tip);
   const fr = $('#preview').getBoundingClientRect();
   // sits over the top-left of the hovered element, so the pointer can slide straight onto it
-  const ax = m.px ?? m.x, ay = m.py ?? m.y;   // next to the pointer, so the popup is right under it
+  const ax = m.px ?? m.x,
+    ay = m.py ?? m.y; // next to the pointer, so the popup is right under it
   const x = Math.max(8, Math.min(fr.left + ax - 14, window.innerWidth - tip.offsetWidth - 8));
   const y = Math.max(8, Math.min(fr.top + ay - 14, window.innerHeight - tip.offsetHeight - 8));
-  tip.style.left = `${x}px`; tip.style.top = `${y}px`;
-  tip.addEventListener('mouseenter', () => { clearTimeout(tipTimer); clearTimeout(tipSwap); });
+  tip.style.left = `${x}px`;
+  tip.style.top = `${y}px`;
+  tip.addEventListener('mouseenter', () => {
+    clearTimeout(tipTimer);
+    clearTimeout(tipSwap);
+  });
   tip.addEventListener('mouseleave', leaveTip);
   tip.addEventListener('click', (ev) => {
-    const a = ev.target.closest('[data-tipvar]'); if (!a) return;
+    const a = ev.target.closest('[data-tipvar]');
+    if (!a) return;
     ev.preventDefault();
     gotoStyleVar(a.dataset.tipvar);
   });
   for (const x2 of list) {
     const r = document.querySelector(`#tree .srow2[data-var="${CSS.escape(x2.name)}"]`);
-    if (r) { r.classList.add('hl'); r.closest('.sg')?.classList.add('hl'); }
+    if (r) {
+      r.classList.add('hl');
+      r.closest('.sg')?.classList.add('hl');
+    }
   }
 }
 
@@ -1701,19 +2641,31 @@ function schedulePreview(now = false) {
 async function refreshPreview() {
   const frame = $('#preview');
   try {
-    const r = await api(`/api/render?y=${Math.round(S.pvY || 0)}`, { method: 'POST', body: JSON.stringify({ kind: S.kind, doc: S.kind === 'page' ? S.doc : { layout: S.doc.layout } }) });
+    const r = await api(`/api/render?y=${Math.round(S.pvY || 0)}`, {
+      method: 'POST',
+      body: JSON.stringify({ kind: S.kind, doc: S.kind === 'page' ? S.doc : { layout: S.doc.layout } }),
+    });
     // Update in place when only the page body changed (no reload, so no flash and no scroll jump while typing).
     // Anything else (styles, scripts, first load) reloads the frame. The preview is sandboxed, so it does the swap itself, on request.
     const next = new DOMParser().parseFromString(r.html, 'text/html');
-    const scripts = [...next.body.querySelectorAll('script')].map((x) => x.outerHTML).filter((x) => !x.includes('__pbScroll')).join('');
+    const scripts = [...next.body.querySelectorAll('script')]
+      .map((x) => x.outerHTML)
+      .filter((x) => !x.includes('__pbScroll'))
+      .join('');
     const sig = next.head.innerHTML + '\u0000' + scripts;
     if (S.pvLoaded && frame.dataset.sig === sig) {
-      const html = [...next.body.children].filter((n) => n.tagName !== 'SCRIPT' && n.id !== 'pb-style').map((n) => n.outerHTML).join('');
+      const html = [...next.body.children]
+        .filter((n) => n.tagName !== 'SCRIPT' && n.id !== 'pb-style')
+        .map((n) => n.outerHTML)
+        .join('');
       frame.contentWindow.postMessage({ pb: 'patch', html }, '*');
     } else {
       frame.dataset.sig = sig;
       S.pvLoaded = false;
-      const { url } = await api('/api/preview', { method: 'POST', body: JSON.stringify({ html: '<!DOCTYPE html>\n' + next.documentElement.outerHTML }) });
+      const { url } = await api('/api/preview', {
+        method: 'POST',
+        body: JSON.stringify({ html: '<!DOCTYPE html>\n' + next.documentElement.outerHTML }),
+      });
       frame.src = url;
     }
     if (r.warnings?.length) $('#status').title = r.warnings.join('\n');
@@ -1726,7 +2678,8 @@ async function refreshPreview() {
 function refreshDocSelect() {
   const cur = S.kind === 'page' ? `page:${S.slug}` : S.kind;
   const canDel = S.kind === 'page' && S.slug !== 'index';
-  $('#docSelect').innerHTML = `<option value="__new">+ New page…</option><optgroup label="Pages">${S.pages.map((p) => `<option value="page:${h(p.slug)}">${h(S.kind === 'page' && p.slug === S.slug ? S.doc.title || p.title : p.title)}${p.slug === 'index' ? ' (home)' : ''}</option>`).join('')}</optgroup><optgroup label="Shared"><option value="header">Header</option><option value="footer">Footer</option></optgroup><option value="__menus">Manage menus…</option><option value="__addr">Manage page addresses…</option>${canDel ? '<option value="__del">Delete this page…</option>' : ''}`;
+  $('#docSelect').innerHTML =
+    `<option value="__new">+ New page…</option><optgroup label="Pages">${S.pages.map((p) => `<option value="page:${h(p.slug)}">${h(S.kind === 'page' && p.slug === S.slug ? S.doc.title || p.title : p.title)}${p.slug === 'index' ? ' (home)' : ''}</option>`).join('')}</optgroup><optgroup label="Shared"><option value="header">Header</option><option value="footer">Footer</option></optgroup><option value="__menus">Manage menus…</option><option value="__addr">Manage page addresses…</option>${canDel ? '<option value="__del">Delete this page…</option>' : ''}`;
   $('#docSelect').value = cur;
 }
 
@@ -1741,8 +2694,20 @@ async function navigateTo(href) {
     return;
   }
   if (S.dirty) {
-    const m = modal('Unsaved changes', `<p>Save your changes to this ${S.kind} before opening “${h(page.title)}”?</p>`, { buttons: [['Cancel', 'cancel'], ['Discard', 'discard'], ['Save and open', 'save', 'primary']] });
-    const a = await new Promise((res) => { m.onclick = (e) => { const x = e.target.dataset.a; if (x) res(x); else if (e.target === m || e.target.closest('[data-close]')) res('cancel'); }; });
+    const m = modal('Unsaved changes', `<p>Save your changes to this ${S.kind} before opening “${h(page.title)}”?</p>`, {
+      buttons: [
+        ['Cancel', 'cancel'],
+        ['Discard', 'discard'],
+        ['Save and open', 'save', 'primary'],
+      ],
+    });
+    const a = await new Promise((res) => {
+      m.onclick = (e) => {
+        const x = e.target.dataset.a;
+        if (x) res(x);
+        else if (e.target === m || e.target.closest('[data-close]')) res('cancel');
+      };
+    });
     closeModal();
     if (a === 'cancel') return;
     if (a === 'save') await save();
@@ -1757,8 +2722,10 @@ async function openDoc(value) {
   S.slug = slug || kind;
   S.doc = await api(`/api/doc/${kind}${kind === 'page' ? '/' + encodeURIComponent(slug) : ''}`);
   S.doc.layout ||= [];
-  S.reviewSig = S.doc.review ? JSON.stringify(S.doc.layout) : null;   // a starter template page: unchanged means not reviewed yet
-  S.sel = null; S.hist = []; S.fut = [];
+  S.reviewSig = S.doc.review ? JSON.stringify(S.doc.layout) : null; // a starter template page: unchanged means not reviewed yet
+  S.sel = null;
+  S.hist = [];
+  S.fut = [];
   setDirty(false);
   refreshDocSelect();
   renderAll();
@@ -1767,15 +2734,26 @@ async function openDoc(value) {
 
 // A starter template page (such as the privacy policy) can't be saved until it has been edited at least a little.
 async function reviewNotice() {
-  const m = modal('Edit this page before saving', `<p>This page is a <b>generic starting point</b>, not legal advice. It doesn't know what your site really does.</p><p>Read it through, replace everything marked <mark>[in brackets]</mark>, remove what doesn't apply and add what's missing. Change at least something, then save. Once you publish it, you are responsible for what it says.</p>`, { buttons: [['OK, I\'ll edit it', 'ok', 'primary']] });
-  await new Promise((res) => { m.onclick = (e) => { if (e.target.dataset.a === 'ok' || e.target === m || e.target.closest('[data-close]')) res(); }; });
+  const m = modal(
+    'Edit this page before saving',
+    `<p>This page is a <b>generic starting point</b>, not legal advice. It doesn't know what your site really does.</p><p>Read it through, replace everything marked <mark>[in brackets]</mark>, remove what doesn't apply and add what's missing. Change at least something, then save. Once you publish it, you are responsible for what it says.</p>`,
+    { buttons: [["OK, I'll edit it", 'ok', 'primary']] },
+  );
+  await new Promise((res) => {
+    m.onclick = (e) => {
+      if (e.target.dataset.a === 'ok' || e.target === m || e.target.closest('[data-close]')) res();
+    };
+  });
   closeModal();
 }
 
 async function save() {
   try {
     if (S.kind === 'page' && S.doc.review) {
-      if (JSON.stringify(S.doc.layout) === S.reviewSig) { await reviewNotice(); return; }
+      if (JSON.stringify(S.doc.layout) === S.reviewSig) {
+        await reviewNotice();
+        return;
+      }
       delete S.doc.review;
       S.reviewSig = null;
     }
@@ -1785,19 +2763,30 @@ async function save() {
       const wanted = S.doc.slug;
       S.doc.slug = oldSlug;
       await put(`/api/doc/page/${encodeURIComponent(oldSlug)}`, S.doc);
-      if (wanted !== oldSlug) {   // renaming goes through the addresses logic so links and menus follow and the old address forwards
+      if (wanted !== oldSlug) {
+        // renaming goes through the addresses logic so links and menus follow and the old address forwards
         try {
-          await api('/api/addresses', { method: 'POST', body: JSON.stringify({ changes: [{ from: oldSlug, to: wanted }], redirect: true }) });
-          S.doc.slug = wanted; S.slug = wanted;
-        } catch (e) { S.doc.slug = oldSlug; throw e; }
+          await api('/api/addresses', {
+            method: 'POST',
+            body: JSON.stringify({ changes: [{ from: oldSlug, to: wanted }], redirect: true }),
+          });
+          S.doc.slug = wanted;
+          S.slug = wanted;
+        } catch (e) {
+          S.doc.slug = oldSlug;
+          throw e;
+        }
       }
       const st = await api('/api/state');
-      S.pages = st.pages; S.menus = st.menus;
+      S.pages = st.pages;
+      S.menus = st.menus;
     } else await put(`/api/doc/${S.kind}`, S.doc);
     setDirty(false);
     refreshDocSelect();
     toast('Saved');
-  } catch (e) { toast(e.message, true); }
+  } catch (e) {
+    toast(e.message, true);
+  }
 }
 
 async function buildSite() {
@@ -1806,26 +2795,59 @@ async function buildSite() {
   try {
     const r = await api('/api/build', { method: 'POST' });
     const w = r.warnings?.length ? `<br><small>${r.warnings.map(h).join('<br>')}</small>` : '';
-    toast(`Built ${r.pages.length} page(s) → <code>dist/</code> · <a href="/dist/" target="_blank">Open built site</a>${w}`, false, 9000, true);
-  } catch (e) { toast(`Build failed: ${e.message}`, true, 8000); }
+    toast(
+      `Built ${r.pages.length} page(s) → <code>dist/</code> · <a href="/dist/" target="_blank">Open built site</a>${w}`,
+      false,
+      9000,
+      true,
+    );
+  } catch (e) {
+    toast(`Build failed: ${e.message}`, true, 8000);
+  }
   $('#build').disabled = false;
 }
 
-function renderAll() { renderTree(); renderPanel(); }
+function renderAll() {
+  renderTree();
+  renderPanel();
+}
 
 // boot
 const showAddresses = async () => {
   if (S.dirty) await save();
-  openAddresses({ api, h, toast, pages: S.pages, menus: S.menus, settings: S.settings, onSaved: async (map) => {
-    const st = await api('/api/state');
-    Object.assign(S, { pages: st.pages, menus: st.menus, settings: st.settings });
-    const cur = S.kind === 'page' ? `page:${map[S.slug] || S.slug}` : S.kind;
-    await openDoc(cur);
-  } });
+  openAddresses({
+    api,
+    h,
+    toast,
+    pages: S.pages,
+    menus: S.menus,
+    settings: S.settings,
+    onSaved: async (map) => {
+      const st = await api('/api/state');
+      Object.assign(S, { pages: st.pages, menus: st.menus, settings: st.settings });
+      const cur = S.kind === 'page' ? `page:${map[S.slug] || S.slug}` : S.kind;
+      await openDoc(cur);
+    },
+  });
 };
 const showMenus = async () => {
   if (S.dirty) await save();
-  openMenus({ api, h, toast, menus: S.menus, pages: S.pages, pickMedia, onSaved: async (m) => { S.menus = m; if (S.kind === 'header') await openDoc('header'); else { renderPanel(); schedulePreview(true); } } });
+  openMenus({
+    api,
+    h,
+    toast,
+    menus: S.menus,
+    pages: S.pages,
+    pickMedia,
+    onSaved: async (m) => {
+      S.menus = m;
+      if (S.kind === 'header') await openDoc('header');
+      else {
+        renderPanel();
+        schedulePreview(true);
+      }
+    },
+  });
 };
 const showSites = (forced = false, editId = '') => openSites({ api, h, toast, dirty: () => S.dirty, forced, editId });
 
@@ -1834,40 +2856,82 @@ async function toggleSiteMenu() {
   const btn = $('#siteBtn');
   if ($('#sitemenu')) return closeSiteMenu();
   let data;
-  try { data = await api('/api/sites'); } catch (e) { return toast(e.message, true); }
+  try {
+    data = await api('/api/sites');
+  } catch (e) {
+    return toast(e.message, true);
+  }
   const m = document.createElement('div');
-  m.id = 'sitemenu'; m.setAttribute('role', 'menu');
+  m.id = 'sitemenu';
+  m.setAttribute('role', 'menu');
   // A proper gear: a ring of teeth around a hub.
-  const gear = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.4h3.4l.5 2.4 1.7.7 2.1-1.3 2.4 2.4-1.3 2.1.7 1.7 2.4.5v3.4l-2.4.5-.7 1.7 1.3 2.1-2.4 2.4-2.1-1.3-1.7.7-.5 2.4h-3.4l-.5-2.4-1.7-.7-2.1 1.3-2.4-2.4 1.3-2.1-.7-1.7-2.4-.5v-3.4l2.4-.5.7-1.7-1.3-2.1 2.4-2.4 2.1 1.3 1.7-.7z"/><circle cx="12" cy="12" r="3.2"/></svg>';
-  m.innerHTML = data.sites.map((x) => `<div class="srow3 ${x.id === data.active ? 'cur' : ''}" data-id="${h(x.id)}"><button class="nm" data-sm="open" role="menuitem" ${x.exists ? '' : 'disabled'}>${h(x.name)}${x.exists ? '' : '<small>folder missing</small>'}</button><button class="gr" data-sm="settings" title="Settings for ${h(x.name)}" aria-label="Settings for ${h(x.name)}">${gear}</button></div>`).join('') + '<hr><button class="manage" data-sm="manage">Manage sites…</button>';
+  const gear =
+    '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.4h3.4l.5 2.4 1.7.7 2.1-1.3 2.4 2.4-1.3 2.1.7 1.7 2.4.5v3.4l-2.4.5-.7 1.7 1.3 2.1-2.4 2.4-2.1-1.3-1.7.7-.5 2.4h-3.4l-.5-2.4-1.7-.7-2.1 1.3-2.4-2.4 1.3-2.1-.7-1.7-2.4-.5v-3.4l2.4-.5.7-1.7-1.3-2.1 2.4-2.4 2.1 1.3 1.7-.7z"/><circle cx="12" cy="12" r="3.2"/></svg>';
+  m.innerHTML =
+    data.sites
+      .map(
+        (x) =>
+          `<div class="srow3 ${x.id === data.active ? 'cur' : ''}" data-id="${h(x.id)}"><button class="nm" data-sm="open" role="menuitem" ${x.exists ? '' : 'disabled'}>${h(x.name)}${x.exists ? '' : '<small>folder missing</small>'}</button><button class="gr" data-sm="settings" title="Settings for ${h(x.name)}" aria-label="Settings for ${h(x.name)}">${gear}</button></div>`,
+      )
+      .join('') + '<hr><button class="manage" data-sm="manage">Manage sites…</button>';
   // The preview is its own document, so clicks in it never reach this page: a see-through cover over everything catches them.
-  const cover = document.createElement('div'); cover.id = 'sitemenu-cover'; cover.onclick = closeSiteMenu; document.body.appendChild(cover);
+  const cover = document.createElement('div');
+  cover.id = 'sitemenu-cover';
+  cover.onclick = closeSiteMenu;
+  document.body.appendChild(cover);
   document.body.appendChild(m);
   const r = btn.getBoundingClientRect();
-  m.style.left = `${Math.max(8, r.left)}px`; m.style.top = `${r.bottom + 6}px`;
+  m.style.left = `${Math.max(8, r.left)}px`;
+  m.style.top = `${r.bottom + 6}px`;
   btn.setAttribute('aria-expanded', 'true');
   m.onclick = async (e) => {
-    const b = e.target.closest('[data-sm]'); if (!b) return;
+    const b = e.target.closest('[data-sm]');
+    if (!b) return;
     const id = e.target.closest('.srow3')?.dataset.id;
     closeSiteMenu();
-    if (b.dataset.sm === 'open' && id === data.active) return;   // already open: just close the menu
+    if (b.dataset.sm === 'open' && id === data.active) return; // already open: just close the menu
     if (b.dataset.sm === 'manage') return showSites();
     if (b.dataset.sm === 'settings') return showSites(false, id);
     if (S.dirty && !confirm('You have unsaved changes in the open site. Open another site anyway?')) return;
-    try { await api(`/api/sites/${id}/activate`, { method: 'POST' }); location.reload(); } catch (err) { toast(err.message, true); }
+    try {
+      await api(`/api/sites/${id}/activate`, { method: 'POST' });
+      location.reload();
+    } catch (err) {
+      toast(err.message, true);
+    }
   };
-  setTimeout(() => { document.addEventListener('mousedown', outSiteMenu, true); document.addEventListener('keydown', escSiteMenu, true); });
+  setTimeout(() => {
+    document.addEventListener('mousedown', outSiteMenu, true);
+    document.addEventListener('keydown', escSiteMenu, true);
+  });
 }
-function closeSiteMenu() { $('#sitemenu')?.remove(); $('#sitemenu-cover')?.remove(); $('#siteBtn').setAttribute('aria-expanded', 'false'); document.removeEventListener('mousedown', outSiteMenu, true); document.removeEventListener('keydown', escSiteMenu, true); }
-function outSiteMenu(e) { if (!e.target.closest('#sitemenu') && !e.target.closest('#siteBtn')) closeSiteMenu(); }
-function escSiteMenu(e) { if (e.key === 'Escape') closeSiteMenu(); }
+function closeSiteMenu() {
+  $('#sitemenu')?.remove();
+  $('#sitemenu-cover')?.remove();
+  $('#siteBtn').setAttribute('aria-expanded', 'false');
+  document.removeEventListener('mousedown', outSiteMenu, true);
+  document.removeEventListener('keydown', escSiteMenu, true);
+}
+function outSiteMenu(e) {
+  if (!e.target.closest('#sitemenu') && !e.target.closest('#siteBtn')) closeSiteMenu();
+}
+function escSiteMenu(e) {
+  if (e.key === 'Escape') closeSiteMenu();
+}
 // changes made by Claude (the connector)
 // The connector writes through the server and bumps a counter; the open editor notices and loads the new version.
 // Your own unsaved edits are never replaced without asking, and Claude's change can be undone with Cmd+Z.
 async function syncFromClaude() {
   let r;
-  try { r = await api('/api/rev'); } catch { return; }
-  if (S.rev == null) { S.rev = r.n; return; }
+  try {
+    r = await api('/api/rev');
+  } catch {
+    return;
+  }
+  if (S.rev == null) {
+    S.rev = r.n;
+    return;
+  }
   if (r.n === S.rev) return;
   S.rev = r.n;
   if (S.dirty) return claudeBar();
@@ -1877,16 +2941,26 @@ async function applyClaude() {
   $('#claudebar')?.remove();
   try {
     const st = await api('/api/state');
-    S.pages = st.pages; S.menus = st.menus; S.media = st.media;
+    S.pages = st.pages;
+    S.menus = st.menus;
+    S.media = st.media;
     if (!S.styleDraft && JSON.stringify(st.settings) !== JSON.stringify(S.settings)) {
-      S.settings = st.settings; S.themeVals = null; S.liveCss = null; $('#preview').dataset.sig = '';
+      S.settings = st.settings;
+      S.themeVals = null;
+      S.liveCss = null;
+      $('#preview').dataset.sig = '';
       if (S.left === 'style') renderStyle();
     }
-    if (S.kind === 'page' && !st.pages.some((p) => p.slug === S.slug)) { refreshDocSelect(); return openDoc('page:index'); }
+    if (S.kind === 'page' && !st.pages.some((p) => p.slug === S.slug)) {
+      refreshDocSelect();
+      return openDoc('page:index');
+    }
     const fresh = await api(`/api/doc/${S.kind}${S.kind === 'page' ? '/' + encodeURIComponent(S.slug) : ''}`);
     fresh.layout ||= [];
     if (JSON.stringify(fresh) !== JSON.stringify(S.doc)) {
-      S.hist.push(JSON.stringify(S.doc)); if (S.hist.length > 120) S.hist.shift(); S.fut = [];
+      S.hist.push(JSON.stringify(S.doc));
+      if (S.hist.length > 120) S.hist.shift();
+      S.fut = [];
       S.doc = fresh;
       if (S.sel && !find(S.sel)) S.sel = null;
       S.reviewSig = S.doc.review ? JSON.stringify(S.doc.layout) : null;
@@ -1896,43 +2970,82 @@ async function applyClaude() {
     refreshDocSelect();
     renderAll();
     schedulePreview(true);
-  } catch (e) { toast(`Could not load Claude's changes: ${e.message}`, true); }
+  } catch (e) {
+    toast(`Could not load Claude's changes: ${e.message}`, true);
+  }
 }
 function claudeBar() {
   if ($('#claudebar')) return;
   const b = document.createElement('div');
   b.id = 'claudebar';
-  b.innerHTML = '<span>Claude changed this site while you have unsaved edits here.</span><button class="btn small" data-a="load">Load Claude\'s version (discard my edits)</button><button class="btn small" data-a="keep">Keep mine</button>';
-  b.onclick = (e) => { const a = e.target.dataset.a; if (a === 'load') { setDirty(false); applyClaude(); } else if (a === 'keep') b.remove(); };
+  b.innerHTML =
+    '<span>Claude changed this site while you have unsaved edits here.</span><button class="btn small" data-a="load">Load Claude\'s version (discard my edits)</button><button class="btn small" data-a="keep">Keep mine</button>';
+  b.onclick = (e) => {
+    const a = e.target.dataset.a;
+    if (a === 'load') {
+      setDirty(false);
+      applyClaude();
+    } else if (a === 'keep') b.remove();
+  };
   document.body.appendChild(b);
 }
 
 async function boot() {
   const st = await api('/api/state');
   $('#siteBtn').onclick = () => toggleSiteMenu();
-  if (st.noSite) { document.title = 'Kumi'; return showSites(true); }
+  if (st.noSite) {
+    document.title = 'Kumi';
+    return showSites(true);
+  }
   const cur = st.sites?.sites.find((x) => x.id === st.sites.active);
   S.siteId = st.sites?.active || null;
-  if (cur) { $('#siteName').textContent = cur.name; document.title = `${cur.name} · Kumi`; }
-  Object.assign(S, { schema: st.schema, settings: st.settings, menus: st.menus, pages: st.pages, media: st.media, fontFiles: st.fonts, presets: st.presets, layouts: st.layouts || [], sitePath: st.sitePath, themeGroups: st.themeGroups });
+  if (cur) {
+    $('#siteName').textContent = cur.name;
+    document.title = `${cur.name} · Kumi`;
+  }
+  Object.assign(S, {
+    schema: st.schema,
+    settings: st.settings,
+    menus: st.menus,
+    pages: st.pages,
+    media: st.media,
+    fontFiles: st.fonts,
+    presets: st.presets,
+    layouts: st.layouts || [],
+    sitePath: st.sitePath,
+    themeGroups: st.themeGroups,
+  });
   $('#siteBtn').title = `Site folder: ${st.sitePath}\nBuilds to: ${st.output}`;
   setupDnd();
   setupPanel();
   setupStyle();
   setInterval(syncFromClaude, 1500);
-  const setW = (w) => { document.documentElement.style.setProperty('--treew', `${Math.max(240, Math.min(720, w))}px`); };
+  const setW = (w) => {
+    document.documentElement.style.setProperty('--treew', `${Math.max(240, Math.min(720, w))}px`);
+  };
   setW(+localStorage.getItem('pb-treew') || 300);
   $('#splitter').addEventListener('pointerdown', (e) => {
     e.preventDefault();
     $('#splitter').setPointerCapture(e.pointerId);
     document.body.classList.add('resizing');
     const mv = (m) => setW(m.clientX);
-    const up = () => { $('#splitter').removeEventListener('pointermove', mv); $('#splitter').removeEventListener('pointerup', up); document.body.classList.remove('resizing'); localStorage.setItem('pb-treew', Math.round($('#tree').getBoundingClientRect().width)); };
-    $('#splitter').addEventListener('pointermove', mv); $('#splitter').addEventListener('pointerup', up);
+    const up = () => {
+      $('#splitter').removeEventListener('pointermove', mv);
+      $('#splitter').removeEventListener('pointerup', up);
+      document.body.classList.remove('resizing');
+      localStorage.setItem('pb-treew', Math.round($('#tree').getBoundingClientRect().width));
+    };
+    $('#splitter').addEventListener('pointermove', mv);
+    $('#splitter').addEventListener('pointerup', up);
   });
-  $('#splitter').addEventListener('dblclick', () => { setW(300); localStorage.setItem('pb-treew', 300); });
+  $('#splitter').addEventListener('dblclick', () => {
+    setW(300);
+    localStorage.setItem('pb-treew', 300);
+  });
 
-  const setP = (w) => { document.documentElement.style.setProperty('--panelw', `${Math.max(280, Math.min(900, w))}px`); };
+  const setP = (w) => {
+    document.documentElement.style.setProperty('--panelw', `${Math.max(280, Math.min(900, w))}px`);
+  };
   setP(+localStorage.getItem('pb-panelw') || 340);
   $('#splitter2').addEventListener('pointerdown', (e) => {
     e.preventDefault();
@@ -1940,23 +3053,41 @@ async function boot() {
     sp.setPointerCapture(e.pointerId);
     document.body.classList.add('resizing');
     const mv = (m) => setP(window.innerWidth - m.clientX);
-    const up = () => { sp.removeEventListener('pointermove', mv); sp.removeEventListener('pointerup', up); document.body.classList.remove('resizing'); localStorage.setItem('pb-panelw', Math.round($('#panel').getBoundingClientRect().width)); };
-    sp.addEventListener('pointermove', mv); sp.addEventListener('pointerup', up);
+    const up = () => {
+      sp.removeEventListener('pointermove', mv);
+      sp.removeEventListener('pointerup', up);
+      document.body.classList.remove('resizing');
+      localStorage.setItem('pb-panelw', Math.round($('#panel').getBoundingClientRect().width));
+    };
+    sp.addEventListener('pointermove', mv);
+    sp.addEventListener('pointerup', up);
   });
-  $('#splitter2').addEventListener('dblclick', () => { setP(340); localStorage.setItem('pb-panelw', 340); });
+  $('#splitter2').addEventListener('dblclick', () => {
+    setP(340);
+    localStorage.setItem('pb-panelw', 340);
+  });
 
   $('#tree').addEventListener('click', (e) => {
     if (e.target.id === 'addRoot') return addInto(null);
-    if (e.target.closest('#linkBtn')) { localStorage.setItem('pb-follow', following() ? '0' : '1'); sendFollow(); toast(following() ? 'Links are active: clicking one takes you to it.' : 'Links are off: clicking one only selects it.'); return renderTree(); }
+    if (e.target.closest('#linkBtn')) {
+      localStorage.setItem('pb-follow', following() ? '0' : '1');
+      sendFollow();
+      toast(following() ? 'Links are active: clicking one takes you to it.' : 'Links are off: clicking one only selects it.');
+      return renderTree();
+    }
     if (e.target.id === 'libBtn') return openLibrary();
-    if (e.target.id === 'prevBtn') { localStorage.setItem('pb-treeprev', localStorage.getItem('pb-treeprev') === '0' ? '1' : '0'); return renderTree(); }
+    if (e.target.id === 'prevBtn') {
+      localStorage.setItem('pb-treeprev', localStorage.getItem('pb-treeprev') === '0' ? '1' : '0');
+      return renderTree();
+    }
     const rl = e.target.closest('[data-relayout]');
     if (rl) return changeLayout(rl.dataset.relayout);
     const rs = e.target.closest('[data-rowsel]');
     if (rs) return select(rs.dataset.rowsel);
     const rd = e.target.closest('[data-rowdel]');
     if (rd) {
-      const info = find(rd.dataset.rowdel); if (!info) return;
+      const info = find(rd.dataset.rowdel);
+      if (!info) return;
       if (contains(info.node, S.sel)) S.sel = null;
       change(() => info.list.splice(info.index, 1));
       return renderAll();
@@ -1973,33 +3104,71 @@ async function boot() {
   });
   $('#docSelect').addEventListener('change', async (e) => {
     const v = e.target.value;
-    if (v === '__new') { refreshDocSelect(); return newPageFlow(); }
-    if (v === '__menus') { refreshDocSelect(); return showMenus(); }
-    if (v === '__addr') { refreshDocSelect(); return showAddresses(); }
-    if (v === '__del') { refreshDocSelect(); return deletePageFlow(); }
-    if (S.dirty && !confirm('You have unsaved changes. Switch anyway?')) { refreshDocSelect(); return; }
+    if (v === '__new') {
+      refreshDocSelect();
+      return newPageFlow();
+    }
+    if (v === '__menus') {
+      refreshDocSelect();
+      return showMenus();
+    }
+    if (v === '__addr') {
+      refreshDocSelect();
+      return showAddresses();
+    }
+    if (v === '__del') {
+      refreshDocSelect();
+      return deletePageFlow();
+    }
+    if (S.dirty && !confirm('You have unsaved changes. Switch anyway?')) {
+      refreshDocSelect();
+      return;
+    }
     openDoc(v);
   });
   const newPageFlow = async () => {
     let tpls = [];
-    try { tpls = (await api('/api/templates')).pages; } catch { /* no templates: the picker stays empty */ }
+    try {
+      tpls = (await api('/api/templates')).pages;
+    } catch {
+      /* no templates: the picker stays empty */
+    }
     let sel = '';
-    const m = modal('New page', `<form id="npForm"><label class="lbl">Page title<input id="npTitle" placeholder="About us" autofocus></label>
-      <div class="lbl" style="margin-top:12px">Start from</div><div id="npCards">${cardsHtml(tpls, sel, h, { blank: true })}</div><div class="err" id="npErr"></div></form>`, { wide: true, buttons: [['Create page', 'ok']] });
+    const m = modal(
+      'New page',
+      `<form id="npForm"><label class="lbl">Page title<input id="npTitle" placeholder="About us" autofocus></label>
+      <div class="lbl" style="margin-top:12px">Start from</div><div id="npCards">${cardsHtml(tpls, sel, h, { blank: true })}</div><div class="err" id="npErr"></div></form>`,
+      { wide: true, buttons: [['Create page', 'ok']] },
+    );
     const title = m.querySelector('#npTitle');
-    m.addEventListener('change', (e) => { if (e.target.name === 'tpl') { sel = e.target.value; m.querySelectorAll('.tcard').forEach((c) => c.classList.toggle('on', c.querySelector('input').checked)); const t = tpls.find((x) => x.id === sel); if (t && !title.value.trim()) title.placeholder = t.name.replace(/^Home: /, ''); } });
+    m.addEventListener('change', (e) => {
+      if (e.target.name === 'tpl') {
+        sel = e.target.value;
+        m.querySelectorAll('.tcard').forEach((c) => c.classList.toggle('on', c.querySelector('input').checked));
+        const t = tpls.find((x) => x.id === sel);
+        if (t && !title.value.trim()) title.placeholder = t.name.replace(/^Home: /, '');
+      }
+    });
     const create = async () => {
       const t = tpls.find((x) => x.id === sel);
       const name = title.value.trim() || (t ? t.name.replace(/^Home: /, '').replace(/ \(.*/, '') : '');
-      if (!name) { m.querySelector('#npErr').textContent = 'Give the page a title.'; return; }
+      if (!name) {
+        m.querySelector('#npErr').textContent = 'Give the page a title.';
+        return;
+      }
       try {
         const r = await api('/api/pages', { method: 'POST', body: JSON.stringify({ title: name, template: sel || undefined }) });
         S.pages = (await api('/api/state')).pages;
         closeModal();
         await openDoc(`page:${r.slug}`);
-      } catch (e) { m.querySelector('#npErr').textContent = e.message; }
+      } catch (e) {
+        m.querySelector('#npErr').textContent = e.message;
+      }
     };
-    m.querySelector('#npForm').onsubmit = (e) => { e.preventDefault(); create(); };
+    m.querySelector('#npForm').onsubmit = (e) => {
+      e.preventDefault();
+      create();
+    };
     m.querySelector('[data-a="ok"]').onclick = create;
     title.focus();
   };
@@ -2010,13 +3179,18 @@ async function boot() {
     openDoc('page:index');
   };
   const preflightFix = async (fix) => {
-    if (fix.type === 'page') { if (S.dirty) await save(); if (`${S.kind}:${S.slug}` !== `page:${fix.slug}`) await openDoc(`page:${fix.slug}`); }
-    else if (fix.type === 'settings') openSettings(fix.tab || 'site');
+    if (fix.type === 'page') {
+      if (S.dirty) await save();
+      if (`${S.kind}:${S.slug}` !== `page:${fix.slug}`) await openDoc(`page:${fix.slug}`);
+    } else if (fix.type === 'settings') openSettings(fix.tab || 'site');
     else if (fix.type === 'a11y') $('#a11y').click();
     else if (fix.type === 'newpage') newPageFlow();
     else showSites(false, S.siteId);
   };
-  const runPreflight = async () => { if (S.dirty) await save(); openPreflight({ api, h, toast, onFix: preflightFix }); };
+  const runPreflight = async () => {
+    if (S.dirty) await save();
+    openPreflight({ api, h, toast, onFix: preflightFix });
+  };
   $('#preflight').onclick = runPreflight;
   $('#undo').onclick = undo;
   $('#redo').onclick = redo;
@@ -2024,13 +3198,23 @@ async function boot() {
   $('#revert').onclick = revertDoc;
   $('#build').onclick = buildSite;
   $('#claudeConn').onclick = () => openConnect({ api, h, toast });
-  $('#a11y').onclick = () => openA11y({ api, h, toast, getState: () => S, goto: async (slug, kind, id) => {
+  $('#a11y').onclick = () =>
+    openA11y({
+      api,
+      h,
+      toast,
+      getState: () => S,
+      goto: async (slug, kind, id) => {
+        if (S.dirty) await save();
+        const want = kind === 'page' ? `page:${slug}` : kind;
+        if (`${S.kind}:${S.slug}` !== (kind === 'page' ? want : `${kind}:${kind}`)) await openDoc(want);
+        if (id) select(id, { scroll: true });
+      },
+    });
+  $('#publish').onclick = async () => {
     if (S.dirty) await save();
-    const want = kind === 'page' ? `page:${slug}` : kind;
-    if (`${S.kind}:${S.slug}` !== (kind === 'page' ? want : `${kind}:${kind}`)) await openDoc(want);
-    if (id) select(id, { scroll: true });
-  } });
-  $('#publish').onclick = async () => { if (S.dirty) await save(); openPublish({ api, h, toast, onPreflight: runPreflight }); };
+    openPublish({ api, h, toast, onPreflight: runPreflight });
+  };
   $('#openLive').onclick = () => window.open(`/live/${S.kind === 'page' ? S.slug : 'index'}.html`, 'pb-live');
   $('#openSettings').onclick = () => openSettings();
   $('#devices').addEventListener('click', (e) => {
@@ -2042,13 +3226,21 @@ async function boot() {
   });
 
   window.addEventListener('message', (e) => {
-    if (e.source !== $('#preview').contentWindow) return;   // only the preview frame may speak here
+    if (e.source !== $('#preview').contentWindow) return; // only the preview frame may speak here
     if (e.data?.pb === 'scroll') S.pvY = e.data.y;
     if (e.data?.pb === 'patched') postSelect(false);
     if (e.data?.pb === 'select' && e.data.id && find(e.data.id)) select(e.data.id);
-    if (e.data?.pb === 'loaded') { S.pvLoaded = true; sendFollow(); postSelect(false); applyLiveCss(); }
+    if (e.data?.pb === 'loaded') {
+      S.pvLoaded = true;
+      sendFollow();
+      postSelect(false);
+      applyLiveCss();
+    }
     if (e.data?.pb === 'hover') showTip(e.data);
-    if (e.data?.pb === 'linkask') askText('Link', 'Address (https://…, /page or #anchor). Leave empty to remove the link.', e.data.cur || '').then((u) => $('#preview').contentWindow?.postMessage({ pb: 'linkset', url: u === null ? null : u.trim() }, '*'));
+    if (e.data?.pb === 'linkask')
+      askText('Link', 'Address (https://…, /page or #anchor). Leave empty to remove the link.', e.data.cur || '').then((u) =>
+        $('#preview').contentWindow?.postMessage({ pb: 'linkset', url: u === null ? null : u.trim() }, '*'),
+      );
     if (e.data?.pb === 'nav' && following()) navigateTo(e.data.href);
     if (e.data?.pb === 'shared' && (e.data.kind === 'header' || e.data.kind === 'footer')) {
       if (S.dirty && !confirm('You have unsaved changes. Switch anyway?')) return;
@@ -2056,25 +3248,47 @@ async function boot() {
     }
     if (e.data?.pb === 'dblclick' && e.data.ie) inlineEditItem(e.data.ie);
     if (e.data?.pb === 'dblclick' && find(e.data.id)) inlineEdit(e.data.id);
-    if (e.data?.pb === 'edited' && e.data.id.includes(':')) { if (e.data.html != null) inlineSaveItem(e.data.id, e.data.html); refreshPreview(); }
-    else if (e.data?.pb === 'edited' && find(e.data.id)) { if (e.data.html != null) inlineSave(e.data.id, e.data.html); refreshPreview(); }   // redraw either way, so pills and locks go back to the real page
+    if (e.data?.pb === 'edited' && e.data.id.includes(':')) {
+      if (e.data.html != null) inlineSaveItem(e.data.id, e.data.html);
+      refreshPreview();
+    } else if (e.data?.pb === 'edited' && find(e.data.id)) {
+      if (e.data.html != null) inlineSave(e.data.id, e.data.html);
+      refreshPreview();
+    } // redraw either way, so pills and locks go back to the real page
     if (e.data?.pb === 'action' && find(e.data.id)) {
-      const info = find(e.data.id), id = e.data.id;
-      if (e.data.act === 'select') (INLINE[info.node.type] || info.node.type === 'table_builder' ? inlineEdit(id) : select(id));
+      const info = find(e.data.id),
+        id = e.data.id;
+      if (e.data.act === 'select') INLINE[info.node.type] || info.node.type === 'table_builder' ? inlineEdit(id) : select(id);
       else if (e.data.act === 'tree') select(id, { scroll: true });
-      else if (e.data.act === 'dup') { const c = cloneNode(info.node); change(() => info.list.splice(info.index + 1, 0, c)); select(c.id); }
-      else if (e.data.act === 'save') savePreset(info.node);
+      else if (e.data.act === 'dup') {
+        const c = cloneNode(info.node);
+        change(() => info.list.splice(info.index + 1, 0, c));
+        select(c.id);
+      } else if (e.data.act === 'save') savePreset(info.node);
       else if (e.data.act === 'hide') toggleHide(id);
-      else if (e.data.act === 'del') { change(() => info.list.splice(info.index, 1)); if (S.sel === id || contains(info.node, S.sel)) S.sel = null; renderAll(); }
+      else if (e.data.act === 'del') {
+        change(() => info.list.splice(info.index, 1));
+        if (S.sel === id || contains(info.node, S.sel)) S.sel = null;
+        renderAll();
+      }
     }
   });
   window.addEventListener('keydown', (e) => {
-    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || !!document.activeElement?.isContentEditable || !!document.activeElement?.closest?.('[contenteditable="true"]');
+    const typing =
+      /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) ||
+      !!document.activeElement?.isContentEditable ||
+      !!document.activeElement?.closest?.('[contenteditable="true"]');
     const mod = e.metaKey || e.ctrlKey;
-    if (mod && e.key === 's') { e.preventDefault(); save(); }
-    else if (mod && e.key === 'z' && !typing) { e.preventDefault(); e.shiftKey ? redo() : undo(); }
-    else if (mod && e.key === 'c' && !typing && S.sel && !getSelection().toString()) { S.clip = JSON.stringify(find(S.sel).node); toast('Copied'); }
-    else if (mod && e.key === 'v' && !typing && S.clip) {
+    if (mod && e.key === 's') {
+      e.preventDefault();
+      save();
+    } else if (mod && e.key === 'z' && !typing) {
+      e.preventDefault();
+      e.shiftKey ? redo() : undo();
+    } else if (mod && e.key === 'c' && !typing && S.sel && !getSelection().toString()) {
+      S.clip = JSON.stringify(find(S.sel).node);
+      toast('Copied');
+    } else if (mod && e.key === 'v' && !typing && S.clip) {
       e.preventDefault();
       const n = cloneNode(JSON.parse(S.clip));
       const t = S.sel && find(S.sel);
@@ -2085,13 +3299,29 @@ async function boot() {
         else return toast('Nowhere to paste that here.', true);
       });
       select(n.id, { scroll: true });
-    }
-    else if (mod && e.key === 'd' && !typing && S.sel) { e.preventDefault(); const i = find(S.sel); const c = cloneNode(i.node); change(() => i.list.splice(i.index + 1, 0, c)); select(c.id); }
-    else if ((e.key === 'Delete' || e.key === 'Backspace') && !typing && S.sel && $('#modal').hidden) { e.preventDefault(); const i = find(S.sel); change(() => i.list.splice(i.index, 1)); S.sel = null; renderAll(); }
-    else if (e.key === 'Escape' && !$('#modal').hidden) closeModal();
+    } else if (mod && e.key === 'd' && !typing && S.sel) {
+      e.preventDefault();
+      const i = find(S.sel);
+      const c = cloneNode(i.node);
+      change(() => i.list.splice(i.index + 1, 0, c));
+      select(c.id);
+    } else if ((e.key === 'Delete' || e.key === 'Backspace') && !typing && S.sel && $('#modal').hidden) {
+      e.preventDefault();
+      const i = find(S.sel);
+      change(() => i.list.splice(i.index, 1));
+      S.sel = null;
+      renderAll();
+    } else if (e.key === 'Escape' && !$('#modal').hidden) closeModal();
   });
-  window.addEventListener('beforeunload', (e) => { if (S.dirty || S.styleDraft) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', (e) => {
+    if (S.dirty || S.styleDraft) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
 
   await openDoc('page:index');
 }
-boot().catch((e) => { document.body.insertAdjacentHTML('afterbegin', `<pre style="color:#c00;padding:20px">${h(e.stack)}</pre>`); });
+boot().catch((e) => {
+  document.body.insertAdjacentHTML('afterbegin', `<pre style="color:#c00;padding:20px">${h(e.stack)}</pre>`);
+});

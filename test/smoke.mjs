@@ -12,7 +12,10 @@ const home = path.join(tmp, 'home');
 fs.mkdirSync(home, { recursive: true });
 process.env.KUMI_HOME = home;
 let failed = 0;
-const ok = (name, cond, detail = '') => { console.log(`${cond ? 'pass' : 'FAIL'}  ${name}${!cond && detail ? ` (${detail})` : ''}`); if (!cond) failed++; };
+const ok = (name, cond, detail = '') => {
+  console.log(`${cond ? 'pass' : 'FAIL'}  ${name}${!cond && detail ? ` (${detail})` : ''}`);
+  if (!cond) failed++;
+};
 
 // 1. Element schema: every field has a label, a known tab and a group name, and options are lists.
 const { schemaForClient } = await import(pathToFileURL(path.join(ROOT, 'lib/elements.mjs')));
@@ -31,10 +34,12 @@ ok(`element schema (${Object.keys(schema).length} elements)`, !bad.length, bad.s
 
 // 2. Panel sections: no section name is empty and every element's shared fields land in Advanced.
 const odd = [];
-for (const [id, d] of Object.entries(schema)) for (const [k, f] of Object.entries(d.fields)) {
-  if (f.group === '') odd.push(`${id}.${k}`);
-  if (['position', 'z_index', 'margin', 'anchor', 'class'].includes(k) && (f.tab || 'content') !== 'advanced') odd.push(`${id}.${k} not on Advanced`);
-}
+for (const [id, d] of Object.entries(schema))
+  for (const [k, f] of Object.entries(d.fields)) {
+    if (f.group === '') odd.push(`${id}.${k}`);
+    if (['position', 'z_index', 'margin', 'anchor', 'class'].includes(k) && (f.tab || 'content') !== 'advanced')
+      odd.push(`${id}.${k} not on Advanced`);
+  }
 ok('panel sections', !odd.length, odd.slice(0, 5).join('; '));
 
 // 3. Build every template site.
@@ -45,9 +50,23 @@ for (const name of fs.readdirSync(tpl)) {
   for (const f of ['template.json']) fs.rmSync(path.join(site, f), { force: true });
   fs.mkdirSync(path.join(site, 'pages'), { recursive: true });
   try {
-    const out = execFileSync(process.execPath, [path.join(ROOT, 'build.mjs'), site], { env: { ...process.env, KUMI_HOME: home }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 180000 });
+    const out = execFileSync(process.execPath, [path.join(ROOT, 'build.mjs'), site], {
+      env: { ...process.env, KUMI_HOME: home },
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      timeout: 180000,
+    });
     ok(`build ${name}`, /Built \d+ page/.test(out) && fs.existsSync(path.join(site, 'dist', 'index.html')), out.trim().split('\n')[0]);
-  } catch (e) { ok(`build ${name}`, false, String(e.stderr || e.message).split('\n').slice(0, 3).join(' | ')); }
+  } catch (e) {
+    ok(
+      `build ${name}`,
+      false,
+      String(e.stderr || e.message)
+        .split('\n')
+        .slice(0, 3)
+        .join(' | '),
+    );
+  }
 }
 
 // 4. Add-on library: the example element loads and a broken file is skipped, not fatal.
@@ -73,9 +92,16 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
       st = await stage({ quick: true });
       const r = await analyze({ ...st, siteDir: site, publish: { method: 'none' } });
       const items = r.groups.flatMap((g) => g.items);
-      const good = items.length > 10 && r.counts.ok + r.counts.warn + r.counts.bad === items.length && r.shares.length > 0 && r.manual.length === 6 && items.some((i) => i.id === 'address');
+      const good =
+        items.length > 10 &&
+        r.counts.ok + r.counts.warn + r.counts.bad === items.length &&
+        r.shares.length > 0 &&
+        r.manual.length === 6 &&
+        items.some((i) => i.id === 'address');
       ok(`preflight ${name}`, good, JSON.stringify(r.counts));
-    } catch (e) { ok(`preflight ${name}`, false, e.message); }
+    } catch (e) {
+      ok(`preflight ${name}`, false, e.message);
+    }
     if (st) fs.rmSync(st.dist, { recursive: true, force: true });
   }
 }
@@ -90,15 +116,31 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   try {
     applyChanges(site, [{ from: 'work', to: 'services/work' }]);
     let thrown = '';
-    try { applyChanges(site, [{ from: 'about', to: 'services/work' }]); } catch (e) { thrown = e.message; }
-    const sf0 = path.join(site, 'settings.json'); fs.writeFileSync(sf0, JSON.stringify({ ...JSON.parse(fs.readFileSync(sf0, 'utf8')), urlStyle: 'folders' }));
+    try {
+      applyChanges(site, [{ from: 'about', to: 'services/work' }]);
+    } catch (e) {
+      thrown = e.message;
+    }
+    const sf0 = path.join(site, 'settings.json');
+    fs.writeFileSync(sf0, JSON.stringify({ ...JSON.parse(fs.readFileSync(sf0, 'utf8')), urlStyle: 'folders' }));
     setSite(site, path.join(tmp, 'ad-out'));
     st = await stage({ quick: true });
     const rd = (f) => fs.readFileSync(path.join(st.dist, f), 'utf8');
     const settings = JSON.parse(fs.readFileSync(path.join(site, 'settings.json'), 'utf8'));
     const menus = fs.readFileSync(path.join(site, 'menus.json'), 'utf8');
-    ok('addresses move a page into a folder', fs.existsSync(path.join(st.dist, 'services/work/index.html')) && /services\/work/.test(menus) && !/"\/work"/.test(menus) && /\/work \/services\/work/.test(settings.redirects || '') && /Moved/.test(rd('work/index.html')) && /already|share/i.test(thrown), `${thrown} | ${settings.redirects}`);
-  } catch (e) { ok('addresses move a page into a folder', false, e.message); }
+    ok(
+      'addresses move a page into a folder',
+      fs.existsSync(path.join(st.dist, 'services/work/index.html')) &&
+        /services\/work/.test(menus) &&
+        !/"\/work"/.test(menus) &&
+        /\/work \/services\/work/.test(settings.redirects || '') &&
+        /Moved/.test(rd('work/index.html')) &&
+        /already|share/i.test(thrown),
+      `${thrown} | ${settings.redirects}`,
+    );
+  } catch (e) {
+    ok('addresses move a page into a folder', false, e.message);
+  }
   if (st) fs.rmSync(st.dist, { recursive: true, force: true });
 }
 
