@@ -180,6 +180,20 @@ const server = http.createServer(async (req, res) => {
       const { prompt } = await json(req);
       return send(res, 200, { path: await pickFolder(prompt) });
     }
+    if ((m = p.match(/^\/api\/sites\/([\w-]+)\/test-connection$/)) && req.method === 'POST') {
+      try {
+        const { publish, password } = await json(req);
+        if (!publish || (publish.method !== 'ftp' && publish.method !== 'sftp')) throw new Error('Choose FTP or SFTP first.');
+        return send(res, 200, await publisher.testConnection(m[1], publish, password));
+      } catch (e) {
+        let msg = String(e.message || e);
+        if (/ENOTFOUND|EAI_AGAIN/.test(msg)) msg = `Can't find a server called that. Check the address. (${msg})`;
+        else if (/ECONNREFUSED/.test(msg)) msg = `The server refused the connection. Check the port and the Security setting. (${msg})`;
+        else if (/ETIMEDOUT|Timed out|timeout/i.test(msg)) msg = `The server didn't answer in time. Check the address and port, and whether a firewall is in the way. (${msg})`;
+        else if (/530|Authentication|All configured authentication methods failed|Login/i.test(msg)) msg = `The server rejected the user name or password. (${msg})`;
+        return send(res, 200, { ok: false, note: msg });
+      }
+    }
     if ((m = p.match(/^\/api\/sites\/([\w-]+)\/secret$/))) {
       try {
         if (req.method === 'GET') return send(res, 200, { has: await publisher.hasSecret(m[1]) });

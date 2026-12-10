@@ -60,6 +60,7 @@ export function openSites({ api, h, toast, dirty, forced = false, editId = '' })
         <p class="hint">Saved in your Mac's Keychain, never in a file. For SFTP you can use a key file instead, and the password then unlocks it.</p>
         <label class="pub-sftp">Key file (optional)<input name="pkey" value="${h(p.keyFile || '')}" placeholder="~/.ssh/id_ed25519"></label>
         <label class="pub-ftp">Security<select name="psecure"><option value="" ${!p.secure ? 'selected' : ''}>Plain FTP</option><option value="explicit" ${p.secure === 'explicit' ? 'selected' : ''}>FTPS (explicit, usual)</option><option value="implicit" ${p.secure === 'implicit' ? 'selected' : ''}>FTPS (implicit)</option></select></label>
+        <div class="pub-test"><button class="btn small" type="button" data-a="testconn">Check connection</button> <span class="hint" id="testout"></span></div>
         <label>Folder on the server<input name="ppath" value="${h(p.remotePath || '')}" placeholder="/public_html"></label>
         <label class="chk"><input type="checkbox" name="pdel" ${p.deleteRemoved ? 'checked' : ''}> Also delete files on the server that I've removed from the site</label>
       </div></fieldset>`;
@@ -86,6 +87,16 @@ export function openSites({ api, h, toast, dirty, forced = false, editId = '' })
       const p = await pick(f === 'source' ? 'Choose the site\'s source folder' : 'Choose the output folder');
       if (p) { form.elements[f].value = p; if (f === 'source' && !form.elements.name.value) form.elements.name.value = p.split('/').pop(); }
       else toast('Type the folder path, or use a Mac app to choose it.', false);
+      return;
+    }
+    if (a === 'testconn') {
+      const f = ov.querySelector('#sform').elements, out = ov.querySelector('#testout');
+      out.className = 'hint'; out.textContent = 'Connecting…';
+      const publish = { method: f.pmethod.value, host: f.phost.value.trim(), port: f.pport.value.trim(), username: f.puser.value.trim(), keyFile: f.pkey.value.trim(), secure: f.psecure.value, remotePath: f.ppath.value.trim() };
+      try {
+        const r = await api(`/api/sites/${editing ? editing.id : 'new'}/test-connection`, { method: 'POST', body: JSON.stringify({ publish, password: f.ppass.value }) });
+        out.textContent = (r.ok ? '✓ ' : '✗ ') + r.note; out.style.color = r.ok ? '#1a7f37' : '#b3261e';
+      } catch (err) { out.textContent = '✗ ' + err.message; out.style.color = '#b3261e'; }
       return;
     }
     if (a === 'close') return close();
