@@ -103,10 +103,10 @@ function afterHistory() {
 }
 function setDirty(v) {
   S.dirty = v;
-  const el = $('#status');
-  el.textContent = v ? '● Unsaved' : 'Saved';
-  el.title = v ? 'You have unsaved changes' : '';
-  el.className = v ? 'dirty' : '';
+  const el = $('#status'), sd = !!S.styleDraft;   // Style changes have their own Save (left sidebar) and also count
+  el.textContent = v ? '● Unsaved' : sd ? '● Unsaved style' : 'Saved';
+  el.title = v ? 'You have unsaved changes' : sd ? 'You have unsaved Style changes: open the Style tab and press Save or Revert' : '';
+  el.className = v || sd ? 'dirty' : '';
   const rv = $('#revert'); if (rv) rv.hidden = !v;
 }
 // Throw away unsaved changes to the open page / header / footer and load it again from disk.
@@ -1481,6 +1481,7 @@ function styleChanged() {
   const st = f.querySelector('#styleState'); if (st) st.textContent = 'Unsaved style changes';
   f.querySelectorAll('#styleSave, #styleRevert').forEach((b) => (b.disabled = false));
   const tab = f.querySelector('[data-ltab=style]'); if (tab && !tab.textContent.includes('•')) tab.textContent = 'Style •';
+  setDirty(S.dirty);
   clearTimeout(S.liveTimer);
   S.liveTimer = setTimeout(liveCompile, 350);
 }
@@ -1561,12 +1562,12 @@ function setupStyle() {
         const r = await put('/api/settings', d);
         S.settings = d; S.styleDraft = null; S.liveCss = null; S.themeVals = null; $('#preview').dataset.sig = '';
         if (r.lessError) { renderStyle(); $('#styleErr').textContent = r.lessError; return toast('Saved, but the Less has an error.', true, 6000); }
-        toast('Style saved'); renderStyle(); schedulePreview(true);
+        toast('Style saved'); setDirty(S.dirty); renderStyle(); schedulePreview(true);
       } catch (err) { toast(err.message, true); }
     }
     if (e.target.id === 'styleRevert') {
       if (!confirm('Discard your unsaved style changes?')) return;
-      S.styleDraft = null; S.liveCss = null; S.themeVals = null; $('#preview').dataset.sig = ''; renderStyle(); schedulePreview(true);
+      S.styleDraft = null; S.liveCss = null; S.themeVals = null; $('#preview').dataset.sig = ''; setDirty(S.dirty); renderStyle(); schedulePreview(true);
     }
   });
   tree.addEventListener('input', (e) => {
