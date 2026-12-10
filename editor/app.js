@@ -1033,6 +1033,7 @@ function setupPanel() {
   el.addEventListener('toggle', (e) => { const d = e.target.closest?.('[data-sec]'); if (d) S.sec.set(d.dataset.sec, d.open); }, true);
   // Selects / checkboxes / images may change which fields are visible.
   el.addEventListener('change', (e) => {
+    if (e.target.closest('.rte')) return;   // the text editor's own menus and popovers never change which fields show
     if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox' || e.target.dataset.k === 'image' || e.target.dataset.k === 'src') renderPanel();
     else if (e.target.dataset.k && def(find(S.sel)?.node.type).fields[e.target.dataset.k]?.type === 'image') renderPanel();
   });
