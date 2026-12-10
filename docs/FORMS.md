@@ -16,7 +16,7 @@ Add a **Form** element (Basic group). It starts with Name, Email, Message and a 
 - **Required**, length limits, number/date ranges and patterns are checked in the browser before anything is sent. Without JavaScript the browser's own checks still apply.
 - Every field needs a **label**. Use "Hide the label visually" for a design without visible labels; screen readers still read it.
 - **Placeholder** is for an example, never the label.
-- Spam: a hidden trap field is on by default. Bots fill it in and the service drops the message. For more, use the service's own spam settings.
+- Spam checks, none needing an account: a hidden trap field (on by default); a speed check that turns back answers sent within 3 seconds of the page loading (on by default); and an optional question such as "What is 3 + 4?". These stop bulk bots, not a determined one, since the page is readable. For more, use the service's own spam settings.
 - After sending, the visitor sees your **thank-you message** in place, or goes to a page you choose.
 
 ## Privacy

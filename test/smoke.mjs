@@ -240,6 +240,11 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
       /E&quot;mail &lt;x&gt;/.test(a.html) &&
       a.ctx.hasForm,
   );
+  const q = render({ send: 'formspree', formspree_id: 'abcd1234', question: 'What is 3 + 4?', answer: ' Seven ' }).html;
+  ok(
+    'form: spam question and speed check',
+    /data-kumi-answer="seven"/.test(q) && /data-kumi-min="3"/.test(q) && /What is 3 \+ 4\?/.test(q),
+  );
   ok(
     'form: no service id gives a warning and no action',
     render({ send: 'formspree' }).warnings.some((w) => /Formspree/.test(w)),
