@@ -133,7 +133,6 @@ const MAP = {
   overlay: () => ['@global-gutter', '@border-rounded-border-radius', ...TEXT.slice(0, 3)],
   gallery: () => ['@border-rounded-border-radius', '@global-gutter'],
   slideshow: () => ['@border-rounded-border-radius'],
-  sublayout: () => LAYOUT,
   site_title: () => ['@base-heading-font-family', '@base-heading-font-weight', '@global-emphasis-color', ...TEXT.slice(0, 3)],
   logo: () => [],
   code: () => ['@global-font-size', '@global-border', '@global-muted-background'],

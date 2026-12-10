@@ -228,7 +228,6 @@ const EL_SVG = {
   image: '<rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="6" cy="7" r="1.2"/><path d="M2.5 12l3.5-3 3 2.5 2-1.5 2.5 2"/>',
   divider: '<path d="M2 8h12"/>',
   icon: '<path d="M8 2l1.8 3.7 4 .6-2.9 2.8.7 4L8 11.2 4.4 13.1l.7-4L2.2 6.3l4-.6z"/>',
-  sublayout: '<rect x="2" y="2" width="12" height="12" rx="1.5"/><path d="M8 2v12M2 8h12"/>',
   panel: '<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M5 6.5h6M5 9.5h4"/>',
   overlay: '<rect x="2" y="3" width="12" height="10" rx="1.5"/><rect x="4.5" y="8" width="7" height="3" rx=".8"/>',
   video: '<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M6.8 6l3 2-3 2z"/>',
@@ -347,7 +346,8 @@ function renderTree() {
         });
         rows.push(`<div class="rowbox ${S.sel === n.id ? 'sel' : ''}">`, rowBar(n, kids));
         rows.push(
-          `<div class="rowgrid ${S.sel === n.id ? 'sel' : ''}" data-rowid="${n.id}" style="grid-template-columns:${wrapCols(kids, fr)}">`,
+          // a row inside a column stacks its columns, which keeps deep nesting readable in the narrow sidebar
+          `<div class="rowgrid ${S.sel === n.id ? 'sel' : ''}${parentType === 'column' ? ' nested' : ''}" data-rowid="${n.id}" style="grid-template-columns:${parentType === 'column' ? 'minmax(0,1fr)' : wrapCols(kids, fr)}">`,
         );
         kids.forEach((col) => {
           const wm = String(col.props?.width_medium || '').replace('-', '/');
@@ -1357,7 +1357,9 @@ function renderPanel() {
   }
   const node = info.node;
   const d = def(node.type);
-  const entries = Object.entries(d.fields).filter(([, f]) => visible(node, f));
+  // A row nested in a column fills that column, so it has no container width or alignment of its own
+  const nestedRow = node.type === 'row' && find(node.id)?.parent?.type === 'column';
+  const entries = Object.entries(d.fields).filter(([k, f]) => visible(node, f) && !(nestedRow && (k === 'width' || k === 'block_align')));
   const tabs = [...new Set(entries.map(([, f]) => f.tab || 'content'))];
   if (!tabs.includes(S.tab)) S.tab = tabs[0] || 'content';
   const par = d.item && info.parent;

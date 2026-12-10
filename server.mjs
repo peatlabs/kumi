@@ -6,7 +6,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { ROOT, SITE, DIST, loadSite, renderPage, readJson, writeJson, listDir, migrateDoc } from './lib/render.mjs';
+import { ROOT, SITE, DIST, loadSite, renderPage, readJson, writeJson, listDir, migrateDoc, migratePresets } from './lib/render.mjs';
 import { listSites, addSite, updateSite, removeSite, activate, initActive, getSite, HOME } from './lib/sites.mjs';
 import * as publisher from './lib/publish.mjs';
 import { schemaForClient } from './lib/elements.mjs';
@@ -373,7 +373,10 @@ const server = http.createServer(async (req, res) => {
         pages: site.pages.map((x) => ({ slug: x.slug, title: x.title })),
         media: listMedia(),
         fonts: listDir('fonts', FONT_EXT),
-        presets: { site: readJson(path.join(SITE, 'presets.json'), []), global: readJson(path.join(ROOT, 'presets.json'), []) },
+        presets: {
+          site: migratePresets(readJson(path.join(SITE, 'presets.json'), [])),
+          global: migratePresets(readJson(path.join(ROOT, 'presets.json'), [])),
+        },
         layouts: readJson(path.join(SITE, 'layouts.json'), []),
         library,
         sitePath: SITE,
