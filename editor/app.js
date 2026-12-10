@@ -614,7 +614,17 @@ const layoutBars = (ws) =>
       return `<i style="flex:${a / b}"></i>`;
     })
     .join('')}</div>`;
+function singleColumnWidthHtml(col) {
+  const opts = (def('column').fields.width_medium?.options || []).filter(([, v]) => v);
+  const cur = col.props?.width_medium || '1-1';
+  return `<div class="field"><label class="lbl">Column width (desktop)</label><select data-colw>${opts
+    .map(([l, v]) => `<option value="${h(v)}" ${v === cur ? 'selected' : ''}>${h(v === '1-1' ? 'Whole' : l)}</option>`)
+    .join('')}</select><div class="hint">This row has one column, so it is hidden in the layout list. Its width is set here.</div></div>`;
+}
+const widthLabel = (w) => (!w || w === '1-1' ? 'Whole' : String(w).replace('-', '/'));
 const layoutName = (cols) => {
+  if (cols.length === 1)
+    return widthLabel(cols[0].props?.width_medium) === 'Whole' ? 'Whole' : `${widthLabel(cols[0].props?.width_medium)} width`;
   const ws = cols.map((c) => c.props?.width_medium || '1-1').join(',');
   return (LAYOUTS.find(([, w]) => w.join(',') === ws) || [cols.length === 1 ? 'Whole' : 'Custom'])[0];
 };
@@ -1358,7 +1368,7 @@ function renderPanel() {
   const par = d.item && info.parent;
   el.innerHTML = `<div class="pane-head">${par ? `<button class="btn small" id="backParent" title="Back to ${h(def(par.type).title)}">← ${h(def(par.type).title)}</button>` : ''}<span class="grow">${h(par ? itemLabel(node, info.index) : d.title)}</span><button class="eye big ${node.props?.hidden ? 'on' : ''}" data-hide title="${node.props?.hidden ? 'Hidden: click to show' : 'Hide'}">◉</button><button class="btn small" id="presetBtn" title="Save this and everything inside it as a preset">☆ Preset</button></div>
     ${tabs.length > 1 ? tabsHtml(tabs, S.tab, 'data-tab') : ''}
-    <div class="fields">${node.type === 'row' && S.tab === 'settings' ? `<div class="layoutbox">${layoutBars((node.children || []).map((c) => c.props?.width_medium || '1-1'))}<small>${layoutName(node.children || [])}</small><button class="btn small" id="changeLayout">Change layout</button></div>` : ''}${
+    <div class="fields">${node.type === 'row' && S.tab === 'settings' ? `<div class="layoutbox">${layoutBars((node.children || []).map((c) => c.props?.width_medium || '1-1'))}<small>${layoutName(node.children || [])}</small><button class="btn small" id="changeLayout">Change layout</button></div>${node.type === 'row' && S.tab === 'settings' && (node.children || []).length === 1 ? singleColumnWidthHtml(node.children[0]) : ''}` : ''}${
       sectionsHtml(
         node,
         entries.filter(([, f]) => (f.tab || 'content') === S.tab),
@@ -1561,6 +1571,11 @@ function setupPanel() {
   );
   // Selects / checkboxes / images may change which fields are visible.
   el.addEventListener('change', (e) => {
+    if (e.target.dataset.colw !== undefined) {
+      const col = find(S.sel)?.node.children?.[0];
+      if (col) setProp(col, 'width_medium', e.target.value === '1-1' ? '' : e.target.value);
+      return renderPanel();
+    }
     if (e.target.closest('.rte')) return; // the text editor's own menus and popovers never change which fields show
     if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox' || e.target.dataset.k === 'image' || e.target.dataset.k === 'src')
       renderPanel();
