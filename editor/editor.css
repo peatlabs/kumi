@@ -883,3 +883,7 @@ details.sec > summary .n { color: var(--muted); font-weight: 400; }
 .imgtools { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #f7f8fa; }
 .imgtools .row2 { display: flex; gap: 6px; align-items: center; }
 .imgest { font-size: 11.5px; color: #444; line-height: 1.4; }
+
+/* Site form: checkboxes sit next to their text instead of stretching to full width */
+#sform label.chk { display: flex; flex-direction: row; align-items: center; gap: 8px; margin-top: 8px; }
+#sform label.chk input[type=checkbox] { width: auto; margin: 0; flex: none; }
