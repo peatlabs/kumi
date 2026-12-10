@@ -63,7 +63,7 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
     d.draggable = true;
     if (used) d.title = 'Already in this menu. You can drag it in again to use it twice.';
     d.innerHTML = `<i class="mb-i mb-${item.type}"></i>${h(text)}${used ? '<small>in menu</small>' : ''}`;
-    d.ondragstart = (e) => { drag = { from: 'tray', item: () => JSON.parse(JSON.stringify(item)) }; e.dataTransfer.effectAllowed = 'copyMove'; e.dataTransfer.setData('text/plain', text); };
+    d.ondragstart = (e) => startDrag(e, d, { from: 'tray', item: () => JSON.parse(JSON.stringify(item)) }); d.ondragend = dragEnd;
     return d;
   };
   const drop = (list, idx) => {
@@ -85,10 +85,37 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
     if (list === bar()) openTop = item.dropdown ? item : openTop && bar().includes(openTop) ? openTop : null;
     drag = null; dirty = true; draw();
   };
-  const target = (el, list, idx) => {
-    el.ondragover = (e) => { e.preventDefault(); e.stopPropagation(); };
-    el.ondrop = (e) => { e.preventDefault(); e.stopPropagation(); drop(list, idx); };
+  // One drop zone per container (the bar, or a dropdown column). The insert position comes from the pointer, the container lights up,
+  // and the items next to the gap slide apart so you can see exactly where the item will land.
+  const clearGap = () => ov.querySelectorAll('.mb-gap-before,.mb-gap-end,.over').forEach((x) => x.classList.remove('mb-gap-before', 'mb-gap-end', 'over'));
+  const zone = (el, list, axis, sel2) => {
+    const where = (e) => {
+      const kids = [...el.querySelectorAll(sel2)].filter((k) => !k.classList.contains('dragging'));
+      let at = kids.length;
+      for (let n = 0; n < kids.length; n++) {
+        const r = kids[n].getBoundingClientRect();
+        if ((axis === 'x' ? e.clientX : e.clientY) < (axis === 'x' ? r.left + r.width / 2 : r.top + r.height / 2)) { at = n; break; }
+      }
+      const before = kids[at] || null;
+      // translate the index among visible kids back to the real list index
+      let idx = list.length;
+      if (before) idx = Number(before.dataset.i);
+      return { idx, before };
+    };
+    el.ondragover = (e) => {
+      if (!drag) return;
+      e.preventDefault(); e.stopPropagation();
+      e.dataTransfer.dropEffect = drag.from === 'tray' ? 'copy' : 'move';
+      const w = where(e);
+      clearGap();
+      el.classList.add('over');
+      (w.before ? w.before.classList.add('mb-gap-before') : el.classList.add('mb-gap-end'));
+    };
+    el.ondragleave = (e) => { if (!el.contains(e.relatedTarget)) clearGap(); };
+    el.ondrop = (e) => { e.preventDefault(); e.stopPropagation(); const w = where(e); clearGap(); drop(list, w.idx); };
   };
+  const dragEnd = () => { clearGap(); ov.querySelectorAll('.dragging').forEach((x) => x.classList.remove('dragging')); ov.classList.remove('mb-dragging'); };
+  const startDrag = (e, el, d) => { e.stopPropagation(); drag = d; e.dataTransfer.effectAllowed = 'copyMove'; try { e.dataTransfer.setData('text/plain', 'menu'); } catch {} setTimeout(() => { el.classList.add('dragging'); ov.classList.add('mb-dragging'); }, 0); };
 
   const drawTray = (t) => {
     t.innerHTML = '';
@@ -121,15 +148,14 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
       d.className = `mb-top${sel?.item === i ? ' sel' : ''}${openTop === i ? ' open' : ''}`;
       d.draggable = true; d.innerHTML = topLabel(i);
       d.onclick = () => { sel = { item: i, list: bar() }; openTop = i.dropdown ? i : null; draw(); };
-      d.ondragstart = (e) => { e.stopPropagation(); drag = { from: 'bar', list: bar(), i: n }; };
-      target(d, bar(), n); el.appendChild(d);
+      d.dataset.i = n; d.ondragstart = (e) => startDrag(e, d, { from: 'bar', list: bar(), i: n }); d.ondragend = dragEnd;
+      el.appendChild(d);
     });
     const end = document.createElement('span'); end.className = 'mb-end'; end.textContent = bar().length ? '' : 'Drag pages here to build your menu'; el.appendChild(end);
     const al = alignOf(cur);
-    if (al !== 'left') { const f = document.createElement('span'); f.className = 'mb-end'; el.insertBefore(f, el.firstChild); target(f, bar(), 0); }
+    if (al !== 'left') { const f = document.createElement('span'); f.className = 'mb-end'; el.insertBefore(f, el.firstChild); }
     if (al === 'right' && bar().length) end.style.flex = '0 0 0';
-    el.ondragover = (e) => { e.preventDefault(); el.classList.add('over'); }; el.ondragleave = () => el.classList.remove('over');
-    el.ondrop = (e) => { e.preventDefault(); el.classList.remove('over'); drop(bar(), bar().length); };
+    zone(el, bar(), 'x', '.mb-top');
     b.appendChild(el);
   };
 
@@ -148,11 +174,10 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
         it.draggable = true;
         it.innerHTML = x.type === 'spacer' ? '<span class="mb-dim">Spacer</span>' : x.type === 'divider' ? '<span class="mb-hr"></span>' : x.type === 'image' ? (x.src ? `<img src="/${h(x.src.replace(/^\//, ''))}" alt="">` : '<span class="mb-dim">Image (choose below)</span>') : `<i class="mb-i mb-${x.type}"></i><span>${h(label(x))}</span>`;
         it.onclick = (e) => { e.stopPropagation(); sel = { item: x, list: cell }; draw(); };
-        it.ondragstart = (e) => { e.stopPropagation(); drag = { from: 'cell', list: cell, i: n }; };
-        target(it, cell, n); c.appendChild(it);
+        it.dataset.i = n; it.ondragstart = (e) => startDrag(e, it, { from: 'cell', list: cell, i: n }); it.ondragend = dragEnd;
+        c.appendChild(it);
       });
-      c.ondragover = (e) => { e.preventDefault(); c.classList.add('over'); }; c.ondragleave = () => c.classList.remove('over');
-      c.ondrop = (e) => { e.preventDefault(); c.classList.remove('over'); drop(cell, cell.length); };
+      zone(c, cell, 'y', '.mb-it');
       g.appendChild(c);
     });
     s.appendChild(g);
