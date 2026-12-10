@@ -1125,6 +1125,7 @@ function postSelect(scroll) {
 
 const effective = (node, k) => (k in (node.props || {}) ? node.props[k] : (def(node.type).defaults?.[k] ?? ''));
 function visible(node, f) {
+  if (f.srcExt && !new RegExp(`\\.${f.srcExt}$`, 'i').test(String(effective(node, 'src') || ''))) return false;
   if (!f.showIf) return true;
   return Object.entries(f.showIf).every(([k, v]) => {
     const cur = effective(node, k);
