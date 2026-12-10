@@ -4972,3 +4972,76 @@ details.sec > summary .n {
   padding: 10px;
   border-radius: 6px;
 }
+
+/* Free image search (media browser) */
+.freeimgs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.fi-bar {
+  display: flex;
+  gap: 6px;
+}
+.fi-bar input {
+  flex: 1;
+  min-width: 0;
+}
+.fi-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  font-size: 12px;
+}
+.fi-filters label {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.fi-err {
+  color: #b3261e;
+  margin: 0;
+  font-size: 12px;
+}
+.media-grid .fi img {
+  height: 110px;
+}
+.media-grid .fi .cap {
+  padding: 4px 6px 6px;
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.media-grid .fi .cap b {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.media-grid .fi .cap span {
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.media-grid .fi .needs {
+  font-style: normal;
+  color: #8a5a00;
+}
+.media-grid .fi.busy {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.fi-pager {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.fi-filters select {
+  width: auto;
+}

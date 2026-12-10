@@ -144,6 +144,74 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   if (st) fs.rmSync(st.dist, { recursive: true, force: true });
 }
 
+// Free images (offline checks): credits, and downloads that must never reach the user's own network.
+{
+  const ov = await import(pathToFileURL(path.join(ROOT, 'lib/openverse.mjs')));
+  ok(
+    'credit needed for CC BY, not for CC0 or public domain',
+    ov.creditRequired('by') && ov.creditRequired('by-sa') && !ov.creditRequired('cc0') && !ov.creditRequired('pdm'),
+  );
+  ok(
+    'private addresses are recognised',
+    ['127.0.0.1', '10.1.2.3', '192.168.0.9', '172.20.0.1', '169.254.1.1', '::1', 'fd00::1', '::ffff:10.0.0.1'].every(ov.isPrivateAddress) &&
+      !ov.isPrivateAddress('93.184.216.34'),
+  );
+  const refused = async (u) => {
+    try {
+      await ov.download(u);
+      return false;
+    } catch {
+      return true;
+    }
+  };
+  ok(
+    'downloads refuse http, private numbers, localhost and logins in the address',
+    (
+      await Promise.all(
+        [
+          'http://example.com/a.jpg',
+          'https://127.0.0.1/a.jpg',
+          'https://localhost/a.jpg',
+          'https://user:pw@example.com/a.jpg',
+          'file:///etc/passwd',
+        ].map(refused),
+      )
+    ).every(Boolean),
+  );
+  const { ELEMENTS } = await import(pathToFileURL(path.join(ROOT, 'lib/elements.mjs')));
+  const credit = {
+    'x.jpg': {
+      title: 'Sea',
+      creator: 'A <b>',
+      creator_url: 'javascript:alert(1)',
+      license: 'by',
+      license_version: '2.0',
+      license_url: 'https://creativecommons.org/licenses/by/2.0/',
+      landing: 'https://example.com/p',
+    },
+  };
+  const draw = (props, credits = credit, settings = {}) =>
+    ELEMENTS.image.render(
+      { src: 'media/x.jpg', alt: 'sea', ...props },
+      { site: { credits, settings }, url: (u) => u, warnings: [] },
+      { id: 'n1' },
+    );
+  const cap = draw({});
+  ok(
+    'image credit: caption below by default, text escaped, unsafe links dropped',
+    /<figcaption/.test(cap) && /A &lt;b&gt;/.test(cap) && !/javascript:/.test(cap) && /CC BY 2\.0/.test(cap),
+  );
+  ok(
+    'image credit: corner box when chosen',
+    /tm-credit-corner/.test(draw({}, credit, { creditStyle: 'corner' })) && /tm-credit-corner/.test(draw({ credit: 'corner' })),
+  );
+  ok(
+    'image credit: none when credited elsewhere or not needed',
+    !/figcaption|tm-credit/.test(draw({ credit: 'elsewhere' })) &&
+      !/figcaption|tm-credit/.test(draw({}, { 'x.jpg': { ...credit['x.jpg'], license: 'cc0' } })),
+  );
+}
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

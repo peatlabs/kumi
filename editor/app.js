@@ -1125,6 +1125,7 @@ function postSelect(scroll) {
 
 const effective = (node, k) => (k in (node.props || {}) ? node.props[k] : (def(node.type).defaults?.[k] ?? ''));
 function visible(node, f) {
+  if (f.hasCredit && !S.media.find((m) => m.path === effective(node, 'src'))?.credit) return false;
   if (f.srcExt && !new RegExp(`\\.${f.srcExt}$`, 'i').test(String(effective(node, 'src') || ''))) return false;
   if (!f.showIf) return true;
   return Object.entries(f.showIf).every(([k, v]) => {
@@ -1661,7 +1662,11 @@ function setupPanel() {
     if (pick) {
       const v = await pickMedia();
       if (v) {
-        setProp(find(S.sel).node, pick.dataset.pick, v);
+        const node = find(S.sel).node;
+        setProp(node, pick.dataset.pick, v);
+        // a free image brings its title: offer it as the starting alt text, to be edited
+        const title = S.credits?.[v.replace(/^media\//, '')]?.title;
+        if (node.type === 'image' && pick.dataset.pick === 'src' && title && !node.props?.alt) setProp(node, 'alt', title);
         renderPanel();
       }
       return;
@@ -1723,10 +1728,78 @@ function pickVariable() {
   });
 }
 
-function mediaGrid() {
+function ownMediaGrid() {
   const isImg = (f) => /\.(png|jpe?g|gif|webp|avif|svg|ico)$/i.test(f);
   return `<div class="dropzone" id="dz">Drop files here or <label style="color:var(--accent);cursor:pointer;text-decoration:underline">browse<input type="file" id="upl" multiple hidden></label><br><small>Files are stored in <code>site/media/</code> and copied to the built site.</small></div>
   <div class="media-grid">${S.media.map((f) => `<div class="m" data-path="${h(f.path)}">${isImg(f.name) ? `<img src="/${h(f.path)}" alt="" loading="lazy">` : `<div class="ph">${h(f.name.split('.').pop())}</div>`}<div class="nm" title="${h(f.name)}">${h(f.name)}</div><button class="x" data-del="${h(f.name)}" title="Delete">✕</button></div>`).join('') || '<div class="empty">No media yet.</div>'}</div>`;
+}
+const FREE = { q: '', page: 1, results: null, pages: 0, total: 0, sa: false, shape: '', size: '', svg: false, busy: false, error: '' };
+function mediaGrid() {
+  if (S.settings?.freeImages === false && S.mtab === 'free') S.mtab = 'mine';
+  const free = S.settings?.freeImages !== false;
+  const tabs = free
+    ? `<div class="stabs inline"><button type="button" data-mtab="mine" class="${S.mtab !== 'free' ? 'on' : ''}">Your media</button><button type="button" data-mtab="free" class="${S.mtab === 'free' ? 'on' : ''}">Free images</button></div>`
+    : '';
+  return `${tabs}${S.mtab === 'free' && free ? freeImagesHtml() : ownMediaGrid()}`;
+}
+const LICENSE_NAME = { cc0: 'CC0', pdm: 'Public domain', by: 'CC BY', 'by-sa': 'CC BY-SA' };
+function freeImagesHtml() {
+  const f = FREE;
+  const card = (r) => `<div class="m fi" data-fid="${h(r.id)}" title="${h(r.title)}">
+      <img alt="" data-thumb="${h(r.id)}" loading="lazy"><div class="cap"><b>${h(r.title)}</b><span>${h(r.creator || 'Unknown')} · ${h(LICENSE_NAME[r.license] || r.license)}</span>${r.license === 'cc0' || r.license === 'pdm' ? '' : '<em class="needs">credit needed</em>'}</div></div>`;
+  return `<div class="freeimgs">
+    <form class="fi-bar" data-fisearch>
+      <input name="q" value="${h(f.q)}" placeholder="Search free photos, art and drawings…" aria-label="Search free images" autocomplete="off">
+      <button class="btn primary" type="submit">Search</button>
+    </form>
+    <div class="fi-filters">
+      <select data-fif="shape" aria-label="Shape"><option value="">Any shape</option><option value="wide" ${f.shape === 'wide' ? 'selected' : ''}>Wide</option><option value="tall" ${f.shape === 'tall' ? 'selected' : ''}>Tall</option><option value="square" ${f.shape === 'square' ? 'selected' : ''}>Square</option></select>
+      <select data-fif="size" aria-label="Size"><option value="">Any size</option><option value="large" ${f.size === 'large' ? 'selected' : ''}>Large only</option></select>
+      <label><input type="checkbox" data-fif="svg" ${f.svg ? 'checked' : ''}> Drawings (SVG)</label>
+      <label><input type="checkbox" data-fif="sa" ${f.sa ? 'checked' : ''}> Include CC BY-SA</label>
+    </div>
+    <p class="hint">Only images that are free to use, including on commercial sites. CC0 and public domain need no credit; CC BY needs the creator credited, and Kumi adds the credit to the page for you. Searches go to openverse.org. You are responsible for checking the license on the image's own page.</p>
+    ${f.error ? `<p class="fi-err">${h(f.error)}</p>` : ''}
+    ${f.busy ? '<p class="hint">Searching…</p>' : f.results ? (f.results.length ? `<div class="media-grid">${f.results.map(card).join('')}</div><div class="fi-pager"><button type="button" class="btn small" data-fipage="-1" ${f.page <= 1 ? 'disabled' : ''}>Previous</button><span>Page ${f.page} of ${Math.max(1, f.pages)} · ${f.total.toLocaleString()} found</span><button type="button" class="btn small" data-fipage="1" ${f.page >= f.pages ? 'disabled' : ''}>Next</button></div>` : '<p class="hint">Nothing found. Try other words.</p>') : ''}
+  </div>`;
+}
+async function freeSearch(root_, refresh, page = 1) {
+  FREE.page = page;
+  FREE.busy = true;
+  FREE.error = '';
+  refresh();
+  try {
+    const q = new URLSearchParams({
+      q: FREE.q,
+      page: String(page),
+      sa: FREE.sa ? '1' : '0',
+      shape: FREE.shape,
+      size: FREE.size,
+      svg: FREE.svg ? '1' : '0',
+    });
+    const d = await api(`/api/openverse/search?${q}`);
+    FREE.results = d.results;
+    FREE.pages = d.pages;
+    FREE.total = d.total;
+  } catch (e) {
+    FREE.error = e.message;
+    FREE.results = null;
+  }
+  FREE.busy = false;
+  refresh();
+}
+// Thumbnails come through Kumi's own server (the editor page can only load images from itself), one at a time.
+async function loadThumbs(root_) {
+  for (const img of root_.querySelectorAll('img[data-thumb]')) {
+    try {
+      const r = await fetch(`/api/openverse/thumb?id=${encodeURIComponent(img.dataset.thumb)}`, {
+        headers: { 'X-Kumi-Token': TOKEN, ...(S.siteId ? { 'X-Kumi-Site': S.siteId } : {}) },
+      });
+      if (r.ok && img.isConnected) img.src = URL.createObjectURL(await r.blob());
+    } catch {
+      /* the card still shows its title */
+    }
+  }
 }
 async function upload(files) {
   for (const f of files) {
@@ -1750,6 +1823,54 @@ function wireMedia(root_, onPick) {
     wire();
   };
   const wire = () => {
+    root_.querySelectorAll('[data-mtab]').forEach((b) => {
+      b.onclick = () => {
+        S.mtab = b.dataset.mtab;
+        refresh();
+      };
+    });
+    if (S.mtab === 'free' && S.settings?.freeImages !== false) {
+      const form = root_.querySelector('[data-fisearch]');
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        FREE.q = form.q.value.trim();
+        if (FREE.q) freeSearch(root_, refresh, 1);
+      };
+      root_.querySelectorAll('[data-fif]').forEach((el) => {
+        el.onchange = () => {
+          FREE[el.dataset.fif] = el.type === 'checkbox' ? el.checked : el.value;
+          if (FREE.q) freeSearch(root_, refresh, 1);
+        };
+      });
+      root_.querySelectorAll('[data-fipage]').forEach((b) => {
+        b.onclick = () => freeSearch(root_, refresh, FREE.page + +b.dataset.fipage);
+      });
+      root_.querySelectorAll('.fi').forEach((card) => {
+        card.onclick = async () => {
+          if (card.classList.contains('busy')) return;
+          card.classList.add('busy');
+          try {
+            const d = await api('/api/openverse/import', { method: 'POST', body: JSON.stringify({ id: card.dataset.fid }) });
+            S.media = d.media;
+            toast(
+              d.credit.license === 'cc0' || d.credit.license === 'pdm'
+                ? 'Added to your media'
+                : 'Added to your media. Kumi will show the credit with it.',
+            );
+            if (onPick) onPick(d.path);
+            else {
+              S.mtab = 'mine';
+              refresh();
+            }
+          } catch (e) {
+            card.classList.remove('busy');
+            toast(e.message, true);
+          }
+        };
+      });
+      loadThumbs(root_);
+      return;
+    }
     const dz = root_.querySelector('#dz');
     root_.querySelector('#upl').onchange = async (e) => {
       await upload(e.target.files);
@@ -1934,6 +2055,8 @@ function openSettings(tab = 'site') {
         <div class="field check"><label><input type="checkbox" data-sc="imgRetina" ${s.imgRetina !== false ? 'checked' : ''}> Retina (2×) copy when the original is big enough</label></div>
         <div class="field"><label class="lbl">Maximum width (px)</label><input data-s="imgMaxWidth" type="number" min="400" max="8000" value="${h(s.imgMaxWidth || 2000)}"><div class="hint">Applies to full-width and background pictures, and anything without a set width.</div></div>
         <div class="field"><button class="btn small" type="button" data-estall>Estimate all images</button> <span class="hint" id="estallout"></span></div>
+        <div class="field check"><label><input type="checkbox" data-sc="freeImages" ${s.freeImages !== false ? 'checked' : ''}> Free image search in the media browser (searches go to openverse.org)</label></div>
+        <div class="field"><label class="lbl">Photo credit style</label><select data-s="creditStyle"><option value="caption" ${s.creditStyle !== 'corner' ? 'selected' : ''}>Caption below the image</option><option value="corner" ${s.creditStyle === 'corner' ? 'selected' : ''}>Small box in the bottom right corner</option></select><div class="hint">For free images whose license asks for a credit. Each image can override this.</div></div>
         <div class="field check"><label><input type="checkbox" data-sc="pruneMedia" ${s.pruneMedia !== false ? 'checked' : ''}> Leave out files in <code>media/</code> that nothing uses</label></div>
         <div class="field"><label class="lbl">Allowed external hosts</label><input data-s="externalOk" value="${h(s.externalOk || '')}" placeholder="gc.zgo.at, www.youtube-nocookie.com"><div class="hint">Everything is served from your own site. If the build finds a script, style, image or frame loaded from another host, it warns you, unless the host is listed here.</div></div></div>`;
     } else if (tab === 'seo') {

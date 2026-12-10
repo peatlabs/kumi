@@ -6,6 +6,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import * as openverse from './lib/openverse.mjs';
 import { ROOT, SITE, DIST, loadSite, renderPage, readJson, writeJson, listDir, migrateDoc, migratePresets } from './lib/render.mjs';
 import { listSites, addSite, updateSite, removeSite, activate, initActive, getSite, HOME } from './lib/sites.mjs';
 import * as publisher from './lib/publish.mjs';
@@ -81,13 +82,14 @@ const safeFile = (s) => path.basename(String(s || '')).replace(/[^\w.\- ]+/g, '_
 const pagePath = (slug) => path.join(SITE, 'pages', `${slug.replace(/\//g, '__')}.json`);
 
 function listMedia() {
+  const credits = openverse.readCredits(SITE);
   const dir = path.join(SITE, 'media');
   fs.mkdirSync(dir, { recursive: true });
   return fs
     .readdirSync(dir)
     .filter((f) => IMG_EXT.test(f))
     .sort()
-    .map((f) => ({ name: f, path: `media/${f}`, size: fs.statSync(path.join(dir, f)).size }));
+    .map((f) => ({ name: f, path: `media/${f}`, size: fs.statSync(path.join(dir, f)).size, credit: !!credits[f] }));
 }
 
 function serveFile(res, file) {
@@ -589,6 +591,39 @@ const server = http.createServer(async (req, res) => {
       fs.mkdirSync(path.join(SITE, 'media'), { recursive: true });
       fs.writeFileSync(path.join(SITE, 'media', name), await readBody(req));
       return send(res, 200, { ok: true, media: listMedia() });
+    }
+    if (p.startsWith('/api/openverse/')) {
+      if (readJson(path.join(SITE, 'settings.json'), {}).freeImages === false)
+        return send(res, 403, { error: 'Free image search is turned off in Site settings.' });
+      try {
+        if (p === '/api/openverse/search' && req.method === 'GET') {
+          const q = url.searchParams;
+          return send(
+            res,
+            200,
+            await openverse.search({
+              q: q.get('q'),
+              page: q.get('page'),
+              shareAlike: q.get('sa') === '1',
+              shape: q.get('shape') || '',
+              size: q.get('size') || '',
+              svg: q.get('svg') === '1',
+            }),
+          );
+        }
+        if (p === '/api/openverse/thumb' && req.method === 'GET') {
+          const t = await openverse.thumbnail(String(url.searchParams.get('id') || ''));
+          res.writeHead(200, { 'Content-Type': t.type, 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+          return res.end(t.body);
+        }
+        if (p === '/api/openverse/import' && req.method === 'POST') {
+          const b = await json(req);
+          const got = await openverse.importImage(SITE, String(b.id || ''));
+          return send(res, 200, { ok: true, ...got, media: listMedia() });
+        }
+      } catch (e) {
+        return send(res, 502, { error: e.message });
+      }
     }
     if (p === '/api/about' && req.method === 'GET') {
       const name = url.searchParams.get('license');

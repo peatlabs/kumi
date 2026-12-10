@@ -12,6 +12,8 @@ Kumi is a local app. Its editor server listens on `127.0.0.1` only, and every re
 - external programs (`git`, `zip`, `security`) are started with argument lists, never through a shell;
 - FTP and SFTP passwords are kept in the macOS Keychain, never in a file.
 
+Free image downloads only come from addresses Openverse returns. They must be https, are checked against private and local network addresses (also when the connection is made, and after redirects), accept only picture types, and are capped at 25 MB.
+
 Add-ons (see `docs/ADD-ONS.md`) are code that runs with your permissions. They load only from Kumi's own library folder, never from a site folder.
 
 ## Known limits
