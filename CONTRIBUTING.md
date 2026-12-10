@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping. Issues and pull requests are welcome.
+Thanks for helping. Issues and pull requests are welcome. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 1. `npm install`, then `npm test` and `npx eslint .` before sending a change. `npm run format` applies the code style.
 2. Keep changes focused, and say what you changed and why.

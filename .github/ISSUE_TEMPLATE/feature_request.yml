@@ -1,0 +1,18 @@
+name: Feature request
+description: Suggest an idea
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the problem first. A solution is welcome but optional.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Idea
+  - type: markdown
+    attributes:
+      value: Kumi aims to stay small, with flat-file sites and no database, logins or CMS. Ideas that fit that scope are the easiest to accept.

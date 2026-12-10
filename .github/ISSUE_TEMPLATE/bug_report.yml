@@ -1,0 +1,31 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open a site\n2. ..."
+  - type: dropdown
+    id: where
+    attributes:
+      label: How are you running Kumi?
+      options: [Desktop app, 'npm start in a browser', Build from the command line, Other]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and system
+      description: The version is in the About window. Add your OS and Node.js version.
+  - type: markdown
+    attributes:
+      value: Please don't paste passwords, tokens or private site content. For security problems, use a private security advisory instead of an issue.
