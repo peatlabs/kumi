@@ -12,7 +12,9 @@ Add-on files are small JS modules, shaped like the built-in elements:
 
 ```js
 export default (kit) => ({
-  id: 'my_thing', title: 'My thing', group: 'basic',
+  id: 'my_thing',
+  title: 'My thing',
+  group: 'basic',
   fields: { text: kit.txt('Text') },
   render: (p, ctx) => `<p>${kit.esc(p.text)}</p>`,
 });
