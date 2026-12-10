@@ -1,50 +1,246 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kumi</title>
-<link rel="stylesheet" href="/editor/editor.css">
-</head>
-<body>
-<div id="app">
-  <header id="topbar">
-    <div class="tg">
-      <div class="menuwrap"><button id="siteBtn" class="btn ghost sitebtn" aria-haspopup="menu" aria-expanded="false" title="Switch or manage sites"><span id="siteName">Kumi</span><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button></div>
-      <select id="docSelect" title="Page / header / footer"></select>
-      <button id="openSettings" class="btn ghost" title="Site settings"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1"/></svg><span class="tl">Site settings</span></button>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kumi</title>
+    <link rel="stylesheet" href="/editor/editor.css" />
+  </head>
+  <body>
+    <div id="app">
+      <header id="topbar">
+        <div class="tg">
+          <div class="menuwrap">
+            <button id="siteBtn" class="btn ghost sitebtn" aria-haspopup="menu" aria-expanded="false" title="Switch or manage sites">
+              <span id="siteName">Kumi</span
+              ><svg
+                viewBox="0 0 16 16"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M4 6l4 4 4-4" />
+              </svg>
+            </button>
+          </div>
+          <select id="docSelect" title="Page / header / footer"></select>
+          <button id="openSettings" class="btn ghost" title="Site settings">
+            <svg
+              viewBox="0 0 16 16"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="8" cy="8" r="2.2" />
+              <path
+                d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1"
+              /></svg
+            ><span class="tl">Site settings</span>
+          </button>
+        </div>
+        <div class="tg">
+          <div class="seg" id="devices">
+            <button data-w="100%" class="on" title="Desktop" aria-label="Desktop">
+              <svg
+                viewBox="0 0 16 16"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="1.8" y="2.8" width="12.4" height="8.4" rx="1.2" />
+                <path d="M5.5 14h5M8 11.2V14" />
+              </svg>
+            </button>
+            <button data-w="820px" title="Tablet" aria-label="Tablet">
+              <svg
+                viewBox="0 0 16 16"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="3.2" y="1.8" width="9.6" height="12.4" rx="1.4" />
+                <path d="M7 12h2" />
+              </svg>
+            </button>
+            <button data-w="390px" title="Mobile" aria-label="Mobile">
+              <svg
+                viewBox="0 0 16 16"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="4.6" y="1.8" width="6.8" height="12.4" rx="1.4" />
+                <path d="M7.2 12h1.6" />
+              </svg>
+            </button>
+          </div>
+          <button id="openLive" class="btn ghost" title="Open the saved page as it will be built, in its own tab">
+            <svg
+              viewBox="0 0 16 16"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9.5 2.5h4v4M13.5 2.5L7.5 8.5M12 9.5v3a1.2 1.2 0 01-1.2 1.2H3.5A1.2 1.2 0 012.3 12.5V5.2A1.2 1.2 0 013.5 4h3" /></svg
+            ><span class="tl">Live</span>
+          </button>
+          <button id="claudeConn" class="btn ghost" title="Let Claude build in this app">
+            <svg
+              viewBox="0 0 16 16"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M8 1.8l1.3 3.6 3.6 1.3-3.6 1.3L8 11.6 6.7 8 3.1 6.7l3.6-1.3zM12.5 10.5l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z"
+              /></svg
+            ><span class="tl">Claude</span>
+          </button>
+          <button id="a11y" class="btn ghost" title="Check every page for accessibility problems">
+            <svg
+              viewBox="0 0 16 16"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="8" cy="3.2" r="1.3" />
+              <path d="M2.8 5.6h10.4M8 5.6v3.2M5.4 14l2.6-5.2 2.6 5.2" /></svg
+            ><span class="tl">Accessibility</span>
+          </button>
+        </div>
+        <div class="tg">
+          <button id="undo" class="btn ghost icon" title="Undo (⌘Z)" aria-label="Undo">
+            <svg
+              viewBox="0 0 16 16"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5.5 3L2.5 6l3 3M2.5 6H10a3.5 3.5 0 010 7H6" />
+            </svg>
+          </button>
+          <button id="redo" class="btn ghost icon" title="Redo (⇧⌘Z)" aria-label="Redo">
+            <svg
+              viewBox="0 0 16 16"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M10.5 3l3 3-3 3M13.5 6H6a3.5 3.5 0 000 7h4" />
+            </svg>
+          </button>
+          <span id="status"></span>
+          <button id="revert" class="btn ghost" title="Discard the unsaved changes to this page" hidden>Revert</button>
+          <button id="save" class="btn">Save</button>
+        </div>
+        <div class="tg">
+          <button id="preflight" class="btn ghost" title="Check the site before it goes live">
+            <svg
+              viewBox="0 0 16 16"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 4.2l1.2 1.2L6.4 3M3 9l1.2 1.2L6.4 8M3 13.8l1.2 1.2M8.5 4.5h5M8.5 9.3h5M8.5 14h5" /></svg
+            ><span class="tl">Preflight</span>
+          </button>
+          <button id="build" class="btn ghost" title="Build the site into its output folder">
+            <svg
+              viewBox="0 0 16 16"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 13l5.5-5.5M9.5 3.2l3.3 3.3-1.7 1.7-3.3-3.3zM8.2 5.5L4.6 9.1" /></svg
+            ><span class="tl">Build site</span>
+          </button>
+          <button id="publish" class="btn primary" title="Send the built site online (set up in the site's Settings)">
+            <svg
+              viewBox="0 0 16 16"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4.8 11.5a3.1 3.1 0 01-.2-6.2 4 4 0 017.7 1.1 2.6 2.6 0 01-.5 5.1M8 14V8M5.8 10L8 7.8 10.2 10" /></svg
+            ><span class="tl">Publish…</span>
+          </button>
+        </div>
+      </header>
+      <aside id="tree"></aside>
+      <div id="splitter" title="Drag to resize (double-click to reset)"></div>
+      <div id="splitter2" title="Drag to resize the editor sidebar (double-click to reset)"></div>
+      <main id="stage">
+        <div id="frameWrap"><iframe id="preview" title="Preview" sandbox="allow-scripts allow-same-origin allow-modals"></iframe></div>
+      </main>
+      <aside id="panel"></aside>
     </div>
-    <div class="tg">
-      <div class="seg" id="devices">
-        <button data-w="100%" class="on" title="Desktop" aria-label="Desktop"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="2.8" width="12.4" height="8.4" rx="1.2"/><path d="M5.5 14h5M8 11.2V14"/></svg></button>
-        <button data-w="820px" title="Tablet" aria-label="Tablet"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="1.8" width="9.6" height="12.4" rx="1.4"/><path d="M7 12h2"/></svg></button>
-        <button data-w="390px" title="Mobile" aria-label="Mobile"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.6" y="1.8" width="6.8" height="12.4" rx="1.4"/><path d="M7.2 12h1.6"/></svg></button>
-      </div>
-      <button id="openLive" class="btn ghost" title="Open the saved page as it will be built, in its own tab"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5L7.5 8.5M12 9.5v3a1.2 1.2 0 01-1.2 1.2H3.5A1.2 1.2 0 012.3 12.5V5.2A1.2 1.2 0 013.5 4h3"/></svg><span class="tl">Live</span></button>
-      <button id="claudeConn" class="btn ghost" title="Let Claude build in this app"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8l1.3 3.6 3.6 1.3-3.6 1.3L8 11.6 6.7 8 3.1 6.7l3.6-1.3zM12.5 10.5l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z"/></svg><span class="tl">Claude</span></button>
-      <button id="a11y" class="btn ghost" title="Check every page for accessibility problems"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="3.2" r="1.3"/><path d="M2.8 5.6h10.4M8 5.6v3.2M5.4 14l2.6-5.2 2.6 5.2"/></svg><span class="tl">Accessibility</span></button>
-    </div>
-    <div class="tg">
-      <button id="undo" class="btn ghost icon" title="Undo (⌘Z)" aria-label="Undo"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 3L2.5 6l3 3M2.5 6H10a3.5 3.5 0 010 7H6"/></svg></button>
-      <button id="redo" class="btn ghost icon" title="Redo (⇧⌘Z)" aria-label="Redo"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 3l3 3-3 3M13.5 6H6a3.5 3.5 0 000 7h4"/></svg></button>
-      <span id="status"></span>
-      <button id="revert" class="btn ghost" title="Discard the unsaved changes to this page" hidden>Revert</button>
-      <button id="save" class="btn">Save</button>
-    </div>
-    <div class="tg">
-      <button id="preflight" class="btn ghost" title="Check the site before it goes live"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.2l1.2 1.2L6.4 3M3 9l1.2 1.2L6.4 8M3 13.8l1.2 1.2M8.5 4.5h5M8.5 9.3h5M8.5 14h5"/></svg><span class="tl">Preflight</span></button>
-      <button id="build" class="btn ghost" title="Build the site into its output folder"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l5.5-5.5M9.5 3.2l3.3 3.3-1.7 1.7-3.3-3.3zM8.2 5.5L4.6 9.1"/></svg><span class="tl">Build site</span></button>
-      <button id="publish" class="btn primary" title="Send the built site online (set up in the site's Settings)"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.8 11.5a3.1 3.1 0 01-.2-6.2 4 4 0 017.7 1.1 2.6 2.6 0 01-.5 5.1M8 14V8M5.8 10L8 7.8 10.2 10"/></svg><span class="tl">Publish…</span></button>
-    </div>
-  </header>
-  <aside id="tree"></aside>
-  <div id="splitter" title="Drag to resize (double-click to reset)"></div>
-  <div id="splitter2" title="Drag to resize the editor sidebar (double-click to reset)"></div>
-  <main id="stage"><div id="frameWrap"><iframe id="preview" title="Preview" sandbox="allow-scripts allow-same-origin allow-modals"></iframe></div></main>
-  <aside id="panel"></aside>
-</div>
-<div id="modal" hidden></div>
-<div id="toast" hidden></div>
-<script type="module" src="/editor/app.js"></script>
-</body>
+    <div id="modal" hidden></div>
+    <div id="toast" hidden></div>
+    <script type="module" src="/editor/app.js"></script>
+  </body>
 </html>
