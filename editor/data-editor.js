@@ -1,3 +1,4 @@
+import { askText } from '/editor/ask.js';
 // Spreadsheet-style editor for <site>/data/*.csv (the Data tab in Site settings).
 const CELL = /^(yes|no|\?|[~+] \S.*)( \[[\w,.-]+\])?$/;
 const VALUE_COLS = ['save', 'mylib', 'knobs', 'audition', 'find', 'load', 'preview', 'sound', 'tags', 'library', 'design'];
@@ -121,7 +122,7 @@ export function mountDataEditor(el, { api, put, toast, h, S }) {
     const grid = parseCsv(await f.text());
     if (!grid.length) return toast('That CSV is empty.', true);
     const base = f.name.replace(/\.csv$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'table';
-    const n = prompt('Table name (letters, numbers, dashes):', base);
+    const n = await askText('Import CSV', 'Table name (letters, numbers, dashes)', base);
     if (!n) return;
     const [head, ...body] = grid;
     try {
@@ -137,8 +138,8 @@ export function mountDataEditor(el, { api, put, toast, h, S }) {
     if (hc) { sel.c = +hc.dataset.hc; el.querySelectorAll('th.selc').forEach((x) => x.classList.remove('selc')); hc.classList.add('selc'); return; }
     if (rn) { sel.r = +rn.dataset.rn; el.querySelectorAll('tr.selr').forEach((x) => x.classList.remove('selr')); rn.closest('tr').classList.add('selr'); return; }
     if (id === 'dtNew') {
-      const n = prompt('New table name (lowercase letters, numbers, dashes):'); if (!n) return;
-      const colsText = prompt('Column names, separated by commas:', 'name,value'); if (!colsText) return;
+      const n = await askText('New table', 'Table name (lowercase letters, numbers, dashes)'); if (!n) return;
+      const colsText = await askText('New table', 'Column names, separated by commas', 'name,value'); if (!colsText) return;
       try { await put(`/api/data/${n}`, { columns: colsText.split(',').map((x) => x.trim()).filter(Boolean), rows: [] }); await loadList(n); } catch (err) { toast(err.message, true); }
     } else if (id === 'dtImport') fileIn.click();
     else if (id === 'dtExport') {
@@ -155,8 +156,8 @@ export function mountDataEditor(el, { api, put, toast, h, S }) {
       const mi = cols.indexOf('maker');
       for (let i = r + 1; i < rows.length; i++) { if (mi >= 0 && rows[i][mi] !== rows[r][mi]) break; rows[i][c] = rows[r][c]; }
       setDirty(true); draw(); focusCell(r, c);
-    } else if (id === 'dtAddCol') { const n = prompt('Column name:'); if (!n) return; cols.push(n.trim()); rows.forEach((r) => r.push('')); setDirty(true); draw(); }
-    else if (id === 'dtRenCol') { if (sel.c < 0) return toast('Click a column heading first.', true); const n = prompt('Rename column:', cols[sel.c]); if (!n) return; cols[sel.c] = n.trim(); setDirty(true); draw(); }
+    } else if (id === 'dtAddCol') { const n = await askText('Add column', 'Column name'); if (!n) return; cols.push(n.trim()); rows.forEach((r) => r.push('')); setDirty(true); draw(); }
+    else if (id === 'dtRenCol') { if (sel.c < 0) return toast('Click a column heading first.', true); const n = await askText('Rename column', 'Column name', cols[sel.c]); if (!n) return; cols[sel.c] = n.trim(); setDirty(true); draw(); }
     else if (id === 'dtDelCol') { if (sel.c < 0) return toast('Click a column heading first.', true); if (!confirm(`Delete column “${cols[sel.c]}”?`)) return; cols.splice(sel.c, 1); rows.forEach((r) => r.splice(sel.c, 1)); sel.c = -1; setDirty(true); draw(); }
   });
 

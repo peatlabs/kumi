@@ -10,6 +10,7 @@ import { openAddresses } from '/editor/addresses-panel.js';
 import { openConnect } from '/editor/connect-panel.js';
 import { checkTree } from '/editor/a11y-checks.js';
 import { richField, mountRich } from '/editor/rich-text.js';
+import { askText } from '/editor/ask.js';
 import { cardsHtml, wire } from '/editor/templates-ui.js';
 import { styleHtml, settingsFor, paintWells, markRef } from '/editor/style-panel.js';
 const $ = (s, el = document) => el.querySelector(s);
@@ -200,6 +201,8 @@ async function loadThemeVals() {
     if (r.values) { S.themeVals = r.values; if (S.left === 'style') paintWells($('#tree'), S.themeVals); }
   } catch {}
 }
+const following = () => localStorage.getItem('pb-follow') === '1';
+const sendFollow = () => $('#preview').contentWindow?.postMessage({ pb: 'follow', on: following() }, '*');
 function renderTree() {
   if (S.left === 'style') return renderStyle();
   const el = $('#tree');
@@ -276,7 +279,7 @@ function renderTree() {
   };
   walk(root(), 0, 'root', null);
   el.classList.toggle('noprev', localStorage.getItem('pb-treeprev') === '0');
-  el.innerHTML = `${leftTabs()}<div class="treebar">${title && title !== 'Layout' ? `<span class="grow tbtitle">${title}</span>` : '<span class="grow"></span>'}<button class="ibtn" id="prevBtn" title="Show or hide the text preview on each card" aria-label="Show or hide the text preview"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h10M3 8h10M3 12h6"/></svg></button><button class="ibtn" id="libBtn" title="Library: saved pages, sections and presets" aria-label="Library"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/></svg></button><button class="btn small primary" id="addRoot">+ Section</button></div>
+  el.innerHTML = `${leftTabs()}<div class="treebar">${title && title !== 'Layout' ? `<span class="grow tbtitle">${title}</span>` : '<span class="grow"></span>'}<button class="ibtn ${following() ? 'on' : ''}" id="linkBtn" title="${following() ? 'Links are active: clicking a link takes you to it. Click to turn off.' : 'Links are off: clicking a link only selects it. Click to turn on.'}" aria-label="Follow links" aria-pressed="${following()}"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5a2.5 2.5 0 003.5 0l2.5-2.5a2.5 2.5 0 00-3.5-3.5l-.8.8M9.5 6.5a2.5 2.5 0 00-3.5 0L3.5 9a2.5 2.5 0 003.5 3.5l.8-.8"/>${following() ? '' : '<path d="M2 14L14 2" stroke-width="1.6"/>'}</svg></button><button class="ibtn" id="prevBtn" title="Show or hide the text preview on each card" aria-label="Show or hide the text preview"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h10M3 8h10M3 12h6"/></svg></button><button class="ibtn" id="libBtn" title="Library: saved pages, sections and presets" aria-label="Library"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/></svg></button><button class="btn small primary" id="addRoot">+ Section</button></div>
     ${rows.join('') || '<div class="empty">Nothing here yet. Add a section to start.</div>'}`;
 }
 
@@ -586,7 +589,7 @@ async function openLibrary(tab = 'pages') {
     if (a === 'savepage' || a === 'savesel') {
       const node = a === 'savesel' ? (S.sel && find(S.sel)?.node.type === 'section' ? find(S.sel).node : null) : null;
       if (a === 'savesel' && !node) return toast('Select a section in the tree first.', true);
-      const name = prompt(a === 'savepage' ? 'Name for this page layout:' : 'Name for this section:', a === 'savepage' ? S.doc.title || S.slug : node.props?.name || 'Section');
+      const name = await askText(a === 'savepage' ? 'Save page layout' : 'Save section', a === 'savepage' ? 'Name for this page layout' : 'Name for this section', a === 'savepage' ? S.doc.title || S.slug : node.props?.name || 'Section', { ok: 'Save' });
       if (!name) return;
       S.layouts.push(a === 'savepage' ? { id: uid(), name, type: 'page', layout: JSON.parse(JSON.stringify(root())), modified: new Date().toISOString() } : { id: uid(), name, type: 'section', node: JSON.parse(JSON.stringify(node)), modified: new Date().toISOString() });
       await persist(); return paint();
@@ -725,6 +728,7 @@ function setupDnd() {
 /* ───────── settings panel ───────── */
 function select(id, { scroll = false } = {}) {
   S.multi.clear();
+  if (id !== S.sel) S.tab = 'content';   // a newly selected element opens on its first tab
   S.sel = id;
   // Reveal the selection in the tree: open every collapsed parent.
   for (let p = id && find(id)?.parent; p; p = find(p.id)?.parent) { S.expanded.add(p.id); S.collapsed.delete(p.id); }
@@ -765,6 +769,7 @@ const infoBtn = (f) => (f.hint ? `<button type="button" class="info" data-info t
 const hintDiv = (f) => (f.hint ? `<div class="hint" hidden>${h(f.hint)}</div>` : '');
 
 function fieldHtml(node, k, f) {
+  if (node.type === 'text' && k === 'format') return '';   // chosen with the Visual / HTML / Markdown tabs of the editor
   const v = effective(node, k);
   const id = `f_${k}`;
   const varBtn = ['text', 'textarea', 'link'].includes(f.type) ? `<button type="button" class="varbtn" data-var="${k}" title="Insert a {{variable}}"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 2.5C4 2.5 4 3.5 4 5s0 2-1.5 3C4 9 4 9.500 4 11s0 2.500 1.500 2.500M10.500 2.500C12 2.500 12 3.500 12 5s0 2 1.500 3c-1.500 1-1.500 1.500-1.500 3s0 2.500-1.500 2.500"/></svg></button>` : '';
@@ -789,7 +794,7 @@ function fieldHtml(node, k, f) {
     case 'menu':
       return row(`<select id="${id}" data-k="${k}">${Object.keys(S.menus).map((m) => `<option ${v === m ? 'selected' : ''}>${h(m)}</option>`).join('')}</select>`);
     case 'textarea':
-      if (f.rich && effective(node, 'format') !== 'markdown') return `<div class="field">${lbl}${richField({ id, k, value: v, rows: f.rows || 8, h, inline: f.rich === 'inline', more: !!f.more })}${hintDiv(f)}</div>`;
+      if (f.rich) { const isMd = node.type === 'text' && k === 'content'; return `<div class="field">${lbl}${richField({ id, k, value: v, rows: f.rows || 8, h, inline: f.rich === 'inline', more: !!f.more, md: isMd, mdOn: isMd && effective(node, 'format') === 'markdown' })}${hintDiv(f)}</div>`; }
       return `<div class="field">${lbl}<div class="infield"><textarea id="${id}" data-k="${k}" rows="${f.rows || 4}" class="${f.mono ? 'mono' : ''}">${h(v)}</textarea>${varBtn}</div>${hintDiv(f)}</div>`;
     case 'offset': {
       const n = parseFloat(v);
@@ -909,7 +914,14 @@ function renderPanel() {
     ${S.tab === 'settings' && !d.item ? styleLinksHtml(node, info) : ''}
     ${d.item && isContainer(node.type) && S.tab === 'content' ? contentHtml(node) : ''}</div>
     <datalist id="pagelist">${S.pages.map((p) => `<option value="${p.slug === 'index' ? '/' : '/' + p.slug}">${h(p.title)}</option>`).join('')}</datalist>`;
-  mountRich(el, { pickMedia });
+  mountRich(el, {
+    pickMedia, vars: variablesList, pickVariable,
+    mdTools: {
+      toMarkdown: (html) => htmlToMarkdown(html),
+      toHtml: async (src) => (await api('/api/markdown', { method: 'POST', body: JSON.stringify({ src }) })).html,
+      setFormat: (fmt) => { const n = find(S.sel)?.node; if (n) change(() => { n.props ||= {}; n.props.format = fmt; }); },
+    },
+  });
 }
 
 // "Colors and fonts for this element come from Style": each name jumps to that setting in the Style tab.
@@ -1882,6 +1894,7 @@ async function boot() {
 
   $('#tree').addEventListener('click', (e) => {
     if (e.target.id === 'addRoot') return addInto(null);
+    if (e.target.closest('#linkBtn')) { localStorage.setItem('pb-follow', following() ? '0' : '1'); sendFollow(); toast(following() ? 'Links are active: clicking one takes you to it.' : 'Links are off: clicking one only selects it.'); return renderTree(); }
     if (e.target.id === 'libBtn') return openLibrary();
     if (e.target.id === 'prevBtn') { localStorage.setItem('pb-treeprev', localStorage.getItem('pb-treeprev') === '0' ? '1' : '0'); return renderTree(); }
     const rl = e.target.closest('[data-relayout]');
@@ -1980,9 +1993,10 @@ async function boot() {
     if (e.data?.pb === 'scroll') S.pvY = e.data.y;
     if (e.data?.pb === 'patched') postSelect(false);
     if (e.data?.pb === 'select' && e.data.id && find(e.data.id)) select(e.data.id);
-    if (e.data?.pb === 'loaded') { S.pvLoaded = true; postSelect(false); applyLiveCss(); }
+    if (e.data?.pb === 'loaded') { S.pvLoaded = true; sendFollow(); postSelect(false); applyLiveCss(); }
     if (e.data?.pb === 'hover') showTip(e.data);
-    if (e.data?.pb === 'nav') navigateTo(e.data.href);
+    if (e.data?.pb === 'linkask') askText('Link', 'Address (https://…, /page or #anchor). Leave empty to remove the link.', e.data.cur || '').then((u) => $('#preview').contentWindow?.postMessage({ pb: 'linkset', url: u === null ? null : u.trim() }, '*'));
+    if (e.data?.pb === 'nav' && following()) navigateTo(e.data.href);
     if (e.data?.pb === 'shared' && (e.data.kind === 'header' || e.data.kind === 'footer')) {
       if (S.dirty && !confirm('You have unsaved changes. Switch anyway?')) return;
       openDoc(e.data.kind);

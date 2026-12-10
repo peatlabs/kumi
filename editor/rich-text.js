@@ -45,6 +45,7 @@ function tidy(html, inline = false) {
   const d = document.createElement('div');
   d.innerHTML = html;
   const swap = (from, to) => d.querySelectorAll(from).forEach((el) => { const n = document.createElement(to); n.innerHTML = el.innerHTML; for (const a of el.attributes) n.setAttribute(a.name, a.value); el.replaceWith(n); });
+  d.querySelectorAll('.pb-var').forEach((el) => el.replaceWith(document.createTextNode(`{{${el.dataset.pbvar}}}`)));
   swap('b', 'strong'); swap('i', 'em'); swap('strike', 's');
   d.querySelectorAll('[style]').forEach((el) => {
     const ta = el.style.textAlign;
@@ -74,6 +75,22 @@ function cleanPaste(html) {
 }
 
 
+// {{name}} shows as a pill in the visual editor and is saved back as plain {{name}}.
+const VARRE = /\{\{\s*([\w.-]+)\s*\}\}/g;
+const escText = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+export const pillHtml = (name, known = []) => `<span class="pb-var${known.length && !known.includes(name) ? ' bad' : ''}" contenteditable="false" data-pbvar="${escText(name)}" title="${escText(`{{${name}}}`)}">${escText(name)}</span>`;
+function pillify(root, known = [], skip = null) {
+  let changed = false;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), hits = [];
+  while (w.nextNode()) { const n = w.currentNode; if (n !== skip && VARRE.test(n.nodeValue) && !n.parentNode.closest('.pb-var, tm-more, [contenteditable="false"]')) hits.push(n); VARRE.lastIndex = 0; }
+  hits.forEach((n) => {
+    const parts = n.nodeValue.split(VARRE), frag = document.createDocumentFragment();
+    parts.forEach((p, i) => { if (i % 2) { const t = document.createElement('template'); t.innerHTML = pillHtml(p, known); frag.appendChild(t.content.firstChild); } else if (p) frag.appendChild(document.createTextNode(p)); });
+    n.replaceWith(frag); changed = true;
+  });
+  return changed;
+}
+
 const POPUP = `<div class="rte-pop" hidden>
   <b>Read more</b>
   <p class="hint">Everything after this point is hidden until the reader clicks.</p>
@@ -87,41 +104,50 @@ const POPUP = `<div class="rte-pop" hidden>
   <div class="pp-row"><button type="button" class="btn small primary" data-pp="apply">Apply</button><button type="button" class="btn small" data-pp="cancel">Cancel</button><span class="grow"></span><button type="button" class="btn small danger" data-pp="remove">Remove</button></div>
 </div>`;
 
+const svg = (d) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICON_LINK = svg('<path d="M6.6 9.4a2.6 2.6 0 003.7 0l2.4-2.4a2.6 2.6 0 00-3.7-3.7l-.8.8M9.4 6.6a2.6 2.6 0 00-3.7 0L3.3 9a2.6 2.6 0 003.7 3.7l.8-.8"/>');
+const ICON_IMG = svg('<rect x="2" y="3" width="12" height="10" rx="1.6"/><circle cx="5.7" cy="6.5" r="1.1"/><path d="M2.6 12l3.6-3.4 2.6 2.4 2-1.8 2.6 2.6"/>');
 const BTN = [
   ['bold', 'B', 'Bold', 'b'], ['italic', 'I', 'Italic', 'i'], ['strikeThrough', 'S', 'Strikethrough', 's'], '|',
   ['insertUnorderedList', '• List', 'Bulleted list'], ['insertOrderedList', '1. List', 'Numbered list'], ['quote', '❝', 'Quote'], '|',
   ['justifyLeft', '⇤', 'Align left'], ['justifyCenter', '↔', 'Align centre'], ['justifyRight', '⇥', 'Align right'], '|',
-  ['link', '🔗', 'Link'], ['image', '🖼', 'Insert image'], ['hr', '—', 'Horizontal line'], ['removeFormat', 'Tx', 'Clear formatting'],
+  ['link', ICON_LINK, 'Link'], ['image', ICON_IMG, 'Insert image'], ['hr', '—', 'Horizontal line'], ['removeFormat', 'Tx', 'Clear formatting'], ['variable', '{ }', 'Insert a {{variable}}'],
 ];
 
-const INLINE_CMDS = new Set(['bold', 'italic', 'strikeThrough', 'link', 'removeFormat']);
-export function richField({ id, k, value, rows = 8, h, inline = false, more = false }) {
+const INLINE_CMDS = new Set(['bold', 'italic', 'strikeThrough', 'link', 'removeFormat', 'variable']);
+export function richField({ id, k, value, rows = 8, h, inline = false, more = false, md = false, mdOn = false }) {
   const bar = (inline ? BTN.filter((b, i, a) => b === '|' ? a[i - 1] !== '|' && i < a.length - 1 && INLINE_CMDS.has(a[i + 1]?.[0]) : INLINE_CMDS.has(b[0])) : BTN).concat(more && !inline ? ['|', ['more', '⋯', 'Read more: hide everything after this point behind a Read More link or button (one per field)']] : []).map((b) => (b === '|' ? '<span class="rte-sep"></span>' : `<button type="button" class="rte-btn${b[3] ? ` rte-${b[3]}` : ''}" data-cmd="${b[0]}" title="${b[2]}">${b[1]}</button>`)).join('');
-  return `<div class="rte${inline ? ' inline' : ''}" data-rte="${k}" data-mode="${lastTab}" ${inline ? 'data-inline="1"' : ''}>
-    <div class="rte-tabs"><button type="button" data-rtab="visual">Visual</button><button type="button" data-rtab="code">HTML</button><span class="grow"></span><button type="button" class="rte-full" data-cmd="fullscreen" title="Full screen">⛶</button></div>
+  return `<div class="rte${inline ? ' inline' : ''}" data-rte="${k}" data-mode="${mdOn ? 'md' : lastTab}" ${inline ? 'data-inline="1"' : ''}>
+    <div class="rte-tabs"><button type="button" data-rtab="visual">Visual</button><button type="button" data-rtab="code">HTML</button>${md ? '<button type="button" data-rtab="md">Markdown</button>' : ''}<span class="grow"></span><button type="button" class="rte-full" data-cmd="fullscreen" title="Full screen">⛶</button></div>
     <div class="rte-bar">${inline ? '' : `<select class="rte-block" title="Paragraph style"><option value="p">Paragraph</option>${[2, 3, 4, 5, 6].map((n) => `<option value="h${n}">Heading ${n}</option>`).join('')}</select>`}${styleSelect(inline)}${bar}
       <select class="rte-chars" title="Special character"><option value="">Ω</option>${['©', '®', '™', '–', '—', '…', '•', '°', '±', '×', '÷', '½', '¼', '¾', '€', '£', '¥', '→', '←', '&nbsp;'].map((c) => `<option value="${c === '&nbsp;' ? ' ' : c}">${c === '&nbsp;' ? 'non-breaking space' : c}</option>`).join('')}</select></div>
     <div class="rte-sbar" hidden><b class="sb-k"></b><span class="sb-chips"></span><input class="sb-add" list="rte-classes" placeholder="+ add class" autocomplete="off" spellcheck="false"><button type="button" class="btn small" data-sb="add">Add</button><span class="grow"></span><button type="button" class="btn small" data-sb="clear"></button></div>
-    <div class="rte-area" contenteditable="true" spellcheck="true" style="min-height:${inline ? 1.6 : rows * 1.5}em">${displayHtml(value, inline)}</div>
+    <div class="rte-area" contenteditable="true" spellcheck="true" style="min-height:${inline ? 1.6 : rows * 1.5}em">${mdOn ? '' : displayHtml(value, inline)}</div>
     <textarea id="${id}" data-k="${k}" rows="${inline ? 2 : rows}" class="mono rte-code">${h(value)}</textarea>
     ${more && !inline ? POPUP : ''}
+    <div class="rte-pop rte-linkpop" hidden>
+      <b>Link</b>
+      <label>Address<input name="href" list="pagelist" placeholder="https://…, /page or #anchor" autocomplete="off" spellcheck="false"></label>
+      <label class="chk"><input type="checkbox" name="blank"> Open in a new tab</label>
+      <div class="pp-row"><button type="button" class="btn small primary" data-lp="apply">Apply</button><button type="button" class="btn small" data-lp="cancel">Cancel</button><span class="grow"></span><button type="button" class="btn small danger" data-lp="remove">Remove link</button></div>
+    </div>
     <datalist id="rte-classes">${ALL_CLASSES.map((c) => `<option value="${c}">`).join('')}</datalist>
   </div>`;
 }
 
 // Wire every .rte inside `root` (call after the panel's HTML is set).
-export function mountRich(root, { pickMedia }) {
+export function mountRich(root, { pickMedia, mdTools = null, vars = () => [], pickVariable = null }) {
   root.querySelectorAll('.rte').forEach((box) => {
     if (box._rte) return;
     box._rte = true;
     const area = box.querySelector('.rte-area'), code = box.querySelector('.rte-code'), blockSel = box.querySelector('.rte-block') || document.createElement('select');
-    const inline = box.dataset.inline === '1', pop = box.querySelector('.rte-pop');
-    const decorate = () => area.querySelectorAll('tm-more').forEach((el) => el.setAttribute('contenteditable', 'false'));
+    const inline = box.dataset.inline === '1', pop = box.querySelector('.rte-pop:not(.rte-linkpop)'), lpop = box.querySelector('.rte-linkpop');
+    const decorate = () => { area.querySelectorAll('tm-more').forEach((el) => el.setAttribute('contenteditable', 'false')); pillify(area, vars()); };
     const moreState = () => { const b = box.querySelector('[data-cmd=more]'); if (b) { const has = !!area.querySelector('tm-more'); b.classList.toggle('on', has); b.title = has ? 'Edit the Read more link or button' : 'Read more: hide everything after this point behind a Read More link or button (one per field)'; } };
     decorate(); moreState();
     let range = null;
     document.execCommand('defaultParagraphSeparator', false, 'p');
-    const mode = (m) => { lastTab = m; box.dataset.mode = m; box.querySelectorAll('[data-rtab]').forEach((b) => b.classList.toggle('on', b.dataset.rtab === m)); };
+    const mode = (m) => { if (m !== 'md') lastTab = m; box.dataset.mode = m; box.querySelectorAll('[data-rtab]').forEach((b) => b.classList.toggle('on', b.dataset.rtab === m)); };
     mode(box.dataset.mode);
     const push = () => { code.value = tidy(area.innerHTML, inline); moreState(); code.dispatchEvent(new Event('input', { bubbles: true })); };
     const pull = () => { area.innerHTML = displayHtml(code.value, inline); decorate(); moreState(); };
@@ -142,7 +168,7 @@ export function mountRich(root, { pickMedia }) {
       const s = getSelection();
       if (!s.rangeCount || !area.contains(s.anchorNode)) return null;
       const r = s.getRangeAt(0), a = elOf(r.startContainer), b = elOf(r.endContainer);
-      const sa = a.closest('span[class]'), sb = b.closest('span[class]');
+      const sa = a.closest('span[class]:not(.pb-var)'), sb = b.closest('span[class]:not(.pb-var)');
       if (sa && sa === sb && area.contains(sa) && !sa.closest('tm-more')) return sa;
       const ba = a.closest(BLOCK_SEL);
       return !inline && ba && ba === b.closest(BLOCK_SEL) && area.contains(ba) && ba.classList.length ? ba : null;
@@ -163,7 +189,7 @@ export function mountRich(root, { pickMedia }) {
     const pieces = (r) => {
       const root = r.commonAncestorContainer.nodeType === 3 ? r.commonAncestorContainer.parentNode : r.commonAncestorContainer;
       const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [];
-      while (w.nextNode()) { const n = w.currentNode; if (r.intersectsNode(n) && n.nodeValue.length && !n.parentNode.closest('tm-more')) nodes.push(n); }
+      while (w.nextNode()) { const n = w.currentNode; if (r.intersectsNode(n) && n.nodeValue.length && !n.parentNode.closest('tm-more, .pb-var')) nodes.push(n); }
       const made = [];
       nodes.forEach((n) => {
         let st = 0, en = n.nodeValue.length;
@@ -239,7 +265,107 @@ export function mountRich(root, { pickMedia }) {
       if (a === 'clear') { if (cur.nodeName === 'SPAN') unwrap(cur); else cur.removeAttribute('class'); cur = null; push(); return drawBar(); }
     });
 
-    area.addEventListener('input', push);
+
+    // ── Tabs: Visual / HTML / Markdown ──
+    const needsWarn = (html) => /\sclass="|<tm-more|<table|<img|<hr|<blockquote|<iframe|<(u|s|sub|sup)\b/i.test(html);
+    const fire = () => code.dispatchEvent(new Event('input', { bubbles: true }));
+    const switchTab = async (to) => {
+      const from = box.dataset.mode;
+      if (to === from) return;
+      if (to === 'md') {
+        if (!mdTools) return;
+        const html = from === 'code' ? code.value : tidy(area.innerHTML, inline);
+        if (needsWarn(html) && !confirm('Markdown can’t keep everything: colors, Style menu classes, tables, images and “read more” points are dropped when converting. Switch to Markdown anyway?')) return;
+        code.value = mdTools.toMarkdown(html);
+        mdTools.setFormat('markdown');
+        area.innerHTML = '';
+        mode('md'); fire();
+        return;
+      }
+      if (from === 'md') {
+        let html;
+        try { html = await mdTools.toHtml(code.value); } catch (e) { return alert(`Couldn't convert the Markdown: ${e.message}`); }
+        code.value = html.trim();
+        mdTools.setFormat('html');
+        area.innerHTML = displayHtml(code.value, inline); decorate(); moreState();
+        mode(to); fire();
+        return;
+      }
+      if (to === 'code') code.value = tidy(area.innerHTML, inline); else pull();
+      mode(to);
+    };
+
+    // ── Link popover (the desktop app has no prompt box) ──
+    let editingA = null;
+    const escA = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    const lf = (n) => lpop.querySelector(`[name="${n}"]`);
+    const placePop = (p) => { const bar = box.querySelector('.rte-bar'); p.style.top = `${(bar ? bar.offsetTop + bar.offsetHeight : 40) + 6}px`; };
+    const openLink = () => {
+      const a0 = range && (range.startContainer.nodeType === 3 ? range.startContainer.parentElement : range.startContainer)?.closest?.('a');
+      editingA = a0 && area.contains(a0) ? a0 : null;
+      lf('href').value = editingA ? editingA.getAttribute('href') || '' : '';
+      lf('blank').checked = !!editingA && editingA.target === '_blank';
+      lpop.querySelector('[data-lp=remove]').style.display = editingA ? '' : 'none';
+      placePop(lpop); lpop.hidden = false; lf('href').focus();
+    };
+    const closeLink = () => { lpop.hidden = true; };
+    const applyLink = () => {
+      const url = lf('href').value.trim(), blank = lf('blank').checked;
+      if (!url) { if (editingA) { restore(); const r = document.createRange(); r.selectNodeContents(editingA); const s = getSelection(); s.removeAllRanges(); s.addRange(r); exec('unlink'); } closeLink(); return; }
+      if (editingA) { editingA.setAttribute('href', url); if (blank) { editingA.setAttribute('target', '_blank'); editingA.setAttribute('rel', 'noopener'); } else { editingA.removeAttribute('target'); editingA.removeAttribute('rel'); } push(); closeLink(); return; }
+      restore();
+      const s = getSelection();
+      const collapsed = !s.rangeCount || s.getRangeAt(0).collapsed;
+      if (collapsed) document.execCommand('insertHTML', false, `<a href="${escA(url)}"${blank ? ' target="_blank" rel="noopener"' : ''}>${escA(url)}</a>`);
+      else {
+        document.execCommand('createLink', false, url);
+        if (blank && s.rangeCount) { const r = s.getRangeAt(0); area.querySelectorAll('a').forEach((a) => { if (r.intersectsNode(a)) { a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener'); } }); }
+      }
+      push(); syncBlock(); closeLink();
+    };
+    lpop.addEventListener('click', (e) => { const b = e.target.closest('[data-lp]'); if (!b) return; const a = b.dataset.lp; if (a === 'apply') applyLink(); else if (a === 'cancel') closeLink(); else if (a === 'remove') { lf('href').value = ''; applyLink(); } });
+    lpop.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyLink(); } else if (e.key === 'Escape') { e.preventDefault(); closeLink(); } });
+
+    // ── Variable pills ──
+    let vpop = null;
+    const closeVar = () => { vpop?.remove(); vpop = null; };
+    const caretNode = () => { const s = getSelection(); return s.rangeCount && s.isCollapsed ? s.anchorNode : null; };
+    // {{name}} typed (and just closed) right before the caret becomes a pill
+    const autopill = () => {
+      const s = getSelection(); if (!s.rangeCount || !s.isCollapsed) return;
+      const n = s.anchorNode; if (!n || n.nodeType !== 3 || !area.contains(n) || n.parentNode.closest('.pb-var, tm-more')) return;
+      const before = n.nodeValue.slice(0, s.anchorOffset), m = before.match(/\{\{\s*([\w.-]+)\s*\}\}$/);
+      if (!m) return;
+      const r = document.createRange(); r.setStart(n, s.anchorOffset - m[0].length); r.setEnd(n, s.anchorOffset); r.deleteContents();
+      const t = document.createElement('template'); t.innerHTML = pillHtml(m[1], vars());
+      const pill = t.content.firstChild; r.insertNode(pill);
+      const c = document.createRange(); c.setStartAfter(pill); c.collapse(true); s.removeAllRanges(); s.addRange(c);
+    };
+    // finished {{name}} text elsewhere in the field (not the piece being typed in) turns into pills too
+    const settle = () => { if (box.dataset.mode !== 'visual') return; const c = caretNode(); if (pillify(area, vars(), c)) push(); };
+    document.addEventListener('selectionchange', () => { if (area.contains(getSelection().anchorNode)) settle(); });
+    area.addEventListener('blur', () => { setTimeout(() => { if (box.dataset.mode === 'visual') { if (pillify(area, vars())) push(); } }, 0); });
+    area.addEventListener('click', (e) => {
+      const p = e.target.closest('.pb-var'); if (!p) { closeVar(); return; }
+      closeVar();
+      const name = p.dataset.pbvar, all = [...new Set([name, ...vars()])];
+      vpop = document.createElement('div'); vpop.className = 'rte-pop rte-varpop';
+      vpop.innerHTML = `<b>{{${escA(name)}}}</b><div class="vp-list">${all.map((v) => `<button type="button" class="${v === name ? 'on' : ''}" data-v="${escA(v)}">${escA(v)}</button>`).join('')}</div><div class="pp-row"><button type="button" class="btn small" data-vp="edit">Edit the text</button><span class="grow"></span><button type="button" class="btn small" data-vp="close">Close</button></div>`;
+      box.appendChild(vpop);
+      const br = box.getBoundingClientRect(), pr = p.getBoundingClientRect();
+      vpop.style.top = `${pr.bottom - br.top + 6}px`;
+      vpop.addEventListener('mousedown', (ev) => ev.preventDefault());
+      vpop.addEventListener('click', (ev) => {
+        const v = ev.target.closest('[data-v]'), a = ev.target.closest('[data-vp]');
+        if (v) { const t = document.createElement('template'); t.innerHTML = pillHtml(v.dataset.v, vars()); p.replaceWith(t.content.firstChild); closeVar(); push(); }
+        else if (a?.dataset.vp === 'edit') {
+          const tn = document.createTextNode(`{{${name}}}`); p.replaceWith(tn); closeVar(); area.focus();
+          const r = document.createRange(); r.setStart(tn, tn.nodeValue.length - 2); r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r); push();
+        } else if (a) closeVar();
+      });
+    });
+    document.addEventListener('mousedown', (e) => { if (vpop && !vpop.contains(e.target) && !e.target.closest('.pb-var')) closeVar(); });
+    area.addEventListener('input', () => { autopill(); push(); });
     area.addEventListener('keyup', () => { save(); syncBlock(); });
     area.addEventListener('mouseup', () => { save(); syncBlock(); });
     area.addEventListener('blur', save);
@@ -249,25 +375,27 @@ export function mountRich(root, { pickMedia }) {
       if (inline) { document.execCommand('insertText', false, e.clipboardData.getData('text/plain').replace(/\s*\n+\s*/g, ' ')); return; }
       const html = e.clipboardData.getData('text/html'), text = e.clipboardData.getData('text/plain');
       document.execCommand(html ? 'insertHTML' : 'insertText', false, html ? cleanPaste(html) : text);
+      setTimeout(() => { if (pillify(area, vars())) push(); }, 0);
     });
     box.addEventListener('mousedown', (e) => { if (e.target.closest('.rte-btn, [data-cmd]')) e.preventDefault(); });
     blockSel.addEventListener('change', () => exec('formatBlock', blockSel.value === 'p' ? 'P' : blockSel.value.toUpperCase()));
     box.querySelector('.rte-chars').addEventListener('change', (e) => { if (e.target.value) exec('insertText', e.target.value); e.target.value = ''; });
     box.addEventListener('click', async (e) => {
       const t = e.target.closest('[data-rtab]');
-      if (t) { if (t.dataset.rtab === 'code') { code.value = tidy(area.innerHTML, inline); } else pull(); mode(t.dataset.rtab); return; }
+      if (t) return switchTab(t.dataset.rtab);
       const b = e.target.closest('[data-cmd]'); if (!b) return;
       const c = b.dataset.cmd;
       if (c === 'fullscreen') return box.classList.toggle('full');
       if (c === 'more') { save(); return openPop(area.querySelector('tm-more')); }
       if (c === 'quote') return exec('formatBlock', 'BLOCKQUOTE');
       if (c === 'hr') return exec('insertHorizontalRule');
-      if (c === 'link') {
+      if (c === 'link') { save(); return openLink(); }
+      if (c === 'variable') {
         save();
-        const cur = range && range.startContainer.parentElement?.closest('a')?.getAttribute('href') || 'https://';
-        const url = prompt('Link address (https://…, /page or #anchor). Leave empty to remove the link.', cur);
-        if (url == null) return;
-        return url.trim() && url.trim() !== 'https://' ? exec('createLink', url.trim()) : exec('unlink');
+        if (!pickVariable) return;
+        const name = await pickVariable();
+        if (name != null) { if (box.dataset.mode === 'visual') exec('insertHTML', pillHtml(name, vars())); else if (box._insert) box._insert(`{{${name}}}`); }
+        return;
       }
       if (c === 'image') {
         save();
@@ -278,7 +406,7 @@ export function mountRich(root, { pickMedia }) {
       if (c === 'removeFormat') {
         restore();
         const r = getSelection().rangeCount ? getSelection().getRangeAt(0) : null;
-        if (r) area.querySelectorAll('span[class]').forEach((x) => { if (r.intersectsNode(x)) x.replaceWith(...x.childNodes); });
+        if (r) area.querySelectorAll('span[class]:not(.pb-var)').forEach((x) => { if (r.intersectsNode(x)) x.replaceWith(...x.childNodes); });
       }
       exec(c);
     });
@@ -330,7 +458,7 @@ export function mountRich(root, { pickMedia }) {
     }
     // Insert text at the caret (used by the {{ }} variable button).
     box._insert = (text) => {
-      if (box.dataset.mode === 'visual') { exec('insertText', text); return true; }
+      if (box.dataset.mode === 'visual') { const m = text.match(/^\{\{\s*([\w.-]+)\s*\}\}$/); exec(m ? 'insertHTML' : 'insertText', m ? pillHtml(m[1], vars()) : text); return true; }
       return false;
     };
   });
