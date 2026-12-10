@@ -2276,6 +2276,10 @@ function openSettings(tab = 'site') {
         closeModal();
         toast('Settings saved');
         renderPanel();
+        // some settings only change the theme CSS (link underlines, fonts), which a body-only patch would not reload
+        S.liveCss = null;
+        S.themeVals = null;
+        $('#preview').dataset.sig = '';
         schedulePreview(true);
       } catch (err) {
         toast(err.message, true);
