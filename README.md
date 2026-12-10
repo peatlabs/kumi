@@ -1,6 +1,12 @@
 # Kumi
 
-Kumi (組み, "to put together") is a local visual page builder that writes plain UIkit markup and compiles to a static site. No Eleventy.
+Kumi (組み, "to put together") is a local visual page builder. You arrange sections, rows and elements in an editor; Kumi writes plain [UIkit](https://getuikit.com) markup and compiles it to a static site you can upload anywhere.
+
+## Requirements
+Node.js 20 or newer. The desktop app is built with Electron (macOS today; the editor itself runs in any modern browser).
+
+## Install
+    npm install
 
 
     npm run app                        # the desktop app (Electron): window with the editor
@@ -44,3 +50,11 @@ Each site has a publish method (site name menu → Settings → Publish):
 - **Nova** – opens the output folder in Nova so you can publish with its own server settings.
 
 **Publish…** builds the site, lists the new / changed / removed files, and only sends them after you confirm.
+
+## More
+- [Add-ons: custom elements and data sources](docs/ADD-ONS.md)
+- [Security](SECURITY.md)
+- [Third-party software](NOTICE.md)
+
+## Licence
+MIT. See [LICENSE](LICENSE). UIkit is © YOOtheme GmbH and MIT licensed; Kumi is independent and not affiliated with YOOtheme.

@@ -1,12 +1,17 @@
 # Third-party software
 
-This project builds on, and its output includes, the following open-source software.
+Kumi builds on, and its output or packaged app includes, the following open-source software. The About window in the app lists the exact versions and licences installed.
 
 | Package | Licence | Used for |
 |---|---|---|
-| [UIkit](https://getuikit.com) 3.x | MIT, © YOOtheme GmbH | The front-end framework the builder writes markup for. Its CSS and JS are copied into built sites with the licence header intact. |
+| [UIkit](https://getuikit.com) 3.x | MIT, © YOOtheme GmbH | The front-end framework Kumi writes markup for. Its CSS and JS are copied into built sites with the licence header intact. |
 | [Less](https://lesscss.org) | Apache-2.0 | Compiles the UIkit theme. |
-| [markdown-it](https://github.com/markdown-it/markdown-it) | MIT | Markdown in Text elements. |
-| [markdown-it-attrs](https://github.com/arve0/markdown-it-attrs) | MIT | Attribute syntax in Markdown. |
+| [markdown-it](https://github.com/markdown-it/markdown-it), [markdown-it-attrs](https://github.com/arve0/markdown-it-attrs) | MIT | Markdown in Text elements. |
+| [esbuild](https://esbuild.github.io) | MIT | Minifies the built CSS and scripts. |
+| [sharp](https://sharp.pixelplumbing.com) and [libvips](https://www.libvips.org) | Apache-2.0 and LGPL-3.0-or-later | Image compression, resizing, cropping and icons. libvips is used as a separate shared library. |
+| [axe-core](https://github.com/dequelabs/axe-core) | MPL-2.0 | Accessibility checks. |
+| [ssh2-sftp-client](https://github.com/theophilusx/ssh2-sftp-client), [ssh2](https://github.com/mscdex/ssh2) | Apache-2.0, MIT | SFTP publishing. |
+| [basic-ftp](https://github.com/patrickjuchli/basic-ftp) | MIT | FTP and FTPS publishing. |
+| [Electron](https://www.electronjs.org) and [Chromium](https://www.chromium.org) | MIT and others | The desktop app. Chromium's licences are included in the packaged app. |
 
-"UIkit" and "YOOtheme" are names of YOOtheme GmbH. This project is independent and is not affiliated with or endorsed by them. It contains no YOOtheme Pro code.
+"UIkit" and "YOOtheme" are names of YOOtheme GmbH. Kumi is independent and not affiliated with or endorsed by them. It contains no YOOtheme Pro code.

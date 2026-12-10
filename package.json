@@ -3,7 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Personal UIkit page builder that compiles to a static site",
+  "description": "A visual page builder that compiles to a static site, using UIkit",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "static-site",
+    "page-builder",
+    "uikit",
+    "visual-editor",
+    "electron"
+  ],
   "scripts": {
     "start": "node server.mjs",
     "build": "node build.mjs",
