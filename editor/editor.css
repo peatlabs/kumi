@@ -72,7 +72,7 @@ input:not([type]) {
   font: inherit;
   color: inherit;
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: 4px;
   padding: 6px 8px;
   background: #fff;
   width: 100%;
@@ -102,7 +102,7 @@ textarea.mono {
   background: #fff;
   color: var(--text);
   padding: 6px 12px;
-  border-radius: 5px;
+  border-radius: 4px;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -136,7 +136,7 @@ textarea.mono {
 .seg {
   display: flex;
   border: 1px solid #3a404a;
-  border-radius: 5px;
+  border-radius: 4px;
   overflow: hidden;
 }
 .seg button {
@@ -261,7 +261,7 @@ textarea.mono {
   border: 0;
   background: transparent;
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: 3px;
   padding: 1px 5px;
   color: var(--muted);
   font-size: 13px;
@@ -325,7 +325,7 @@ textarea.mono {
 .gap button span {
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: 3px;
+  border-radius: 2px;
   padding: 1px 6px;
   font-size: 11px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
@@ -348,7 +348,7 @@ textarea.mono {
   justify-content: center;
   padding: 14px 8px;
   border: 1.5px dashed var(--accent);
-  border-radius: 8px;
+  border-radius: 5px;
   background: var(--accent-soft);
   color: var(--accent);
   font-weight: 500;
@@ -504,7 +504,7 @@ table.lib td.r {
   width: 36px;
   height: 32px;
   object-fit: cover;
-  border-radius: 4px;
+  border-radius: 3px;
   border: 1px solid var(--line);
   flex: none;
   background: #eee;
@@ -512,7 +512,7 @@ table.lib td.r {
 .varbtn {
   border: 1px solid var(--line);
   background: #fff;
-  border-radius: 4px;
+  border-radius: 3px;
   padding: 0 5px;
   font:
     11px ui-monospace,
@@ -542,7 +542,7 @@ table.lib td.r {
 }
 .dlg {
   background: #fff;
-  border-radius: 8px;
+  border-radius: 5px;
   width: min(760px, 94vw);
   max-height: 88vh;
   display: flex;
@@ -585,7 +585,7 @@ table.lib td.r {
   text-align: left;
   border: 1px solid var(--line);
   background: #fff;
-  border-radius: 6px;
+  border-radius: 4px;
   padding: 9px 10px;
   cursor: pointer;
   font: inherit;
@@ -606,7 +606,7 @@ table.lib td.r {
 .layouts button {
   border: 1px solid var(--line);
   background: #fff;
-  border-radius: 6px;
+  border-radius: 4px;
   padding: 8px;
   cursor: pointer;
 }
@@ -680,7 +680,7 @@ table.lib td.r {
 }
 .media-grid .m {
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 4px;
   overflow: hidden;
   background: #fff;
   cursor: pointer;
@@ -716,7 +716,7 @@ table.lib td.r {
   right: 3px;
   background: rgba(255, 255, 255, 0.9);
   border: 0;
-  border-radius: 4px;
+  border-radius: 3px;
   cursor: pointer;
   display: none;
   color: var(--danger);
@@ -725,8 +725,8 @@ table.lib td.r {
   display: block;
 }
 .dropzone {
-  border: 2px dashed var(--line);
-  border-radius: 8px;
+  border: 1px dashed var(--line);
+  border-radius: 5px;
   padding: 16px;
   text-align: center;
   color: var(--muted);
@@ -752,7 +752,7 @@ table.lib td.r {
   background: #20242b;
   color: #fff;
   padding: 10px 16px;
-  border-radius: 6px;
+  border-radius: 4px;
   z-index: 60;
   max-width: 80vw;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
@@ -766,7 +766,7 @@ table.lib td.r {
 
 .secbox {
   border: 1px solid #d5d9e0;
-  border-radius: 8px;
+  border-radius: 5px;
   margin: 0 8px;
   padding: 0 0 8px;
   background: #fbfcfd;
@@ -776,20 +776,20 @@ table.lib td.r {
 }
 .trow.sec {
   margin: 0;
-  border-radius: 8px 8px 0 0;
+  border-radius: 5px 5px 0 0;
 }
 .trow.el {
-  border-radius: 5px;
+  border-radius: 4px;
 }
 .trow.cont {
-  border-radius: 5px;
+  border-radius: 4px;
 }
 .trow.sel,
 .trow:hover {
-  border-radius: 5px;
+  border-radius: 4px;
 }
 .trow.drop-inside {
-  border-radius: 5px;
+  border-radius: 4px;
 }
 .secbox .gap {
   margin: 0 4px;
@@ -801,7 +801,7 @@ table.lib td.r {
   margin: 4px 8px;
   padding: 4px;
   border: 1px dashed #cdd3dc;
-  border-radius: 6px;
+  border-radius: 4px;
   cursor: pointer;
 }
 .rowgrid.sel {
@@ -811,7 +811,7 @@ table.lib td.r {
 .colcell {
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: 4px;
   background: #fff;
   padding: 2px;
 }
@@ -901,7 +901,7 @@ body.resizing #preview {
   gap: 6px;
   padding: 10px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 4px;
 }
 .layoutbox .bars {
   display: flex;
@@ -922,7 +922,7 @@ body.resizing #preview {
 .kids {
   margin-left: 14px;
   padding-left: 6px;
-  border-left: 2px solid #cfd8e6;
+  border-left: 1px solid #cfd8e6;
 }
 .kids.d1 {
   border-color: #cbe3d4;
@@ -936,7 +936,7 @@ body.resizing #preview {
 .trow.item {
   background: #f4f7fb;
   border: 1px solid #dbe3ee;
-  border-radius: 5px;
+  border-radius: 4px;
   margin: 3px 8px 3px 0;
 }
 .trow.item .ti {
@@ -950,7 +950,7 @@ body.resizing #preview {
   color: #b9bfc9;
   font-size: 13px;
   padding: 1px 4px;
-  border-radius: 4px;
+  border-radius: 3px;
 }
 .trow .eye {
   visibility: hidden;
@@ -988,7 +988,7 @@ body.resizing #preview {
   gap: 6px;
   padding: 7px 8px;
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: 4px;
   background: #fff;
   cursor: pointer;
   position: relative;
@@ -1020,7 +1020,7 @@ body.resizing #preview {
   cursor: pointer;
   color: var(--muted);
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: 3px;
 }
 .irow .ia button:hover {
   background: #e8ecf2;
@@ -1059,7 +1059,7 @@ body.resizing #preview {
   max-height: 52vh;
   overflow: auto;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 4px;
 }
 table.dt {
   border-collapse: separate;
@@ -1147,7 +1147,7 @@ table.dt td:nth-child(3) input {
   background: #fff;
   width: min(1280px, 97vw);
   height: min(780px, 94vh);
-  border-radius: 8px;
+  border-radius: 5px;
   display: flex;
   flex-direction: column;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
@@ -1173,7 +1173,7 @@ table.dt td:nth-child(3) input {
 .tb-win .seg {
   display: inline-flex;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 4px;
   overflow: hidden;
 }
 .tb-win .seg button {
@@ -1246,7 +1246,7 @@ table.dt td:nth-child(3) input {
 }
 .tb-insp .thumb {
   height: 30px;
-  border-radius: 3px;
+  border-radius: 2px;
 }
 .iconpick {
   display: grid;
@@ -1257,12 +1257,12 @@ table.dt td:nth-child(3) input {
   margin-bottom: 10px;
   border: 1px solid var(--line);
   padding: 4px;
-  border-radius: 4px;
+  border-radius: 3px;
 }
 .iconpick button {
   border: 1px solid transparent;
   background: #fff;
-  border-radius: 4px;
+  border-radius: 3px;
   padding: 4px 0;
   cursor: pointer;
   display: flex;
@@ -1323,7 +1323,7 @@ table.tb-grid {
   display: inline-block;
   padding: 2px 10px;
   border: 1px solid #ccc;
-  border-radius: 3px;
+  border-radius: 2px;
   font-size: 12px;
 }
 .tb-grid .fakebtn.b-primary {
@@ -1370,7 +1370,7 @@ table.tb-grid {
   background: #fff;
   width: min(720px, 94vw);
   max-height: 88vh;
-  border-radius: 8px;
+  border-radius: 5px;
   display: flex;
   flex-direction: column;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
@@ -1395,7 +1395,7 @@ table.tb-grid {
   gap: 12px;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 4px;
   margin-bottom: 8px;
 }
 .srow.on {
@@ -1423,7 +1423,7 @@ table.tb-grid {
   background: var(--accent);
   color: #fff;
   padding: 1px 7px;
-  border-radius: 10px;
+  border-radius: 7px;
   margin-left: 4px;
 }
 .pill.bad {
@@ -1471,7 +1471,7 @@ table.tb-grid {
 }
 .pubset {
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 4px;
   padding: 8px 12px;
   margin: 12px 0;
 }
@@ -1504,7 +1504,7 @@ table.tb-grid {
   background: #111;
   color: #ddd;
   padding: 10px;
-  border-radius: 6px;
+  border-radius: 4px;
   max-height: 200px;
   overflow: auto;
   font-size: 12px;
@@ -1518,7 +1518,7 @@ table.tb-grid {
 /* Visual text editor */
 .rte {
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 4px;
   background: #fff;
 }
 .rte-tabs {
@@ -1527,7 +1527,7 @@ table.tb-grid {
   border-bottom: 1px solid var(--line);
   padding: 4px 6px 0;
   background: #fafafa;
-  border-radius: 6px 6px 0 0;
+  border-radius: 4px 4px 0 0;
 }
 .rte-tabs button {
   border: 0;
@@ -1556,7 +1556,7 @@ table.tb-grid {
 .rte-btn {
   border: 1px solid transparent;
   background: none;
-  border-radius: 4px;
+  border-radius: 3px;
   min-width: 28px;
   height: 28px;
   padding: 0 6px;
@@ -1625,7 +1625,7 @@ table.tb-grid {
   display: none;
   width: 100%;
   border: 0;
-  border-radius: 0 0 6px 6px;
+  border-radius: 0 0 4px 4px;
   margin: 0;
   padding: 10px 12px;
   box-sizing: border-box;
@@ -1664,7 +1664,7 @@ tm-more {
   background: #e8f1fd;
   border: 1px dashed #1e87f0;
   color: #1e5bb8;
-  border-radius: 4px;
+  border-radius: 3px;
   padding: 0 8px;
   margin: 0 3px;
   font:
@@ -1691,7 +1691,7 @@ tm-more[inline]::before {
   right: 8px;
   background: #fff;
   border: 1px solid #b9c4d3;
-  border-radius: 8px;
+  border-radius: 5px;
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
   padding: 12px;
 }
@@ -1787,7 +1787,7 @@ tm-more[inline]::before {
 }
 .srow2 {
   padding: 4px 2px 6px;
-  border-radius: 4px;
+  border-radius: 3px;
 }
 .srow2 > label {
   display: block;
@@ -1836,7 +1836,7 @@ tm-more[inline]::before {
   max-width: 340px;
   background: #1c2230;
   color: #eef2f8;
-  border-radius: 6px;
+  border-radius: 4px;
   padding: 8px 10px;
   font:
     12px/1.45 system-ui,
@@ -1882,7 +1882,7 @@ tm-more[inline]::before {
   border: 1px solid transparent;
   background: none;
   color: #8a93a2;
-  border-radius: 4px;
+  border-radius: 3px;
   padding: 1px 3px;
   cursor: pointer;
   vertical-align: middle;
@@ -1911,7 +1911,7 @@ tm-more[inline]::before {
   width: 30px;
   height: 26px;
   border: 1px solid #c8ccd2;
-  border-radius: 4px;
+  border-radius: 3px;
   overflow: hidden;
   background: repeating-conic-gradient(#bbb 0 25%, #fff 0 50%) 0 0 / 8px 8px;
 }
@@ -1954,7 +1954,7 @@ tm-more[inline]::before {
   transform: translateY(-50%);
   padding: 2px 2px 2px 22px;
   background: linear-gradient(90deg, transparent, var(--rb) 20px);
-  border-radius: 0 5px 5px 0;
+  border-radius: 0 4px 4px 0;
 }
 .trow.sec {
   --rb: #fbfcfd;
@@ -2012,7 +2012,7 @@ tm-more[inline]::before {
   align-items: flex-start;
   gap: 7px;
   padding: 7px 8px 7px 4px;
-  border-radius: 8px;
+  border-radius: 5px;
   margin-top: 4px;
   margin-bottom: 0;
   line-height: 1.3;
@@ -2034,7 +2034,7 @@ tm-more[inline]::before {
 .trow .ti {
   width: 26px;
   height: 26px;
-  border-radius: 7px;
+  border-radius: 5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2085,7 +2085,7 @@ tm-more[inline]::before {
   padding: 1px 2px;
   background: #fff;
   border: 1px solid #e3e7ed;
-  border-radius: 6px;
+  border-radius: 4px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 .trow .eye {
@@ -2175,7 +2175,7 @@ tm-more[inline]::before {
 .tcard {
   display: block;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 5px;
   padding: 8px;
   cursor: pointer;
   background: #fff;
@@ -2210,7 +2210,7 @@ tm-more[inline]::before {
 }
 .wf {
   border: 1px solid #dfe4ea;
-  border-radius: 4px;
+  border-radius: 3px;
   overflow: hidden;
   background: #fff;
   max-height: 120px;
@@ -2278,7 +2278,7 @@ button.libcard:hover {
   gap: 2px;
   margin: 6px 4px -2px;
   padding: 1px 2px;
-  border-radius: 5px;
+  border-radius: 4px;
   font-size: 11px;
   color: var(--muted);
 }
@@ -2295,7 +2295,7 @@ button.libcard:hover {
   font: inherit;
   color: inherit;
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: 3px;
 }
 .rowbar .rb-main {
   flex: 1;
@@ -2407,7 +2407,7 @@ button.libcard:hover {
   gap: 2px;
   background: #fff;
   border: 1px solid #b9c4d3;
-  border-radius: 12px;
+  border-radius: 8px;
   padding: 1px 3px 1px 8px;
 }
 .sb-chip button {
@@ -2578,7 +2578,7 @@ button.libcard:hover {
   font-size: 11px;
   font-weight: 600;
   padding: 2px 8px;
-  border-radius: 10px;
+  border-radius: 7px;
   background: #eee;
   color: #333;
 }
@@ -2612,7 +2612,7 @@ button.libcard:hover {
 .a11y-it {
   border: 1px solid var(--line);
   border-left-width: 4px;
-  border-radius: 6px;
+  border-radius: 4px;
   padding: 8px 10px;
   margin-bottom: 8px;
 }
@@ -2708,12 +2708,12 @@ button.libcard:hover {
   margin: 4px 0 6px;
   padding: 6px 8px;
   background: #f7f8fa;
-  border-radius: 6px;
+  border-radius: 4px;
 }
 .a11y-sw {
   width: 16px;
   height: 16px;
-  border-radius: 3px;
+  border-radius: 2px;
   border: 1px solid rgba(0, 0, 0, 0.25);
   display: inline-block;
 }
@@ -2731,7 +2731,7 @@ button.libcard:hover {
   background: #1f2430;
   color: #fff;
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: 5px;
   display: flex;
   gap: 10px;
   align-items: center;
@@ -2742,7 +2742,7 @@ button.libcard:hover {
 .cfg {
   background: #f5f6f8;
   padding: 10px;
-  border-radius: 6px;
+  border-radius: 4px;
   font-size: 12px;
   overflow: auto;
   white-space: pre-wrap;
@@ -2815,7 +2815,7 @@ a.btn.primary {
 }
 details.sec {
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 5px;
   background: #fff;
 }
 details.sec > summary {
@@ -2911,7 +2911,7 @@ details.sec > summary .n {
 }
 .field .hint {
   background: var(--bg);
-  border-radius: 6px;
+  border-radius: 4px;
   padding: 6px 8px;
   margin-top: 6px;
 }
@@ -2935,7 +2935,7 @@ details.sec > summary .n {
   place-items: center;
   border: 0;
   background: transparent;
-  border-radius: 4px;
+  border-radius: 3px;
 }
 .infield .varbtn:hover {
   background: var(--accent-soft);
@@ -2943,7 +2943,7 @@ details.sec > summary .n {
 .seg {
   display: flex;
   background: var(--bg);
-  border-radius: 7px;
+  border-radius: 5px;
   padding: 2px;
   gap: 2px;
 }
@@ -2952,7 +2952,7 @@ details.sec > summary .n {
   border: 0;
   background: transparent;
   padding: 5px 6px;
-  border-radius: 5px;
+  border-radius: 4px;
   font: inherit;
   font-size: 12px;
   color: var(--muted);
@@ -3012,7 +3012,7 @@ input.switch:checked::after {
 }
 .gres {
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 5px;
   padding: 10px 12px;
   background: #fff;
   font-family: Arial, sans-serif;
@@ -3086,7 +3086,7 @@ input.switch:checked::after {
 }
 .card {
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 5px;
   overflow: hidden;
   background: #fff;
 }
@@ -3139,7 +3139,7 @@ input.switch:checked::after {
   color: #fff;
   font-size: 12px;
   padding: 2px 7px;
-  border-radius: 4px;
+  border-radius: 3px;
   max-width: 85%;
 }
 .card.msg {
@@ -3172,13 +3172,13 @@ input.switch:checked::after {
   margin: 10px 12px 0;
   padding: 2px;
   background: var(--bg);
-  border-radius: 8px;
+  border-radius: 5px;
   position: sticky;
   top: 10px;
 }
 .ltabs button {
   border: 0;
-  border-radius: 6px;
+  border-radius: 4px;
   padding: 6px 4px;
   font-weight: 500;
   font-size: 12.5px;
@@ -3210,7 +3210,7 @@ input.switch:checked::after {
   place-items: center;
   border: 0;
   background: transparent;
-  border-radius: 6px;
+  border-radius: 4px;
   color: var(--muted);
   cursor: pointer;
   padding: 0;
@@ -3240,7 +3240,7 @@ input.switch:checked::after {
 }
 .sg {
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 5px;
   padding: 0;
   background: #fff;
 }
@@ -3372,7 +3372,7 @@ input.switch:checked::after {
   border-left-color: #cfd8e6;
 }
 .trow.item + .kids {
-  border-left: 2px solid #8fbdf2;
+  border-left: 1px solid #8fbdf2;
 }
 .trow.el.item {
   margin-left: 10px;
@@ -3422,7 +3422,7 @@ input.switch:checked::after {
   align-items: center;
   justify-content: center;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: 3px;
   background: #fff;
   color: var(--muted);
   cursor: pointer;
@@ -3440,7 +3440,7 @@ input.switch:checked::after {
   overflow: auto;
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 5px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
   padding: 4px;
 }
@@ -3452,7 +3452,7 @@ input.switch:checked::after {
   text-align: left;
   border: 0;
   background: none;
-  border-radius: 5px;
+  border-radius: 4px;
   padding: 6px 8px;
   font: inherit;
   font-size: 13px;
@@ -3466,7 +3466,7 @@ input.switch:checked::after {
   width: 20px;
   height: 20px;
   border: 1px solid #c8ccd2;
-  border-radius: 4px;
+  border-radius: 3px;
   overflow: hidden;
   background: repeating-conic-gradient(#bbb 0 25%, #fff 0 50%) 0 0 / 8px 8px;
 }
@@ -3541,7 +3541,7 @@ input.switch:checked::after {
 #devices {
   background: #2d323b;
   border: 0;
-  border-radius: 6px;
+  border-radius: 4px;
   padding: 2px;
   gap: 2px;
 }
@@ -3552,7 +3552,7 @@ input.switch:checked::after {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 4px;
+  border-radius: 3px;
   color: #aab;
 }
 #devices button.on {
@@ -3581,7 +3581,7 @@ input.switch:checked::after {
   background: #fff;
   color: var(--text);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 7px;
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
   padding: 6px;
 }
@@ -3590,7 +3590,7 @@ input.switch:checked::after {
   align-items: center;
   gap: 6px;
   padding: 6px 8px;
-  border-radius: 6px;
+  border-radius: 4px;
 }
 #sitemenu .srow3.cur {
   background: var(--accent-soft);
@@ -3612,7 +3612,7 @@ input.switch:checked::after {
   text-align: left;
   cursor: pointer;
   padding: 10px 10px;
-  border-radius: 6px;
+  border-radius: 4px;
 }
 #sitemenu .srow3 .nm:hover:not(:disabled) {
   background: var(--bg);
@@ -3633,7 +3633,7 @@ input.switch:checked::after {
   height: 38px;
   border: 0;
   background: none;
-  border-radius: 5px;
+  border-radius: 4px;
   color: var(--muted);
   display: flex;
   align-items: center;
@@ -3655,7 +3655,7 @@ input.switch:checked::after {
   border: 0;
   background: none;
   padding: 7px 8px;
-  border-radius: 6px;
+  border-radius: 4px;
   font: inherit;
   cursor: pointer;
 }
@@ -3774,7 +3774,7 @@ input.switch:checked::after {
   align-items: center;
   gap: 10px;
   background: #f1f2f4;
-  border-radius: 8px;
+  border-radius: 5px;
   padding: 18px 12px;
 }
 .pf-card {
@@ -3801,7 +3801,7 @@ input.switch:checked::after {
 .pf-g {
   background: #fff;
   padding: 14px 16px;
-  border-radius: 8px;
+  border-radius: 5px;
   width: 100%;
   max-width: 600px;
   font-family: Arial, sans-serif;
@@ -3905,7 +3905,7 @@ input.switch:checked::after {
 .pf-note {
   margin: 0 0 12px;
   padding: 8px 12px;
-  border-radius: 6px;
+  border-radius: 4px;
   background: #fff3d6;
   color: #6b4600;
   display: flex;
@@ -3956,7 +3956,7 @@ input.switch:checked::after {
   flex-wrap: wrap;
   padding: 8px;
   background: #f1f2f4;
-  border-radius: 8px;
+  border-radius: 5px;
 }
 .mb-chip {
   display: inline-flex;
@@ -4023,7 +4023,7 @@ input.switch:checked::after {
   min-height: 46px;
   padding: 6px 10px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 5px;
   background: #fff;
 }
 .mb-bar.over,
@@ -4037,13 +4037,13 @@ input.switch:checked::after {
   gap: 4px;
   padding: 5px 10px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: 4px;
   cursor: grab;
   font-size: 13px;
 }
 .mb-btnlook {
   padding: 2px 10px;
-  border-radius: 3px;
+  border-radius: 2px;
   font-size: 12px;
   text-transform: uppercase;
   color: #fff;
@@ -4077,7 +4077,7 @@ input.switch:checked::after {
   min-width: 26px;
   text-align: center;
   border: 1px dashed #b5b9c0;
-  border-radius: 4px;
+  border-radius: 3px;
   color: #888;
   font-size: 11px;
   line-height: 22px;
@@ -4108,7 +4108,7 @@ input.switch:checked::after {
 .mb-cell {
   min-height: 96px;
   border: 1px dashed #b5b9c0;
-  border-radius: 6px;
+  border-radius: 4px;
   padding: 6px;
   display: flex;
   flex-direction: column;
@@ -4126,7 +4126,7 @@ input.switch:checked::after {
   gap: 6px;
   padding: 4px 8px;
   border: 1px solid #d5d8dd;
-  border-radius: 5px;
+  border-radius: 4px;
   background: #fff;
   cursor: grab;
   font-size: 12px;
@@ -4154,7 +4154,7 @@ input.switch:checked::after {
   margin-top: 12px;
   padding: 12px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 5px;
   background: #fff;
 }
 .mb-sethead {
@@ -4200,12 +4200,12 @@ input.switch:checked::after {
 }
 .mb-imgrow img {
   max-height: 48px;
-  border-radius: 4px;
+  border-radius: 3px;
 }
 .mb-mob {
   width: 220px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 8px;
   padding: 10px 14px;
   background: #fff;
   font-size: 13px;
@@ -4239,7 +4239,7 @@ input.switch:checked::after {
 }
 .ad-list {
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 5px;
   overflow: hidden;
 }
 .ad-row {
@@ -4305,8 +4305,8 @@ input.switch:checked::after {
 .rowbox {
   margin: 6px 6px 8px;
   padding: 2px 4px 6px;
-  border: 1.5px solid #b9c7da;
-  border-radius: 8px;
+  border: 1px solid #c9d4e3;
+  border-radius: 5px;
   background: #f4f7fb;
 }
 .rowbox.sel {
@@ -4387,14 +4387,14 @@ details.sec > summary .n {
 }
 .cbox {
   border: 1.5px solid #2f7de1;
-  border-radius: 8px;
+  border-radius: 5px;
   background: #f2f8ff;
   margin-top: 4px;
   padding-bottom: 4px;
 }
 .cbox > .trow {
   margin: -1px -1px 0;
-  border-radius: 7px 7px 0 0;
+  border-radius: 5px 5px 0 0;
   background: #2f7de1;
   border-color: #2f7de1;
   box-shadow: none;
@@ -4460,7 +4460,7 @@ details.sec > summary .n {
 }
 .gap.empty.drop-on {
   background: var(--accent-soft);
-  border-radius: 8px;
+  border-radius: 5px;
   outline: 2px solid var(--accent);
 }
 .gap.empty.drop-on::after {
@@ -4577,7 +4577,7 @@ details.sec > summary .n {
   height: 26px;
   width: auto;
   border: 1px solid #4a86e8;
-  border-radius: 4px 4px 0 0;
+  border-radius: 3px 3px 0 0;
   background: #fff;
   box-shadow: 0 -1px 4px rgba(40, 80, 160, 0.15);
   cursor: grab;
@@ -4612,7 +4612,7 @@ details.sec > summary .n {
 }
 .ask {
   background: #fff;
-  border-radius: 10px;
+  border-radius: 7px;
   padding: 16px;
   width: min(380px, 92vw);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
@@ -4640,7 +4640,7 @@ details.sec > summary .n {
   border: 1px solid #b5bdc9;
   background: #fff;
   color: #111;
-  border-radius: 6px;
+  border-radius: 4px;
   min-width: 32px;
   height: 32px;
   padding: 0 8px;
@@ -4675,7 +4675,7 @@ details.sec > summary .n {
   font-size: 13px;
   color: #111;
   border: 1px solid #b5bdc9;
-  border-radius: 6px;
+  border-radius: 4px;
   -webkit-appearance: none;
   appearance: none;
   width: auto !important;
@@ -4799,7 +4799,7 @@ details.sec > summary .n {
   content: '';
   position: absolute;
   background: #2f6fde;
-  border-radius: 3px;
+  border-radius: 2px;
   box-shadow: 0 0 0 3px rgba(47, 111, 222, 0.25);
 }
 .mb-top.mb-gap-before::before {
@@ -4822,13 +4822,13 @@ details.sec > summary .n {
   margin-left: 40px;
   vertical-align: middle;
   background: #2f6fde;
-  border-radius: 3px;
+  border-radius: 2px;
   box-shadow: 0 0 0 3px rgba(47, 111, 222, 0.25);
 }
 .mb-cell.mb-gap-end::after {
   content: '';
   background: #2f6fde;
-  border-radius: 3px;
+  border-radius: 2px;
   box-shadow: 0 0 0 3px rgba(47, 111, 222, 0.25);
 }
 .mb-cell.mb-gap-end::after {
@@ -4919,7 +4919,7 @@ details.sec > summary .n {
   gap: 6px;
   padding: 8px 10px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 5px;
   background: #f7f8fa;
 }
 .imgtools .row2 {
@@ -4970,7 +4970,7 @@ details.sec > summary .n {
   font-size: 11.5px;
   background: #f6f7f9;
   padding: 10px;
-  border-radius: 6px;
+  border-radius: 4px;
 }
 
 /* Free image search (media browser) */
@@ -5044,4 +5044,95 @@ details.sec > summary .n {
 }
 .fi-filters select {
   width: auto;
+}
+
+/* ---- Quieter chrome: tighter margins, hairline borders ---- */
+.rowbox {
+  margin: 4px 4px 5px;
+  padding: 1px 3px 4px;
+}
+.rowbox > .rowbar {
+  margin: 1px 0 3px;
+}
+.rowbar {
+  margin: 4px 3px -2px;
+}
+.rowgrid {
+  gap: 4px;
+}
+.colcell {
+  padding: 3px;
+}
+.colcell .trow.el,
+.colcell .trow.cont {
+  margin: 2px 0 0;
+  padding: 4px 4px 4px 3px;
+}
+.trow.sec {
+  padding-bottom: 4px;
+}
+.trow.el.item {
+  margin-left: 8px;
+}
+
+/* ---- Selection: a tinted header and a dark dashed outline, instead of a solid blue bar ---- */
+:root {
+  --sel-line: #1b4f9c;
+}
+.cbox,
+.cbox .cbox,
+.cbox .cbox .cbox,
+.cbox .cbox .cbox .cbox {
+  --cb: #2f7de1;
+  --cbt: #1d2a3d;
+  --cbm: #5d6878;
+  --cbi: rgba(47, 125, 225, 0.14);
+  border: 1px solid color-mix(in srgb, var(--cb) 45%, #fff);
+  border-radius: 5px;
+}
+.cbox > .trow,
+.cbox > .trow:hover,
+.cbox > .trow.sel,
+.cbox > .trow.drop-inside {
+  border-color: transparent;
+  box-shadow: none;
+}
+.cbox > .trow {
+  background: color-mix(in srgb, var(--cb) 9%, #fff);
+  --rb: color-mix(in srgb, var(--cb) 9%, #fff);
+}
+.cbox > .trow:hover {
+  background: color-mix(in srgb, var(--cb) 15%, #fff);
+  --rb: color-mix(in srgb, var(--cb) 15%, #fff);
+}
+.cbox > .trow.sel {
+  --cbt: #1d2a3d;
+  --cbm: #5d6878;
+  --cbi: rgba(47, 125, 225, 0.14);
+  background: color-mix(in srgb, var(--cb) 18%, #fff);
+  --rb: color-mix(in srgb, var(--cb) 18%, #fff);
+}
+.cbox.sel {
+  border: 1px dashed var(--sel-line);
+  box-shadow: none;
+}
+.trow.el.sel,
+.trow.cont.sel,
+.trow.item.sel {
+  border: 1px dashed var(--sel-line);
+  box-shadow: none;
+  background: color-mix(in srgb, var(--accent) 9%, #fff);
+}
+.secbox:has(> .trow.sec.sel) {
+  border: 1px dashed var(--sel-line);
+}
+.trow.sec.sel {
+  background: color-mix(in srgb, var(--accent) 10%, #fff);
+}
+.rowbox.sel {
+  border: 1px dashed var(--sel-line);
+  background: color-mix(in srgb, var(--accent) 6%, #fff);
+}
+.rowbar.sel {
+  box-shadow: none;
 }
