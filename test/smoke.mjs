@@ -376,11 +376,13 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   const { homeFileOf, pageHref } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')).href);
   ok(
     'home file name: extension, slashes and odd characters are cleaned up',
-    homeFileOf({ homeFile: ' ../Double: Click First.html ' }) === 'Double Click First' && homeFileOf({}) === '',
+    homeFileOf({ homeFile: ' ../Double: Click First.html ' }) === 'Double_Click_First' &&
+      homeFileOf({ homeFile: 'Start   Here' }) === 'Start_Here' &&
+      homeFileOf({}) === '',
   );
   ok(
-    'home file name: links to the home page use it, encoded',
-    pageHref('index', { root: '../', flat: true, homeFile: 'Double Click First' }) === '../Double%20Click%20First.html' &&
+    'home file name: links to the home page use it, with no %20',
+    pageHref('index', { root: '../', flat: true, homeFile: 'Double_Click_First' }) === '../Double_Click_First.html' &&
       pageHref('index', { root: '', flat: true, homeFile: '' }) === 'index.html',
   );
 }

@@ -8,7 +8,19 @@ import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import * as openverse from './lib/openverse.mjs';
-import { ROOT, SITE, DIST, loadSite, renderPage, readJson, writeJson, listDir, migrateDoc, migratePresets } from './lib/render.mjs';
+import {
+  ROOT,
+  SITE,
+  DIST,
+  loadSite,
+  renderPage,
+  homeFileOf,
+  readJson,
+  writeJson,
+  listDir,
+  migrateDoc,
+  migratePresets,
+} from './lib/render.mjs';
 import { listSites, addSite, updateSite, removeSite, activate, initActive, getSite, HOME } from './lib/sites.mjs';
 import * as publisher from './lib/publish.mjs';
 import { schemaForClient } from './lib/elements.mjs';
@@ -244,10 +256,18 @@ const server = http.createServer(async (req, res) => {
     // Live site: the saved pages rendered exactly as built (no editor wrapper), fresh on every load
     if (p === '/live' || p.startsWith('/live/')) {
       const sub = p.slice(5) || '/';
-      const pm = sub.match(/^\/([\w-]*?)(?:\.html)?$/);
-      if (pm && !/^\/(css|js|fonts|media)\//.test(sub)) {
+      let dec = sub;
+      try {
+        dec = decodeURIComponent(sub);
+      } catch {
+        dec = sub; // a malformed escape: match the raw path
+      }
+      const pm = dec.match(/^\/([^/]*?)(?:\.html)?$/);
+      if (pm && !/^\/(css|js|fonts|media|static|content)\//.test(sub) && !/\.[a-z0-9]{2,5}$/i.test(pm[1])) {
         const site = loadSite();
-        const slug = pm[1] || 'index';
+        // The home page may carry a custom file name (settings.homeFile); it is served as the home page
+        const home = homeFileOf(site.settings);
+        const slug = !pm[1] || (home && pm[1] === home) ? 'index' : pm[1];
         const page = site.pages.find((x) => x.slug === slug);
         if (!page) return send(res, 404, 'No such page', 'text/plain');
         const out = renderPage(site, page, { editor: false, root: '/live/' });
