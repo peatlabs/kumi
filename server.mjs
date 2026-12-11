@@ -1,4 +1,5 @@
 // Local editor server:  npm start  →  http://localhost:4000
+import { exportSite, inspect as inspectKumisite, unpack as unpackKumisite } from './lib/kumisite.mjs';
 import { buildDataScripts, listTables, readTable, writeTable, deleteTable } from './lib/data.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -191,6 +192,27 @@ async function pickFolder(prompt = 'Choose a folder') {
   );
 }
 
+// Ask for a file to open (Electron's own dialog, or macOS's chooser).
+async function pickFile(prompt = 'Choose a file') {
+  if (globalThis.__kumiPickFile) return globalThis.__kumiPickFile(prompt);
+  if (process.platform !== 'darwin') return null;
+  return new Promise((ok) =>
+    execFile(
+      'osascript',
+      [
+        '-e',
+        'on run argv',
+        '-e',
+        'POSIX path of (choose file with prompt (item 1 of argv) of type {"kumisite", "zip"})',
+        '-e',
+        'end run',
+        String(prompt).slice(0, 120),
+      ],
+      (err, out) => ok(err ? null : out.trim() || null),
+    ),
+  );
+}
+
 // The editor is the only page allowed to talk to this server. Without these checks any web page open in the user's
 // browser could send requests to it (other sites can reach 127.0.0.1, and DNS rebinding can fake the host name).
 const LOCAL_HOST = /^(127\.0\.0\.1|localhost|\[::1\]):\d+$/;
@@ -263,6 +285,44 @@ const server = http.createServer(async (req, res) => {
       try {
         const s = addSite(await json(req));
         return send(res, 200, { ok: true, site: s, ...listSites() });
+      } catch (e) {
+        return send(res, 400, { error: e.message });
+      }
+    }
+    if (p === '/api/pick-file' && req.method === 'POST') {
+      const { prompt } = await json(req);
+      return send(res, 200, { path: await pickFile(prompt) });
+    }
+    if (p === '/api/kumisite/inspect' && req.method === 'POST') {
+      try {
+        return send(res, 200, await inspectKumisite((await json(req)).file));
+      } catch (e) {
+        return send(res, 400, { error: e.message });
+      }
+    }
+    if (p === '/api/kumisite/import' && req.method === 'POST') {
+      try {
+        const { file, folder, name } = await json(req);
+        const { folder: dest, info } = await unpackKumisite(file, folder, name);
+        let site;
+        try {
+          site = addSite({ name: String(name || info.name).slice(0, 80), source: dest });
+        } catch (e) {
+          fs.rmSync(dest, { recursive: true, force: true });
+          throw e;
+        }
+        return send(res, 200, { ok: true, site, info, ...listSites() });
+      } catch (e) {
+        return send(res, 400, { error: e.message });
+      }
+    }
+    if ((m = p.match(/^\/api\/sites\/([\w-]+)\/export$/)) && req.method === 'POST') {
+      try {
+        const site = getSite(m[1]);
+        if (!site) throw new Error('No such site.');
+        const r = await exportSite(site, (await json(req)).folder);
+        execFile('open', ['-R', r.file], () => {});
+        return send(res, 200, { ok: true, ...r });
       } catch (e) {
         return send(res, 400, { error: e.message });
       }

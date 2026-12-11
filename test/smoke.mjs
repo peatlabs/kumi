@@ -279,6 +279,77 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   );
 }
 
+// .kumisite export / import
+{
+  const { exportSite, inspect, unpack } = await import(pathToFileURL(path.join(ROOT, 'lib/kumisite.mjs')).href);
+  const { execFileSync } = await import('node:child_process');
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ks-'));
+  const src = path.join(d, 'src');
+  fs.mkdirSync(path.join(src, 'pages'), { recursive: true });
+  fs.mkdirSync(path.join(src, 'dist'));
+  fs.mkdirSync(path.join(src, '.kumi'));
+  fs.writeFileSync(path.join(src, 'settings.json'), '{}');
+  fs.writeFileSync(path.join(src, 'pages/index.json'), '{"slug":"index","layout":[]}');
+  fs.writeFileSync(path.join(src, 'dist/index.html'), 'built');
+  fs.writeFileSync(path.join(src, '.kumi/manifest.json'), '{}');
+  const out = path.join(d, 'out');
+  fs.mkdirSync(out);
+  const r = await exportSite({ name: 'My Site', source: src, output: path.join(src, 'dist') }, out);
+  const names = execFileSync('unzip', ['-Z1', r.file]).toString();
+  ok(
+    'kumisite: export keeps pages and settings, leaves out the build and the cache',
+    /pages\/index\.json/.test(names) && !/dist\//.test(names) && !/\.kumi\//.test(names),
+  );
+  const into = path.join(d, 'in');
+  fs.mkdirSync(into);
+  const u = await unpack(r.file, into, 'My Site');
+  ok(
+    'kumisite: import unpacks into a new folder and drops the manifest',
+    fs.existsSync(path.join(u.folder, 'pages/index.json')) && !fs.existsSync(path.join(u.folder, 'kumisite.json')),
+  );
+  let refused = '';
+  try {
+    await unpack(r.file, into, 'My Site');
+  } catch (e) {
+    refused = e.message;
+  }
+  ok('kumisite: import never writes over an existing folder', /already a folder/.test(refused));
+  execFileSync('python3', [
+    '-I',
+    '-c',
+    `import zipfile;z=zipfile.ZipFile('${d}/t.kumisite','w');z.write('${src}/settings.json','settings.json');z.write('${src}/settings.json','../../evil.json');z.close()`,
+  ]);
+  let bad = '';
+  try {
+    await inspect(path.join(d, 't.kumisite'));
+  } catch (e) {
+    bad = e.message;
+  }
+  ok('kumisite: a file with a path that climbs out of its folder is refused', /isn't safe/.test(bad));
+  fs.rmSync(d, { recursive: true, force: true });
+}
+
+// Breadcrumb
+{
+  const { ELEMENTS } = await import(pathToFileURL(path.join(ROOT, 'lib/elements.mjs')).href);
+  const node = { id: 'b1', type: 'breadcrumb', props: {}, children: [] };
+  const mkItem = (props) => ({ id: 'i' + Math.random(), type: 'breadcrumb_item', props, children: [] });
+  node.children = [
+    mkItem({ label: 'Home', link: '/', icon: 'home', icon_only: true }),
+    mkItem({ label: 'Tutorials', link: '/tutorials' }),
+    mkItem({ label: 'A <b>page', link: '/x' }),
+  ];
+  const ctx = { url: (u) => u, warnings: [], items: (n) => n.children.map((c) => ({ ...c.props, _node: c })) };
+  const html = ELEMENTS.breadcrumb.render({}, ctx, node);
+  ok(
+    'breadcrumb: icon-only home keeps an accessible name, last item is the current page and not a link, text escaped',
+    /aria-label="Breadcrumb"/.test(html) &&
+      /<a href="\/"[^>]*aria-label="Home"[^>]*><span uk-icon="icon: home">/.test(html) &&
+      /<span aria-current="page">A &lt;b&gt;page<\/span>/.test(html) &&
+      !/href="\/x"/.test(html),
+  );
+}
+
 // Link underline setting
 {
   const { compileTheme } = await import(pathToFileURL(path.join(ROOT, 'lib/styles.mjs')).href);

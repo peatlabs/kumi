@@ -266,6 +266,7 @@ const EL_SVG = {
   overlay_slider: '<rect x="1.5" y="3.5" width="6" height="9" rx="1"/><rect x="9.5" y="3.5" width="5" height="9" rx="1"/>',
   nav: '<path d="M3 4h10M3 8h10M3 12h10"/><path d="M5 6l1.5 2L5 10" stroke-width="1.2"/>',
   subnav: '<path d="M2.5 5h2M6.5 5h2M10.5 5h3M2.5 11h11"/>',
+  breadcrumb: '<path d="M2.5 8h3M7 8h3M12 8h1.5"/><path d="M5.8 6l1.2 2-1.2 2M10.3 6l1.2 2-1.2 2" stroke-width="1.1"/>',
   navbar: '<rect x="2" y="3.5" width="12" height="4" rx="1"/><path d="M4 5.5h2M9 5.5h3M2 11h12"/>',
   menu: '<path d="M2.5 4h11M2.5 8h11M2.5 12h11"/>',
   site_title: '<path d="M3 4h10M8 4v9"/>',

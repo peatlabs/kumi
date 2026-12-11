@@ -20,6 +20,15 @@ async function startEditor() {
     const r = await dialog.showOpenDialog(win, { title: prompt, properties: ['openDirectory', 'createDirectory'] });
     return r.canceled ? null : r.filePaths[0];
   };
+  globalThis.__kumiPickFile = async (prompt) => {
+    // native file chooser for opening a shared site
+    const r = await dialog.showOpenDialog(win, {
+      title: prompt,
+      properties: ['openFile'],
+      filters: [{ name: 'Kumi site', extensions: ['kumisite', 'zip'] }],
+    });
+    return r.canceled ? null : r.filePaths[0];
+  };
   port = await server.startServer(0);
 }
 

@@ -36,7 +36,7 @@ export function openSites({ api, h, toast, dirty, forced = false, editId = '' })
           (s) => `<div class="srow ${s.id === data.active ? 'on' : ''}" data-id="${h(s.id)}">
       <div class="sinfo"><b>${h(s.name)}</b>${s.id === data.active ? ' <span class="pill">open</span>' : ''}${!s.exists ? ' <span class="pill bad">folder missing</span>' : ''}
         <small>Edit: ${h(s.source)}</small><small>Build to: ${h(s.output)}</small></div>
-      <div class="sbtn">${s.id === data.active ? '' : `<button class="btn small primary" data-a="open" ${s.exists ? '' : 'disabled'}>Open</button>`}<button class="btn small" data-a="edit">Settings</button><button class="btn small" data-a="remove">Remove</button></div>
+      <div class="sbtn">${s.id === data.active ? '' : `<button class="btn small primary" data-a="open" ${s.exists ? '' : 'disabled'}>Open</button>`}<button class="btn small" data-a="share" title="Save this site as one .kumisite file to open on another Mac">Share</button><button class="btn small" data-a="edit">Settings</button><button class="btn small" data-a="remove">Remove</button></div>
     </div>`,
         )
         .join('') || '<div class="empty">No sites yet. Create a new site or add a folder you already have.</div>';
@@ -45,7 +45,7 @@ export function openSites({ api, h, toast, dirty, forced = false, editId = '' })
       <header><b>Your sites</b><span class="grow"></span>${forced ? '' : '<button class="btn small" data-a="close">✕</button>'}</header>
       <div class="sbody">${
         mode === 'list'
-          ? `<div class="slist">${rows}</div><div class="sfoot"><button class="btn primary" data-a="new">+ New site</button><button class="btn" data-a="existing">Add existing folder</button></div>
+          ? `<div class="slist">${rows}</div><div class="sfoot"><button class="btn primary" data-a="new">+ New site</button><button class="btn" data-a="existing">Add existing folder</button><button class="btn" data-a="openshared" title="Open a .kumisite file someone (or you) shared">Open shared site…</button></div>
       <p class="hint">Removing a site only takes it off this list. Your files are never deleted.</p>`
           : form
       }</div></div>`;
@@ -159,6 +159,48 @@ export function openSites({ api, h, toast, dirty, forced = false, editId = '' })
       } catch (err) {
         out.textContent = '✗ ' + err.message;
         out.style.color = '#b3261e';
+      }
+      return;
+    }
+    if (a === 'share') {
+      const s = data.sites.find((x) => x.id === id);
+      const dir = await pick(`Choose where to save “${s.name}” as a .kumisite file`);
+      if (!dir) return;
+      if (
+        s.id === data.active &&
+        dirty() &&
+        !confirm('You have unsaved changes. The shared file only includes what is saved. Share anyway?')
+      )
+        return;
+      try {
+        const r = await api(`/api/sites/${id}/export`, { method: 'POST', body: JSON.stringify({ folder: dir }) });
+        toast(
+          `Saved ${r.file.split('/').pop()} (${(r.bytes / 1048576).toFixed(1)} MB). It holds your pages, media and settings, not passwords.`,
+          true,
+        );
+      } catch (err) {
+        toast(h(err.message), false);
+      }
+      return;
+    }
+    if (a === 'openshared') {
+      const file = (await api('/api/pick-file', { method: 'POST', body: JSON.stringify({ prompt: 'Choose a .kumisite file' }) })).path;
+      if (!file) return;
+      try {
+        const info = await api('/api/kumisite/inspect', { method: 'POST', body: JSON.stringify({ file }) });
+        const dir = await pick('Choose the folder to put the site in (Kumi makes a new folder inside it)');
+        if (!dir) return;
+        if (
+          !confirm(
+            `Open “${info.name}”?\n\n${info.pages} pages, ${info.files} files, ${(info.bytes / 1048576).toFixed(1)} MB. It will be unpacked into a new folder inside:\n${dir}`,
+          )
+        )
+          return;
+        const r = await api('/api/kumisite/import', { method: 'POST', body: JSON.stringify({ file, folder: dir, name: info.name }) });
+        await api(`/api/sites/${r.site.id}/activate`, { method: 'POST' });
+        return location.reload();
+      } catch (err) {
+        toast(h(err.message), false);
       }
       return;
     }
