@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { pathToFileURL } from 'node:url';
-import { ROOT, SITE, DIST, loadSite, renderPage } from './lib/render.mjs';
+import { restructure } from './lib/localrun.mjs';
+import { ROOT, SITE, DIST, loadSite, renderPage, homeFileOf } from './lib/render.mjs';
 import { initActive } from './lib/sites.mjs';
 import { compileTheme } from './lib/styles.mjs';
 import { buildDataScripts } from './lib/data.mjs';
@@ -87,12 +88,19 @@ export async function stage({ quick = false } = {}) {
     if (page.review)
       warnings.push(`${page.slug}: this page is still an unedited starter template (open it, read it and edit it before you publish).`);
     warnings.push(...w.map((x) => `${page.slug}: ${x}`), ...lint.map((x) => `${page.slug} (accessibility): ${x}`));
-    const out = slug === 'index' ? 'index.html' : notFound ? '404.html' : flat ? `${slug}.html` : `${slug}/index.html`;
+    const out =
+      slug === 'index'
+        ? `${homeFileOf(site.settings) || 'index'}.html`
+        : notFound
+          ? '404.html'
+          : flat
+            ? `${slug}.html`
+            : `${slug}/index.html`;
     fs.mkdirSync(path.dirname(path.join(dist, out)), { recursive: true });
     fs.writeFileSync(path.join(dist, out), html);
     written.push(out);
   }
-  for (const [file, text] of Object.entries(extraFiles(site, warnings))) {
+  for (const [file, text] of Object.entries(site.settings.localRun ? {} : extraFiles(site, warnings))) {
     // sitemap, robots, redirects, security headers
     if (written.includes(file)) continue;
     fs.mkdirSync(path.dirname(path.join(dist, file)), { recursive: true });
@@ -110,6 +118,17 @@ export async function stage({ quick = false } = {}) {
 
 export async function build() {
   const { dist, warnings, written, uikit, speed, images } = await stage();
+  const sites = loadSite();
+  if (sites.settings.localRun) {
+    const deep = sites.pages.find((x) => x.slug.includes('/'));
+    if (deep)
+      throw new Error(
+        `Local run structure can't hold the page address “${deep.slug}” (it has a slash). Rename it in Manage page addresses.`,
+      );
+    restructure(dist, sites.settings.homeFile);
+    for (let i = 0; i < written.length; i++)
+      written[i] = written[i] === `${sites.settings.homeFile}.html` ? written[i] : `content/${written[i]}`;
+  }
   const files = syncOutput(dist, DIST);
   fs.rmSync(dist, { recursive: true, force: true });
   return { dist: DIST, pages: written, files: files.length, speed, uikit, images, warnings: [...new Set(warnings)] };

@@ -279,6 +279,59 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   );
 }
 
+// Local run structure
+{
+  const { restructure } = await import(pathToFileURL(path.join(ROOT, 'lib/localrun.mjs')).href);
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'lr-'));
+  fs.mkdirSync(path.join(d, 'css'));
+  fs.mkdirSync(path.join(d, 'media'));
+  fs.writeFileSync(path.join(d, 'css/a.css'), 'a{background:url(../media/x.png)}');
+  fs.writeFileSync(path.join(d, 'media/x.png'), 'x');
+  fs.writeFileSync(path.join(d, '_headers'), '/*');
+  fs.writeFileSync(path.join(d, 'robots.txt'), '');
+  fs.writeFileSync(
+    path.join(d, 'Start Here.html'),
+    '<link href="css/a.css"><a href="about.html">a</a><a href="Start%20Here.html">h</a><img src="media/x.png" srcset="media/x.png 1x, media/x.png 2x"><a href="https://e.com/css/a">e</a><div style="background:url(media/x.png)"></div>',
+  );
+  fs.writeFileSync(path.join(d, 'about.html'), '<link href="css/a.css"><a href="Start%20Here.html#top">h</a><a href="about.html">me</a>');
+  restructure(d, 'Start Here');
+  const top = fs.readdirSync(d).sort().join(',');
+  const home = fs.readFileSync(path.join(d, 'Start Here.html'), 'utf8');
+  const about = fs.readFileSync(path.join(d, 'content/about.html'), 'utf8');
+  ok('local run: only the home page and a content folder at the top, web-server files dropped', top === 'Start Here.html,content');
+  ok(
+    'local run: the home page reaches pages and assets through content/',
+    home.includes('href="content/site-assets/css/a.css"') &&
+      home.includes('href="content/about.html"') &&
+      home.includes('href="Start%20Here.html"') &&
+      home.includes('srcset="content/site-assets/media/x.png 1x, content/site-assets/media/x.png 2x"') &&
+      home.includes('url(content/site-assets/media/x.png)') &&
+      home.includes('href="https://e.com/css/a"'),
+  );
+  ok(
+    'local run: inner pages reach assets in site-assets and the home page one level up',
+    about.includes('href="site-assets/css/a.css"') &&
+      about.includes('href="../Start%20Here.html#top"') &&
+      about.includes('href="about.html"'),
+  );
+  ok('local run: css keeps working because css and media move together', fs.existsSync(path.join(d, 'content/site-assets/media/x.png')));
+  fs.rmSync(d, { recursive: true, force: true });
+}
+
+// Home page file name
+{
+  const { homeFileOf, pageHref } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')).href);
+  ok(
+    'home file name: extension, slashes and odd characters are cleaned up',
+    homeFileOf({ homeFile: ' ../Double: Click First.html ' }) === 'Double Click First' && homeFileOf({}) === '',
+  );
+  ok(
+    'home file name: links to the home page use it, encoded',
+    pageHref('index', { root: '../', flat: true, homeFile: 'Double Click First' }) === '../Double%20Click%20First.html' &&
+      pageHref('index', { root: '', flat: true, homeFile: '' }) === 'index.html',
+  );
+}
+
 // .kumisite export / import
 {
   const { exportSite, inspect, unpack } = await import(pathToFileURL(path.join(ROOT, 'lib/kumisite.mjs')).href);
