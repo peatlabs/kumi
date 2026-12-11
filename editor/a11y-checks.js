@@ -23,7 +23,7 @@ export function checkTree(layout, kind = 'page') {
         add(n, 'Alt text looks like a file name. Describe what the image shows.');
       if (n.type === 'icon' && p.link && !String(p.label || '').trim()) add(n, 'A linked icon needs an accessible label.');
       if (n.type === 'grid') {
-        const bad = (n.children || []).filter((c) => c.props?.image && !String(c.props.alt || '').trim()).length;
+        const bad = (n.children || []).filter((c) => c.props?.image && !c.props.decorative && !String(c.props.alt || '').trim()).length;
         if (bad) add(n, `${bad} grid item image${bad > 1 ? 's have' : ' has'} no alt text.`);
       }
       if (n.type === 'button_item') {

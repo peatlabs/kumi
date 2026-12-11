@@ -279,6 +279,59 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   );
 }
 
+// Grid and Gallery filter
+{
+  const { ELEMENTS } = await import(pathToFileURL(path.join(ROOT, 'lib/elements.mjs')).href);
+  const mk = (t, props) => ({ id: 'i' + Math.random().toString(36).slice(2), type: t, props, children: [] });
+  const ctx = () => ({ url: (u) => u, warnings: [], editor: false, items: (n) => n.children.map((c) => ({ ...c.props, _node: c })) });
+  const node = {
+    id: 'g1',
+    type: 'grid',
+    props: {},
+    children: [
+      mk('grid_item', { title: 'A', tags: 'Print, web, print', link: '/a', meta: 'M' }),
+      mk('grid_item', { title: 'B', tags: 'Video,Web' }),
+    ],
+  };
+  const c = ctx();
+  const html = ELEMENTS.grid.render(
+    { columns: '3', filter: true, filter_style: 'subnav-pill', filter_all_label: 'Everything', link_panel: true, panel: 'card-default' },
+    c,
+    node,
+  );
+  ok(
+    'filter: bar lists each tag once, alphabetically, after the All control, using uk-filter',
+    /uk-filter="target: \.js-filter-g1; animation: slide"/.test(html) &&
+      /Everything<\/a><\/li><li uk-filter-control="filter: \[data-tag~='print'\]"><a href="#">Print<\/a><\/li><li[^>]*data-tag~='video'[^>]*>.*?<li[^>]*data-tag~='web'/.test(
+        html,
+      ) &&
+      /uk-subnav uk-subnav-pill/.test(html),
+  );
+  ok('filter: items carry their tags as data-tag', /data-tag="print web"/.test(html) && /data-tag="video web"/.test(html));
+  ok(
+    'filter: whole-card link and meta line on a grid item',
+    /tm-stretched uk-link-reset" href="\/a"|href="\/a"[^>]*tm-stretched/.test(html) && /uk-text-meta[^>]*>M</.test(html),
+  );
+  const off = ELEMENTS.grid.render({ columns: '3' }, ctx(), node);
+  ok('filter: off leaves the grid exactly as before', !/uk-filter|data-tag/.test(off));
+  const none = ctx();
+  ELEMENTS.grid.render({ columns: '3', filter: true }, none, { ...node, children: [mk('grid_item', { title: 'x' })] });
+  ok(
+    'filter: on with no tags warns instead of drawing an empty bar',
+    none.warnings.some((w) => /no item has any tags/.test(w)),
+  );
+  const g = { id: 'k', type: 'gallery', props: {}, children: [mk('gallery_item', { image: 'a.jpg', tags: 'x' })] };
+  const gh = ELEMENTS.gallery.render(
+    { columns: '3', lightbox: true, filter: true, filter_animation: 'none', filter_manual: 'x', filter_all: false },
+    ctx(),
+    g,
+  );
+  ok(
+    'filter: gallery filter with no animation and no All control',
+    /animation: false/.test(gh) && /<li class="uk-active" uk-filter-control="filter: \[data-tag~='x'\]"/.test(gh),
+  );
+}
+
 // Local run structure
 {
   const { restructure } = await import(pathToFileURL(path.join(ROOT, 'lib/localrun.mjs')).href);
