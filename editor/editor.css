@@ -5136,3 +5136,12 @@ details.sec > summary .n {
 .rowbar.sel {
   box-shadow: none;
 }
+
+/* The Layout/Style switch and the toolbar under it stay solid while the tree scrolls behind them */
+.ltabs {
+  box-shadow: 0 0 0 12px var(--pane);
+}
+.treebar {
+  top: 44px;
+  box-shadow: 0 8px 0 var(--pane);
+}
