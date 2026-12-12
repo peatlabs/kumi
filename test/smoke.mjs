@@ -515,3 +515,19 @@ process.exit(failed ? 1 : 0);
   const d = run({});
   ok('switcher: default still stacks, with no select', !/<select|uk-visible@/.test(d.html) && !d.c.hasSwitcherSelect);
 }
+
+// Column vertical alignment
+{
+  const { ELEMENTS } = await import(pathToFileURL(path.join(ROOT, 'lib/elements.mjs')).href);
+  const c = () => ({ url: (u) => u, warnings: [], editor: false, children: () => 'x' });
+  const run = (p) => ELEMENTS.column.render(p, c(), { id: 'c1', children: [] });
+  const top = run({ width_default: '1-1', vertical_align: 'top' });
+  const mid = run({ width_default: '1-1', vertical_align: 'middle' });
+  const bot = run({ width_default: '1-1', vertical_align: 'bottom' });
+  const auto = run({ width_default: '1-1', vertical_align: '' });
+  ok(
+    'column: its own vertical alignment fills the row height and beats the row',
+    /tm-col-stretch/.test(top) && /uk-height-1-1 uk-flex-left/.test(top) && /uk-flex-center/.test(mid) && /uk-flex-right/.test(bot),
+  );
+  ok('column: Auto adds nothing, so it follows the row', !/tm-col-stretch|uk-flex/.test(auto));
+}
