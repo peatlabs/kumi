@@ -1274,7 +1274,7 @@ function fieldHtml(node, k, f) {
         `<div class="row2"><input type="color" data-k="${k}" data-color value="${/^#[0-9a-f]{6}$/i.test(v) ? v : '#ffffff'}"><input id="${id}" data-k="${k}" value="${h(v)}" placeholder="none"></div>`,
       );
     case 'icon':
-      return `<div class="field">${lbl}<div class="row2 iconrow"><button type="button" class="iconprev" data-iconpick="${k}" title="Choose an icon" aria-label="Choose an icon">${iconSvg(v) || '<span class="ic-none">+</span>'}</button><input id="${id}" data-k="${k}" value="${h(v)}" placeholder="none" spellcheck="false"><button class="btn small" type="button" data-iconpick="${k}">Choose</button></div>${hintDiv(f)}</div>`;
+      return `<div class="field">${lbl}<div class="row2 iconrow"><button type="button" class="iconprev" data-iconpick="${k}" title="${v ? 'Change the icon' : 'Choose an icon'}" aria-label="${v ? `Icon: ${h(v)}. Change it` : 'Choose an icon'}">${iconSvg(v) || '<span class="ic-none">+</span>'}</button><span class="iconname">${v ? h(v) : 'No icon'}</span><button class="btn small" type="button" data-iconpick="${k}">${v ? 'Change' : 'Choose'}</button>${v ? `<button class="btn small" type="button" data-iconclear="${k}" aria-label="Remove the icon" title="Remove the icon">✕</button>` : ''}</div>${hintDiv(f)}</div>`;
     case 'menu':
       return row(
         `<select id="${id}" data-k="${k}">${Object.keys(S.menus)
@@ -1719,6 +1719,12 @@ function setupPanel() {
         node.props.crop = v;
         if (!v) delete node.props.crop;
       }, `${node.id}.crop`);
+      renderPanel();
+      return;
+    }
+    const ic = e.target.closest('[data-iconclear]');
+    if (ic) {
+      setProp(find(S.sel).node, ic.dataset.iconclear, '');
       renderPanel();
       return;
     }

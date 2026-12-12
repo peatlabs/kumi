@@ -561,6 +561,17 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
       !/icon: youtube/.test(h) &&
       /<li>Plain<\/li>/.test(h),
   );
+  const st = run({ icon_size: '1.5', icon_style: 'button', icon_color: 'primary' });
+  const cu = run({ icon_color: 'custom', icon_custom_color: '#ff0000' });
+  const bad = run({ icon_color: 'custom', icon_custom_color: 'red;position:fixed' });
+  ok(
+    'list: icon size, circle button style and colour (named or custom, unsafe colour dropped)',
+    /uk-icon-button/.test(st) &&
+      /uk-text-primary/.test(st) &&
+      /ratio: 1\.5/.test(st) &&
+      /style="color:#ff0000"/.test(cu) &&
+      !/position/.test(bad),
+  );
   const v = run({});
   ok(
     'list: stacked and no auto icon stay as before',

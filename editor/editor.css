@@ -5163,6 +5163,15 @@ details.sec > summary .n {
   cursor: pointer;
   padding: 0;
 }
+.iconname {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12px;
+}
 .iconprev:hover {
   border-color: var(--accent);
 }
