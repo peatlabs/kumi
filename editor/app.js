@@ -1428,7 +1428,7 @@ function renderPanel() {
   const tabs = [...new Set(entries.map(([, f]) => f.tab || 'content'))];
   if (!tabs.includes(S.tab)) S.tab = tabs[0] || 'content';
   const par = d.item && info.parent;
-  el.innerHTML = `<div class="pane-head">${par ? `<button class="btn small" id="backParent" title="Back to ${h(def(par.type).title)}">← ${h(def(par.type).title)}</button>` : ''}<span class="grow">${h(par ? itemLabel(node, info.index) : d.title)}</span><button class="eye big ${node.props?.hidden ? 'on' : ''}" data-hide title="${node.props?.hidden ? 'Hidden: click to show' : 'Hide'}">◉</button><button class="btn small" id="presetBtn" title="Save this and everything inside it as a preset">☆ Preset</button></div>
+  el.innerHTML = `<div class="pane-head">${par ? `<button class="btn small" id="backParent" title="Back to ${h(def(par.type).title)}">← ${h(def(par.type).title)}</button>` : ''}<span class="grow">${h(par ? itemLabel(node, info.index) : d.title)}</span><button class="btn small" id="toPage" title="Deselect and show the ${S.kind === 'page' ? 'page settings' : S.kind} (Esc)">${S.kind === 'page' ? 'Page' : S.kind === 'header' ? 'Header' : 'Footer'} settings</button><button class="eye big ${node.props?.hidden ? 'on' : ''}" data-hide title="${node.props?.hidden ? 'Hidden: click to show' : 'Hide'}">◉</button><button class="btn small" id="presetBtn" title="Save this and everything inside it as a preset">☆ Preset</button></div>
     ${tabs.length > 1 ? tabsHtml(tabs, S.tab, 'data-tab') : ''}
     <div class="fields">${node.type === 'row' && S.tab === 'settings' ? `<div class="layoutbox">${layoutBars((node.children || []).map((c) => c.props?.width_medium || '1-1'))}<small>${layoutName(node.children || [])}</small><button class="btn small" id="changeLayout">Change layout</button></div>` : ''}${
       sectionsHtml(
@@ -1681,6 +1681,7 @@ function setupPanel() {
     }
     if (e.target.id === 'addItem' || e.target.id === 'addContent') return addInto(S.sel);
     if (e.target.id === 'backParent') return select(find(S.sel).parent.id);
+    if (e.target.id === 'toPage') return select(null);
     if (e.target.closest('[data-hide]')) return toggleHide(S.sel);
     const ib = e.target.closest('[data-iact]');
     const ir = e.target.closest('[data-iid]');
@@ -3602,6 +3603,7 @@ async function boot() {
       S.sel = null;
       renderAll();
     } else if (e.key === 'Escape' && !$('#modal').hidden) closeModal();
+    else if (e.key === 'Escape' && !typing && S.sel && $('#modal2')?.hidden !== false) select(null);
   });
   window.addEventListener('beforeunload', (e) => {
     if (S.dirty || S.styleDraft) {
