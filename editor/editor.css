@@ -5228,3 +5228,19 @@ details.sec > summary .n {
   border: 1px dashed var(--sel-line, #1b4f9c);
   background: var(--accent-soft);
 }
+
+.pane-crumb {
+  padding: 6px 12px 0;
+}
+.pane-crumb button {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  color: var(--accent, #1e87f0);
+  cursor: pointer;
+}
+.pane-crumb button:hover {
+  text-decoration: underline;
+}

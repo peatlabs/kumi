@@ -568,6 +568,22 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   );
 }
 
+// Button alignment: its own setting, falling back to Text alignment
+{
+  const { ELEMENTS } = await import(pathToFileURL(path.join(ROOT, 'lib/elements.mjs')).href);
+  const node = { id: 'b1', type: 'button', props: {}, children: [] };
+  const items = [{ content: 'Go', link: '/x', style: 'primary' }];
+  const run = (p) =>
+    ELEMENTS.button.render({ gap: 'small', ...p }, { url: (u) => u, warnings: [], editor: false, items: () => items }, node);
+  ok(
+    'button: Alignment centres; it beats Text alignment; Text alignment still works alone',
+    /uk-flex-center/.test(run({ alignment: 'center' })) &&
+      /uk-flex-right/.test(run({ alignment: 'right', text_align: 'center' })) &&
+      /uk-flex-center/.test(run({ text_align: 'center' })) &&
+      !/uk-flex-(left|center|right)/.test(run({})),
+  );
+}
+
 // Replace an element with another: carry over what both have
 {
   const { convertNode } = await import(pathToFileURL(path.join(ROOT, 'editor/replace.js')).href);
