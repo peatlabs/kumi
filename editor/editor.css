@@ -5145,3 +5145,86 @@ details.sec > summary .n {
   top: 44px;
   box-shadow: 0 8px 0 var(--pane);
 }
+
+/* ---- Icon picker ---- */
+.iconrow {
+  align-items: center;
+}
+.iconprev {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--pane);
+  color: var(--text);
+  cursor: pointer;
+  padding: 0;
+}
+.iconprev:hover {
+  border-color: var(--accent);
+}
+.iconprev svg,
+.ipick-grid svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+.iconprev .ic-none {
+  color: var(--muted);
+  font-size: 16px;
+}
+.ipick {
+  width: min(760px, 94vw);
+}
+.ipick .body {
+  padding: 0;
+}
+.ipick-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.ipick-bar input {
+  flex: 1;
+  min-width: 0;
+}
+.ipick-name {
+  min-width: 120px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: right;
+}
+.ipick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 4px;
+  padding: 12px 14px;
+  max-height: min(60vh, 520px);
+  overflow: auto;
+}
+.ipick-grid button {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #555;
+  cursor: pointer;
+  padding: 0;
+}
+.ipick-grid button:hover,
+.ipick-grid button:focus-visible {
+  background: var(--accent-soft);
+  color: var(--accent);
+  outline: 0;
+}
+.ipick-grid button.on {
+  border: 1px dashed var(--sel-line, #1b4f9c);
+  background: var(--accent-soft);
+}

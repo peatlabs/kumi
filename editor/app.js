@@ -1239,6 +1239,8 @@ function fieldHtml(node, k, f) {
       return row(
         `<div class="row2"><input type="color" data-k="${k}" data-color value="${/^#[0-9a-f]{6}$/i.test(v) ? v : '#ffffff'}"><input id="${id}" data-k="${k}" value="${h(v)}" placeholder="none"></div>`,
       );
+    case 'icon':
+      return `<div class="field">${lbl}<div class="row2 iconrow"><button type="button" class="iconprev" data-iconpick="${k}" title="Choose an icon" aria-label="Choose an icon">${iconSvg(v) || '<span class="ic-none">+</span>'}</button><input id="${id}" data-k="${k}" value="${h(v)}" placeholder="none" spellcheck="false"><button class="btn small" type="button" data-iconpick="${k}">Choose</button></div>${hintDiv(f)}</div>`;
     case 'menu':
       return row(
         `<select id="${id}" data-k="${k}">${Object.keys(S.menus)
@@ -1685,6 +1687,15 @@ function setupPanel() {
       renderPanel();
       return;
     }
+    const ip = e.target.closest('[data-iconpick]');
+    if (ip) {
+      const v = await pickIcon(effective(find(S.sel).node, ip.dataset.iconpick));
+      if (v != null) {
+        setProp(find(S.sel).node, ip.dataset.iconpick, v);
+        renderPanel();
+      }
+      return;
+    }
     const pick = e.target.closest('[data-pick]');
     if (pick) {
       const v = await pickMedia();
@@ -1938,6 +1949,73 @@ function wireMedia(root_, onPick) {
     });
   };
   wire();
+}
+// Icon picker: every UIkit icon in a searchable grid
+let ICONS = null;
+const iconSvg = (name) => {
+  const i = ICONS?.find((x) => x.n === name);
+  return i ? i.svg : '';
+};
+async function loadIcons() {
+  if (ICONS) return ICONS;
+  try {
+    ICONS = (await api('/api/icons')).icons || [];
+  } catch {
+    ICONS = [];
+  }
+  return ICONS;
+}
+function pickIcon(current) {
+  return new Promise((res) => {
+    const m = document.createElement('div');
+    m.id = 'modal2';
+    m.innerHTML = `<div class="dlg wide ipick" role="dialog" aria-label="Choose an icon"><header><span class="grow">Choose an icon</span><button class="btn small" data-close aria-label="Close">✕</button></header><div class="body"><div class="ipick-bar"><input type="search" placeholder="Search ${ICONS?.length || ''} icons" aria-label="Search icons" autocomplete="off" spellcheck="false"><button class="btn small" type="button" data-none>No icon</button><span class="ipick-name" aria-live="polite"></span></div><div class="ipick-grid"></div></div></div>`;
+    document.body.appendChild(m);
+    const grid = m.querySelector('.ipick-grid'),
+      input = m.querySelector('input'),
+      nameEl = m.querySelector('.ipick-name');
+    const done = (v) => {
+      m.remove();
+      res(v);
+    };
+    const draw = () => {
+      const q = input.value.trim().toLowerCase();
+      const list = (ICONS || []).filter((i) => !q || i.n.includes(q));
+      grid.innerHTML =
+        list
+          .map(
+            (i) =>
+              `<button type="button" class="${i.n === current ? 'on' : ''}" data-name="${h(i.n)}" title="${h(i.n)}" aria-label="${h(i.n)}">${i.svg}</button>`,
+          )
+          .join('') || '<p class="hint">No icon with that name.</p>';
+    };
+    loadIcons().then(() => {
+      input.placeholder = `Search ${ICONS.length} icons`;
+      draw();
+    });
+    input.addEventListener('input', draw);
+    grid.addEventListener('mouseover', (e) => {
+      const b = e.target.closest('[data-name]');
+      nameEl.textContent = b ? b.dataset.name : '';
+    });
+    grid.addEventListener('focusin', (e) => {
+      const b = e.target.closest('[data-name]');
+      nameEl.textContent = b ? b.dataset.name : '';
+    });
+    m.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-name]');
+      if (b) return done(b.dataset.name);
+      if (e.target.closest('[data-none]')) return done('');
+      if (e.target === m || e.target.closest('[data-close]')) done(null);
+    });
+    m.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        done(null);
+      }
+    });
+    input.focus();
+  });
 }
 function pickMedia() {
   const m = modal('Choose media', `<div class="mg-wrap">${mediaGrid(true)}</div>`, { wide: true, buttons: [] });
@@ -3493,6 +3571,7 @@ async function boot() {
   });
 
   await openDoc('page:index');
+  loadIcons().then(() => S.sel && renderPanel()); // the icon previews in the panel need the drawings
 }
 boot().catch((e) => {
   document.body.insertAdjacentHTML('afterbegin', `<pre style="color:#c00;padding:20px">${h(e.stack)}</pre>`);

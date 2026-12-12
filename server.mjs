@@ -123,6 +123,7 @@ const within = (base, rel) => {
   }
 };
 
+let ICONS_CACHE = null;
 const PREVIEW_SCRIPT = `<style id="pb-style">[data-pb-id]{cursor:default}[data-pb-id].pb-hover{outline:1px dashed #1e87f0;outline-offset:-1px}[data-pb-shared].pb-hover{outline:1px dashed #1e87f0;outline-offset:-1px}[data-pb-id].pb-sel{outline:2px solid #1e87f0!important;outline-offset:-2px}
 #pb-bar{position:absolute;z-index:99999;display:none;background:#fff;border-radius:4px 4px 0 0;box-shadow:0 1px 6px rgba(0,0,0,.35);font:12px/1 -apple-system,sans-serif;white-space:nowrap;overflow:hidden}
 #pb-bar b{display:inline-block;padding:7px 8px;background:#1e87f0;color:#fff;font-weight:600}
@@ -282,6 +283,26 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, out.html, 'text/html; charset=utf-8');
       }
       p = sub; // assets: /live/css/…, /live/js/… share the normal routes below
+    }
+
+    // Every UIkit icon (name + drawing), for the icon picker
+    if (p === '/api/icons' && req.method === 'GET') {
+      if (!ICONS_CACHE) {
+        const dir = path.join(ROOT, 'node_modules/uikit/src/images/icons');
+        ICONS_CACHE = fs
+          .readdirSync(dir)
+          .filter((f) => f.endsWith('.svg'))
+          .sort()
+          .map((f) => ({
+            n: f.slice(0, -4),
+            svg: fs
+              .readFileSync(path.join(dir, f), 'utf8')
+              .replace(/#000\b/gi, 'currentColor')
+              .replace(/\s+/g, ' ')
+              .trim(),
+          }));
+      }
+      return send(res, 200, { icons: ICONS_CACHE });
     }
 
     // Sites (the list Kumi manages)

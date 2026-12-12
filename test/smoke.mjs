@@ -474,10 +474,6 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   ok('link underlines: "hover" turns off paragraphs too, and shows them on focus', off(h, 'td') && /:focus-visible/.test(h));
 }
 
-fs.rmSync(tmp, { recursive: true, force: true });
-console.log(failed ? `\n${failed} failed` : '\nall passed');
-process.exit(failed ? 1 : 0);
-
 // Switcher drop-down on small screens
 {
   const { ELEMENTS } = await import(pathToFileURL(path.join(ROOT, 'lib/elements.mjs')).href);
@@ -531,3 +527,47 @@ process.exit(failed ? 1 : 0);
   );
   ok('column: Auto adds nothing, so it follows the row', !/tm-col-stretch|uk-flex/.test(auto));
 }
+
+// List: horizontal layout, separators, guessed and linked icons
+{
+  const { guessIcon } = await import(pathToFileURL(path.join(ROOT, 'lib/icons.mjs')).href);
+  const { ELEMENTS } = await import(pathToFileURL(path.join(ROOT, 'lib/elements.mjs')).href);
+  ok(
+    'guessIcon: mail, phone, social sites, other links, nothing',
+    guessIcon('mailto:a@b.c') === 'mail' &&
+      guessIcon('tel:+15551234') === 'receiver' &&
+      guessIcon('https://www.facebook.com/brian.peat') === 'facebook' &&
+      guessIcon('https://youtu.be/abc') === 'youtube' &&
+      guessIcon('https://x.com/me') === 'x' &&
+      guessIcon('https://example.com/') === 'link' &&
+      guessIcon('/about') === '' &&
+      guessIcon('') === '',
+  );
+  const items = [
+    { content: 'a@b.c', link: 'mailto:a@b.c' },
+    { content: 'Me', link: 'https://facebook.com/me' },
+    { content: 'Mine', icon: 'star', link: 'https://youtube.com/c' },
+    { content: 'Plain' },
+  ];
+  const node = { id: 'l1', type: 'list', props: {}, children: [] };
+  const run = (p) => ELEMENTS.list.render({ style: '', ...p }, { url: (u) => u, warnings: [], editor: false, items: () => items }, node);
+  const h = run({ layout: 'horizontal', separator: 'bullet', auto_icon: true });
+  ok(
+    'list: horizontal with a bullet separator, guessed icons inside the link, your own icon wins',
+    /tm-list-h tm-list-sep-bullet/.test(h) &&
+      /<a href="mailto:a@b.c"[^>]*><span[^>]*uk-icon="icon: mail"[^>]*aria-hidden="true"/.test(h) &&
+      /icon: facebook/.test(h) &&
+      /icon: star/.test(h) &&
+      !/icon: youtube/.test(h) &&
+      /<li>Plain<\/li>/.test(h),
+  );
+  const v = run({});
+  ok(
+    'list: stacked and no auto icon stay as before',
+    !/tm-list-h/.test(v) && !/uk-icon="icon: (mail|facebook)/.test(v) && /icon: star/.test(v),
+  );
+}
+
+fs.rmSync(tmp, { recursive: true, force: true });
+console.log(failed ? `\n${failed} failed` : '\nall passed');
+process.exit(failed ? 1 : 0);
