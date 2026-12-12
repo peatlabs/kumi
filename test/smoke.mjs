@@ -584,6 +584,21 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   );
 }
 
+// Text alignment on containers, and on Settings for text-style elements
+{
+  const { ELEMENTS, schemaForClient } = await import(pathToFileURL(path.join(ROOT, 'lib/elements.mjs')).href);
+  const schema = schemaForClient();
+  const ctx = { url: (u) => u, warnings: [], editor: false, children: () => '', colDepth: 0, items: () => [] };
+  const node = (type) => ({ id: 'x', type, props: {}, children: [] });
+  ok(
+    'text alignment: Section, Row and Column render it; Text, Headline, Panel, List have it on Settings',
+    /uk-text-right/.test(ELEMENTS.section.render({ text_align: 'right' }, ctx, node('section'))) &&
+      /uk-container[^"]*uk-text-right/.test(ELEMENTS.row.render({ width: 'default', text_align: 'right' }, ctx, node('row'))) &&
+      /uk-text-right/.test(ELEMENTS.row.render({ width: 'none', text_align: 'right' }, ctx, node('row'))) &&
+      ['section', 'row', 'column', 'text', 'headline', 'panel', 'list'].every((t) => schema[t].fields.text_align?.tab === 'settings'),
+  );
+}
+
 // Replace an element with another: carry over what both have
 {
   const { convertNode } = await import(pathToFileURL(path.join(ROOT, 'editor/replace.js')).href);
