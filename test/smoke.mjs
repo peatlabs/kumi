@@ -477,3 +477,41 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);
+
+// Switcher drop-down on small screens
+{
+  const { ELEMENTS } = await import(pathToFileURL(path.join(ROOT, 'lib/elements.mjs')).href);
+  const mk = (t, props) => ({ id: 'i' + Math.random().toString(36).slice(2), type: t, props, children: [] });
+  const node = {
+    id: 's1',
+    type: 'switcher',
+    props: {},
+    children: [mk('switcher_item', { title: 'One & <b>Two</b>' }), mk('switcher_item', { title: 'Three' })],
+  };
+  const run = (props, side) => {
+    const c = {
+      url: (u) => u,
+      warnings: [],
+      editor: false,
+      items: (n) => n.children.map((x) => ({ ...x.props, _node: x })),
+      itemChildren: () => '',
+    };
+    return { html: ELEMENTS.switcher.render({ style: 'tab', nav_position: side || 'top', animation: 'fade', ...props }, c, node), c };
+  };
+  const a = run({ small_screens: 'select', small_below: 'm' });
+  ok(
+    'switcher: drop-down option adds a select, hides the tabs below the breakpoint, escapes titles',
+    /<select[^>]*data-kumi-sw="sw-s1-nav"/.test(a.html) &&
+      /uk-hidden@m/.test(a.html) &&
+      /uk-visible@m/.test(a.html) &&
+      /<option value="0">One &amp; Two<\/option>/.test(a.html) &&
+      a.c.hasSwitcherSelect === true,
+  );
+  const b = run({ small_screens: 'select', small_below: 'l' }, 'left');
+  ok(
+    'switcher: drop-down also works with the navigation at the side',
+    /uk-visible@l/.test(b.html) && /<select/.test(b.html) && /uk-width-1-3@m/.test(b.html),
+  );
+  const d = run({});
+  ok('switcher: default still stacks, with no select', !/<select|uk-visible@/.test(d.html) && !d.c.hasSwitcherSelect);
+}
