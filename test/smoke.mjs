@@ -568,6 +568,93 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   );
 }
 
+// Replace an element with another: carry over what both have
+{
+  const { convertNode } = await import(pathToFileURL(path.join(ROOT, 'editor/replace.js')).href);
+  const { schemaForClient } = await import(pathToFileURL(path.join(ROOT, 'lib/elements.mjs')).href);
+  const schema = schemaForClient();
+  let n = 0;
+  const makeNode = (type, props = {}) => ({
+    id: `n${++n}`,
+    type,
+    props: { ...props },
+    children: (schema[type]?.placeholder || []).map((t) => makeNode(Array.isArray(t) ? t[0] : t, Array.isArray(t) ? t[1] : {})),
+  });
+  const run = (node, to) => convertNode(node, to, { schema, makeNode });
+  const panel = {
+    id: 'p',
+    type: 'panel',
+    props: {
+      title: 'Hello',
+      meta: 'May 1',
+      content: '<p>Body &amp; more</p>',
+      image: 'media/a.jpg',
+      alt: 'A',
+      link: '/x',
+      margin_top: 'large',
+      style: 'card-primary',
+    },
+    children: [],
+  };
+  let r = run(panel, 'grid');
+  const gi = r.node.children[0];
+  ok(
+    'replace: panel becomes a grid with one item that keeps image, meta, title, text and link; the panel style is reset',
+    r.node.type === 'grid' &&
+      gi.type === 'grid_item' &&
+      gi.props.title === 'Hello' &&
+      gi.props.meta === 'May 1' &&
+      gi.props.image === 'media/a.jpg' &&
+      gi.props.link === '/x' &&
+      gi.props.content === '<p>Body &amp; more</p>' &&
+      r.node.props.margin_top === 'large' &&
+      !('style' in r.node.props),
+  );
+  r = run(panel, 'headline');
+  ok(
+    'replace: panel becomes a headline with the title, and says what did not come along',
+    r.node.props.title === 'Hello' && r.lost.includes('image') && r.lost.includes('text'),
+  );
+  r = run({ id: 't', type: 'text', props: { content: '<p>Some <b>words</b> here.</p>' }, children: [] }, 'headline');
+  ok('replace: text becomes a headline, tags removed', r.node.props.title === 'Some words here.' && r.lost.length === 0);
+  r = run({ id: 'h', type: 'headline', props: { title: 'A & B' }, children: [] }, 'text');
+  ok('replace: headline becomes text in a paragraph, escaped', r.node.props.content === '<p>A &amp; B</p>');
+  r = run({ id: 'i', type: 'icon', props: { icon: 'mail', link: 'mailto:a@b.c' }, children: [] }, 'list');
+  ok(
+    'replace: icon becomes a list with one item that keeps the icon and link',
+    r.node.children.length === 1 && r.node.children[0].props.icon === 'mail' && r.node.children[0].props.link === 'mailto:a@b.c',
+  );
+  const grid = {
+    id: 'g',
+    type: 'grid',
+    props: { columns: '3' },
+    children: [0, 1, 2].map((k) => ({
+      id: `gi${k}`,
+      type: 'grid_item',
+      props: { title: `T${k}`, content: `<p>C${k}</p>`, image: `m${k}.jpg`, meta: 'M' },
+      children: [],
+    })),
+  };
+  r = run(grid, 'accordion');
+  ok(
+    'replace: grid to accordion keeps every title and text, and drops what an accordion has no place for',
+    r.node.children.length === 3 &&
+      r.node.children[2].props.title === 'T2' &&
+      r.node.children[2].props.content === '<p>C2</p>' &&
+      r.lost.includes('image') &&
+      r.lost.includes('meta line'),
+  );
+  r = run(grid, 'gallery');
+  ok('replace: grid to gallery keeps the images', r.node.children.length === 3 && r.node.children[1].props.image === 'm1.jpg');
+  r = run(grid, 'panel');
+  ok(
+    'replace: several items to a single element keeps the first and counts the rest as dropped',
+    r.node.props.title === 'T0' && r.dropped === 2,
+  );
+  r = run({ id: 'ph', type: 'placeholder', props: { title: 'Shot' }, children: [] }, 'image');
+  ok('replace: placeholder to image just swaps', r.node.type === 'image' && r.lost.length === 0 && r.dropped === 0);
+}
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

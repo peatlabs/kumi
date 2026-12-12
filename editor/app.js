@@ -9,6 +9,7 @@ import { openMenus } from '/editor/menu-builder.js';
 import { openAddresses } from '/editor/addresses-panel.js';
 import { openConnect } from '/editor/connect-panel.js';
 import { checkTree } from '/editor/a11y-checks.js';
+import { convertNode, canReplace } from '/editor/replace.js';
 import { richField, mountRich } from '/editor/rich-text.js';
 import { askText } from '/editor/ask.js';
 import { cropImage } from '/editor/crop.js';
@@ -422,6 +423,7 @@ function renderTree() {
           <button data-act="edit" title="Edit">✎</button>
           ${isContainer(n.type) ? '<button data-act="add" title="Add inside">+</button>' : ''}
           <button data-act="dup" title="Duplicate">⧉</button>
+          ${canReplace(n.type, S.schema) ? '<button data-act="replace" title="Replace with another element">' + REFRESH_SVG + '</button>' : ''}
           <button data-act="preset" title="Save to library">☆</button>
           <button data-act="del" title="Delete">✕</button>
         </span>${a11y.has(n.id) ? `<span class="a11y-chip" title="${h(a11y.get(n.id).join('\n'))}">!</span>` : ''}<button class="eye ${hid ? 'on' : ''}" data-act="hide" title="${hid ? 'Hidden: click to show' : 'Hide'}">◉</button></div>`);
@@ -466,6 +468,7 @@ function nodeActions(e) {
     return select(copy.id);
   }
   if (act === 'edit') return select(id);
+  if (act === 'replace') return replaceNode(id);
   if (act === 'add') return addInto(id);
   if (act === 'preset') return savePreset(info.node);
   if (e.metaKey || e.ctrlKey || e.shiftKey) return pickMany(id, e.shiftKey);
@@ -594,6 +597,32 @@ async function addInto(parentId, index) {
   select(node.id, { scroll: true });
 }
 
+const REFRESH_SVG =
+  '<svg viewBox="0 0 20 20" width="13" height="13" style="display:block;margin:auto" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M17.08,11.15C17.09,11.31 17.1,11.47 17.1,11.64C17.1,15.53 13.94,18.69 10.05,18.69C6.16,18.68 3,15.53 3,11.63C3,7.74 6.16,4.58 10.05,4.58C10.9,4.58 11.71,4.73 12.46,5"/><polyline points="9.9 2 12.79 4.89 9.79 7.9"/></svg>';
+
+// Swap an element for another kind, carrying over the title, text, icon, image, meta and link where both have them.
+async function replaceNode(id) {
+  const info = find(id);
+  if (!info || !canReplace(info.node.type, S.schema)) return;
+  const ptype = info.parent ? info.parent.type : 'root';
+  const types = accepts(ptype, info.parent?.id).filter((t) => t !== 'row' && t !== info.node.type && canReplace(t, S.schema));
+  const type = await pickType(ptype, types, { plain: true, title: `Replace this ${def(info.node.type).title.toLowerCase()} with…` });
+  if (!type || type.startsWith('preset:') || type.startsWith('row')) return;
+  const r = convertNode(info.node, type, { schema: S.schema, makeNode });
+  if (
+    r.dropped &&
+    !confirm(
+      `${r.dropped} item${r.dropped === 1 ? '' : 's'} or element${r.dropped === 1 ? '' : 's'} inside cannot come along to ${def(type).title}. Replace anyway? (Undo brings it back.)`,
+    )
+  )
+    return;
+  change(() => info.list.splice(info.index, 1, r.node));
+  S.sel = null;
+  renderAll();
+  select(r.node.id, { scroll: true });
+  toast(r.lost.length ? `Now a ${def(type).title}. Not carried over: ${r.lost.join(', ')}.` : `Now a ${def(type).title}.`);
+}
+
 // Small window: empty section or one of the saved sections.
 async function pickSaved(saved) {
   const m = modal(
@@ -686,7 +715,7 @@ const GROUP_LABEL = { layout: 'Layout', basic: 'Basic', multiple: 'Multiple item
 const presetsFor = (types) =>
   ['site', 'global'].flatMap((scope) => S.presets[scope].filter((x) => types.includes(x.node.type)).map((x) => ({ ...x, scope })));
 
-async function pickType(ptype, types) {
+async function pickType(ptype, types, opts = {}) {
   const isAddon = (t) => !!def(t).addon;
   const builtIn = types.filter((t) => !isAddon(t));
   const addons = types.filter(isAddon);
@@ -695,10 +724,13 @@ async function pickType(ptype, types) {
   let etab = 'included';
   const draw = () => {
     const pre = presetsFor(types);
-    const rowPick = types.includes('row')
-      ? `<div class="group-title">Row · choose the columns</div><div class="layouts compact">${COMMON_LAYOUTS.map((i) => `<button data-t="row:${i}">${layoutBars(LAYOUTS[i][1])}<small>${LAYOUTS[i][0]}</small></button>`).join('')}<button data-t="row:more" class="more"><small>More layouts…</small></button></div>`
-      : '';
-    const tabList = [['included', 'Included'], ['saved', 'Saved'], ...(addons.length ? [['addons', 'Add-ons']] : [])];
+    const rowPick =
+      types.includes('row') && !opts.plain
+        ? `<div class="group-title">Row · choose the columns</div><div class="layouts compact">${COMMON_LAYOUTS.map((i) => `<button data-t="row:${i}">${layoutBars(LAYOUTS[i][1])}<small>${LAYOUTS[i][0]}</small></button>`).join('')}<button data-t="row:more" class="more"><small>More layouts…</small></button></div>`
+        : '';
+    const tabList = opts.plain
+      ? [['included', 'Included'], ...(addons.length ? [['addons', 'Add-ons']] : [])]
+      : [['included', 'Included'], ['saved', 'Saved'], ...(addons.length ? [['addons', 'Add-ons']] : [])];
     if (!tabList.some(([k]) => k === etab)) etab = 'included';
     const btn = (t) => `<button data-t="${t}" class="withico">${elSvg(t)}<span>${h(def(t).title)}</span></button>`;
     let body;
@@ -717,7 +749,9 @@ async function pickType(ptype, types) {
           : '<div class="empty">Nothing saved yet. Select an element and use ☆ to save it here.</div>');
     return `${rowPick}<div class="group-title">Elements</div><div class="stabs inline">${tabList.map(([k, l]) => `<button data-etab="${k}" class="${etab === k ? 'on' : ''}">${l}</button>`).join('')}</div>${body}`;
   };
-  const root_ = modal(ptype === 'root' ? 'Add section' : `Add to ${def(ptype).title}`, `<div id="pk">${draw()}</div>`, { buttons: [] });
+  const root_ = modal(opts.title || (ptype === 'root' ? 'Add section' : `Add to ${def(ptype).title}`), `<div id="pk">${draw()}</div>`, {
+    buttons: [],
+  });
   const fileIn = document.createElement('input');
   fileIn.type = 'file';
   fileIn.accept = '.json,application/json';
@@ -3517,7 +3551,8 @@ async function boot() {
         const c = cloneNode(info.node);
         change(() => info.list.splice(info.index + 1, 0, c));
         select(c.id);
-      } else if (e.data.act === 'save') savePreset(info.node);
+      } else if (e.data.act === 'replace') replaceNode(id);
+      else if (e.data.act === 'save') savePreset(info.node);
       else if (e.data.act === 'hide') toggleHide(id);
       else if (e.data.act === 'del') {
         if (!confirmDelete(info.node)) return;
