@@ -3503,6 +3503,11 @@ async function boot() {
       if (e.data.html != null) inlineSave(e.data.id, e.data.html);
       refreshPreview();
     } // redraw either way, so pills and locks go back to the real page
+    if (e.data?.pb === 'add' && find(e.data.id)) {
+      // the plus under an element: pick something to put right after it
+      const at = find(e.data.id);
+      if (at.parent) addInto(at.parent.id, at.index + 1);
+    }
     if (e.data?.pb === 'action' && find(e.data.id)) {
       const info = find(e.data.id),
         id = e.data.id;
