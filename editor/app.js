@@ -118,6 +118,15 @@ function cloneNode(n) {
 function contains(node, id) {
   return (node.children || []).some((c) => c.id === id || contains(c, id));
 }
+// Deleting a section, row or column that has things inside asks first (a single element is one click: Undo covers it).
+const CONTAINERS = new Set(['section', 'row', 'column']);
+const leafCount = (n) => (n.children || []).reduce((t, c) => t + (CONTAINERS.has(c.type) ? leafCount(c) : 1), 0);
+function confirmDelete(node) {
+  if (!CONTAINERS.has(node.type) || !(node.children || []).length) return true;
+  const n = leafCount(node);
+  const what = node.type;
+  return confirm(`Delete this ${what}${n ? ` and the ${n === 1 ? 'element' : n + ' elements'} inside it` : ''}?`);
+}
 
 // history / dirty
 function change(fn, coalesce) {
@@ -446,6 +455,7 @@ function nodeActions(e) {
   }
   if (act === 'hide') return toggleHide(id);
   if (act === 'del') {
+    if (!confirmDelete(info.node)) return;
     change(() => info.list.splice(info.index, 1));
     if (S.sel === id || (info.node && contains(info.node, S.sel))) S.sel = null;
     return renderAll();
@@ -3247,6 +3257,7 @@ async function boot() {
     if (rd) {
       const info = find(rd.dataset.rowdel);
       if (!info) return;
+      if (!confirmDelete(info.node)) return;
       if (contains(info.node, S.sel)) S.sel = null;
       change(() => info.list.splice(info.index, 1));
       return renderAll();
@@ -3426,6 +3437,7 @@ async function boot() {
       } else if (e.data.act === 'save') savePreset(info.node);
       else if (e.data.act === 'hide') toggleHide(id);
       else if (e.data.act === 'del') {
+        if (!confirmDelete(info.node)) return;
         change(() => info.list.splice(info.index, 1));
         if (S.sel === id || contains(info.node, S.sel)) S.sel = null;
         renderAll();
@@ -3467,6 +3479,7 @@ async function boot() {
     } else if ((e.key === 'Delete' || e.key === 'Backspace') && !typing && S.sel && $('#modal').hidden) {
       e.preventDefault();
       const i = find(S.sel);
+      if (!confirmDelete(i.node)) return;
       change(() => i.list.splice(i.index, 1));
       S.sel = null;
       renderAll();
