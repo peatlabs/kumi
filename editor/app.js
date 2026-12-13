@@ -1196,16 +1196,9 @@ function visible(node, f) {
 }
 
 // ---- Right panel: icon tabs, grouped collapsible sections, compact rows ----
-const TAB_ICON = {
-  content: '<path d="M3 4h10M3 8h10M3 12h6"/>',
-  settings: '<path d="M3 5h10M3 11h10"/><circle cx="6" cy="5" r="1.6"/><circle cx="10" cy="11" r="1.6"/>',
-  advanced: '<path d="M6 4L2 8l4 4M10 4l4 4-4 4"/>',
-  page: '<rect x="3" y="2" width="10" height="12" rx="1.5"/><path d="M5.5 6h5M5.5 9h5"/>',
-  seo: '<circle cx="7" cy="7" r="4"/><path d="M10 10l3.5 3.5"/>',
-};
-const TAB_LABEL = { content: 'Content', settings: 'Style', advanced: 'Advanced', page: 'Page', seo: 'Search and share' };
+const TAB_LABEL = { content: 'Content', settings: 'Settings', advanced: 'Advanced', page: 'Page', seo: 'Search and share' };
 const tabsHtml = (tabs, cur, attr) =>
-  `<div class="tabs icons" role="tablist">${tabs.map((t) => `<button ${attr}="${t}" role="tab" class="${t === cur ? 'on' : ''}" title="${TAB_LABEL[t] || t}" aria-label="${TAB_LABEL[t] || t}"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${TAB_ICON[t] || TAB_ICON.settings}</svg></button>`).join('')}</div><div class="tabname">${TAB_LABEL[cur] || cur}</div>`;
+  `<div class="tabs words" role="tablist">${tabs.map((t) => `<button ${attr}="${t}" role="tab" class="${t === cur ? 'on' : ''}">${TAB_LABEL[t] || t}</button>`).join('')}</div>`;
 const infoBtn = (f) => (f.hint ? `<button type="button" class="info" data-info title="More about this">i</button>` : '');
 const hintDiv = (f) => (f.hint ? `<div class="hint" hidden>${h(f.hint)}</div>` : '');
 
@@ -1248,9 +1241,10 @@ function fieldHtml(node, k, f) {
   if (node.type === 'text' && k === 'format') return ''; // chosen with the Visual / HTML / Markdown tabs of the editor
   const v = effective(node, k);
   const id = `f_${k}`;
-  const varBtn = ['text', 'textarea', 'link'].includes(f.type)
-    ? `<button type="button" class="varbtn" data-var="${k}" title="Insert a {{variable}}"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 2.5C4 2.5 4 3.5 4 5s0 2-1.5 3C4 9 4 9.500 4 11s0 2.500 1.500 2.500M10.500 2.500C12 2.500 12 3.500 12 5s0 2 1.500 3c-1.500 1-1.500 1.500-1.500 3s0 2.500-1.500 2.500"/></svg></button>`
-    : '';
+  const varBtn =
+    ['text', 'textarea', 'link'].includes(f.type) && !['name', 'anchor', 'class', 'attributes', 'custom_css'].includes(k)
+      ? `<button type="button" class="varbtn" data-var="${k}" title="Insert a {{variable}}"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 2.5C4 2.5 4 3.5 4 5s0 2-1.5 3C4 9 4 9.500 4 11s0 2.500 1.500 2.500M10.500 2.500C12 2.500 12 3.500 12 5s0 2 1.500 3c-1.500 1-1.500 1.500-1.500 3s0 2.500-1.500 2.500"/></svg></button>`
+      : '';
   const lbl = `<label class="lbl" for="${id}"><span>${h(f.label)}</span>${infoBtn(f)}</label>`;
   const row = (input) => `<div class="field row">${lbl}<div class="ctl">${input}</div>${hintDiv(f)}</div>`;
   switch (f.type) {
@@ -1315,7 +1309,7 @@ function groupFields(entries) {
     if (!groups.has(name)) groups.set(name, { name, rare, items: [] });
     groups.get(name).items.push([k, f]);
   }
-  const RANK = { Behavior: 7, Layout: 8, Position: 9, Identity: 10, 'More link options': 11 };
+  const RANK = { Identity: 1, Attributes: 2, 'Custom CSS': 3, Behavior: 7, Layout: 8, Position: 9, 'More link options': 11 };
   return [...groups.values()].sort((a, b) => (RANK[a.name] || 0) - (RANK[b.name] || 0));
 }
 function sectionsHtml(node, entries, tab) {
@@ -1325,7 +1319,11 @@ function sectionsHtml(node, entries, tab) {
     .map((g) => {
       const key = `${node.type}:${tab}:${g.name}`;
       const open = S.sec.has(key) ? S.sec.get(key) : !g.rare;
-      return `<details class="sec" data-sec="${h(key)}" ${open ? 'open' : ''}><summary>${h(g.name)}<span class="n">${g.items.length}</span></summary><div class="secbody">${g.items.map(([k, f]) => fieldHtml(node, k, f)).join('')}</div></details>`;
+      const changed = g.items.some(([k, f]) => {
+        const v = node.props?.[k];
+        return v !== undefined && v !== '' && v !== false && JSON.stringify(v) !== JSON.stringify(f.default ?? '');
+      });
+      return `<details class="sec" data-sec="${h(key)}" ${open ? 'open' : ''}><summary>${h(g.name)}${changed ? '<span class="dot" title="Changed from the default"></span>' : ''}</summary><div class="secbody">${g.items.map(([k, f]) => fieldHtml(node, k, g.items.length === 1 && f.label === g.name ? { ...f, label: '' } : f)).join('')}</div></details>`;
     })
     .join('');
 }
@@ -1428,7 +1426,11 @@ function renderPanel() {
   const tabs = [...new Set(entries.map(([, f]) => f.tab || 'content'))];
   if (!tabs.includes(S.tab)) S.tab = tabs[0] || 'content';
   const par = d.item && info.parent;
-  el.innerHTML = `<div class="pane-crumb"><button type="button" id="toPage" title="Deselect and show the ${S.kind === 'page' ? 'page settings' : S.kind} (Esc)">‹ ${S.kind === 'page' ? 'Page' : S.kind === 'header' ? 'Header' : 'Footer'} settings</button></div><div class="pane-head">${par ? `<button class="btn small" id="backParent" title="Back to ${h(def(par.type).title)}">← ${h(def(par.type).title)}</button>` : ''}<span class="grow">${h(par ? itemLabel(node, info.index) : d.title)}</span><button class="eye big ${node.props?.hidden ? 'on' : ''}" data-hide title="${node.props?.hidden ? 'Hidden: click to show' : 'Hide'}">◉</button><button class="btn small" id="presetBtn" title="Save this and everything inside it as a preset">☆ Preset</button></div>
+  el.innerHTML = `<div class="pane-crumb"><button type="button" id="toPage" title="Deselect and show the ${S.kind === 'page' ? 'page settings' : S.kind} (Esc)">‹ ${S.kind === 'page' ? 'Page' : S.kind === 'header' ? 'Header' : 'Footer'} settings</button></div><div class="pane-head">${par ? `<button class="btn small" id="backParent" title="Back to ${h(def(par.type).title)}">← ${h(def(par.type).title)}</button>` : ''}${
+    par
+      ? `<span class="grow">${h(itemLabel(node, info.index))}</span>`
+      : `<span class="grow namebox"><input class="elname" data-k="name" value="${h(node.props?.name || '')}" placeholder="${h(d.title)}" aria-label="Element name" title="Name this element (shown in the layout tree)">${node.props?.name ? `<small>${h(d.title)}</small>` : ''}</span>`
+  }<button class="eye big ${node.props?.hidden ? 'on' : ''}" data-hide title="${node.props?.hidden ? 'Hidden: click to show' : 'Hide'}">◉</button><button class="btn small" id="presetBtn" title="Save this and everything inside it as a preset">☆ Preset</button></div>
     ${tabs.length > 1 ? tabsHtml(tabs, S.tab, 'data-tab') : ''}
     <div class="fields">${node.type === 'row' && S.tab === 'settings' ? `<div class="layoutbox">${layoutBars((node.children || []).map((c) => c.props?.width_medium || '1-1'))}<small>${layoutName(node.children || [])}</small><button class="btn small" id="changeLayout">Change layout</button></div>` : ''}${
       sectionsHtml(
@@ -1467,7 +1469,7 @@ function styleLinksHtml(node) {
   if (!list.length) return '';
   const byGroup = new Map();
   for (const x of list) (byGroup.get(x.group) || byGroup.set(x.group, []).get(x.group)).push(x);
-  return `<details class="stylelinks"><summary>Set in the Style tab (${list.length})</summary><p class="hint" style="margin:6px 0">These settings change how this element looks, site-wide. Click one to go to it.${light ? ' This element sits on a <b>light-text</b> background, so it uses the “inverse” (light) colors.' : ''}</p>${[...byGroup].map(([g, xs]) => `<div><u>${h(g.replace(/ \(.*/, ''))}</u> ${xs.map((x) => `<a href="#" data-gostyle="${h(x.name)}">${h(x.label)}</a>`).join(', ')}</div>`).join('')}</details>`;
+  return `<details class="sec stylelinks" data-sec="${h(`${node.type}:stylelinks`)}" ${S.sec.get(`${node.type}:stylelinks`) ? 'open' : ''}><summary>Set in the Style tab</summary><div class="secbody"><p class="hint">These settings change how this element looks, site-wide. Click one to go to it.${light ? ' This element sits on a <b>light-text</b> background, so it uses the “inverse” (light) colors.' : ''}</p>${[...byGroup].map(([g, xs]) => `<div class="slgroup"><b>${h(g.replace(/ \(.*/, ''))}</b>${xs.map((x) => `<a href="#" data-gostyle="${h(x.name)}">${h(x.label)}</a>`).join('')}</div>`).join('')}</div></details>`;
 }
 // Is this element on a section that shows light text (so it uses the "inverse" colors)?
 function lightAround(node) {
@@ -1614,6 +1616,7 @@ function setupPanel() {
     let val = t.type === 'checkbox' ? t.checked : t.value;
     if (f?.type === 'number') val = val === '' ? '' : Number(val);
     setProp(node, k, val);
+    if (k === 'name') el.querySelectorAll('input[data-k="name"]').forEach((x) => x !== t && (x.value = val));
     if (t.hasAttribute('data-color')) {
       const txt = el.querySelector(`input[data-k="${k}"]:not([data-color])`);
       if (txt) txt.value = val;

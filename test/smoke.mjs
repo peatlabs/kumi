@@ -37,8 +37,10 @@ const odd = [];
 for (const [id, d] of Object.entries(schema))
   for (const [k, f] of Object.entries(d.fields)) {
     if (f.group === '') odd.push(`${id}.${k}`);
-    if (['position', 'z_index', 'margin', 'anchor', 'class'].includes(k) && (f.tab || 'content') !== 'advanced')
+    if (['anchor', 'class', 'name', 'attributes', 'custom_css'].includes(k) && (f.tab || 'content') !== 'advanced')
       odd.push(`${id}.${k} not on Advanced`);
+    if (['position', 'z_index', 'margin_top', 'margin_bottom', 'visibility'].includes(k) && (f.tab || 'content') !== 'settings')
+      odd.push(`${id}.${k} not on Settings`);
   }
 ok('panel sections', !odd.length, odd.slice(0, 5).join('; '));
 
@@ -607,6 +609,44 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
       /uk-container[^"]*uk-text-right/.test(ELEMENTS.row.render({ width: 'default', text_align: 'right' }, ctx, node('row'))) &&
       /uk-text-right/.test(ELEMENTS.row.render({ width: 'none', text_align: 'right' }, ctx, node('row'))) &&
       ['section', 'row', 'column', 'text', 'headline', 'panel', 'list'].every((t) => schema[t].fields.text_align?.tab === 'settings'),
+  );
+}
+
+// Advanced tab: Attributes and Custom CSS
+{
+  const { ELEMENTS } = await import(pathToFileURL(path.join(ROOT, 'lib/elements.mjs')).href);
+  const { customCss } = await import(pathToFileURL(path.join(ROOT, 'lib/fields.mjs')).href);
+  const ctx = { url: (u) => u, warnings: [], editor: false, children: () => '', colDepth: 0, items: () => [] };
+  const node = { id: 'x', type: 'headline', props: {}, children: [] };
+  customCss.rules = new Map();
+  const out = ELEMENTS.headline.render(
+    {
+      title: 'Hi',
+      title_element: 'h2',
+      attributes: 'data-track=intro\nonclick=alert(1)\nstyle=color:red\nhidden',
+      custom_css:
+        'color: red; &:hover { color: blue } a { margin: 0 } @media (min-width: 640px) { & { color: green } } @import url(x.css);',
+    },
+    ctx,
+    node,
+  );
+  const rules = [...customCss.rules.values()].join('');
+  customCss.rules = null;
+  ok(
+    'attributes: kept when safe, scripts and style dropped',
+    /data-track="intro"/.test(out) && /\bhidden\b/.test(out) && !/onclick|style=/.test(out),
+    out,
+  );
+  const cls = /kx-[a-z0-9]+/.exec(out)?.[0];
+  ok(
+    'custom CSS: scoped to the element, nested & rules and media queries handled, @import dropped',
+    cls &&
+      rules.includes(`.${cls}{color: red;}`) &&
+      rules.includes(`.${cls}:hover{color: blue}`) &&
+      rules.includes(`.${cls} a{margin: 0}`) &&
+      rules.includes(`@media (min-width: 640px){.${cls}{color: green}}`) &&
+      !/@import/.test(rules),
+    rules,
   );
 }
 

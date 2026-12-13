@@ -250,6 +250,8 @@ const svg = (d) =>
 const ICON_LINK = svg(
   '<path d="M6.6 9.4a2.6 2.6 0 003.7 0l2.4-2.4a2.6 2.6 0 00-3.7-3.7l-.8.8M9.4 6.6a2.6 2.6 0 00-3.7 0L3.3 9a2.6 2.6 0 003.7 3.7l.8-.8"/>',
 );
+const ICON_INDENT = svg('<path d="M2.5 3.5h11M8 7h5.5M8 10.5h5.5M2.5 14h11M2.5 6.2L5 8.5 2.5 10.8"/>');
+const ICON_OUTDENT = svg('<path d="M2.5 3.5h11M8 7h5.5M8 10.5h5.5M2.5 14h11M5 6.2L2.5 8.5 5 10.8"/>');
 const ICON_IMG = svg(
   '<rect x="2" y="3" width="12" height="10" rx="1.6"/><circle cx="5.7" cy="6.5" r="1.1"/><path d="M2.6 12l3.6-3.4 2.6 2.4 2-1.8 2.6 2.6"/>',
 );
@@ -265,6 +267,9 @@ const BTN = [
   ['justifyLeft', '⇤', 'Align left'],
   ['justifyCenter', '↔', 'Align centre'],
   ['justifyRight', '⇥', 'Align right'],
+  '|',
+  ['outdent', ICON_OUTDENT, 'Indent left (pull back)'],
+  ['indent', ICON_INDENT, 'Indent right'],
   '|',
   ['link', ICON_LINK, 'Link'],
   ['image', ICON_IMG, 'Insert image'],
@@ -373,6 +378,29 @@ export function mountRich(root, { pickMedia, mdTools = null, vars = () => [], pi
       document.execCommand(c, false, v);
       push();
       syncBlock();
+    };
+    // Indent moves whole paragraphs by the Text element's "Indent distance": a tm-indent-N class, up to six steps.
+    const indentBlocks = (dir) => {
+      restore();
+      const sel = getSelection();
+      if (!sel.rangeCount || !area.contains(sel.anchorNode)) return;
+      const range = sel.getRangeAt(0);
+      const pick = () =>
+        [...area.querySelectorAll('p, h1, h2, h3, h4, h5, h6, blockquote, li, div')].filter((el) => range.intersectsNode(el));
+      let els = pick();
+      if (!els.length) {
+        document.execCommand('formatBlock', false, 'p');
+        els = pick();
+      }
+      els = els.filter((el) => !els.some((o) => o !== el && el.contains(o)));
+      for (const el of els) {
+        const cur = Number(/tm-indent-(\d)/.exec(el.className)?.[1] || 0);
+        const next = Math.max(0, Math.min(6, cur + dir));
+        el.className = el.className.replace(/\btm-indent-\d\b/g, '').trim();
+        if (next) el.classList.add(`tm-indent-${next}`);
+        if (!el.className) el.removeAttribute('class');
+      }
+      push();
     };
     const syncBlock = () => {
       const s = getSelection();
@@ -879,6 +907,7 @@ export function mountRich(root, { pickMedia, mdTools = null, vars = () => [], pi
         return openPop(area.querySelector('tm-more'));
       }
       if (c === 'quote') return exec('formatBlock', 'BLOCKQUOTE');
+      if (c === 'indent' || c === 'outdent') return indentBlocks(c === 'indent' ? 1 : -1);
       if (c === 'hr') return exec('insertHorizontalRule');
       if (c === 'link') {
         save();
