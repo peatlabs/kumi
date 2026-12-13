@@ -21,6 +21,8 @@
     "test": "node test/smoke.mjs",
     "app": "electron .",
     "package": "electron-packager . Kumi --platform=darwin --arch=arm64 --out=release --overwrite --icon=electron/icon.icns --no-asar --prune=true --ignore='^/(release|dist|site|sites|\\.claude|\\.git|.*\\.zip)' && codesign --force --deep --sign - release/Kumi-darwin-arm64/Kumi.app",
+    "package:win": "node scripts/package.mjs win32",
+    "package:linux": "node scripts/package.mjs linux",
     "package:zip": "ditto -c -k --keepParent release/Kumi-darwin-arm64/Kumi.app release/Kumi-darwin-arm64.zip",
     "lint": "eslint .",
     "format": "prettier --write \"{lib,editor,electron,mcp,test}/**/*.{js,mjs,cjs,css}\" server.mjs build.mjs"
@@ -37,7 +39,9 @@
     "nspell": "^2.1.5",
     "sharp": "^0.35.6",
     "ssh2-sftp-client": "^13.0.1",
-    "uikit": "^3.25.31"
+    "uikit": "^3.25.31",
+    "yauzl": "^3.4.0",
+    "yazl": "^3.3.1"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",

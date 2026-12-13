@@ -29,6 +29,7 @@ import { compileTheme, compileThemeWithValues, THEME_GROUPS } from './lib/styles
 import { build, stage } from './build.mjs';
 import { mediaUsage } from './lib/mediausage.mjs';
 import { analyze, MANUAL } from './lib/preflight.mjs';
+import { reveal } from './lib/reveal.mjs';
 import { applyChanges } from './lib/addresses.mjs';
 import { buildExtension } from './lib/mcpb.mjs';
 import { loadLibrary, status as library } from './lib/plugins.mjs';
@@ -411,7 +412,7 @@ const server = http.createServer(async (req, res) => {
         const site = getSite(m[1]);
         if (!site) throw new Error('No such site.');
         const r = await exportSite(site, (await json(req)).folder);
-        execFile('open', ['-R', r.file], () => {});
+        reveal(r.file);
         return send(res, 200, { ok: true, ...r });
       } catch (e) {
         return send(res, 400, { error: e.message });

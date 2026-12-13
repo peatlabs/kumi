@@ -409,7 +409,8 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
 // .kumisite export / import
 {
   const { exportSite, inspect, unpack } = await import(pathToFileURL(path.join(ROOT, 'lib/kumisite.mjs')).href);
-  const { execFileSync } = await import('node:child_process');
+  const { listZip } = await import(pathToFileURL(path.join(ROOT, 'lib/zip.mjs')).href);
+  const yazl = (await import('yazl')).default;
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ks-'));
   const src = path.join(d, 'src');
   fs.mkdirSync(path.join(src, 'pages'), { recursive: true });
@@ -422,7 +423,7 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   const out = path.join(d, 'out');
   fs.mkdirSync(out);
   const r = await exportSite({ name: 'My Site', source: src, output: path.join(src, 'dist') }, out);
-  const names = execFileSync('unzip', ['-Z1', r.file]).toString();
+  const names = (await listZip(r.file)).map((e) => e.name).join('\n');
   ok(
     'kumisite: export keeps pages and settings, leaves out the build and the cache',
     /pages\/index\.json/.test(names) && !/dist\//.test(names) && !/\.kumi\//.test(names),
@@ -441,11 +442,16 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
     refused = e.message;
   }
   ok('kumisite: import never writes over an existing folder', /already a folder/.test(refused));
-  execFileSync('python3', [
-    '-I',
-    '-c',
-    `import zipfile;z=zipfile.ZipFile('${d}/t.kumisite','w');z.write('${src}/settings.json','settings.json');z.write('${src}/settings.json','../../evil.json');z.close()`,
-  ]);
+  // yazl won't write a name that climbs out of the folder, so make one the same length and patch it in
+  const evil = new yazl.ZipFile();
+  evil.addBuffer(Buffer.from('{}'), 'settings.json');
+  evil.addBuffer(Buffer.from('{}'), 'xx/xx/evil.json');
+  evil.end();
+  const chunks = [];
+  for await (const c of evil.outputStream) chunks.push(c);
+  const raw = Buffer.concat(chunks);
+  for (let i = raw.indexOf('xx/xx/'); i !== -1; i = raw.indexOf('xx/xx/', i + 1)) raw.write('../../', i);
+  fs.writeFileSync(path.join(d, 't.kumisite'), raw);
   let bad = '';
   try {
     await inspect(path.join(d, 't.kumisite'));

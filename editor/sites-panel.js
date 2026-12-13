@@ -36,7 +36,7 @@ export function openSites({ api, h, toast, dirty, forced = false, editId = '' })
           (s) => `<div class="srow ${s.id === data.active ? 'on' : ''}" data-id="${h(s.id)}">
       <div class="sinfo"><b>${h(s.name)}</b>${s.id === data.active ? ' <span class="pill">open</span>' : ''}${!s.exists ? ' <span class="pill bad">folder missing</span>' : ''}
         <small>Edit: ${h(s.source)}</small><small>Build to: ${h(s.output)}</small></div>
-      <div class="sbtn">${s.id === data.active ? '' : `<button class="btn small primary" data-a="open" ${s.exists ? '' : 'disabled'}>Open</button>`}<button class="btn small" data-a="share" title="Save this site as one .kumisite file to open on another Mac">Share</button><button class="btn small" data-a="edit">Settings</button><button class="btn small" data-a="remove">Remove</button></div>
+      <div class="sbtn">${s.id === data.active ? '' : `<button class="btn small primary" data-a="open" ${s.exists ? '' : 'disabled'}>Open</button>`}<button class="btn small" data-a="share" title="Save this site as one .kumisite file to open on another computer">Share</button><button class="btn small" data-a="edit">Settings</button><button class="btn small" data-a="remove">Remove</button></div>
     </div>`,
         )
         .join('') || '<div class="empty">No sites yet. Create a new site or add a folder you already have.</div>';
@@ -75,7 +75,7 @@ export function openSites({ api, h, toast, dirty, forced = false, editId = '' })
     const p = s.publish || { method: 'none' };
     const opt = (v, t) => `<option value="${v}" ${p.method === v ? 'selected' : ''}>${t}</option>`;
     return `<fieldset class="pubset"><legend>Publish</legend>
-      <label>Method<select name="pmethod">${opt('none', 'Not set up yet')}${opt('git', 'GitHub / git push (output folder is a repository)')}${opt('sftp', 'SFTP (SSH) upload')}${opt('ftp', 'FTP / FTPS upload')}${opt('zip', 'Zip file (clean, ready to upload by hand)')}${opt('nova', 'Open the output folder in Nova')}</select></label>
+      <label>Method<select name="pmethod">${opt('none', 'Not set up yet')}${opt('git', 'GitHub / git push (output folder is a repository)')}${opt('sftp', 'SFTP (SSH) upload')}${opt('ftp', 'FTP / FTPS upload')}${opt('zip', 'Zip file (clean, ready to upload by hand)')}${/Mac/.test(navigator.platform) ? opt('nova', 'Open the output folder in Nova') : ''}</select></label>
       <div class="pub-zip">
         <label>Save the zip in<input name="pzip" value="${h(p.zipFolder || '')}" placeholder="~/Downloads"></label>
         <label class="chk"><input type="checkbox" name="pznh" ${p.zipNoHeaders ? 'checked' : ''}> Leave out <code>_headers</code> (only Netlify and Cloudflare Pages use it)</label>
@@ -84,7 +84,7 @@ export function openSites({ api, h, toast, dirty, forced = false, editId = '' })
         <label>Server<span class="row2"><input name="phost" value="${h(p.host || '')}" placeholder="example.com"><input name="pport" value="${h(p.port || '')}" placeholder="port" style="max-width:80px"></span></label>
         <label>User name<input name="puser" value="${h(p.username || '')}"></label>
         <label>Password <small id="pwstate"></small><input name="ppass" type="password" placeholder="Leave blank to keep the saved one" autocomplete="new-password"></label>
-        <p class="hint">Saved in your Mac's Keychain, never in a file. For SFTP you can use a key file instead, and the password then unlocks it.</p>
+        <p class="hint">Kept in the macOS Keychain, or encrypted by Windows for your account. Never saved as plain text. For SFTP you can use a key file instead, and the password then unlocks it.</p>
         <label class="pub-sftp">Key file (optional)<input name="pkey" value="${h(p.keyFile || '')}" placeholder="~/.ssh/id_ed25519"></label>
         <label class="pub-ftp">Security<select name="psecure"><option value="" ${!p.secure ? 'selected' : ''}>Plain FTP</option><option value="explicit" ${p.secure === 'explicit' ? 'selected' : ''}>FTPS (explicit, usual)</option><option value="implicit" ${p.secure === 'implicit' ? 'selected' : ''}>FTPS (implicit)</option></select></label>
         <div class="pub-test"><button class="btn small" type="button" data-a="testconn">Check connection</button> <span class="hint" id="testout"></span></div>
@@ -132,7 +132,7 @@ export function openSites({ api, h, toast, dirty, forced = false, editId = '' })
       if (p) {
         form.elements[f].value = p;
         if (f === 'source' && !form.elements.name.value) form.elements.name.value = p.split('/').pop();
-      } else toast('Type the folder path, or use a Mac app to choose it.', false);
+      } else toast('Type the folder path, or use the desktop app to choose it.', false);
       return;
     }
     if (a === 'testconn') {

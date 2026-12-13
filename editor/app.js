@@ -3274,7 +3274,7 @@ async function applyClaude() {
       if (S.sel && !find(S.sel)) S.sel = null;
       S.reviewSig = S.doc.review ? JSON.stringify(S.doc.layout) : null;
       setDirty(false);
-      toast('Claude updated this page. Cmd+Z undoes it.');
+      toast('Claude updated this page. Undo (Cmd or Ctrl+Z) reverses it.');
     }
     refreshDocSelect();
     renderAll();

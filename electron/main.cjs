@@ -20,6 +20,7 @@ async function startEditor() {
     const r = await dialog.showOpenDialog(win, { title: prompt, properties: ['openDirectory', 'createDirectory'] });
     return r.canceled ? null : r.filePaths[0];
   };
+  globalThis.__kumiReveal = (file) => shell.showItemInFolder(file);
   globalThis.__kumiPickFile = async (prompt) => {
     // native file chooser for opening a shared site
     const r = await dialog.showOpenDialog(win, {
@@ -78,7 +79,7 @@ app.whenReady().then(async () => {
   await startEditor();
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
-      { role: 'appMenu' },
+      process.platform === 'darwin' ? { role: 'appMenu' } : { role: 'fileMenu' },
       { role: 'editMenu' },
       {
         label: 'View',
@@ -95,7 +96,7 @@ app.whenReady().then(async () => {
       { role: 'windowMenu' },
     ]),
   );
-  // Downloads (the Claude extension file) go to Downloads and are shown in Finder.
+  // Downloads (the Claude extension file) go to Downloads and are shown in the file manager.
   session.defaultSession.on('will-download', (_e, item) => {
     const dest = path.join(app.getPath('downloads'), item.getFilename());
     item.setSavePath(dest);
