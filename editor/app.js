@@ -2201,6 +2201,7 @@ function openSettings(tab = 'site') {
       body.innerHTML = `<div class="fields" style="padding:0;max-width:640px">
         <div class="field"><label class="lbl">Site title</label><input data-s="title" value="${h(s.title)}"></div>
         <div class="field"><label class="lbl">Language</label><input data-s="lang" value="${h(s.lang)}"></div>
+        <div class="field"><label class="lbl">Words the spell check accepts</label><textarea data-s="spellIgnore" rows="3" placeholder="One word per line">${h(s.spellIgnore || '')}</textarea><div class="hint">Names and terms that are spelled right but aren't in the dictionary. Used by Preflight. The site title and page titles are accepted automatically.</div></div>
         <div class="field"><label class="lbl">Mode</label><select data-s="mode"><option value="light" ${s.mode !== 'dark' ? 'selected' : ''}>Light</option><option value="dark" ${s.mode === 'dark' ? 'selected' : ''}>Dark (whole site inverse; set colors under Theme → Dark mode colors)</option></select></div>
         <div class="field"><label class="lbl">Link underlines (links inside content)</label><select data-s="linkUnderline"><option value="always" ${!['text', 'hover'].includes(s.linkUnderline) ? 'selected' : ''}>Always underlined</option><option value="text" ${s.linkUnderline === 'text' ? 'selected' : ''}>Underlined in paragraphs; in lists and tables on hover and keyboard focus</option><option value="hover" ${s.linkUnderline === 'hover' ? 'selected' : ''}>On hover and keyboard focus only</option></select><div class="hint">Links inside a sentence must not rely on color alone (WCAG 1.4.1). Keep them underlined, or give them at least 3:1 contrast against the surrounding text. Lists of links such as a menu do not need an underline. Links with a class (buttons, the top menu) are not affected.</div></div>
         <div class="field"><label class="chk"><input type="checkbox" data-sc="localRun" ${s.localRun ? 'checked' : ''}> Local run structure</label><div class="hint">For a site people open straight from a folder, drive or share, with no web server. The build is just the home page plus a “content” folder holding every other page and a “site-assets” folder for the scripts, styles, fonts and media. Not for a site you publish online.</div></div>
@@ -3511,7 +3512,21 @@ async function boot() {
   };
   const runPreflight = async () => {
     if (S.dirty) await save();
-    openPreflight({ api, h, toast, onFix: preflightFix });
+    openPreflight({
+      api,
+      h,
+      toast,
+      onFix: preflightFix,
+      // "Accept this word": add it to the site's list of words the spell check allows, and save the settings
+      onAccept: async (words) => {
+        const have = String(S.settings.spellIgnore || '')
+          .split('\n')
+          .map((x) => x.trim())
+          .filter(Boolean);
+        S.settings.spellIgnore = [...new Set([...have, ...words])].join('\n');
+        await put('/api/settings', S.settings);
+      },
+    });
   };
   $('#preflight').onclick = runPreflight;
   $('#undo').onclick = undo;

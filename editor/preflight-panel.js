@@ -11,7 +11,7 @@ export function summaryText(c) {
   return [c.bad && `${c.bad} to fix`, c.warn && `${c.warn} worth a look`].filter(Boolean).join(', ');
 }
 
-export async function openPreflight({ api, h, toast, onFix }) {
+export async function openPreflight({ api, h, toast, onFix, onAccept }) {
   const ov = document.createElement('div');
   ov.id = 'sites-ov';
   document.body.appendChild(ov);
@@ -72,7 +72,7 @@ export async function openPreflight({ api, h, toast, onFix }) {
     const groups = r.groups
       .map(
         (g) =>
-          `<section class="pf-g-sec"><h4>${h(g.title)}</h4>${g.items.map((it, n) => `<div class="pf-item ${it.level}"><span class="pf-dot" title="${LABEL[it.level]}">${DOT[it.level]}</span><div class="pf-t"><b>${h(it.title)}</b>${it.detail ? `<div class="hint">${h(it.detail)}</div>` : ''}</div>${it.fix ? `<button class="btn small" data-fix="${h(g.id)}:${n}">${it.fix.type === 'page' ? 'Show' : 'Fix'}</button>` : ''}</div>`).join('')}</section>`,
+          `<section class="pf-g-sec"><h4>${h(g.title)}</h4>${g.items.map((it, n) => `<div class="pf-item ${it.level}"><span class="pf-dot" title="${LABEL[it.level]}">${DOT[it.level]}</span><div class="pf-t"><b>${h(it.title)}</b>${it.detail ? `<div class="hint">${h(it.detail)}</div>` : ''}${it.words?.length ? `<div class="pf-words">${it.words.map((w) => `<button type="button" class="btn small" data-ign="${h(w)}" title="The spell check will accept this word from now on">Accept “${h(w)}”</button>`).join('')}</div>` : ''}</div>${it.fix ? `<button class="btn small" data-fix="${h(g.id)}:${n}">${it.fix.type === 'page' ? 'Show' : 'Fix'}</button>` : ''}</div>`).join('')}</section>`,
       )
       .join('');
     win(`<div class="pf-sum"><span class="pf-pill bad">${c.bad} to fix</span><span class="pf-pill warn">${c.warn} worth a look</span><span class="pf-pill ok">${c.ok} fine</span><span class="grow"></span><button class="btn small" data-a="again">Check again</button></div>
@@ -114,6 +114,14 @@ export async function openPreflight({ api, h, toast, onFix }) {
         win(`<p class="err">${h(err.message)}</p>`);
       }
       return;
+    }
+    if (t.dataset.ign) {
+      try {
+        await onAccept?.([t.dataset.ign]);
+      } catch (err) {
+        return toast(err.message, true);
+      }
+      return ov.querySelector('[data-a="again"]')?.click();
     }
     if (t.dataset.net) {
       st.net = t.dataset.net;

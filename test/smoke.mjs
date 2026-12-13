@@ -81,6 +81,23 @@ const status = await loadLibrary();
 const names = JSON.stringify(status);
 ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.slice(0, 160));
 
+// Spell check: finds real mistakes, skips acronyms, camelCase, code and accepted words.
+{
+  const { speller, visibleText, misspelt, parseIgnore } = await import(pathToFileURL(path.join(ROOT, 'lib/spell.mjs')));
+  const sp = speller('en');
+  const text = visibleText(
+    '<body><p>I recieve the PresetRelay NASA mail. Kumi is blorgish.</p><code>wrongg</code><script>nopee()</script></body>',
+  );
+  const bad = misspelt(text, sp, { ignore: parseIgnore('Kumi') }).map((e) => e.word.toLowerCase());
+  ok('spell finds mistakes', bad.includes('recieve') && bad.includes('blorgish'), bad.join());
+  ok(
+    'spell skips acronyms, camelCase, code, accepted words',
+    !['presetrelay', 'nasa', 'wrongg', 'nopee', 'kumi'].some((w) => bad.includes(w)),
+    bad.join(),
+  );
+  ok('spell skips other languages', speller('fr') === null);
+}
+
 // 5. Preflight: runs on every template site, finds the known gaps, and a secret in the page code is caught.
 {
   const { setSite } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')));

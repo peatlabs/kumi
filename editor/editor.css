@@ -5693,3 +5693,10 @@ input.switch:checked::after {
 .mb-prev[hidden] {
   display: none;
 }
+
+.pf-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}

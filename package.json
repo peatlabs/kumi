@@ -28,10 +28,13 @@
   "dependencies": {
     "axe-core": "^4.14.1",
     "basic-ftp": "^6.2.6",
+    "dictionary-en": "^4.0.0",
+    "dictionary-en-gb": "^3.0.0",
     "esbuild": "^0.28.2",
     "less": "^4.9.1",
     "markdown-it": "^15.0.3",
     "markdown-it-attrs": "^5.0.1",
+    "nspell": "^2.1.5",
     "sharp": "^0.35.6",
     "ssh2-sftp-client": "^13.0.1",
     "uikit": "^3.25.31"
