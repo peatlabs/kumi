@@ -5483,3 +5483,15 @@ input.switch:checked::after {
 #panel .rte-bar select.rte-chars {
   background-position: right 4px center;
 }
+
+/* saved-layout pictures in the New page window */
+.tcard img.thumb-shot {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: top;
+  border: 1px solid #dfe4ea;
+  border-radius: 3px;
+  background: #fff;
+}

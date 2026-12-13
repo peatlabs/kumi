@@ -14,7 +14,7 @@ import { richField, mountRich } from '/editor/rich-text.js';
 import { askText } from '/editor/ask.js';
 import { cropImage } from '/editor/crop.js';
 import { openAbout } from '/editor/about-panel.js';
-import { cardsHtml, wire } from '/editor/templates-ui.js';
+import { cardsHtml, savedCardsHtml, wire } from '/editor/templates-ui.js';
 import { styleHtml, settingsFor, paintWells, markRef } from '/editor/style-panel.js';
 const $ = (s, el = document) => el.querySelector(s);
 const h = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -970,9 +970,24 @@ async function openLibrary(tab = 'pages') {
         { ok: 'Save' },
       );
       if (!name) return;
+      let thumb = '';
+      if (a === 'savepage') {
+        try {
+          thumb = (await api('/api/layout-thumb', { method: 'POST', body: JSON.stringify({ layout: root() }) })).thumb || '';
+        } catch {
+          /* no picture: the wireframe is shown instead */
+        }
+      }
       S.layouts.push(
         a === 'savepage'
-          ? { id: uid(), name, type: 'page', layout: JSON.parse(JSON.stringify(root())), modified: new Date().toISOString() }
+          ? {
+              id: uid(),
+              name,
+              type: 'page',
+              layout: JSON.parse(JSON.stringify(root())),
+              thumb: thumb || undefined,
+              modified: new Date().toISOString(),
+            }
           : { id: uid(), name, type: 'section', node: JSON.parse(JSON.stringify(node)), modified: new Date().toISOString() },
       );
       await persist();
@@ -3425,31 +3440,46 @@ async function boot() {
     } catch {
       /* no templates: the picker stays empty */
     }
-    let sel = '';
+    const saved = (S.layouts || []).filter((x) => x.type === 'page');
+    let sel = '',
+      pane = 'templates';
+    const cards = () => (pane === 'templates' ? cardsHtml(tpls, sel, h, { blank: true }) : savedCardsHtml(saved, sel, h));
     const m = modal(
       'New page',
       `<form id="npForm"><label class="lbl">Page title<input id="npTitle" placeholder="About us" autofocus></label>
-      <div class="lbl" style="margin-top:12px">Start from</div><div id="npCards">${cardsHtml(tpls, sel, h, { blank: true })}</div><div class="err" id="npErr"></div></form>`,
+      <div class="stabs" id="npTabs" style="margin-top:12px"><button type="button" data-np="templates" class="on">Templates</button><button type="button" data-np="saved">Saved layouts</button></div>
+      <div id="npCards">${cards()}</div><div class="err" id="npErr"></div></form>`,
       { wide: true, buttons: [['Create page', 'ok']] },
     );
     const title = m.querySelector('#npTitle');
+    const pick = () => (sel.startsWith('saved:') ? saved.find((x) => `saved:${x.id}` === sel) : tpls.find((x) => x.id === sel));
+    m.addEventListener('click', (e) => {
+      const t = e.target.closest('[data-np]');
+      if (!t) return;
+      pane = t.dataset.np;
+      m.querySelectorAll('#npTabs button').forEach((b) => b.classList.toggle('on', b === t));
+      m.querySelector('#npCards').innerHTML = cards();
+    });
     m.addEventListener('change', (e) => {
       if (e.target.name === 'tpl') {
         sel = e.target.value;
         m.querySelectorAll('.tcard').forEach((c) => c.classList.toggle('on', c.querySelector('input').checked));
-        const t = tpls.find((x) => x.id === sel);
+        const t = pick();
         if (t && !title.value.trim()) title.placeholder = t.name.replace(/^Home: /, '');
       }
     });
     const create = async () => {
-      const t = tpls.find((x) => x.id === sel);
+      const t = pick();
       const name = title.value.trim() || (t ? t.name.replace(/^Home: /, '').replace(/ \(.*/, '') : '');
       if (!name) {
         m.querySelector('#npErr').textContent = 'Give the page a title.';
         return;
       }
       try {
-        const r = await api('/api/pages', { method: 'POST', body: JSON.stringify({ title: name, template: sel || undefined }) });
+        const body = { title: name };
+        if (sel.startsWith('saved:')) body.layout = (t?.layout || []).map(cloneNode);
+        else if (sel) body.template = sel;
+        const r = await api('/api/pages', { method: 'POST', body: JSON.stringify(body) });
         S.pages = (await api('/api/state')).pages;
         closeModal();
         await openDoc(`page:${r.slug}`);

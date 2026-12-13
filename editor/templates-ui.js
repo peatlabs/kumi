@@ -21,3 +21,16 @@ export function cardsHtml(list, selected, h, { blank = false } = {}) {
     `<label class="tcard ${selected === id ? 'on' : ''}"><input type="radio" name="tpl" value="${h(id)}" ${selected === id ? 'checked' : ''}>${wire(layout, accent)}<b>${h(name)}</b><small>${h(desc || '')}</small></label>`;
   return `<div class="tgrid">${blank ? card('', 'Blank', 'Start from nothing.', [], '') : ''}${list.map((t) => card(t.id, t.name, t.description, t.layout || t.home, t.accent)).join('')}</div>`;
 }
+
+// Saved page layouts from the Library: a picture when one was taken, otherwise the little wireframe.
+export function savedCardsHtml(list, selected, h) {
+  if (!list.length)
+    return '<div class="empty">No saved layouts yet. Open the Library, choose My Layouts, and press “Save this page” to add one.</div>';
+  return `<div class="tgrid">${list
+    .map((x) => {
+      const id = `saved:${x.id}`;
+      const pic = x.thumb ? `<img class="thumb-shot" src="${h(x.thumb)}" alt="">` : wire(x.layout);
+      return `<label class="tcard ${selected === id ? 'on' : ''}"><input type="radio" name="tpl" value="${h(id)}" ${selected === id ? 'checked' : ''}>${pic}<b>${h(x.name)}</b><small>${h(x.modified ? new Date(x.modified).toLocaleDateString() : '')}</small></label>`;
+    })
+    .join('')}</div>`;
+}

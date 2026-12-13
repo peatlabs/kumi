@@ -7,6 +7,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
 import * as openverse from './lib/openverse.mjs';
 import {
   ROOT,
@@ -256,6 +257,21 @@ const hasToken = (req, url) =>
 const sameOrigin = (req) =>
   LOCAL_HOST.test(req.headers.host || '') && (!req.headers.origin || req.headers.origin === `http://${req.headers.host}`);
 
+const THUMB = { html: '' };
+// Draw the stashed page in a hidden window and return a small JPEG of its top, as a data: URL.
+async function captureThumb() {
+  const { BrowserWindow } = createRequire(import.meta.url)('electron');
+  const win = new BrowserWindow({ show: false, width: 1200, height: 900, webPreferences: { sandbox: true, backgroundThrottling: false } });
+  try {
+    await win.loadURL(`http://127.0.0.1:${PORT}/live/__thumb`);
+    await new Promise((r) => setTimeout(r, 900)); // let fonts and images arrive
+    const img = await win.webContents.capturePage({ x: 0, y: 0, width: 1200, height: 900 });
+    return `data:image/jpeg;base64,${img.resize({ width: 420 }).toJPEG(72).toString('base64')}`;
+  } finally {
+    win.destroy();
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     if (previewHost(req)) {
@@ -268,6 +284,23 @@ const server = http.createServer(async (req, res) => {
     let m;
     if (!previewHost(req) && (p.startsWith('/api/') || p === '/kumi.mcpb') && !hasToken(req, url))
       return send(res, 403, { error: 'This request did not come from the open editor. Reload the editor window and try again.' });
+
+    // A picture of a layout for the Library and the New page window. Only the desktop app can take it (it needs a window to draw in).
+    if (p === '/live/__thumb' && THUMB.html) return send(res, 200, THUMB.html, 'text/html; charset=utf-8');
+    if (p === '/api/layout-thumb' && req.method === 'POST') {
+      const { layout } = await json(req);
+      if (!Array.isArray(layout) || !process.versions.electron) return send(res, 200, { thumb: null });
+      try {
+        const site = loadSite();
+        const page = { title: 'Preview', slug: '__thumb', layout };
+        THUMB.html = renderPage(site, page, { editor: false, root: '/live/' }).html;
+        return send(res, 200, { thumb: await captureThumb() });
+      } catch {
+        return send(res, 200, { thumb: null });
+      } finally {
+        THUMB.html = '';
+      }
+    }
 
     // Live site: the saved pages rendered exactly as built (no editor wrapper), fresh on every load
     if (p === '/live' || p.startsWith('/live/')) {
@@ -522,7 +555,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p === '/api/pages' && req.method === 'POST') {
-      const { title, slug, template } = await json(req);
+      const { title, slug, template, layout } = await json(req);
       let tpl = null;
       if (template) {
         if (!/^[\w-]+$/.test(template)) return send(res, 400, { error: 'Unknown template.' });
@@ -532,7 +565,12 @@ const server = http.createServer(async (req, res) => {
       const s = safeSlug(slug || title);
       if (!s) return send(res, 400, { error: 'Slug required' });
       if (fs.existsSync(pagePath(s))) return send(res, 400, { error: 'A page with that slug exists.' });
-      const doc = { title: title || s, slug: s, description: tpl?.metaDescription || '', layout: tpl?.layout || [] };
+      const doc = {
+        title: title || s,
+        slug: s,
+        description: tpl?.metaDescription || '',
+        layout: Array.isArray(layout) ? layout : tpl?.layout || [], // a saved layout from the Library, or a template's
+      };
       if (tpl && tpl.showHeader === false) doc.showHeader = false;
       if (tpl && tpl.showFooter === false) doc.showFooter = false;
       if (tpl && tpl.review) doc.review = true; // a generic starter (e.g. a privacy policy): must be edited before it can be saved
