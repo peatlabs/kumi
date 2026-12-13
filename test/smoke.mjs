@@ -163,6 +163,60 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   if (st) fs.rmSync(st.dist, { recursive: true, force: true });
 }
 
+// 6b. Page types: another page becomes Home (the old one moves), a page becomes the 404, and plain renames can't touch either.
+{
+  const { applyChanges } = await import(pathToFileURL(path.join(ROOT, 'lib/addresses.mjs')));
+  const site = path.join(tmp, 'site-types');
+  fs.cpSync(path.join(tmp, 'site-northlight'), site, { recursive: true });
+  const slugs = () =>
+    fs
+      .readdirSync(path.join(site, 'pages'))
+      .filter((f) => f.endsWith('.json'))
+      .map((f) => JSON.parse(fs.readFileSync(path.join(site, 'pages', f), 'utf8')).slug);
+  try {
+    let plain = '';
+    try {
+      applyChanges(site, [{ from: 'index', to: 'start' }]);
+    } catch (e) {
+      plain = e.message;
+    }
+    const first = slugs().find((x) => !['index', '404'].includes(x));
+    applyChanges(site, [{ from: first, to: '404' }], { retype: true });
+    const a = slugs();
+    applyChanges(
+      site,
+      [
+        { from: '404', to: 'oops' },
+        { from: 'index', to: 'old-home' },
+        { from: a.find((x) => !['index', '404'].includes(x)), to: 'index' },
+      ],
+      { retype: true },
+    );
+    const b = slugs();
+    const redirects = JSON.parse(fs.readFileSync(path.join(site, 'settings.json'), 'utf8')).redirects || '';
+    let nohome = '';
+    try {
+      applyChanges(site, [{ from: 'index', to: 'x-home' }], { retype: true });
+    } catch (e) {
+      nohome = e.message;
+    }
+    ok(
+      'page types: 404 set, home swapped, plain rename blocked',
+      /keeps its address/.test(plain) &&
+        a.includes('404') &&
+        !b.includes('404') &&
+        b.includes('index') &&
+        b.includes('old-home') &&
+        b.includes('oops') &&
+        !/ \/404\b/.test(redirects) &&
+        /home/i.test(nohome),
+      `${plain} | ${a} | ${b} | ${redirects} | ${nohome}`,
+    );
+  } catch (e) {
+    ok('page types: 404 set, home swapped, plain rename blocked', false, e.message);
+  }
+}
+
 // Free images (offline checks): credits, and downloads that must never reach the user's own network.
 {
   const ov = await import(pathToFileURL(path.join(ROOT, 'lib/openverse.mjs')));

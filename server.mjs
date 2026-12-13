@@ -711,8 +711,8 @@ const server = http.createServer(async (req, res) => {
     // Preflight: checks the site as it would be built, never changes anything
     if (p === '/api/addresses' && req.method === 'POST') {
       try {
-        const { changes, redirect } = await json(req);
-        return send(res, 200, { ok: true, ...applyChanges(SITE, changes || [], { redirect: redirect !== false }) });
+        const { changes, redirect, retype } = await json(req);
+        return send(res, 200, { ok: true, ...applyChanges(SITE, changes || [], { redirect: redirect !== false, retype: !!retype }) });
       } catch (e) {
         return send(res, 400, { error: e.message });
       }

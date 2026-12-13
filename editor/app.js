@@ -1392,17 +1392,96 @@ function seoPreviewHtml() {
       .join('')}</div>
     ${card}${img && !p.shareImage ? '<div class="cardnote">Using the site-wide share image (Site settings → Search & sharing). Choose one below to override it for this page.</div>' : ''}`;
 }
+const PAGE_TYPES = [
+  ['home', 'Home'],
+  ['standard', 'Standard'],
+  ['notfound', '404 (page not found)'],
+];
+const PAGE_TYPE_HINT = {
+  home: 'The page visitors see first. Built as index.html (or the home file name from Site settings). There is always exactly one.',
+  standard: 'An ordinary page. Built from its slug, such as about.html.',
+  notfound:
+    'Shown when an address doesn’t exist. Built as 404.html, which most hosts use automatically. Kept out of search results and the menu checks. One per site.',
+};
+const pageTypeOf = (slug) => (slug === 'index' ? 'home' : slug === '404' ? 'notfound' : 'standard');
+// Changes what a page is. The home page is index and the 404 page is 404, so this moves addresses; links and menus follow.
+async function setPageType(slug, type) {
+  const cur = pageTypeOf(slug);
+  if (cur === type) return false;
+  const pg = (sl) => S.pages.find((x) => x.slug === sl);
+  const title = (sl) => (pg(sl) && pg(sl).title) || sl;
+  const taken = new Set(S.pages.map((x) => x.slug));
+  const fresh = (base) => {
+    let b =
+      String(base || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'page';
+    if (['index', '404', 'media', 'css', 'js', 'fonts', 'static', 'dist', 'node_modules'].includes(b)) b += '-page';
+    let n = b,
+      i = 2;
+    while (taken.has(n)) n = `${b}-${i++}`;
+    taken.add(n);
+    return n;
+  };
+  let changes;
+  if (type === 'home') {
+    const old = fresh(title('index'));
+    if (!confirm(`“${title(slug)}” becomes the home page.\n\n“${title('index')}” is no longer the home page and moves to /${old}.`))
+      return false;
+    changes = [
+      { from: slug, to: 'index' },
+      { from: 'index', to: old },
+    ];
+  } else if (type === 'notfound') {
+    if (slug === 'index') return (toast('The home page can’t be the 404 page. Choose another page as Home first.', true), false);
+    if (pg('404')) {
+      if (
+        !confirm(
+          `“${title('404')}” is already the 404 page.\n\nMake “${title(slug)}” the 404 page instead? The other one becomes a standard page.`,
+        )
+      )
+        return false;
+      changes = [
+        { from: '404', to: fresh(title('404')) },
+        { from: slug, to: '404' },
+      ];
+    } else changes = [{ from: slug, to: '404' }];
+  } else {
+    if (cur === 'home')
+      return (toast('A site always has a home page. Set another page to Home and this one becomes standard.', true), false);
+    changes = [{ from: slug, to: fresh(title(slug)) }];
+  }
+  try {
+    if (S.kind === 'page' && S.dirty) await save();
+    const r = await api('/api/addresses', { method: 'POST', body: JSON.stringify({ changes, redirect: true, retype: true }) });
+    const st = await api('/api/state');
+    S.pages = st.pages;
+    S.menus = st.menus;
+    if (!S.styleDraft) S.settings = st.settings;
+    const to = S.kind === 'page' ? (r.map && r.map[S.slug]) || S.slug : null;
+    refreshDocSelect();
+    if (to) await openDoc(`page:${to}`);
+    toast(type === 'home' ? 'Home page changed' : type === 'notfound' ? '404 page set' : 'Now a standard page');
+    return true;
+  } catch (e) {
+    toast(e.message, true);
+    return false;
+  }
+}
 function pagePanelHtml() {
   const p = S.doc;
   const tabs = ['page', 'seo', 'advanced'];
   if (!tabs.includes(S.ptab)) S.ptab = 'page';
   let body;
   if (S.ptab === 'page') {
+    const ty = pageTypeOf(p.slug);
     body =
       pageField('title', 'Title') +
+      `<div class="field"><label class="lbl"><span>Page type</span><button type="button" class="info" data-info title="More about this">i</button></label><select data-ptype>${PAGE_TYPES.map(([id, l]) => `<option value="${id}" ${id === ty ? 'selected' : ''}>${l}</option>`).join('')}</select><div class="hint">${PAGE_TYPE_HINT[ty]}${ty === 'home' && S.settings.homeFile ? ` Published as “${h(String(S.settings.homeFile).replace(/\s+/g, '_'))}.html” (set in Site settings).` : ''}</div></div>` +
       pageField('slug', 'Slug', {
-        disabled: p.slug === 'index',
-        hint: 'The page’s address, such as about or services/branding (a page inside a services folder). Links and menus follow a change, and the old address forwards. “index” is the home page. A page with the slug “404” becomes the page visitors see when an address doesn’t exist.',
+        disabled: ty !== 'standard',
+        hint: 'The page’s address, such as about or services/branding (a page inside a services folder). Links and menus follow a change, and the old address forwards. The Home and 404 pages have fixed addresses: change the Page type to move them.',
       }) +
       pageField('pageTitle', 'Browser title', { ph: 'Title – Site title', hint: 'Overrides “Title – Site title”.' }) +
       pageField('description', 'Meta description', { area: true, rows: 3 });
@@ -1612,6 +1691,10 @@ function setupPanel() {
   });
   const onField = (e) => {
     const t = e.target;
+    if (t.dataset.ptype !== undefined) {
+      setPageType(S.slug, t.value).then((ok) => ok || renderPanel());
+      return;
+    }
     if (t.dataset.page) {
       change(() => (S.doc[t.dataset.page] = t.value), `page.${t.dataset.page}`);
       if (t.dataset.page === 'title') refreshDocSelect();
@@ -2208,6 +2291,8 @@ function openSettings(tab = 'site') {
         <div class="field"><label class="lbl">Link underlines (links inside content)</label><select data-s="linkUnderline"><option value="always" ${!['text', 'hover'].includes(s.linkUnderline) ? 'selected' : ''}>Always underlined</option><option value="text" ${s.linkUnderline === 'text' ? 'selected' : ''}>Underlined in paragraphs; in lists and tables on hover and keyboard focus</option><option value="hover" ${s.linkUnderline === 'hover' ? 'selected' : ''}>On hover and keyboard focus only</option></select><div class="hint">Links inside a sentence must not rely on color alone (WCAG 1.4.1). Keep them underlined, or give them at least 3:1 contrast against the surrounding text. Lists of links such as a menu do not need an underline. Links with a class (buttons, the top menu) are not affected.</div></div>
         <div class="field"><label class="chk"><input type="checkbox" data-sc="localRun" ${s.localRun ? 'checked' : ''}> Local run structure</label><div class="hint">For a site people open straight from a folder, drive or share, with no web server. The build is just the home page plus a “content” folder holding every other page and a “site-assets” folder for the scripts, styles, fonts and media. Not for a site you publish online.</div></div>
         <div class="field"><label class="lbl">Home page file name ${s.localRun ? '' : '(optional)'}</label><input data-s="homeFile" value="${h(s.homeFile || '')}" placeholder="${s.localRun ? 'Start_Here' : 'index'}"><div class="hint">For example “Start Here” or “Double Click First”. Spaces become underscores in the file name (Start_Here.html), so addresses never need %20. Leave empty for a normal website: web servers look for index.html.</div></div>
+        <div class="field"><label class="lbl">Home page</label><select data-sp="home">${S.pages.map((x) => `<option value="${h(x.slug)}" ${x.slug === 'index' ? 'selected' : ''}>${h(x.title)}</option>`).join('')}</select><div class="hint">The page visitors see first. The same choice is Page settings → Page type.</div></div>
+        <div class="field"><label class="lbl">404 page</label><select data-sp="404"><option value="">None</option>${S.pages.map((x) => `<option value="${h(x.slug)}" ${x.slug === '404' ? 'selected' : ''}>${h(x.title)}</option>`).join('')}</select><div class="hint">Shown when an address doesn’t exist (built as 404.html). The same choice is Page settings → Page type.</div></div>
         <div class="field"><label class="lbl">Page URLs</label><select data-s="urlStyle"><option value="folders" ${s.urlStyle !== 'flat' ? 'selected' : ''}>Folders — about/index.html</option><option value="flat" ${s.urlStyle === 'flat' ? 'selected' : ''}>Flat files — about.html</option></select></div>
         <div class="field"><label class="lbl">Site logo</label><div class="row2">${s.logo ? `<img class="thumb" src="/${h(String(s.logo).replace(/^\//, ''))}" alt="">` : ''}<input data-s="logo" value="${h(s.logo || '')}" placeholder="media/logo.svg"><button class="btn small" type="button" data-spick="logo">Choose…</button></div><div class="hint">Used by every <b>Logo</b> element (e.g. in the header). Put the file in <code>media/</code> and enter its path. SVG or PNG.</div></div>
         <div class="field"><label class="lbl">Favicon</label><div class="row2">${s.favicon ? `<img class="thumb" src="/${h(String(s.favicon).replace(/^\//, ''))}" alt="">` : ''}<input data-s="favicon" value="${h(s.favicon || '')}" placeholder="media/favicon.png"><button class="btn small" type="button" data-spick="favicon">Choose…</button></div><div class="hint">Point this at one square PNG (512×512 or larger) in <code>media/</code> and the build makes the .ico, 32/192/512 px and Apple touch icons and adds the tags. Any other file (svg, ico) is linked as-is.</div></div>
@@ -2449,6 +2534,19 @@ function openSettings(tab = 'site') {
       if (mm) th[mm[1]] = mm[2];
     }
   };
+  m.addEventListener('change', async (e) => {
+    const t = e.target;
+    if (!t.dataset.sp) return;
+    const before = JSON.parse(JSON.stringify(S.settings));
+    const cur = S.pages.find((x) => x.slug === (t.dataset.sp === 'home' ? 'index' : '404'));
+    if (t.dataset.sp === 'home') await setPageType(t.value, 'home');
+    else if (t.value) await setPageType(t.value, 'notfound');
+    else if (cur) await setPageType('404', 'standard');
+    // the address changes also touched settings (forwarding lines, links); keep this window's copy in step
+    for (const k of Object.keys(S.settings))
+      if (JSON.stringify(S.settings[k]) !== JSON.stringify(before[k])) work.settings[k] = S.settings[k];
+    draw();
+  });
   m.addEventListener('input', (e) => {
     const t = e.target,
       s = work.settings;
