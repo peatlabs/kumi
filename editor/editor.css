@@ -5392,7 +5392,7 @@ input.switch::after {
 #panel input.switch:checked,
 input.switch:checked {
   background: #fff;
-  border-color: var(--accent);
+  border-color: var(--pline, #d6d9de);
 }
 #panel input.switch:checked::after,
 input.switch:checked::after {
@@ -5458,4 +5458,28 @@ input.switch:checked::after {
   height: 24px;
   padding: 0 4px;
   font-size: 12px;
+}
+#panel .rte-bar select.rte-chars {
+  width: 42px !important;
+  padding: 0 14px 0 6px;
+  background-position: right 4px center;
+}
+#panel .rte-bar select.rte-block,
+#panel .rte-bar select.rte-style,
+#panel .rte-bar select.rte-chars {
+  border-color: var(--pline);
+  border-radius: 3px;
+}
+
+/* dropdown arrow: our own chevron, with room from the edge */
+#panel select:not([multiple]) {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 30px;
+  background: #fff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235b6270' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    no-repeat right 12px center / 10px 6px;
+}
+#panel .rte-bar select.rte-chars {
+  background-position: right 4px center;
 }
