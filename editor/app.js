@@ -1396,18 +1396,39 @@ const PAGE_TYPES = [
   ['home', 'Home'],
   ['standard', 'Standard'],
   ['notfound', '404 (page not found)'],
+  ['thanks', 'Thank-you'],
 ];
 const PAGE_TYPE_HINT = {
+  thanks:
+    'Where a form sends people after they submit. Hidden from search engines and left out of the sitemap, and the orphan and thin-page checks skip it. Point the form’s thank-you link at it.',
   home: 'The page visitors see first. Built as index.html (or the home file name from Site settings). There is always exactly one.',
   standard: 'An ordinary page. Built from its slug, such as about.html.',
   notfound:
     'Shown when an address doesn’t exist. Built as 404.html, which most hosts use automatically. Kept out of search results and the menu checks. One per site.',
 };
-const pageTypeOf = (slug) => (slug === 'index' ? 'home' : slug === '404' ? 'notfound' : 'standard');
+const pageTypeOf = (slug, pageType) =>
+  slug === 'index' ? 'home' : slug === '404' ? 'notfound' : pageType === 'thanks' ? 'thanks' : 'standard';
 // Changes what a page is. The home page is index and the 404 page is 404, so this moves addresses; links and menus follow.
 async function setPageType(slug, type) {
-  const cur = pageTypeOf(slug);
+  const cur = pageTypeOf(slug, (S.pages.find((x) => x.slug === slug) || {}).pageType);
   if (cur === type) return false;
+  // Thank-you is a flag on an ordinary page; the address stays as it is.
+  if ((type === 'thanks' || (type === 'standard' && cur === 'thanks')) && slug !== 'index' && slug !== '404') {
+    try {
+      const open = S.kind === 'page' && S.slug === slug;
+      if (open && S.dirty) await save();
+      const d = open ? S.doc : await api(`/api/doc/page/${encodeURIComponent(slug)}`);
+      if (type === 'thanks') d.pageType = 'thanks';
+      else delete d.pageType;
+      await put(`/api/doc/page/${encodeURIComponent(slug)}`, d);
+      S.pages = (await api('/api/state')).pages;
+      toast(type === 'thanks' ? 'Now a thank-you page' : 'Now a standard page');
+      return true;
+    } catch (e) {
+      return (toast(e.message, true), false);
+    }
+  }
+  if (type === 'thanks') return (toast('The home and 404 pages can’t be thank-you pages. Make this one standard first.', true), false);
   const pg = (sl) => S.pages.find((x) => x.slug === sl);
   const title = (sl) => (pg(sl) && pg(sl).title) || sl;
   const taken = new Set(S.pages.map((x) => x.slug));
@@ -1454,6 +1475,11 @@ async function setPageType(slug, type) {
   }
   try {
     if (S.kind === 'page' && S.dirty) await save();
+    if (cur === 'thanks') {
+      const d = S.kind === 'page' && S.slug === slug ? S.doc : await api(`/api/doc/page/${encodeURIComponent(slug)}`);
+      delete d.pageType;
+      await put(`/api/doc/page/${encodeURIComponent(slug)}`, d);
+    }
     const r = await api('/api/addresses', { method: 'POST', body: JSON.stringify({ changes, redirect: true, retype: true }) });
     const st = await api('/api/state');
     S.pages = st.pages;
@@ -1475,12 +1501,12 @@ function pagePanelHtml() {
   if (!tabs.includes(S.ptab)) S.ptab = 'page';
   let body;
   if (S.ptab === 'page') {
-    const ty = pageTypeOf(p.slug);
+    const ty = pageTypeOf(p.slug, p.pageType);
     body =
       pageField('title', 'Title') +
       `<div class="field"><label class="lbl"><span>Page type</span><button type="button" class="info" data-info title="More about this">i</button></label><select data-ptype>${PAGE_TYPES.map(([id, l]) => `<option value="${id}" ${id === ty ? 'selected' : ''}>${l}</option>`).join('')}</select><div class="hint">${PAGE_TYPE_HINT[ty]}${ty === 'home' && S.settings.homeFile ? ` Published as “${h(String(S.settings.homeFile).replace(/\s+/g, '_'))}.html” (set in Site settings).` : ''}</div></div>` +
       pageField('slug', 'Slug', {
-        disabled: ty !== 'standard',
+        disabled: ty === 'home' || ty === 'notfound',
         hint: 'The page’s address, such as about or services/branding (a page inside a services folder). Links and menus follow a change, and the old address forwards. The Home and 404 pages have fixed addresses: change the Page type to move them.',
       }) +
       pageField('pageTitle', 'Browser title', { ph: 'Title – Site title', hint: 'Overrides “Title – Site title”.' }) +
@@ -1692,7 +1718,7 @@ function setupPanel() {
   const onField = (e) => {
     const t = e.target;
     if (t.dataset.ptype !== undefined) {
-      setPageType(S.slug, t.value).then((ok) => ok || renderPanel());
+      setPageType(S.slug, t.value).then(() => renderPanel());
       return;
     }
     if (t.dataset.page) {

@@ -537,7 +537,7 @@ const server = http.createServer(async (req, res) => {
         schema: schemaForClient(),
         settings: site.settings,
         menus: site.menus,
-        pages: site.pages.map((x) => ({ slug: x.slug, title: x.title })),
+        pages: site.pages.map((x) => ({ slug: x.slug, title: x.title, pageType: x.pageType })),
         media: listMedia(),
         fonts: listDir('fonts', FONT_EXT),
         presets: {

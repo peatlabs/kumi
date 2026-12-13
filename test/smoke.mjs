@@ -217,6 +217,16 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   }
 }
 
+// 6c. Thank-you pages are hidden from search like the 404.
+{
+  const seo = await import(pathToFileURL(path.join(ROOT, 'lib/seo.mjs')));
+  const site = { settings: {} };
+  ok(
+    'thank-you page is hidden from search',
+    seo.isHidden(site, { slug: 'thanks', pageType: 'thanks' }) && !seo.isHidden(site, { slug: 'about' }),
+  );
+}
+
 // Free images (offline checks): credits, and downloads that must never reach the user's own network.
 {
   const ov = await import(pathToFileURL(path.join(ROOT, 'lib/openverse.mjs')));
