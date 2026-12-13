@@ -3366,8 +3366,8 @@ async function boot() {
       toast(following() ? 'Links are active: clicking one takes you to it.' : 'Links are off: clicking one only selects it.');
       return renderTree();
     }
-    if (e.target.id === 'libBtn') return openLibrary();
-    if (e.target.id === 'prevBtn') {
+    if (e.target.closest('#libBtn')) return openLibrary();
+    if (e.target.closest('#prevBtn')) {
       localStorage.setItem('pb-treeprev', localStorage.getItem('pb-treeprev') === '0' ? '1' : '0');
       return renderTree();
     }
