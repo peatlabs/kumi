@@ -32,6 +32,7 @@ import { analyze, MANUAL } from './lib/preflight.mjs';
 import { applyChanges } from './lib/addresses.mjs';
 import { buildExtension } from './lib/mcpb.mjs';
 import { loadLibrary, status as library } from './lib/plugins.mjs';
+import { renderMenu } from './lib/menus.mjs';
 import { inlineSource } from './lib/inline.mjs';
 import { renderMarkdown } from './lib/markdown.mjs';
 import { about, licenseText } from './lib/about.mjs';
@@ -486,6 +487,20 @@ const server = http.createServer(async (req, res) => {
       PREVIEWS.set(id, String(html || ''));
       while (PREVIEWS.size > 12) PREVIEWS.delete(PREVIEWS.keys().next().value);
       return send(res, 200, { url: `http://${PREVIEW_HOST}:${PORT}/__preview/${id}` });
+    }
+    if (p === '/api/menu-preview' && req.method === 'POST') {
+      // a strip of the header menu as visitors will see it, drawn with the site's own styles, for the Manage menus window
+      const { items, align } = await json(req);
+      const site = loadSite();
+      const ul = renderMenu({ url: () => '#' }, Array.isArray(items) ? items : [], 'navbar', null);
+      const side = align === 'left' ? 'left' : align === 'center' ? 'center' : 'right';
+      const root = `http://${PREVIEW_HOST}:${PORT}/`;
+      const css = ['css/theme.css', ...listDir('css', /\.css$/i).map((f) => `css/${f}`)];
+      const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><base href="${root}">${css.map((c) => `<link rel="stylesheet" href="${c}">`).join('')}<style>html,body{margin:0;overflow:hidden}a{pointer-events:none}</style></head><body${site.settings.mode === 'dark' ? ' class="uk-light"' : ''}><div class="uk-navbar-container tm-header"><div class="uk-container"><nav uk-navbar><div class="uk-navbar-${side}">${ul}</div></nav></div></div><script src="js/uikit.min.js"></script></body></html>`;
+      const id = crypto.randomBytes(8).toString('hex');
+      PREVIEWS.set(id, html);
+      while (PREVIEWS.size > 12) PREVIEWS.delete(PREVIEWS.keys().next().value);
+      return send(res, 200, { url: `${root}__preview/${id}` });
     }
     if (p === '/api/library' && req.method === 'GET') return send(res, 200, library);
     if (p === '/api/library/reload' && req.method === 'POST')

@@ -5495,3 +5495,201 @@ input.switch:checked::after {
   border-radius: 3px;
   background: #fff;
 }
+
+/* ---- Manage menus refresh: slim toolbar, Add to menu strip, header-style bar, preview ---- */
+.mb-win .mb-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e3e5e9;
+  margin-bottom: 10px;
+}
+.mb-win .mb-menusel {
+  width: auto;
+  min-width: 120px;
+  height: 28px;
+  padding: 0 28px 0 8px;
+  font-size: 12.5px;
+}
+.mb-win .mb-ic {
+  width: 28px;
+  height: 28px;
+  border: 1px solid #d6d9de;
+  border-radius: 3px;
+  background: #fff;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  color: #4b5160;
+}
+.mb-win .mb-ic:hover {
+  background: #f4f5f7;
+}
+.mb-seg {
+  display: inline-flex;
+  border: 1px solid #d6d9de;
+  border-radius: 3px;
+  overflow: hidden;
+  background: #fff;
+}
+.mb-seg button {
+  border: 0;
+  border-right: 1px solid #e3e5e9;
+  background: transparent;
+  height: 26px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 12px;
+  color: #6b7280;
+  cursor: pointer;
+}
+.mb-seg button:last-child {
+  border-right: 0;
+}
+.mb-seg button.on {
+  background: #20242b;
+  color: #fff;
+}
+.mb-off {
+  opacity: 0.45;
+}
+.mb-off .mb-seg button {
+  pointer-events: none;
+}
+.mb-more {
+  position: relative;
+}
+.mb-moremenu {
+  position: absolute;
+  right: 0;
+  top: 32px;
+  z-index: 5;
+  background: #fff;
+  border: 1px solid #d6d9de;
+  border-radius: 4px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+  min-width: 170px;
+  padding: 4px;
+}
+.mb-moremenu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 12.5px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.mb-moremenu button:hover:not(:disabled) {
+  background: #f4f5f7;
+}
+.mb-moremenu button.danger {
+  color: var(--danger);
+}
+.mb-moremenu button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.mb-win .mb-lbl {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #14171c;
+}
+.mb-win .mb-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 0 2px;
+}
+.mb-win .mb-chip {
+  border-radius: 3px;
+  border: 1px solid #d6d9de;
+  background: #fff;
+  padding: 5px 10px;
+  font-size: 12.5px;
+}
+.mb-win .mb-chip:hover {
+  border-color: #aeb4bf;
+}
+.mb-pg {
+  position: relative;
+}
+.mb-pgbtn {
+  cursor: pointer;
+  font: inherit;
+  font-size: 12.5px;
+}
+.mb-pglist {
+  position: absolute;
+  top: 34px;
+  left: 0;
+  z-index: 5;
+  background: #fff;
+  border: 1px solid #d6d9de;
+  border-radius: 4px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+  min-width: 220px;
+  max-height: 280px;
+  overflow: auto;
+  padding: 4px;
+}
+.mb-pgrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 12.5px;
+}
+.mb-pgrow:hover {
+  background: #f4f5f7;
+}
+.mb-used {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--danger);
+  flex: none;
+}
+
+/* the bar reads like a header: white, hairline border, selected item gets a dashed dark outline */
+.mb-win .mb-bar {
+  background: #fff;
+  border: 1px solid #d6d9de;
+  border-radius: 4px;
+  min-height: 54px;
+}
+.mb-win .mb-top {
+  border-radius: 3px;
+}
+.mb-win .mb-top.sel {
+  outline: 1.5px dashed #20242b;
+  outline-offset: 1px;
+  background: transparent;
+  box-shadow: none;
+}
+.mb-win .mb-top:hover {
+  background: #f4f5f7;
+}
+.mb-prev {
+  display: block;
+  width: 100%;
+  height: 84px;
+  border: 1px solid #d6d9de;
+  border-radius: 4px;
+  background: #fff;
+  margin-top: 4px;
+}
+.mb-prev[hidden] {
+  display: none;
+}

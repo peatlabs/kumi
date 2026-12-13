@@ -36,6 +36,8 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
   let sel = null; // { item, list }
   let openTop = null; // the top-level item whose dropdown is being edited
   let mobile = false,
+    pageOpen = false,
+    moreOpen = false,
     naming = false,
     drag = null,
     dirty = false;
@@ -195,29 +197,58 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
     }, 0);
   };
 
+  const addToEnd = (item) => {
+    bar().push(item);
+    sel = { item, list: bar() };
+    openTop = item.dropdown ? item : null;
+    dirty = true;
+    draw();
+  };
   const drawTray = (t) => {
     t.innerHTML = '';
-    pages.forEach((p) => t.appendChild(chip({ type: 'page', label: p.title, href: hrefOf(p) }, p.title, usedHref(hrefOf(p)))));
-    const sep = document.createElement('span');
-    sep.className = 'mb-sep';
-    t.appendChild(sep);
-    TOOLS.forEach(([k, n]) =>
-      t.appendChild(
-        chip(
-          {
-            type: k,
-            label: k === 'link' ? 'Link' : k === 'heading' ? 'Heading' : '',
-            ...(k === 'link' ? { href: 'https://' } : {}),
-            ...(k === 'image' ? { src: '', alt: '' } : {}),
-          },
-          n,
-        ),
-      ),
-    );
-    const w = document.createElement('span');
-    w.className = 'mb-chip soon';
-    w.innerHTML = '<i class="mb-i mb-widget"></i>Widgets (later)';
-    t.appendChild(w);
+    // Page: a drop-down of every page. A red dot marks pages already in this menu. Click to add, or drag a row into the bar.
+    const pg = document.createElement('span');
+    pg.className = 'mb-pg';
+    pg.innerHTML = `<button type="button" class="mb-chip mb-pgbtn" aria-haspopup="true" aria-expanded="${pageOpen}"><i class="mb-i mb-page"></i>Page <span class="mb-caret">▾</span></button>`;
+    if (pageOpen) {
+      const list = document.createElement('div');
+      list.className = 'mb-pglist';
+      pages.forEach((p) => {
+        const row = document.createElement('div');
+        row.className = 'mb-pgrow';
+        row.draggable = true;
+        const used = usedHref(hrefOf(p));
+        row.innerHTML = `<span>${h(p.title)}</span>${used ? '<i class="mb-used" title="Already in this menu"></i>' : ''}`;
+        row.onclick = () => {
+          pageOpen = false;
+          addToEnd({ type: 'page', label: p.title, href: hrefOf(p) });
+        };
+        row.ondragstart = (e) => {
+          pageOpen = false;
+          startDrag(e, row, { from: 'tray', item: () => ({ type: 'page', label: p.title, href: hrefOf(p) }) });
+        };
+        row.ondragend = dragEnd;
+        list.appendChild(row);
+      });
+      pg.appendChild(list);
+    }
+    pg.querySelector('.mb-pgbtn').onclick = (e) => {
+      e.stopPropagation();
+      pageOpen = !pageOpen;
+      drawTray(t);
+    };
+    t.appendChild(pg);
+    TOOLS.forEach(([k, n]) => {
+      const item = () => ({
+        type: k,
+        label: k === 'link' ? 'Link' : k === 'heading' ? 'Heading' : '',
+        ...(k === 'link' ? { href: 'https://' } : {}),
+        ...(k === 'image' ? { src: '', alt: '' } : {}),
+      });
+      const c = chip(item(), n);
+      c.onclick = () => addToEnd(item());
+      t.appendChild(c);
+    });
   };
 
   const topLabel = (i) => {
@@ -383,26 +414,35 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
     p.innerHTML = `<div class="mb-set"><div class="mb-sethead"><b>${h(NICE[i.type])}${i.label ? ': ' + h(i.label) : ''}</b><span class="grow"></span><button class="btn small danger" data-a="rm">Remove from menu</button></div><div class="mb-fields">${f}</div></div>`;
   };
 
+  const seg = (items, on, attr) =>
+    `<span class="mb-seg" role="group">${items.map(([k, t]) => `<button type="button" class="${on === k ? 'on' : ''}" ${attr}="${k}">${t}</button>`).join('')}</span>`;
   const drawHead = (hd) => {
-    hd.innerHTML = naming
-      ? `<input id="mname" placeholder="Menu name, e.g. footer" style="width:200px"> <button class="btn small primary" data-a="mkok">Create</button> <button class="btn small" data-a="mkno">Cancel</button>`
-      : `<select id="msel" aria-label="Menu">${Object.keys(work)
-          .map((n) => `<option ${n === cur ? 'selected' : ''}>${h(n)}</option>`)
-          .join(
-            '',
-          )}</select> <button class="btn small" data-a="mknew">+ New menu</button><span class="grow"></span><span class="mb-al" role="group" aria-label="Menu alignment">${[
-          ['left', 'Left'],
-          ['center', 'Center'],
-          ['right', 'Right'],
-        ]
-          .map(
-            ([k, t]) =>
-              `<button class="btn small ${alignOf(cur) === k ? 'primary' : ''}" data-al="${k}" ${header && !navbars(cur).length ? 'disabled title="No header uses this menu"' : ''}>${t}</button>`,
-          )
-          .join(
-            '',
-          )}</span> <button class="btn small ${mobile ? '' : 'primary'}" data-a="desk">Desktop</button> <button class="btn small ${mobile ? 'primary' : ''}" data-a="mob">Mobile</button> <button class="btn small danger" data-a="mkdel" ${Object.keys(work).length < 2 ? 'hidden' : ''}>Delete menu</button>`;
-    if (naming) hd.querySelector('#mname').focus();
+    if (naming) {
+      hd.innerHTML = `<input id="mname" placeholder="Menu name, e.g. footer" style="width:200px"> <button class="btn small primary" data-a="mkok">Create</button> <button class="btn small" data-a="mkno">Cancel</button>`;
+      hd.querySelector('#mname').focus();
+      return;
+    }
+    const noHeader = header && !navbars(cur).length;
+    hd.innerHTML = `<select id="msel" class="mb-menusel" aria-label="Menu">${Object.keys(work)
+      .map((n) => `<option ${n === cur ? 'selected' : ''}>${h(n)}</option>`)
+      .join(
+        '',
+      )}</select><button type="button" class="mb-ic" data-a="mknew" title="New menu" aria-label="New menu">+</button><span class="grow"></span><span ${noHeader ? 'title="No header uses this menu"' : ''} class="${noHeader ? 'mb-off' : ''}">${seg(
+      [
+        ['left', 'Left'],
+        ['center', 'Center'],
+        ['right', 'Right'],
+      ],
+      alignOf(cur),
+      'data-al',
+    )}</span>${seg(
+      [
+        ['desk', 'Desktop'],
+        ['mob', 'Mobile'],
+      ],
+      mobile ? 'mob' : 'desk',
+      'data-a',
+    )}<span class="mb-more"><button type="button" class="mb-ic" data-a="mkmore" aria-label="More" aria-haspopup="true" aria-expanded="${moreOpen}">⋯</button>${moreOpen ? `<div class="mb-moremenu"><button type="button" class="danger" data-a="mkdel" ${Object.keys(work).length < 2 ? 'disabled title="You need at least one menu"' : ''}>Delete this menu…</button></div>` : ''}</span>`;
   };
 
   // Live view: everything except the settings panel, so typing in a field doesn't lose focus.
@@ -410,11 +450,32 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
     drawTray(body.querySelector('#mtray'));
     drawBar(body.querySelector('#mbar'));
     drawSlots(body.querySelector('#mslots'));
+    previewSoon();
+  };
+  // A strip drawn with the site's own styles, so you see the menu as visitors will. Refreshed shortly after each change.
+  let prevTimer = 0;
+  const previewSoon = () => {
+    clearTimeout(prevTimer);
+    prevTimer = setTimeout(async () => {
+      const f = body.querySelector('#mprev');
+      if (!f) return;
+      if (mobile) {
+        f.hidden = true;
+        return;
+      }
+      f.hidden = false;
+      try {
+        const r = await api('/api/menu-preview', { method: 'POST', body: JSON.stringify({ items: clean(bar()), align: alignOf(cur) }) });
+        f.src = r.url;
+      } catch {
+        /* no preview this time */
+      }
+    }, 200);
   };
   const draw = () => {
     if (!body.querySelector('#mtray'))
       body.innerHTML =
-        '<div class="mb-head" id="mhead"></div><span class="mb-lbl">Drag into the menu. Pink items are already in this menu; you can still use them twice.</span><div class="mb-tray" id="mtray"></div><span class="mb-lbl" style="margin-top:12px">Menu bar. Drag to reorder, click an item to edit it.</span><div id="mbar"></div><div id="mslots"></div><div id="mset"></div>';
+        '<div class="mb-head" id="mhead"></div><span class="mb-lbl">Add to menu. Click to add at the end, or drag to a spot in the bar.</span><div class="mb-tray" id="mtray"></div><span class="mb-lbl" style="margin-top:12px">Menu bar. Drag to reorder, click an item to edit it.</span><div id="mbar"></div><div id="mslots"></div><div id="mset"></div><span class="mb-lbl" style="margin-top:12px">Preview</span><iframe id="mprev" class="mb-prev" title="Menu preview" tabindex="-1"></iframe>';
     drawHead(body.querySelector('#mhead'));
     live();
     drawSettings(body.querySelector('#mset'));
@@ -449,6 +510,14 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
     });
 
   ov.addEventListener('click', async (e) => {
+    if (pageOpen && !e.target.closest('.mb-pg')) {
+      pageOpen = false;
+      drawTray(body.querySelector('#mtray'));
+    }
+    if (moreOpen && !e.target.closest('.mb-more')) {
+      moreOpen = false;
+      drawHead(body.querySelector('#mhead'));
+    }
     const al = e.target.closest('[data-al]');
     if (al && !al.disabled) {
       align[cur] = al.dataset.al;
@@ -510,6 +579,7 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
       return draw();
     }
     if (a === 'mkdel') {
+      moreOpen = false;
       if (!confirm(`Delete the menu “${cur}”? Headers that use it will show no links.`)) return;
       delete work[cur];
       cur = Object.keys(work)[0];
@@ -517,6 +587,10 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
       openTop = null;
       dirty = true;
       return draw();
+    }
+    if (a === 'mkmore') {
+      moreOpen = !moreOpen;
+      return drawHead(body.querySelector('#mhead'));
     }
     if (a === 'desk' || a === 'mob') {
       mobile = a === 'mob';
