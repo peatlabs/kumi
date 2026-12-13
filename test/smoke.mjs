@@ -629,6 +629,32 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   );
 }
 
+// Menu button element: opens its own offcanvas, honours the breakpoint, warns when two buttons cover the same sizes
+{
+  const { ELEMENTS } = await import(pathToFileURL(path.join(ROOT, 'lib/elements.mjs')).href);
+  const mk = () => ({
+    url: (u) => u,
+    warnings: [],
+    editor: false,
+    site: { menus: { main: [{ label: 'Home', href: '/' }] } },
+    menu: () => '<ul class="uk-nav"></ul>',
+  });
+  const ctx = mk();
+  const a = ELEMENTS.menu_button.render({ ...ELEMENTS.menu_button.defaults }, ctx, { id: 'b1' });
+  ok(
+    'menu button: hidden above the breakpoint, opens its own offcanvas from the right',
+    /uk-hidden@m/.test(a) && /href="#offcanvas-b1"/.test(a) && /id="offcanvas-b1"/.test(a) && /flip: true/.test(a) && !ctx.warnings.length,
+    a,
+  );
+  ELEMENTS.menu_button.render({ ...ELEMENTS.menu_button.defaults, show: 'above', breakpoint: 'l', look: 'label' }, ctx, { id: 'b2' });
+  ok('menu button: above a larger size does not clash with a below-medium button', !ctx.warnings.length, ctx.warnings.join());
+  ELEMENTS.menu_button.render({ ...ELEMENTS.menu_button.defaults, show: 'always' }, ctx, { id: 'b3' });
+  ok('menu button: two covering the same sizes warn', ctx.warnings.length > 0, ctx.warnings.join());
+  const c2 = mk();
+  const nb = ELEMENTS.navbar.render({ ...ELEMENTS.navbar.defaults, mobile_button: 'none' }, c2, { id: 'n1' });
+  ok('navbar: mobile button None drops the built-in button and panel', !/uk-navbar-toggle|uk-offcanvas/.test(nb), nb);
+}
+
 // Advanced tab: Attributes and Custom CSS
 {
   const { ELEMENTS } = await import(pathToFileURL(path.join(ROOT, 'lib/elements.mjs')).href);

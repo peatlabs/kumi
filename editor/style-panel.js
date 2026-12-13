@@ -120,6 +120,7 @@ const MAP = {
   column: () => [...LAYOUT, ...CARD],
   panel: () => [...CARD, ...TEXT, ...BUTTON],
   image: () => ['@border-rounded-border-radius'],
+  menu_button: () => ['@offcanvas-*', '@nav-default-*'],
   navbar: () => [...NAV, '@offcanvas-*', '@nav-default-*', ...BUTTON.slice(0, 1)],
   menu: (p) =>
     String(p.style || 'subnav').startsWith('nav')

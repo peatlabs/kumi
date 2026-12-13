@@ -232,6 +232,7 @@ const ICON = {
   accordion: '☰',
   grid: '▦',
   navbar: '▬',
+  menu_button: '☰',
   site_title: 'T',
   logo: '◐',
   menu: '≣',
@@ -279,6 +280,7 @@ const EL_SVG = {
   breadcrumb: '<path d="M2.5 8h3M7 8h3M12 8h1.5"/><path d="M5.8 6l1.2 2-1.2 2M10.3 6l1.2 2-1.2 2" stroke-width="1.1"/>',
   navbar: '<rect x="2" y="3.5" width="12" height="4" rx="1"/><path d="M4 5.5h2M9 5.5h3M2 11h12"/>',
   menu: '<path d="M2.5 4h11M2.5 8h11M2.5 12h11"/>',
+  menu_button: '<rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M5 6h6M5 8h6M5 10h6"/>',
   site_title: '<path d="M3 4h10M8 4v9"/>',
   logo: '<circle cx="8" cy="8" r="5.5"/><path d="M5.5 9.5L8 5l2.5 4.5z"/>',
 };
