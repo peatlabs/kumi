@@ -9,6 +9,7 @@ import { initActive } from './lib/sites.mjs';
 import { compileTheme } from './lib/styles.mjs';
 import { buildDataScripts } from './lib/data.mjs';
 import { optimize } from './lib/optimize.mjs';
+import { speedFixes } from './lib/speed.mjs';
 import { generateFavicons } from './lib/favicon.mjs';
 import { trimUikit } from './lib/uikit-trim.mjs';
 import { loadLibrary } from './lib/plugins.mjs';
@@ -112,12 +113,13 @@ export async function stage({ quick = false } = {}) {
   await generateFavicons(SITE, site.settings, dist, warnings);
   const uikit = await trimUikit(dist, site.settings, warnings);
   const images = await processImages(dist, SITE, site.settings, warnings);
+  const fixes = await speedFixes(dist, site.settings);
   const speed = await optimize(dist, site.settings, warnings);
-  return { dist, site, warnings, written, rendered, uikit, speed, images };
+  return { dist, site, warnings, written, rendered, uikit, speed, images, fixes };
 }
 
 export async function build() {
-  const { dist, warnings, written, uikit, speed, images } = await stage();
+  const { dist, warnings, written, uikit, speed, images, fixes } = await stage();
   const sites = loadSite();
   if (sites.settings.localRun) {
     const deep = sites.pages.find((x) => x.slug.includes('/'));
@@ -131,7 +133,7 @@ export async function build() {
   }
   const files = syncOutput(dist, DIST);
   fs.rmSync(dist, { recursive: true, force: true });
-  return { dist: DIST, pages: written, files: files.length, speed, uikit, images, warnings: [...new Set(warnings)] };
+  return { dist: DIST, pages: written, files: files.length, speed, uikit, images, fixes, warnings: [...new Set(warnings)] };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

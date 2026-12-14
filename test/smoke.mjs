@@ -248,6 +248,48 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   );
 }
 
+// 6e. Speed fixes: sizes added, top picture first, the rest lazy, background hero preloaded.
+{
+  const { speedFixes } = await import(pathToFileURL(path.join(ROOT, 'lib/speed.mjs')));
+  const sharp = (await import('sharp')).default;
+  const dir = path.join(tmp, 'speed-dist');
+  fs.mkdirSync(path.join(dir, 'media'), { recursive: true });
+  for (const [n, w, h] of [
+    ['hero', 1200, 600],
+    ['two', 300, 200],
+  ])
+    await sharp({ create: { width: w, height: h, channels: 3, background: '#468' } })
+      .jpeg()
+      .toFile(path.join(dir, 'media', `${n}.jpg`));
+  const page = `<!DOCTYPE html><html><head><title>t</title></head><body><header><img src="media/two.jpg" alt="" loading="lazy"></header><main id="main">
+<div class="uk-section" style="background-image: url(media/hero.jpg)"><img src="media/hero.jpg" alt="a" loading="lazy"></div>
+<div class="uk-section"><img src="media/two.jpg" alt="b" width="150"><iframe src="https://example.com/"></iframe></div></main><footer><img src="media/two.jpg" alt="c" height="10" width="10"></footer></body></html>`;
+  fs.writeFileSync(path.join(dir, 'index.html'), page);
+  const r = await speedFixes(dir, {});
+  const out = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+  const imgs = [...out.matchAll(/<img[^>]*>/g)].map((m) => m[0]);
+  ok(
+    'speed fixes: sizes, hero first, others lazy, iframe lazy, background preloaded',
+    imgs[0] &&
+      !/loading=/.test(imgs[0]) &&
+      /width="300" height="200"/.test(imgs[0]) &&
+      /width="1200" height="600"/.test(imgs[1]) &&
+      /fetchpriority="high"/.test(imgs[1]) &&
+      !/loading=/.test(imgs[1]) &&
+      /width="150" height="100"/.test(imgs[2]) &&
+      /loading="lazy"/.test(imgs[2]) &&
+      /decoding="async"/.test(imgs[2]) &&
+      /height="10" width="10"/.test(imgs[3]) &&
+      /<iframe[^>]*loading="lazy"/.test(out) &&
+      /<link rel="preload" as="image" href="media\/hero.jpg" fetchpriority="high">/.test(out) &&
+      r.heroes === 1,
+    out,
+  );
+  fs.writeFileSync(path.join(dir, 'index.html'), page);
+  const off = await speedFixes(dir, { speedFixes: false });
+  ok('speed fixes: switched off changes nothing', off.enabled === false && fs.readFileSync(path.join(dir, 'index.html'), 'utf8') === page);
+}
+
 // Free images (offline checks): credits, and downloads that must never reach the user's own network.
 {
   const ov = await import(pathToFileURL(path.join(ROOT, 'lib/openverse.mjs')));
