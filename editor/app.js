@@ -1398,6 +1398,39 @@ const pageListHtml = () => {
     `<option value="${p.slug === 'index' ? '/' : '/' + p.slug}">${h(p.title)}${p.pageType === 'thanks' ? ' (thank-you page)' : ''}</option>`;
   return `<datalist id="pagelist">${[...S.pages.filter((p) => p.pageType === 'thanks'), ...S.pages.filter((p) => p.pageType !== 'thanks')].map(opt).join('')}</datalist>`;
 };
+// Every menu item that points at an address, with the menu it's in.
+const menuLinksTo = (href) => {
+  const out = [];
+  for (const [menu, items] of Object.entries(S.menus || {}))
+    for (const it of items || []) {
+      if (it.href === href) out.push({ menu, label: it.label || href, href });
+      for (const c of it.dropdown?.cells || [])
+        for (const x of c) if (x.href === href) out.push({ menu, label: x.label || href, href, under: it.label });
+    }
+  return out;
+};
+function warnMenuLinks404(links) {
+  const m = modal(
+    'A menu links to the 404 page',
+    `<p>The 404 page is only for addresses that don’t exist, so visitors shouldn’t be sent there on purpose. These menu items still point at it:</p><ul>${links.map((l) => `<li><b>${h(l.label)}</b> in the “${h(l.menu)}” menu${l.under ? ` (inside the “${h(l.under)}” dropdown)` : ''}</li>`).join('')}</ul><p class="hint">Open Manage menus and the first one is already selected. Remove it from the menu, or point it at another page.</p>`,
+    {
+      buttons: [
+        ['Close', 'close'],
+        ['Open Manage menus', 'menus', 'primary'],
+      ],
+    },
+  );
+  const base = m.onclick;
+  m.onclick = (e) => {
+    base(e);
+    const a = e.target.closest('[data-a]')?.dataset.a;
+    if (a === 'close') closeModal();
+    if (a === 'menus') {
+      closeModal();
+      showMenus({ menu: links[0].menu, href: links[0].href });
+    }
+  };
+}
 const PAGE_TYPES = [
   ['home', 'Home'],
   ['standard', 'Standard'],
@@ -1494,18 +1527,9 @@ async function setPageType(slug, type) {
     const to = S.kind === 'page' ? (r.map && r.map[S.slug]) || S.slug : null;
     refreshDocSelect();
     if (to) await openDoc(`page:${to}`);
-    const linked = type === 'notfound' && /"\/404"/.test(JSON.stringify(S.menus));
-    toast(
-      type === 'home'
-        ? 'Home page changed'
-        : type === 'notfound'
-          ? linked
-            ? '404 page set. A menu still links to it: remove that link in Manage menus.'
-            : '404 page set'
-          : 'Now a standard page',
-      linked,
-      linked ? 7000 : 3500,
-    );
+    const links = type === 'notfound' ? menuLinksTo('/404') : [];
+    toast(type === 'home' ? 'Home page changed' : type === 'notfound' ? '404 page set' : 'Now a standard page');
+    if (links.length) warnMenuLinks404(links);
     return true;
   } catch (e) {
     toast(e.message, true);
@@ -3276,9 +3300,10 @@ const showAddresses = async () => {
     },
   });
 };
-const showMenus = async () => {
+const showMenus = async (start) => {
   if (S.dirty) await save();
   openMenus({
+    start,
     api,
     h,
     toast,

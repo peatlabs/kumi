@@ -25,14 +25,15 @@ const TOOLS = [
   ['image', 'Image'],
 ];
 
-export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
+// start: { menu, href } opens that menu with the first item pointing at that address already selected.
+export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved, start }) {
   const ov = document.createElement('div');
   ov.id = 'sites-ov';
   document.body.appendChild(ov);
   const work = {};
   for (const [k, v] of Object.entries(menus || {})) work[k] = normalise(JSON.parse(JSON.stringify(v)));
   if (!Object.keys(work).length) work.main = [];
-  let cur = Object.keys(work)[0];
+  let cur = start && work[start.menu] ? start.menu : Object.keys(work)[0];
   let sel = null; // { item, list }
   let openTop = null; // the top-level item whose dropdown is being edited
   let mobile = false,
@@ -481,6 +482,21 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
     drawSettings(body.querySelector('#mset'));
     ov.querySelector('#mhint').textContent = dirty ? 'Unsaved changes' : '';
   };
+  if (start && work[cur]) {
+    for (const top of work[cur]) {
+      if (top.href === start.href) {
+        sel = { item: top, list: work[cur] };
+        openTop = top.dropdown ? top : null;
+        break;
+      }
+      const cell = top.dropdown?.cells.find((c) => c.some((x) => x.href === start.href));
+      if (cell) {
+        openTop = top;
+        sel = { item: cell.find((x) => x.href === start.href), list: cell };
+        break;
+      }
+    }
+  }
   draw();
 
   const close = async () => {
