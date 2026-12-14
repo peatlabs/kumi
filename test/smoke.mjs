@@ -290,6 +290,82 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   ok('speed fixes: switched off changes nothing', off.enabled === false && fs.readFileSync(path.join(dir, 'index.html'), 'utf8') === page);
 }
 
+// 6f. Unused UIkit CSS is removed; used, dynamic and non-UIkit rules stay.
+{
+  const { purgeCss } = await import(pathToFileURL(path.join(ROOT, 'lib/csspurge.mjs')));
+  const css =
+    '.uk-button{a:1}.uk-card{b:2}.uk-nav .uk-active>a{c:3}.uk-open>.uk-x{d:4}.tm-own{e:5}.uk-card:not(.uk-card-hover){f:6}' +
+    '.uk-width-1-2\\@m,.uk-unused-a{g:7}@media (min-width:640px){.uk-hidden\\@s{h:8}.uk-gone{i:9}}@font-face{font-family:x;src:url(a.woff2)}' +
+    '.uk-light .uk-button-primary{j:10}[class*="uk-width"]{k:11}';
+  const known = new Set(['uk-button', 'uk-card', 'uk-nav', 'uk-active', 'uk-open', 'uk-width-1-2@m', 'uk-hidden@s', 'uk-light']);
+  const r = purgeCss(css, known, []);
+  ok(
+    'css purge: unused UIkit rules go, used and non-UIkit ones stay',
+    r.css.includes('.uk-button{a:1}') &&
+      r.css.includes('.uk-card{b:2}') &&
+      r.css.includes('.uk-nav .uk-active>a{c:3}') &&
+      !r.css.includes('.uk-x') &&
+      r.css.includes('.tm-own{e:5}') &&
+      r.css.includes(':not(.uk-card-hover)') &&
+      r.css.includes('.uk-width-1-2\\@m{g:7}') &&
+      !r.css.includes('uk-unused-a') &&
+      r.css.includes('.uk-hidden\\@s{h:8}') &&
+      !r.css.includes('uk-gone') &&
+      r.css.includes('@font-face') &&
+      !r.css.includes('uk-button-primary') &&
+      r.css.includes('[class*="uk-width"]{k:11}'),
+    r.css,
+  );
+}
+
+// 6g. Audit scoring: good numbers score high, bad ones low, and the suggestions name the real causes.
+{
+  const { scoreMetrics, summarise, runSpeed, curveScore } = await import(pathToFileURL(path.join(ROOT, 'lib/audit.mjs')));
+  const good = scoreMetrics({ fcp: 900, lcp: 1500, tbt: 50, cls: 0 }).score;
+  const bad = scoreMetrics({ fcp: 5000, lcp: 9000, tbt: 1500, cls: 0.6 }).score;
+  const at = Math.round(curveScore({ good: 2500, median: 4000 }, 2500) * 100);
+  const r = summarise({
+    fcp: 1000,
+    lcp: 3200,
+    cls: 0.2,
+    tbt: 400,
+    bytes: 2.5 * 1048576,
+    lcpElement: 'The largest item is img hero.webp',
+    requests: [
+      { url: 'http://127.0.0.1:1/audit-site/abc/media/hero.webp', type: 'Image', bytes: 900000 },
+      { url: 'https://cdn.example.com/x.js', type: 'Script', bytes: 400000 },
+      ...[1, 2, 3].map((n) => ({ url: `http://127.0.0.1:1/audit-site/abc/css/${n}.css`, type: 'Stylesheet', bytes: 1000 })),
+    ],
+  });
+  const titles = r.suggestions.map((x) => x.title).join('|');
+  const run = await runSpeed({
+    base: 'http://x/',
+    pages: [
+      { title: 'A', path: 'a.html' },
+      { title: 'B', path: 'b.html' },
+    ],
+    measure: async (u) => {
+      if (u.endsWith('b.html')) throw new Error('nope');
+      return { fcp: 800, lcp: 1200, cls: 0, tbt: 0, bytes: 1000, requests: [] };
+    },
+  });
+  ok(
+    'audit: scores follow the curves, suggestions name the causes, a failed page is reported',
+    good >= 90 &&
+      bad < 30 &&
+      at === 90 &&
+      /over 150 KB/.test(titles) &&
+      /other websites/.test(titles) &&
+      /separate stylesheets/.test(titles) &&
+      /shifts while loading/.test(titles) &&
+      /busy for/.test(titles) &&
+      run.results[1].error === 'nope' &&
+      run.results[0].score >= 90 &&
+      run.average === run.results[0].score,
+    `${good} ${bad} ${at} ${titles}`,
+  );
+}
+
 // Free images (offline checks): credits, and downloads that must never reach the user's own network.
 {
   const ov = await import(pathToFileURL(path.join(ROOT, 'lib/openverse.mjs')));

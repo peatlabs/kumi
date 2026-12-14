@@ -28,6 +28,9 @@
               </svg>
             </button>
           </div>
+          <div class="seg" id="modeSw" title="Build the site, or audit how it stands">
+            <button data-mode="build" class="on">Build</button><button data-mode="audit">Audit</button>
+          </div>
           <select id="docSelect" title="Page / header / footer"></select>
           <button id="openSettings" class="btn ghost" title="Site settings">
             <svg
@@ -238,6 +241,7 @@
         <div id="frameWrap"><iframe id="preview" title="Preview" sandbox="allow-scripts allow-same-origin allow-modals"></iframe></div>
       </main>
       <aside id="panel"></aside>
+      <section id="auditView" hidden aria-label="Audit"></section>
     </div>
     <div id="modal" hidden></div>
     <div id="toast" hidden></div>

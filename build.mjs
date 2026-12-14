@@ -10,6 +10,7 @@ import { compileTheme } from './lib/styles.mjs';
 import { buildDataScripts } from './lib/data.mjs';
 import { optimize } from './lib/optimize.mjs';
 import { speedFixes } from './lib/speed.mjs';
+import { purgeUikitCss } from './lib/csspurge.mjs';
 import { generateFavicons } from './lib/favicon.mjs';
 import { trimUikit } from './lib/uikit-trim.mjs';
 import { loadLibrary } from './lib/plugins.mjs';
@@ -114,6 +115,7 @@ export async function stage({ quick = false } = {}) {
   const uikit = await trimUikit(dist, site.settings, warnings);
   const images = await processImages(dist, SITE, site.settings, warnings);
   const fixes = await speedFixes(dist, site.settings);
+  fixes.css = purgeUikitCss(dist, site.settings);
   const speed = await optimize(dist, site.settings, warnings);
   return { dist, site, warnings, written, rendered, uikit, speed, images, fixes };
 }

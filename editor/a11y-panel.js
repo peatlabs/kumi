@@ -38,11 +38,12 @@ function suggestFg(fg, bg, need) {
 const IMPACT = { critical: 0, serious: 1, moderate: 2, minor: 3 };
 const WHAT = { critical: 'Critical', serious: 'Serious', moderate: 'Moderate', minor: 'Minor' };
 
-export async function openA11y({ api, h, getState, goto }) {
+// headless: run the scan without a window and hand the results to onDone (the Audit view shows them itself).
+export async function openA11y({ api, h, getState, goto, headless = false, onProgress, onDone }) {
   const S = getState();
   const ov = document.createElement('div');
   ov.id = 'sites-ov';
-  document.body.appendChild(ov);
+  if (!headless) document.body.appendChild(ov);
   const close = () => {
     ov.remove();
     host.remove();
@@ -57,6 +58,7 @@ export async function openA11y({ api, h, getState, goto }) {
     showIgnored = false,
     only = '';
   const win = (inner) => {
+    if (headless) return;
     ov.innerHTML = `<div class="sites-win a11y-win" role="dialog" aria-label="Accessibility scan"><header><b>Accessibility scan</b><span class="grow"></span><button class="btn small" data-a="close">✕</button></header><div class="sbody">${inner}</div></div>`;
   };
   ov.addEventListener('click', (e) => {
@@ -230,6 +232,7 @@ export async function openA11y({ api, h, getState, goto }) {
     host.appendChild(frame);
     for (let i = 0; i < pages.length; i++) {
       const pg = pages[i];
+      onProgress?.({ done: i, total: pages.length, current: pg.title });
       win(
         `<p>Scanning page ${i + 1} of ${pages.length}: <b>${h(pg.title)}</b>…</p><progress max="${pages.length}" value="${i}" style="width:100%"></progress>`,
       );
@@ -275,6 +278,12 @@ export async function openA11y({ api, h, getState, goto }) {
     });
     results = all;
     host.innerHTML = '';
+    if (headless) {
+      onProgress?.({ done: pages.length, total: pages.length, current: '' });
+      onDone?.(results.filter((r) => !ignored.has(r.sig)));
+      close();
+      return;
+    }
     draw();
   }
   if (!S.themeVals) {

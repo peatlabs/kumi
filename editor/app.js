@@ -5,6 +5,7 @@ import { openSites } from '/editor/sites-panel.js';
 import { openPublish } from '/editor/publish-panel.js';
 import { openA11y } from '/editor/a11y-panel.js';
 import { openPreflight } from '/editor/preflight-panel.js';
+import { mountAudit } from '/editor/audit-panel.js';
 import { openMenus } from '/editor/menu-builder.js';
 import { openAddresses } from '/editor/addresses-panel.js';
 import { openConnect } from '/editor/connect-panel.js';
@@ -2368,6 +2369,7 @@ function openSettings(tab = 'site') {
         <div class="group-title">Speed (applied when you build)</div>
         <div class="field check"><label><input type="checkbox" data-sc="optimize" ${s.optimize !== false ? 'checked' : ''}> Optimise the built site: combine and shrink CSS and scripts into a few cached files, and trim the HTML</label></div>
         <div class="field check"><label><input type="checkbox" data-sc="speedFixes" ${s.speedFixes !== false ? 'checked' : ''}> Speed fixes for pictures: add missing sizes so the page doesn’t jump, load the top picture first, and wait to load the others until they’re near the screen</label><div class="hint">The picture at the top of each page loads straight away with high priority, and a hero picture set as a section background is preloaded. Everything else is lazy. Changes only the built copy.</div></div>
+        <div class="field check"><label><input type="checkbox" data-sc="purgeCss" ${s.purgeCss !== false ? 'checked' : ''}> Remove UIkit styles the site never uses (a smaller stylesheet)</label><div class="hint">Only styles for UIkit classes that appear nowhere in your pages, scripts or own CSS, and that UIkit’s script can’t add itself. If a class is made up by your own script in a way Kumi can’t see, switch this off.</div></div>
         <div class="field check"><label><input type="checkbox" data-sc="trimUikit" ${s.trimUikit !== false ? 'checked' : ''}> Trim unused UIkit: include only the UIkit scripts and icons the pages use (a page with none gets no UIkit script). Kept in full automatically if your own scripts mention UIkit</label></div>
         <div class="field check"><label><input type="checkbox" data-sc="htaccess" ${s.htaccess ? 'checked' : ''}> Write an <code>.htaccess</code> with compression and caching rules (Apache / FTP hosts only; GitHub Pages ignores it)</label></div>
         <div class="group-title">Images (applied when you build; your original files are never changed)</div>
@@ -3696,6 +3698,43 @@ async function boot() {
     });
   };
   $('#preflight').onclick = runPreflight;
+  // Audit mode: the Build / Audit switch in the header swaps the editor panes for the audit report
+  const acceptWords = async (words) => {
+    const have = String(S.settings.spellIgnore || '')
+      .split('\n')
+      .map((x) => x.trim())
+      .filter(Boolean);
+    S.settings.spellIgnore = [...new Set([...have, ...words])].join('\n');
+    await put('/api/settings', S.settings);
+  };
+  let audit = null;
+  const setMode = async (mode) => {
+    if (mode === 'audit' && S.dirty) await save();
+    $('#app').classList.toggle('audit', mode === 'audit');
+    $('#auditView').hidden = mode !== 'audit';
+    document.querySelectorAll('#modeSw button').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
+    if (mode === 'audit') {
+      audit ||= mountAudit($('#auditView'), {
+        api,
+        h,
+        toast,
+        getState: () => S,
+        onFix: preflightFix,
+        onAccept: acceptWords,
+        goto: async (slug, kind, id) => {
+          if (S.dirty) await save();
+          const want = kind === 'page' ? `page:${slug}` : kind;
+          if (`${S.kind}:${S.slug}` !== (kind === 'page' ? want : `${kind}:${kind}`)) await openDoc(want);
+          if (id) select(id, { scroll: true });
+        },
+      });
+      audit.show(() => setMode('build'));
+    }
+  };
+  $('#modeSw').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (b) setMode(b.dataset.mode);
+  });
   $('#undo').onclick = undo;
   $('#redo').onclick = redo;
   $('#save').onclick = save;

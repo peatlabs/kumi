@@ -27,6 +27,8 @@ import * as publisher from './lib/publish.mjs';
 import { schemaForClient } from './lib/elements.mjs';
 import { compileTheme, compileThemeWithValues, THEME_GROUPS } from './lib/styles.mjs';
 import { build, stage } from './build.mjs';
+import { runSpeed } from './lib/audit.mjs';
+import { measurePage } from './lib/measure.mjs';
 import { mediaUsage } from './lib/mediausage.mjs';
 import { analyze, MANUAL } from './lib/preflight.mjs';
 import { reveal } from './lib/reveal.mjs';
@@ -42,6 +44,9 @@ import { estimateOne, parseCrop } from './lib/images.mjs';
 let PORT = process.env.PORT || 4000;
 // Changes made by the Claude connector (MCP). The open editor polls this and reloads when it moves.
 let REV = { n: 0, by: '', what: '' };
+// Audit: a speed measurement of the built site, run in the background; the editor polls for progress.
+let AUDIT = { running: false, done: false, error: null, progress: { done: 0, total: 0, current: '' }, result: null };
+const AUDIT_SITES = new Map(); // token → folder holding the build being measured (served at /audit-site/<token>/)
 let PUBLISH = { running: false, log: [], done: false, error: null, message: '' };
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -708,6 +713,39 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/publish/status' && req.method === 'GET') return send(res, 200, PUBLISH);
 
+    if (p === '/api/audit/speed' && req.method === 'POST') {
+      if (!process.versions.electron) return send(res, 200, { unavailable: true });
+      if (AUDIT.running) return send(res, 200, { ok: true });
+      AUDIT = { running: true, done: false, error: null, progress: { done: 0, total: 0, current: '' }, result: null };
+      (async () => {
+        let token = null;
+        let st = null;
+        try {
+          st = await stage();
+          token = crypto.randomBytes(12).toString('hex');
+          AUDIT_SITES.set(token, st.dist);
+          const pages = st.site.pages
+            .map((pg, i) => ({ title: pg.title || pg.slug, slug: pg.slug, path: st.written[i] }))
+            .filter((x) => x.path && x.path !== '404.html' && x.slug !== '404');
+          AUDIT.result = await runSpeed({
+            base: `http://127.0.0.1:${PORT}/audit-site/${token}/`,
+            pages,
+            measure: (u) => measurePage(u),
+            onProgress: (pr) => (AUDIT.progress = pr),
+          });
+        } catch (e) {
+          AUDIT.error = e.message;
+        } finally {
+          if (token) AUDIT_SITES.delete(token);
+          if (st) fs.rmSync(st.dist, { recursive: true, force: true });
+          AUDIT.running = false;
+          AUDIT.done = true;
+        }
+      })();
+      return send(res, 200, { ok: true });
+    }
+    if (p === '/api/audit/speed' && req.method === 'GET') return send(res, 200, AUDIT);
+
     // Preflight: checks the site as it would be built, never changes anything
     if (p === '/api/addresses' && req.method === 'POST') {
       try {
@@ -870,6 +908,12 @@ const server = http.createServer(async (req, res) => {
     }
     if (p.startsWith('/js/uikit')) return serveFile(res, path.join(ROOT, 'node_modules/uikit/dist/js', path.basename(p)));
     if (p.startsWith('/media/')) return serveFile(res, within(path.join(SITE, 'media'), p.slice(7)) || '');
+    if ((m = p.match(/^\/audit-site\/([a-f0-9]+)\/(.*)$/)) && AUDIT_SITES.has(m[1])) {
+      const base = AUDIT_SITES.get(m[1]);
+      let f = within(base, m[2]) || '';
+      if (f && fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
+      return serveFile(res, f);
+    }
     if (p.startsWith('/dist/')) {
       let f = within(DIST, p.slice(6)) || '';
       if (f && fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
