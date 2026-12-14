@@ -409,7 +409,7 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
       );
     }
     if (top && (i.type === 'page' || i.type === 'link' || i.type === 'heading')) {
-      f += `<div class="mb-dd"><label class="chk"><input type="checkbox" data-a="isdd" ${i.dropdown ? 'checked' : ''}> Dropdown</label>${i.dropdown ? `<label class="mb-f inline"><span>Columns</span><select data-a="cols">${[1, 2, 3, 4].map((n) => `<option ${i.dropdown.cols === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}</div>`;
+      f += `<div class="mb-dd"><label class="chk"><input type="checkbox" data-a="isdd" ${i.dropdown ? 'checked' : ''}> Dropdown</label>${i.dropdown ? `<label class="chk"><input type="checkbox" data-a="caret" ${i.caret ? 'checked' : ''}> Show a ▾ arrow next to the name</label>` : ''}${i.dropdown ? `<label class="mb-f inline"><span>Columns</span><select data-a="cols">${[1, 2, 3, 4].map((n) => `<option ${i.dropdown.cols === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}</div>`;
     }
     p.innerHTML = `<div class="mb-set"><div class="mb-sethead"><b>${h(NICE[i.type])}${i.label ? ': ' + h(i.label) : ''}</b><span class="grow"></span><button class="btn small danger" data-a="rm">Remove from menu</button></div><div class="mb-fields">${f}</div></div>`;
   };
@@ -492,6 +492,7 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
       const o = { ...i };
       if (o.type !== 'page' && o.type !== 'link' && o.type !== 'image' && o.type !== 'heading') delete o.href;
       if (!o.dropdown) delete o.dropdown;
+      if (!o.dropdown || !o.caret) delete o.caret;
       else if (!o.dropdown.cells.some((c) => c.length)) delete o.dropdown;
       else
         o.dropdown = {
@@ -612,6 +613,11 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved }) {
         draw();
       }
       return;
+    }
+    if (a === 'caret' && sel) {
+      sel.item.caret = b.checked;
+      dirty = true;
+      return draw();
     }
     if (a === 'isdd' && sel) {
       const i = sel.item;

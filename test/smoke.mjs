@@ -227,6 +227,27 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   );
 }
 
+// 6d. A dropdown item can show a down arrow next to its name.
+{
+  const { renderMenu } = await import(pathToFileURL(path.join(ROOT, 'lib/menus.mjs')));
+  const ctx = { url: (u) => u };
+  const kid = { type: 'page', label: 'Kid', href: '/kid' };
+  const mk = (caret) => [{ type: 'page', label: 'Top', href: '/top', caret, dropdown: { cols: 1, cells: [[kid]] } }];
+  const withIt = renderMenu(ctx, mk(true), 'navbar', null);
+  const without = renderMenu(ctx, mk(false), 'navbar', null);
+  const plain = renderMenu(ctx, [{ type: 'page', label: 'Solo', href: '/solo', caret: true }], 'navbar', null);
+  const vert = renderMenu(ctx, mk(true), 'nav-default', null);
+  ok(
+    'menu: dropdown arrow only when asked and only on items that have a dropdown',
+    /Top<svg|Top <svg/.test(withIt) &&
+      !/kumi-caret/.test(without) &&
+      !/kumi-caret/.test(plain) &&
+      /kumi-caret/.test(vert) &&
+      !/Kid\s*<svg/.test(withIt),
+    withIt,
+  );
+}
+
 // Free images (offline checks): credits, and downloads that must never reach the user's own network.
 {
   const ov = await import(pathToFileURL(path.join(ROOT, 'lib/openverse.mjs')));
