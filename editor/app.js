@@ -1392,6 +1392,12 @@ function seoPreviewHtml() {
       .join('')}</div>
     ${card}${img && !p.shareImage ? '<div class="cardnote">Using the site-wide share image (Site settings → Search & sharing). Choose one below to override it for this page.</div>' : ''}`;
 }
+// The address suggestions shown in link boxes. Thank-you pages come first, labelled, so a form can find them.
+const pageListHtml = () => {
+  const opt = (p) =>
+    `<option value="${p.slug === 'index' ? '/' : '/' + p.slug}">${h(p.title)}${p.pageType === 'thanks' ? ' (thank-you page)' : ''}</option>`;
+  return `<datalist id="pagelist">${[...S.pages.filter((p) => p.pageType === 'thanks'), ...S.pages.filter((p) => p.pageType !== 'thanks')].map(opt).join('')}</datalist>`;
+};
 const PAGE_TYPES = [
   ['home', 'Home'],
   ['standard', 'Standard'],
@@ -1488,7 +1494,18 @@ async function setPageType(slug, type) {
     const to = S.kind === 'page' ? (r.map && r.map[S.slug]) || S.slug : null;
     refreshDocSelect();
     if (to) await openDoc(`page:${to}`);
-    toast(type === 'home' ? 'Home page changed' : type === 'notfound' ? '404 page set' : 'Now a standard page');
+    const linked = type === 'notfound' && /"\/404"/.test(JSON.stringify(S.menus));
+    toast(
+      type === 'home'
+        ? 'Home page changed'
+        : type === 'notfound'
+          ? linked
+            ? '404 page set. A menu still links to it: remove that link in Manage menus.'
+            : '404 page set'
+          : 'Now a standard page',
+      linked,
+      linked ? 7000 : 3500,
+    );
     return true;
   } catch (e) {
     toast(e.message, true);
@@ -1535,9 +1552,7 @@ function renderPanel() {
       el.innerHTML = `<div class="pane-head">${S.kind === 'header' ? 'Header' : 'Footer'}</div><div class="empty">This is the shared ${S.kind}. It is included on every page. Select an element in the layout or preview to edit it. Put a <b>Navbar</b> element in the header for your menu.</div>`;
       return;
     }
-    el.innerHTML =
-      pagePanelHtml() +
-      `<datalist id="pagelist">${S.pages.map((p) => `<option value="${p.slug === 'index' ? '/' : '/' + p.slug}">${h(p.title)}</option>`).join('')}</datalist>`;
+    el.innerHTML = pagePanelHtml() + `${pageListHtml()}`;
     return;
   }
   const node = info.node;
@@ -1564,7 +1579,7 @@ function renderPanel() {
     ${d.accepts?.some((t) => def(t).item) ? itemsHtml(node, d) : ''}
     ${S.tab === 'settings' && !d.item ? styleLinksHtml(node, info) : ''}
     ${d.item && isContainer(node.type) && S.tab === 'content' ? contentHtml(node) : ''}</div>
-    <datalist id="pagelist">${S.pages.map((p) => `<option value="${p.slug === 'index' ? '/' : '/' + p.slug}">${h(p.title)}</option>`).join('')}</datalist>`;
+    ${pageListHtml()}`;
   mountRich(el, {
     pickMedia,
     vars: variablesList,
