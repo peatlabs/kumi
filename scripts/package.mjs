@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { packager } from '@electron/packager';
 import { zipFolder } from '../lib/zip.mjs';
+import { execFileSync } from 'node:child_process';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const platform = process.argv[2] || process.platform;
@@ -24,6 +25,7 @@ const [dir] = await packager({
   icon,
   ignore: [/^\/(release|dist|site|sites|\.claude|\.git|scripts)(\/|$)/, /\.zip$/],
 });
+execFileSync(process.execPath, [path.join(root, 'scripts/trim.mjs'), dir], { stdio: 'inherit' });
 const base = path.basename(dir);
 const zip = path.join('release', `${base}.zip`);
 fs.rmSync(zip, { force: true });

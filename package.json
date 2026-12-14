@@ -20,7 +20,7 @@
     "build": "node build.mjs",
     "test": "node test/smoke.mjs",
     "app": "electron .",
-    "package": "electron-packager . Kumi --platform=darwin --arch=arm64 --out=release --overwrite --icon=electron/icon.icns --no-asar --prune=true --ignore='^/(release|dist|site|sites|\\.claude|\\.git|.*\\.zip)' && codesign --force --deep --sign - release/Kumi-darwin-arm64/Kumi.app",
+    "package": "electron-packager . Kumi --platform=darwin --arch=arm64 --out=release --overwrite --icon=electron/icon.icns --no-asar --prune=true --ignore='^/(release|dist|site|sites|\\.claude|\\.git|.*\\.zip)' && node scripts/trim.mjs release/Kumi-darwin-arm64 && codesign --force --deep --sign - release/Kumi-darwin-arm64/Kumi.app",
     "package:win": "node scripts/package.mjs win32",
     "package:linux": "node scripts/package.mjs linux",
     "package:zip": "ditto -c -k --keepParent release/Kumi-darwin-arm64/Kumi.app release/Kumi-darwin-arm64.zip",
