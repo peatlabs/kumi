@@ -6395,3 +6395,57 @@ details.inner > summary {
 #titleEx .tex em.long {
   color: #9a6700;
 }
+
+.kv.tkv {
+  grid-template-columns: 1fr 1.6fr 86px 30px;
+}
+.tkuse {
+  font-size: 11.5px;
+  color: var(--muted);
+  text-align: right;
+  white-space: nowrap;
+}
+.tkv input.bad {
+  border-color: #c77700;
+  background: #fff8ea;
+}
+.tkmsg {
+  min-height: 0;
+  color: #9a6700;
+}
+.tkmsg:empty {
+  display: none;
+}
+.tkrow .tkval {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tkrow .tkuse {
+  flex: none;
+}
+.tkwarn {
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: #fff8ea;
+  border: 1px solid #f0d9a8;
+  color: #6b4b00;
+}
+.tkwarn > b,
+.tkwarn > span {
+  display: block;
+}
+.tkwarn > span {
+  margin: 2px 0 6px;
+  font-size: 12px;
+}
+.tkwarn .tkrow {
+  border-color: #f0d9a8;
+  color: #6b4b00;
+}
+.tkwarn code {
+  background: #fdebc2;
+}

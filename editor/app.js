@@ -11,7 +11,17 @@ import {
   savePublish,
   pickMethod,
 } from '/editor/publish-fields.js';
-import { renderSection, navHtml, sectionId, card as scard, titleExampleHtml } from '/editor/settings-sections.js';
+import {
+  renderSection,
+  navHtml,
+  sectionId,
+  card as scard,
+  titleExampleHtml,
+  tokenInfoHtml,
+  unknownTokensHtml,
+  useText,
+  useTitle,
+} from '/editor/settings-sections.js';
 import { pageTitleText, fillTokens, plainTitle } from '/editor/title-format.js';
 import { openPublish } from '/editor/publish-panel.js';
 import { mountAudit } from '/editor/audit-panel.js';
@@ -1270,7 +1280,7 @@ function fieldHtml(node, k, f) {
   const id = `f_${k}`;
   const varBtn =
     ['text', 'textarea', 'link'].includes(f.type) && !['name', 'anchor', 'class', 'attributes', 'custom_css'].includes(k)
-      ? `<button type="button" class="varbtn" data-var="${k}" title="Insert a {{variable}}"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 2.5C4 2.5 4 3.5 4 5s0 2-1.5 3C4 9 4 9.500 4 11s0 2.500 1.500 2.500M10.500 2.500C12 2.500 12 3.500 12 5s0 2 1.500 3c-1.500 1-1.500 1.500-1.500 3s0 2.500-1.500 2.500"/></svg></button>`
+      ? `<button type="button" class="varbtn" data-var="${k}" title="Insert a {{token}}"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 2.5C4 2.5 4 3.5 4 5s0 2-1.5 3C4 9 4 9.500 4 11s0 2.500 1.500 2.500M10.500 2.500C12 2.500 12 3.500 12 5s0 2 1.500 3c-1.500 1-1.500 1.500-1.500 3s0 2.500-1.500 2.500"/></svg></button>`
       : '';
   const lbl = `<label class="lbl" for="${id}"><span>${h(f.label)}</span>${infoBtn(f)}</label>`;
   const row = (input) => `<div class="field row">${lbl}<div class="ctl">${input}</div>${hintDiv(f)}</div>`;
@@ -1997,8 +2007,8 @@ function variablesList() {
 function pickVariable() {
   const vars = variablesList();
   const m = modal(
-    'Insert variable',
-    `<div class="picker">${vars.map((v) => `<button data-v="${h(v)}">{{${h(v)}}}<small>${h(String((S.settings.variables || {})[v] ?? (v === 'year' ? new Date().getFullYear() : '')).slice(0, 36))}</small></button>`).join('')}</div><p class="hint">Variables are defined under ⚙ Site settings → Variables.</p>`,
+    'Insert token',
+    `<div class="picker">${vars.map((v) => `<button data-v="${h(v)}">{{${h(v)}}}<small>${h(String((S.settings.variables || {})[v] ?? (v === 'year' ? new Date().getFullYear() : '')).slice(0, 36))}</small></button>`).join('')}</div><p class="hint">Tokens are defined in Site settings → Tokens.</p>`,
     { buttons: [] },
   );
   return new Promise((res) => {
@@ -2432,6 +2442,7 @@ function openSettings(tab = 'site') {
     });
     if (tab === 'media') wireMedia(body, null);
     if (tab === 'fonts') wireFonts();
+    if (tab === 'tokens') loadTokenInfo();
     syncDeps();
     body.scrollTop = 0;
   };
@@ -2444,6 +2455,58 @@ function openSettings(tab = 'site') {
         if (x.dataset.sc !== el.dataset.dep) x.disabled = !on;
       });
     });
+  // Tokens: how often each is used and which ones point at nothing, read from the saved files
+  let tkData = null;
+  const tkInfoFor = (name) => {
+    const all = tkData ? [...tkData.builtin, ...tkData.user, ...tkData.sources, ...tkData.unknown] : [];
+    return all.find((t) => t.name === name);
+  };
+  const paintTokenUse = () =>
+    body.querySelectorAll('[data-use]').forEach((el) => {
+      const u = tkInfoFor(el.dataset.use);
+      el.textContent = u ? useText(u) : '';
+      el.title = useTitle(u);
+    });
+  // Tokens used on pages but not defined, leaving out the ones just added in this window
+  const paintUnknown = () => {
+    const el = body.querySelector('#tkUnknown');
+    if (!el || !tkData) return;
+    const defined = new Set(Object.keys(work.settings.variables || {}));
+    el.innerHTML = unknownTokensHtml({ ...tkData, unknown: tkData.unknown.filter((u) => !defined.has(u.name)) }, h);
+  };
+  const loadTokenInfo = async () => {
+    try {
+      tkData = await api('/api/tokens');
+    } catch {
+      return;
+    }
+    if (tab !== 'tokens') return;
+    const info = body.querySelector('#tkInfo');
+    if (!info) return;
+    info.innerHTML = tokenInfoHtml(tkData, h);
+    paintTokenUse();
+    paintUnknown();
+  };
+  // Problems with the names typed in the list: odd characters, repeats, replacing a built-in
+  const checkTokenNames = () => {
+    const rows = [...body.querySelectorAll('.tkv')];
+    const seen = new Set();
+    const builtin = new Set([...(tkData?.builtin || []), ...(tkData?.sources || [])].map((t) => t.name));
+    let msg = '';
+    for (const r of rows) {
+      const inp = r.querySelector('input');
+      const k = inp.value.trim();
+      let bad = '';
+      if (k && !/^[\w.-]+$/.test(k)) bad = `“${k}” has characters a token can't use. Use letters, numbers, dots and dashes.`;
+      else if (k && seen.has(k)) bad = `“${k}” is listed twice. Only the last one is kept.`;
+      else if (k && builtin.has(k)) bad = `“${k}” replaces the built-in token of the same name.`;
+      seen.add(k);
+      inp.classList.toggle('bad', !!bad);
+      if (bad && !msg) msg = bad;
+    }
+    const el = body.querySelector('#tkMsg');
+    if (el) el.textContent = msg;
+  };
   const wireFonts = () => {
     const up = async (files) => {
       for (const file of files) {
@@ -2480,6 +2543,11 @@ function openSettings(tab = 'site') {
     if (e.target.matches?.('[data-tfmt]')) lastTitleField = e.target;
   });
   m.onclick = async (e) => {
+    const ta = e.target.closest('[data-tkadd]');
+    if (ta) {
+      (work.settings.variables ||= {})[ta.dataset.tkadd] = '';
+      return draw();
+    }
     const chip = e.target.closest('[data-chip]');
     if (chip) {
       const inp = lastTitleField?.isConnected ? lastTitleField : body.querySelector('[data-s="titleFormat"]');
@@ -2668,11 +2736,18 @@ function openSettings(tab = 'site') {
     }
     if (t.dataset.vk != null || t.dataset.vv != null) {
       const rows = [...body.querySelectorAll('.kv')];
+      rows.forEach((r) => {
+        const u = r.querySelector('[data-use]');
+        if (u) u.dataset.use = r.querySelector('input').value.trim();
+      });
       s.variables = {};
       rows.forEach((r) => {
         const [k, v] = r.querySelectorAll('input');
         if (k.value.trim()) s.variables[k.value.trim()] = v.value;
       });
+      paintTokenUse();
+      checkTokenNames();
+      paintUnknown();
     }
     if (t.dataset.t) {
       (s.theme ||= {})[t.dataset.t] = t.value;

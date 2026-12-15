@@ -516,26 +516,24 @@ const SECTIONS = {
 
   tokens({ s, h }) {
     const vars = Object.entries(s.variables || {});
-    const built = [
-      ['year', String(new Date().getFullYear())],
-      ['site.title', s.title || ''],
-      ['page.title', 'The page’s own title'],
-    ];
     return `
     <h3 class="sh">Tokens</h3><p class="slead">Write <code>{{name}}</code> in any text, link or title field and Kumi fills in the value when it builds.</p>
+    <div id="tkUnknown"></div>
     ${card({
       ic: 'braces',
       title: 'Your tokens',
       desc: 'Change a value here and every page that uses it updates.',
       right: '<button class="btn small" id="addVar" type="button">+ Add token</button>',
-      body: `<div id="kvs">${vars.map(([k, v], i) => `<div class="kv"><input data-vk="${i}" value="${h(k)}" placeholder="name"><input data-vv="${i}" value="${h(v)}" placeholder="value"><button class="btn small" data-vdel="${i}" title="Delete">✕</button></div>`).join('') || '<div class="empty">No tokens yet.</div>'}</div>`,
+      body: `<div id="kvs">${
+        vars
+          .map(
+            ([k, v], i) =>
+              `<div class="kv tkv"><input data-vk="${i}" value="${h(k)}" placeholder="name"><input data-vv="${i}" value="${h(v)}" placeholder="value"><span class="tkuse" data-use="${h(k)}"></span><button class="btn small" data-vdel="${i}" title="Delete">✕</button></div>`,
+          )
+          .join('') || '<div class="empty">No tokens yet.</div>'
+      }</div><div class="hint tkmsg" id="tkMsg"></div>`,
     })}
-    ${card({
-      ic: 'lock',
-      title: 'Built in',
-      desc: 'Always available. Can’t be changed here.',
-      body: built.map(([k, v]) => `<div class="tkrow"><code>{{${k}}}</code><span>${h(v)}</span></div>`).join(''),
-    })}`;
+    <div id="tkInfo"></div>`;
   },
 
   code({ s, h }) {
@@ -587,6 +585,43 @@ const SECTIONS = {
     })}`;
   },
 };
+
+// "used 3×" with the places in the tooltip
+export const useText = (u) => (u?.count ? `used ${u.count}×` : 'not used');
+export const useTitle = (u) => (u?.where?.length ? `In: ${u.where.join(', ')}` : '');
+
+// The parts of the Tokens section that depend on a scan of the saved files
+export function tokenInfoHtml(tk, h) {
+  const row = (t, extra = '') =>
+    `<div class="tkrow"><code>{{${h(t.name)}}}</code><span class="tkval" title="${h(t.value)}">${h(t.value)}</span><span class="tkuse" title="${h(useTitle(t))}">${useText(t)}</span>${extra}</div>`;
+  const out = [
+    card({
+      ic: 'lock',
+      title: 'Built in',
+      desc: 'Always available. Can’t be changed here.',
+      body: tk.builtin.map((t) => row(t)).join(''),
+    }),
+  ];
+  if (tk.sources.length)
+    out.push(
+      card({
+        ic: 'plug',
+        title: 'From sources',
+        desc: 'Filled in by text blocks and add-ons. Can’t be changed here.',
+        body: tk.sources.map((t) => row(t)).join(''),
+      }),
+    );
+  return out.join('');
+}
+export function unknownTokensHtml(tk, h) {
+  if (!tk.unknown.length) return '';
+  return `<div class="tkwarn"><b>${tk.unknown.length === 1 ? 'A token is used but isn’t defined' : `${tk.unknown.length} tokens are used but aren’t defined`}</b><span>They build as empty text.</span>${tk.unknown
+    .map(
+      (t) =>
+        `<div class="tkrow"><code>{{${h(t.name)}}}</code><span class="tkval">In ${h(t.where.join(', '))}</span><button class="btn small" type="button" data-tkadd="${h(t.name)}">Add as a token</button></div>`,
+    )
+    .join('')}</div>`;
+}
 
 export function renderSection(id, ctx) {
   return `<div class="sin">${SECTIONS[id]?.(ctx) || ''}</div>`;

@@ -275,7 +275,7 @@ const BTN = [
   ['image', ICON_IMG, 'Insert image'],
   ['hr', '—', 'Horizontal line'],
   ['removeFormat', 'Tx', 'Clear formatting'],
-  ['variable', '{ }', 'Insert a {{variable}}'],
+  ['variable', '{ }', 'Insert a {{token}}'],
 ];
 
 const INLINE_CMDS = new Set(['bold', 'italic', 'strikeThrough', 'link', 'removeFormat', 'variable']);

@@ -22,6 +22,7 @@ import {
   migrateDoc,
   migratePresets,
 } from './lib/render.mjs';
+import { scanTokens } from './lib/tokens.mjs';
 import { readPrefs, writePrefs } from './lib/prefs.mjs';
 import { listSites, addSite, updateSite, removeSite, activate, initActive, getSite, HOME } from './lib/sites.mjs';
 import * as publisher from './lib/publish.mjs';
@@ -858,6 +859,7 @@ const server = http.createServer(async (req, res) => {
         return send(res, 400, { error: e.message });
       }
     }
+    if (p === '/api/tokens' && req.method === 'GET') return send(res, 200, scanTokens(loadSite()));
     if (p === '/api/prefs' && req.method === 'GET') return send(res, 200, readPrefs());
     if (p === '/api/prefs' && req.method === 'PUT') return send(res, 200, writePrefs(await json(req)));
     if (p === '/api/preflight' && req.method === 'GET') {

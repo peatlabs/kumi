@@ -1162,12 +1162,41 @@ fs.rmSync(tmp, { recursive: true, force: true });
     );
     ok(
       'titles: an unknown token is reported',
-      st.warnings.some((w) => /Unknown variable \{\{nope\}\}/.test(w)),
+      st.warnings.some((w) => /Unknown token \{\{nope\}\}/.test(w)),
     );
   } catch (e) {
     ok('titles: build', false, e.message);
   }
   if (st) fs.rmSync(st.dist, { recursive: true, force: true });
+}
+
+// Tokens: where each one is used, and which uses point at nothing
+{
+  const { scanTokens } = await import(pathToFileURL(path.join(ROOT, 'lib/tokens.mjs')));
+  const site = {
+    settings: { title: 'Acme', variables: { company: 'Acme Inc', spare: 'x' }, titleFormat: '{{page.title}} | {{company}}' },
+    pages: [
+      { slug: 'index', title: 'Home', layout: [{ props: { text: 'Hi from {{company}} and {{ company }}, {{year}}' } }] },
+      { slug: 'a', title: 'About', description: 'About {{company}} {{compnay}}', layout: [] },
+    ],
+    header: { layout: [{ props: { text: '{{site.title}}' } }] },
+    footer: { layout: [] },
+    menus: {},
+  };
+  const t = scanTokens(site);
+  const u = (list, n) => list.find((x) => x.name === n);
+  ok(
+    'tokens: usage is counted per token with where it is used',
+    u(t.user, 'company').count === 4 &&
+      u(t.user, 'company').where.join() === 'Home,About,Site settings' &&
+      u(t.user, 'spare').count === 0 &&
+      u(t.builtin, 'site.title').count === 1,
+    JSON.stringify(u(t.user, 'company')),
+  );
+  ok(
+    'tokens: one that is used but not defined is reported',
+    t.unknown.length === 1 && t.unknown[0].name === 'compnay' && t.unknown[0].where[0] === 'About',
+  );
 }
 
 // Site settings window: old tab names still land in the right section, and every section draws from a bare settings object

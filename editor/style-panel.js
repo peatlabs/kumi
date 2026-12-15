@@ -1,4 +1,4 @@
-// The Style panel (theme variables) that lives in the left sidebar, plus the "what affects this element" lookup
+// The Style panel (design variables that lives in the left sidebar, plus the "what affects this element" lookup
 // used by the hover tooltips in the preview.
 
 const row = (h, th, [name, label, type, dflt], vals = {}, menu = false, mains = {}) => {
@@ -61,7 +61,7 @@ export function styleHtml(S, h, draft, openGroups) {
     <div class="stylehint">Changes show in the preview as you type.</div>
     <label class="styleopt"><span>Show which settings affect an element when I hover it in the preview</span><input type="checkbox" class="switch" id="styleTipsOpt" ${localStorage.getItem('kumi.styleTips') === '1' ? 'checked' : ''}></label>
     ${S.themeGroups.map((g) => `<details class="sg" data-g="${h(g.group)}" ${openGroups.has(g.group) ? 'open' : ''}><summary>${h(g.group.replace(/ \(.*/, ''))}${/ \(/.test(g.group) ? `<small>${h(g.group.replace(/^[^(]*\(|\)$/g, ''))}</small>` : ''}<span class="n">${g.vars.length}</span></summary>${g.vars.map((v) => row(h, th, v, S.themeVals || {}, g.group !== 'Colors', mains)).join('')}</details>`).join('')}
-    <details class="sg" data-g="Other variables" ${openGroups.has('Other variables') ? 'open' : ''}><summary>Other variables</summary><textarea class="mono" rows="4" id="sExtra" placeholder="@card-title-font-size: 1.5rem;">${h(extra)}</textarea></details>
+    <details class="sg" data-g="Other variables" ${openGroups.has('Other variables') ? 'open' : ''}><summary>Other design variables</summary><textarea class="mono" rows="4" id="sExtra" placeholder="@card-title-font-size: 1.5rem;">${h(extra)}</textarea></details>
     <details class="sg" data-g="Custom Less" ${openGroups.has('Custom Less') ? 'open' : ''}><summary>Custom Less</summary><textarea class="mono" rows="8" id="sLess" placeholder="Rules added after UIkit">${h(s.customLess || '')}</textarea></details>
     <div class="err" id="styleErr"></div>
     </div>
