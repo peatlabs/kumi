@@ -21,6 +21,11 @@ export function mountAudit({ api, h, toast, getState, goto, onFix, onAccept, liv
     speed: null,
     speedBusy: null,
     speedUnavailable: false,
+    live: null, // the last Live Site Audit result
+    liveBusy: null,
+    liveSpeed: true,
+    liveMsg: '', // a note under the buttons (needs an address, stopped…)
+    ip: '',
     open: new Set(),
     at: null,
     fixed: [], // what you just fixed: shown for a few seconds
@@ -68,7 +73,10 @@ export function mountAudit({ api, h, toast, getState, goto, onFix, onAccept, liv
   }
   function preTab() {
     if (!st.pf) return `<p class="hint">${st.pfBusy ? 'Checking…' : 'Not checked yet.'}</p>`;
-    return st.pf.groups
+    return groupsHtml(st.pf.groups);
+  }
+  function groupsHtml(groups) {
+    return groups
       .map((g) => {
         const todo = g.items.filter((i) => i.level !== 'ok').sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level));
         const ok = g.items.filter((i) => i.level === 'ok');
@@ -128,6 +136,27 @@ export function mountAudit({ api, h, toast, getState, goto, onFix, onAccept, liv
       )}</tbody></table><p class="hint">Click a page for suggestions. Kumi’s own estimate from this computer, with a slowed connection and processor. Close to PageSpeed Insights, not identical.</p>`;
   }
 
+  function liveTab() {
+    const run = `<p class="aup-btns">${
+      st.liveBusy
+        ? '<button class="btn small" data-a="livestop">Stop</button>'
+        : `<button class="btn small primary" data-a="live">${st.live ? 'Run again' : 'Run the live audit'}</button><label class="chk" style="margin:0"><input type="checkbox" data-a="livespeed" ${st.liveSpeed ? 'checked' : ''}> Also measure speed <span class="hint">(desktop app)</span></label>`
+    }</p>`;
+    if (st.liveBusy) {
+      const b = st.liveBusy;
+      return `${run}<p>${h(b.step || 'Working')}${b.total ? ` (${Math.min(b.done + 1, b.total)} of ${b.total})` : '…'}</p><progress max="${b.total || 1}" value="${b.done || 0}" style="width:100%"></progress><p class="hint">It asks your server for one thing at a time, so it won't look like an attack.</p>`;
+    }
+    const intro = `<p class="hint">Checks the published site at its own address: redirects, certificate, compression and cache settings, security headers, whether the files on the server match your build, any CDN in front, and whether sensitive files are reachable. It only ever contacts your own site.</p>`;
+    const msg = st.liveMsg ? `<p class="err">${h(st.liveMsg)}</p>` : '';
+    if (!st.live) return `${run}${msg}${intro}`;
+    const r = st.live;
+    let blocked = '';
+    if (r.blocked) {
+      blocked = `<div class="pf-note bad"><div><b>Your server turned the audit away</b> (${h(String(r.blocked.status))}, ${h(r.blocked.by)}).<br>A firewall or rate limit may be blocking this computer. Kumi sent ${r.requests} request${r.requests === 1 ? '' : 's'}, one at a time, as “Kumi site audit”. Allow your own IP address in the firewall, or try again later. No problems below should be trusted as final.<br>${st.ip ? `Your public IP address looks like <b>${h(st.ip)}</b>.` : '<button class="btn small" data-a="myip">Find my IP address</button> <span class="hint">asks api.ipify.org, an outside service, only when you click</span>'}</div></div>`;
+    }
+    return `${run}${msg}${blocked}<p class="hint">${h(r.host)} · ${r.requests} requests</p>${groupsHtml(r.groups)}`;
+  }
+
   function draw() {
     fixes.length = 0;
     const prevScroll = el.querySelector('.aup-body')?.scrollTop || 0;
@@ -137,14 +166,20 @@ export function mountAudit({ api, h, toast, getState, goto, onFix, onAccept, liv
       ['pre', 'Preflight', c ? badge(c.bad, 'bad') + badge(c.warn, 'warn') : ''],
       ['a11y', 'Accessibility', st.a11y ? badge(st.a11y.length, 'warn') : ''],
       ['speed', 'Speed', st.speed?.results ? `<span class="au-score ${st.speed.grade} mini">${st.speed.average}</span>` : ''],
+      ['live', 'Live site', st.live ? badge(st.live.counts.bad, 'bad') + badge(st.live.counts.warn, 'warn') : ''],
     ];
-    const busy = st.pfBusy || st.a11yBusy || st.speedBusy;
+    const busy = st.pfBusy || st.a11yBusy || st.speedBusy || st.liveBusy;
     const when = st.at ? `Checked ${st.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '';
-    const summary = st.tab === 'pre' && st.pf ? summaryText(st.pf.counts) : '';
+    const summary =
+      st.tab === 'pre' && st.pf
+        ? summaryText(st.pf.counts)
+        : st.tab === 'live' && st.live && !st.live.blocked
+          ? summaryText(st.live.counts)
+          : '';
     el.innerHTML = `<header class="aup-h"><b>Audit</b>${busy ? '<span class="aup-spin" role="status" aria-label="Checking"></span>' : ''}<span class="grow"></span><button class="btn small ghost" data-a="min" aria-label="${saved.min ? 'Expand' : 'Collapse'}" title="${saved.min ? 'Expand' : 'Collapse'}">${saved.min ? '▢' : '–'}</button><button class="btn small ghost" data-a="close" aria-label="Close" title="Close">✕</button></header>
       <nav class="aup-tabs">${tabs.map(([k, l, b]) => `<button data-tab="${k}" class="${st.tab === k ? 'on' : ''}">${l}${b}</button>`).join('')}</nav>
       ${st.fixed.length ? `<div class="aup-fixed" role="status">${st.fixed.map((t) => `<div>✓ Fixed: ${h(t)}</div>`).join('')}</div>` : ''}
-      <div class="aup-body">${st.tab === 'pre' ? preTab() : st.tab === 'a11y' ? a11yTab() : speedTab()}</div>
+      <div class="aup-body">${st.tab === 'pre' ? preTab() : st.tab === 'a11y' ? a11yTab() : st.tab === 'live' ? liveTab() : speedTab()}</div>
       <footer class="aup-f"><span class="hint">${h(summary ? `${summary}${when ? ` · ${when}` : ''}` : when)}</span><span class="grow"></span><button class="btn small" data-a="recheck" ${busy ? 'disabled' : ''}>Check again</button></footer>`;
     const body = el.querySelector('.aup-body');
     if (body) body.scrollTop = prevScroll;
@@ -247,6 +282,50 @@ export function mountAudit({ api, h, toast, getState, goto, onFix, onAccept, liv
     draw();
   }
 
+  async function runLive() {
+    st.liveMsg = '';
+    st.ip = '';
+    const before = (st.live?.groups || []).flatMap((g) => g.items).filter((i) => i.level !== 'ok');
+    st.liveBusy = { step: 'Starting', done: 0, total: 0 };
+    draw();
+    try {
+      const start = await api('/api/audit/live', { method: 'POST', body: JSON.stringify({ speed: st.liveSpeed }) });
+      if (start.needsAddress) {
+        st.liveBusy = null;
+        st.liveMsg = 'Set your site’s public address first (Site settings → Search & sharing → Site address), then run this again.';
+        return draw();
+      }
+      for (;;) {
+        await new Promise((r) => setTimeout(r, 1000));
+        const s = await api('/api/audit/live');
+        if (s.running) {
+          st.liveBusy = s.progress;
+          draw();
+          continue;
+        }
+        if (s.done) {
+          if (s.error) st.liveMsg = s.error;
+          else {
+            st.live = s.result;
+            st.at = new Date();
+            const now = new Map(
+              s.result.groups
+                .flatMap((g) => g.items)
+                .filter((i) => i.level !== 'ok')
+                .map((i) => [i.id, i.level]),
+            );
+            note(before.filter((i) => !now.has(i.id) || (i.level === 'bad' && now.get(i.id) !== 'bad')).map((i) => i.title));
+          }
+          break;
+        }
+      }
+    } catch (e) {
+      st.liveMsg = e.message;
+    }
+    st.liveBusy = null;
+    draw();
+  }
+
   const hide = () => {
     el.hidden = true;
     clearTimeout(st.timer);
@@ -257,6 +336,10 @@ export function mountAudit({ api, h, toast, getState, goto, onFix, onAccept, liv
     const b = e.target.closest('[data-a],[data-tab],[data-fix],[data-show],[data-sp],[data-ign]');
     if (!b) return;
     const d = b.dataset;
+    if (d.a === 'livespeed') {
+      st.liveSpeed = b.checked;
+      return;
+    }
     if (d.tab) {
       st.tab = d.tab;
       draw();
@@ -270,12 +353,20 @@ export function mountAudit({ api, h, toast, getState, goto, onFix, onAccept, liv
     } else if (d.a === 'recheck') {
       if (st.tab === 'pre') runPreflight();
       else if (st.tab === 'a11y') runA11y(false);
+      else if (st.tab === 'live') runLive();
       else runSpeed();
     } else if (d.a === 'a11yone') runA11y(true);
     else if (d.a === 'a11yall') runA11y(false);
     else if (d.a === 'a11yfull') openA11y({ api, h, getState, goto });
     else if (d.a === 'speed') runSpeed();
-    else if (d.fix != null) onFix(fixes[+d.fix]);
+    else if (d.a === 'live') runLive();
+    else if (d.a === 'livestop') api('/api/audit/live/stop', { method: 'POST', body: '{}' }).catch(() => {});
+    else if (d.a === 'myip') {
+      const r = await api('/api/audit/myip', { method: 'POST', body: '{}' }).catch((err) => ({ error: err.message }));
+      st.ip = r.ip || '';
+      if (!r.ip) toast(r.error || 'Couldn’t look up the address.', true);
+      draw();
+    } else if (d.fix != null) onFix(fixes[+d.fix]);
     else if (d.show != null) {
       const r = st.a11yList[+d.show];
       goto(r.slug, r.kind, r.id);

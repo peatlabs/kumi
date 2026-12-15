@@ -998,6 +998,106 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   );
 }
 
+{
+  const { runLiveAudit, looksBlocked, cdnFrom, fileUrl } = await import(pathToFileURL(path.join(ROOT, 'lib/liveaudit.mjs')));
+  const dist = path.join(tmp, 'livedist');
+  const put = (f, c) => {
+    fs.mkdirSync(path.dirname(path.join(dist, f)), { recursive: true });
+    fs.writeFileSync(path.join(dist, f), c);
+  };
+  put('index.html', '<!doctype html><link rel="stylesheet" href="/css/site.css"><h1>Hi</h1>');
+  put('about/index.html', '<!doctype html><h1>About</h1>');
+  put('css/site.css', 'body{color:red}');
+  put('robots.txt', 'User-agent: *');
+  put('sitemap.xml', '<urlset><url><loc>https://example.com/</loc></url></urlset>');
+  put('.htaccess', 'RewriteEngine On');
+  const SEC = {
+    'x-content-type-options': 'nosniff',
+    'referrer-policy': 'strict-origin-when-cross-origin',
+    'x-frame-options': 'SAMEORIGIN',
+    'permissions-policy': 'camera=()',
+    'strict-transport-security': 'max-age=1',
+  };
+  const site = (over = {}) => {
+    const files = {
+      '/': ['<!doctype html><link rel="stylesheet" href="/css/site.css"><h1>Hi</h1>', 'text/html'],
+      '/about/': ['<!doctype html><h1>About</h1>', 'text/html'],
+      '/css/site.css': ['body{color:red}', 'text/css'],
+      '/robots.txt': ['User-agent: *', 'text/plain'],
+      '/sitemap.xml': ['<urlset><url><loc>https://example.com/</loc></url></urlset>', 'application/xml'],
+      ...over,
+    };
+    return async (url, opts = {}) => {
+      const u = new URL(url);
+      if (u.protocol === 'http:') return new Response('', { status: 301, headers: { location: `https://${u.hostname}${u.pathname}` } });
+      if (u.hostname === 'www.example.com')
+        return new Response('', { status: 301, headers: { location: `https://example.com${u.pathname}` } });
+      const f = files[u.pathname];
+      if (!f) return new Response('nope', { status: 404, headers: { 'content-type': 'text/html' } });
+      const body = u.search.includes('kumi=') && f[2] ? f[2] : f[0];
+      return new Response(opts.method === 'HEAD' ? null : body, {
+        status: 200,
+        headers: { 'content-type': f[1], 'content-encoding': 'gzip', 'cache-control': 'max-age=300', ...SEC },
+      });
+    };
+  };
+  const io = (fetchFn) => ({
+    fetch: fetchFn,
+    sleep: async () => {},
+    tlsInfo: async () => ({ authorized: true, error: '', validTo: new Date(Date.now() + 90 * 86400000) }),
+    cnames: async () => [],
+  });
+  const good = await runLiveAudit({ base: 'https://example.com', dist, settings: {}, io: io(site()), pause: 0 });
+  ok(
+    'live audit: a healthy site has nothing to fix',
+    good.counts.bad === 0 && good.counts.warn === 0 && good.requests > 8,
+    JSON.stringify(good.counts),
+  );
+  const bad = await runLiveAudit({
+    base: 'https://example.com',
+    dist,
+    settings: {},
+    io: io(
+      site({
+        '/about/': undefined,
+        '/css/site.css': ['body{color:blue}', 'text/css', 'body{color:red}'],
+        '/.git/config': ['[core]\nbare = false', 'text/plain'],
+      }),
+    ),
+    pause: 0,
+  });
+  const ids = bad.groups.flatMap((g) => g.items.filter((i) => i.level !== 'ok').map((i) => i.id));
+  ok(
+    'live audit: a missing file, an old cached file and an exposed .git are all found',
+    ['missing', 'stale', 'exposed'].every((x) => ids.includes(x)),
+    ids.join(),
+  );
+  const blocked = await runLiveAudit({
+    base: 'https://example.com',
+    dist,
+    settings: {},
+    io: io(
+      async () =>
+        new Response('<title>Just a moment...</title>', { status: 403, headers: { server: 'cloudflare', 'content-type': 'text/html' } }),
+    ),
+    pause: 0,
+  });
+  ok(
+    'live audit: a firewall challenge is reported as blocked, not as a broken site',
+    blocked.blocked?.by === 'Cloudflare' && blocked.counts.bad === 0,
+  );
+  ok(
+    'live audit: helpers read blocks, CDNs and file addresses',
+    looksBlocked(429) === 'rate limit' &&
+      looksBlocked(403, {}, 'hello') === '' &&
+      cdnFrom({ 'cf-ray': 'x', age: '40' }).names[0] === 'Cloudflare' &&
+      cdnFrom({}, ['d1.cloudfront.net']).names[0] === 'Amazon CloudFront' &&
+      fileUrl('about/index.html') === 'about/' &&
+      fileUrl('index.html') === '' &&
+      fileUrl('a b/x.css') === 'a%20b/x.css',
+  );
+}
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

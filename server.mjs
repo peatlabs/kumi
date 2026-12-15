@@ -30,6 +30,8 @@ import { compileTheme, compileThemeWithValues, THEME_GROUPS } from './lib/styles
 import { build, stage } from './build.mjs';
 import { runSpeed } from './lib/audit.mjs';
 import { measurePage } from './lib/measure.mjs';
+import { runLiveAudit, fileUrl } from './lib/liveaudit.mjs';
+import { siteBase } from './lib/seo.mjs';
 import { mediaUsage } from './lib/mediausage.mjs';
 import { analyze, MANUAL } from './lib/preflight.mjs';
 import { reveal } from './lib/reveal.mjs';
@@ -47,6 +49,8 @@ let PORT = process.env.PORT || 4000;
 let REV = { n: 0, by: '', what: '' };
 // Audit: a speed measurement of the built site, run in the background; the editor polls for progress.
 let AUDIT = { running: false, done: false, error: null, progress: { done: 0, total: 0, current: '' }, result: null };
+let LIVE = { running: false, done: false, error: null, progress: { step: '', done: 0, total: 0 }, result: null };
+let LIVE_ABORT = null;
 const AUDIT_SITES = new Map(); // token → folder holding the build being measured (served at /audit-site/<token>/)
 let PUBLISH = { running: false, log: [], done: false, error: null, message: '' };
 const MIME = {
@@ -746,6 +750,104 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true });
     }
     if (p === '/api/audit/speed' && req.method === 'GET') return send(res, 200, AUDIT);
+
+    // Live Site Audit: checks the published site at its own address (never anyone else's)
+    if (p === '/api/audit/live' && req.method === 'POST') {
+      if (LIVE.running) return send(res, 200, { ok: true });
+      const { speed: wantSpeed } = await json(req).catch(() => ({}));
+      const settings = readJson(path.join(SITE, 'settings.json'), {}) || {};
+      const base = siteBase(settings);
+      if (!base) return send(res, 200, { needsAddress: true });
+      LIVE_ABORT = new AbortController();
+      LIVE = {
+        running: true,
+        done: false,
+        error: null,
+        progress: { step: 'Building the site to compare with', done: 0, total: 0 },
+        result: null,
+      };
+      (async () => {
+        let st = null;
+        try {
+          st = await stage();
+          const r = await runLiveAudit({
+            base,
+            dist: st.dist,
+            settings: st.site.settings || settings,
+            signal: LIVE_ABORT.signal,
+            onProgress: (pr) => (LIVE.progress = pr),
+          });
+          if (r.stopped) {
+            LIVE.error = 'Stopped.';
+          } else {
+            if (wantSpeed && process.versions.electron && !r.blocked) {
+              LIVE.progress = { step: 'Measuring the live site’s speed', done: 0, total: 0 };
+              const pages = st.site.pages
+                .map((pg, i) => ({ title: pg.title || pg.slug, slug: pg.slug, path: st.written[i] }))
+                .filter((x) => x.path && x.path !== '404.html' && x.slug !== '404')
+                .slice(0, 6)
+                .map((x) => ({ ...x, path: fileUrl(x.path) }));
+              const live = await runSpeed({
+                base: `${base.replace(/\/+$/, '')}/`,
+                pages,
+                measure: (u) => measurePage(u),
+                onProgress: (pr) =>
+                  (LIVE.progress = { step: `Measuring ${pr.current || 'the live site'}`, done: pr.done, total: pr.total }),
+              });
+              const local = AUDIT.result?.results || [];
+              const items = [];
+              const gap = local.length ? Math.round(AUDIT.result.average - live.average) : null;
+              items.push({
+                id: 'lspeed',
+                level: live.average >= 90 ? 'ok' : live.average >= 50 ? 'warn' : 'bad',
+                title: `Live speed score: ${live.average}`,
+                detail: `Average across ${live.results.length} page${live.results.length > 1 ? 's' : ''}, on a throttled phone connection.${gap != null ? ` Your local build scored ${AUDIT.result.average}${gap > 5 ? `, so your server and network cost about ${gap} points` : ', so the server isn’t holding it back'}.` : ' Run the speed test on your build to compare.'}`,
+              });
+              for (const lr of live.results) {
+                const lo = local.find((x) => x.slug === lr.slug);
+                if (lr.error)
+                  items.push({ id: `lspeed-${lr.slug}`, level: 'warn', title: `${lr.title} couldn’t be measured`, detail: lr.error });
+                else if (lo && !lo.error && lo.score - lr.score >= 10)
+                  items.push({
+                    id: `lspeed-${lr.slug}`,
+                    level: 'warn',
+                    title: `${lr.title} is slower live (${lr.score}, locally ${lo.score})`,
+                    detail: `First paint ${Math.round(lr.metrics.fcp)} ms live against ${Math.round(lo.metrics.fcp)} ms locally. Look at your host’s response time and caching.`,
+                  });
+              }
+              r.groups.push({ id: 'lspeed', title: 'Speed on the live site', items });
+              r.counts = {
+                bad: r.groups.flatMap((g) => g.items).filter((i) => i.level === 'bad').length,
+                warn: r.groups.flatMap((g) => g.items).filter((i) => i.level === 'warn').length,
+                ok: r.groups.flatMap((g) => g.items).filter((i) => i.level === 'ok').length,
+              };
+            }
+            LIVE.result = r;
+          }
+        } catch (e) {
+          LIVE.error = e.message;
+        } finally {
+          if (st) fs.rmSync(st.dist, { recursive: true, force: true });
+          LIVE.running = false;
+          LIVE.done = true;
+        }
+      })();
+      return send(res, 200, { ok: true });
+    }
+    if (p === '/api/audit/live' && req.method === 'GET') return send(res, 200, LIVE);
+    if (p === '/api/audit/live/stop' && req.method === 'POST') {
+      LIVE_ABORT?.abort();
+      return send(res, 200, { ok: true });
+    }
+    // Only when the user clicks "Find my IP address" after the audit was turned away by a firewall
+    if (p === '/api/audit/myip' && req.method === 'POST') {
+      try {
+        const r = await fetch('https://api.ipify.org?format=json', { signal: AbortSignal.timeout(8000) });
+        return send(res, 200, { ip: (await r.json()).ip });
+      } catch (e) {
+        return send(res, 200, { error: e.message });
+      }
+    }
 
     // Preflight: checks the site as it would be built, never changes anything
     if (p === '/api/addresses' && req.method === 'POST') {

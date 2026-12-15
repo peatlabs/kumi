@@ -3866,7 +3866,10 @@ async function boot() {
     } else if (fix.type === 'settings') openSettings(fix.tab || 'site');
     else if (fix.type === 'a11y') auditPanel.open('a11y', { run: true });
     else if (fix.type === 'newpage') newPageFlow();
-    else openSettings('publishing');
+    else if (fix.type === 'publish') {
+      if (S.dirty) await save();
+      openPublish({ api, h, toast, onPreflight: () => openAudit('pre', true) });
+    } else openSettings('publishing');
   };
   // "Accept this word": add it to the site's list of words the spell check allows, and save the settings
   const acceptWords = async (words) => {
@@ -3907,6 +3910,7 @@ async function boot() {
   $('#publish').onclick = () =>
     dropMenu($('#publish'), [
       { icon: '⚒', label: 'Build site', run: buildSite },
+      { icon: '◎', label: 'Live site audit', run: () => openAudit('live', false) },
       '-',
       {
         icon: '⬆',
