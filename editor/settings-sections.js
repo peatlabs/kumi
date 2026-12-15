@@ -501,8 +501,21 @@ const SECTIONS = {
       )
       .join('');
     const fams = new Set(fonts.map((f) => f.family));
+    const services = (s.fontServices || [])
+      .map(
+        (x, i) =>
+          `<div class="fsv"><div class="fsh"><b>${h(x.name || 'Web fonts')}</b><span class="fsurl" title="${h(x.url)}">${h(x.url.replace(/^https:\/\//, ''))}</span><button class="btn small danger" data-fsdel="${i}" title="Remove this service" type="button">✕</button></div>${(
+            x.families || []
+          )
+            .map(
+              (f) =>
+                `<div class="fsf"><span class="aa" style="font-family:'${h(f.family)}',system-ui">Aa</span><b>${h(f.family)}</b><span>${h(f.weights.join(', '))}${f.styles.includes('italic') ? ' · italic' : ''}</span></div>`,
+            )
+            .join('')}</div>`,
+      )
+      .join('');
     return `
-    <h3 class="sh">Fonts</h3><p class="slead">Fonts load from your own site, so visitors never make a request to Google. Pick them by name in the Style tab of the editor.</p>
+    <h3 class="sh">Fonts</h3><p class="slead">Font files you upload load from your own site, so visitors never contact another company. Pick any font by name in the Style tab of the editor.</p>
     ${card({
       ic: 'type',
       title: 'Your fonts',
@@ -511,6 +524,15 @@ const SECTIONS = {
         : 'No font files yet.',
       body: `<div class="dropzone" id="fdz">Drop font files here or <label style="color:var(--accent);cursor:pointer;text-decoration:underline">browse<input type="file" id="fupl" multiple hidden accept=".woff2,.woff,.ttf,.otf"></label><div class="hint" style="margin-top:4px">.woff2 is best; .woff, .ttf and .otf also work. Files with the same family name become one family.</div></div>
         ${fonts.length ? `<div class="frow fhead"><span>File</span><span>Family name</span><span>Weight</span><span>Style</span><span></span><span></span></div>${rows}` : ''}`,
+    })}
+    ${card({
+      ic: 'cloud',
+      title: 'Web font services',
+      desc: 'Adobe Fonts, Google Fonts or Bunny Fonts. Kumi reads the fonts in the link and offers them in the Style tab like installed ones.',
+      body: `<div class="fsrv">${services}</div>
+        <div class="fsadd"><textarea id="fsin" rows="2" placeholder="Paste the link from the service, for example: <link rel=&quot;stylesheet&quot; href=&quot;https://use.typekit.net/abc1234.css&quot;>"></textarea><button class="btn small primary" id="fsadd" type="button">Add</button></div>
+        <div class="hint tkmsg" id="fsmsg"></div>
+        <div class="hint" style="margin-top:6px">These services load fonts from another company, so each visitor’s address is shared with them. If that matters for your site, upload font files above instead. Preflight lists any service you use.</div>`,
     })}`;
   },
 

@@ -1199,6 +1199,41 @@ fs.rmSync(tmp, { recursive: true, force: true });
   );
 }
 
+// Web font services: finding the address in what the service gives you, and reading the families
+{
+  const F = await import(pathToFileURL(path.join(ROOT, 'lib/fontservice.mjs')));
+  const link = '<link rel="stylesheet" href="https://use.typekit.net/nto8kki.css">';
+  ok(
+    'fonts: the address is found in a link tag, an @import block or on its own',
+    F.findUrls(link)[0] === 'https://use.typekit.net/nto8kki.css' &&
+      F.findUrls('<style>\n@import url("https://use.typekit.net/nto8kki.css");\n</style>')[0] === 'https://use.typekit.net/nto8kki.css' &&
+      F.findUrls('//fonts.googleapis.com/css2?family=Lato:wght@400;700&amp;display=swap')[0] ===
+        'https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap' &&
+      F.findUrls('https://evil.example/x.css').length === 0,
+  );
+  const faces = F.parseFaces(`@font-face{font-family:"variex";src:url(a);font-style:normal;font-weight:400;}
+    @font-face{font-family:"variex";src:url(b);font-style:italic;font-weight:700;}
+    @font-face{font-family:'Lato';font-style:normal;font-weight:300 900;src:url(c);unicode-range:U+0000-00FF}
+    @font-face{font-family:'Lato';font-style:normal;font-weight:300 900;src:url(d);unicode-range:U+0100-024F}`);
+  ok(
+    'fonts: families, weights and styles are read once each',
+    faces.length === 2 &&
+      faces[0].weights.join() === '400,700' &&
+      faces[0].styles.join() === 'normal,italic' &&
+      faces[1].weights.join() === '300 900',
+    JSON.stringify(faces),
+  );
+  const tags = F.fontServiceTags([
+    { url: 'https://fonts.googleapis.com/css2?family=Lato&display=swap' },
+    { url: 'https://use.typekit.net/a.css' },
+    { url: 'https://x.example/a.css' },
+  ]);
+  ok(
+    'fonts: the head gets a stylesheet link per service and a preconnect for Google',
+    tags.includes('rel="preconnect" href="https://fonts.gstatic.com"') && (tags.match(/rel="stylesheet"/g) || []).length === 2,
+  );
+}
+
 // Site settings window: old tab names still land in the right section, and every section draws from a bare settings object
 {
   const SS = await import(pathToFileURL(path.join(ROOT, 'editor/settings-sections.js')));

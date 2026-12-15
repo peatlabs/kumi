@@ -23,6 +23,7 @@ import {
   migratePresets,
 } from './lib/render.mjs';
 import { scanTokens } from './lib/tokens.mjs';
+import { findUrls, serviceOf, parseFaces } from './lib/fontservice.mjs';
 import { readPrefs, writePrefs } from './lib/prefs.mjs';
 import { listSites, addSite, updateSite, removeSite, activate, initActive, getSite, HOME } from './lib/sites.mjs';
 import * as publisher from './lib/publish.mjs';
@@ -858,6 +859,38 @@ const server = http.createServer(async (req, res) => {
       } catch (e) {
         return send(res, 400, { error: e.message });
       }
+    }
+    // Read a web font service's stylesheet so the editor can offer its families and weights
+    if (p === '/api/fontservice' && req.method === 'POST') {
+      const { input } = await json(req);
+      const urls = findUrls(input);
+      if (!urls.length)
+        return send(res, 400, {
+          error:
+            'That doesn’t look like an Adobe Fonts, Google Fonts or Bunny Fonts link. Paste the <link> tag, the @import line or the address.',
+        });
+      const out = [];
+      for (const url of urls) {
+        try {
+          const r = await fetch(url, {
+            redirect: 'error',
+            signal: AbortSignal.timeout(10000),
+            headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh) AppleWebKit/537.36 Chrome/120 Safari/537.36', Accept: 'text/css,*/*' },
+          });
+          if (!r.ok) throw new Error(`${serviceOf(url).name} answered ${r.status}. Check the address or kit.`);
+          const families = parseFaces(await r.text());
+          if (!families.length) throw new Error('That stylesheet has no fonts in it. Check the kit has fonts added and is published.');
+          out.push({ url, name: serviceOf(url).name, families });
+        } catch (e) {
+          return send(res, 400, {
+            error:
+              e.cause?.code === 'ENOTFOUND' || e.name === 'TypeError'
+                ? 'Couldn’t reach the font service. Check your internet connection.'
+                : e.message,
+          });
+        }
+      }
+      return send(res, 200, { services: out });
     }
     if (p === '/api/tokens' && req.method === 'GET') return send(res, 200, scanTokens(loadSite()));
     if (p === '/api/prefs' && req.method === 'GET') return send(res, 200, readPrefs());

@@ -47,7 +47,12 @@ export function paintWells(root, vals) {
 export function styleHtml(S, h, draft, openGroups) {
   const s = draft || S.settings,
     th = s.theme || {};
-  const families = [...new Set((s.fonts || []).map((f) => f.family))];
+  const families = [
+    ...new Set([
+      ...(s.fonts || []).map((f) => f.family),
+      ...(s.fontServices || []).flatMap((x) => (x.families || []).map((f) => f.family)),
+    ]),
+  ];
   const mains = Object.fromEntries(
     (S.themeGroups.find((g) => g.group === 'Colors')?.vars || []).map((v) => [v[0], v[1].replace(/ \(.*/, '')]),
   ); // main color variable → its name

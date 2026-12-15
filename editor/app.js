@@ -2543,6 +2543,31 @@ function openSettings(tab = 'site') {
     if (e.target.matches?.('[data-tfmt]')) lastTitleField = e.target;
   });
   m.onclick = async (e) => {
+    const fsd = e.target.closest('[data-fsdel]');
+    if (fsd) {
+      work.settings.fontServices.splice(+fsd.dataset.fsdel, 1);
+      return draw();
+    }
+    if (e.target.closest('#fsadd')) {
+      const msg = body.querySelector('#fsmsg');
+      const btn = e.target.closest('#fsadd');
+      msg.textContent = 'Reading the font list…';
+      btn.disabled = true;
+      try {
+        const d = await api('/api/fontservice', { method: 'POST', body: JSON.stringify({ input: body.querySelector('#fsin').value }) });
+        const list = (work.settings.fontServices ||= []);
+        for (const x of d.services) {
+          const at = list.findIndex((y) => y.url === x.url);
+          if (at >= 0) list[at] = x;
+          else list.push(x);
+        }
+        draw();
+      } catch (err) {
+        msg.textContent = err.message;
+        btn.disabled = false;
+      }
+      return;
+    }
     const ta = e.target.closest('[data-tkadd]');
     if (ta) {
       (work.settings.variables ||= {})[ta.dataset.tkadd] = '';

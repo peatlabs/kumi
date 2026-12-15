@@ -6449,3 +6449,56 @@ details.inner > summary {
 .tkwarn code {
   background: #fdebc2;
 }
+
+.fsrv:empty {
+  display: none;
+}
+.fsv {
+  margin-bottom: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.fsh {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  background: #f4f5f7;
+}
+.fsh .fsurl {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.fsf {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+}
+.fsf .aa {
+  width: 30px;
+  font-size: 18px;
+}
+.fsf b {
+  flex: 1;
+}
+.fsf span:last-child {
+  color: var(--muted);
+}
+.fsadd {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.fsadd textarea {
+  flex: 1;
+  font-size: 12px;
+}
