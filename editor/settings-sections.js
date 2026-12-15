@@ -1,6 +1,7 @@
 // Site settings window: the side list of sections and the HTML of each one.
 // Every control keeps its data-s / data-sc / data-sp / data-sn / data-fn attribute, so the saving code in app.js is unchanged.
 
+import { SERVICES } from './services.js';
 import { titleFormats, pageTitleText, TITLE_LIMIT, SEPARATORS } from './title-format.js';
 
 const I = {
@@ -10,6 +11,7 @@ const I = {
   share:
     '<circle cx="4" cy="8" r="1.6"/><circle cx="12" cy="3.5" r="1.6"/><circle cx="12" cy="12.5" r="1.6"/><path d="M5.5 7.2l5-2.9M5.5 8.8l5 2.9"/>',
   bolt: '<path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z"/>',
+  pencil: '<path d="M10.8 2.7l2.5 2.5-7.6 7.6-3.2.7.7-3.2zM9.5 4l2.5 2.5"/>',
   cloud: '<path d="M4.8 11.5a3.1 3.1 0 01-.2-6.2 4 4 0 017.7 1.1 2.6 2.6 0 01-.5 5.1M8 14V8M5.8 10L8 7.8 10.2 10"/>',
   server:
     '<rect x="2" y="2.5" width="12" height="4.5" rx="1"/><rect x="2" y="9" width="12" height="4.5" rx="1"/><path d="M4.5 4.75h.01M4.5 11.25h.01"/>',
@@ -76,16 +78,54 @@ export const SECTION_IDS = GROUPS.flatMap((g) => g.items.map((i) => i[0]));
 export const ALIAS = { site: 'general', seo: 'search', vars: 'tokens', scripts: 'code', theme: 'tokens' };
 export const sectionId = (t) => (SECTION_IDS.includes(t) ? t : ALIAS[t] || 'general');
 
+// Words people look for, so the search box finds a section by what is inside it
+const KEYWORDS = {
+  general: 'site title name language lang favicon icon logo dark mode light smooth scroll identity',
+  pages: 'address url web address domain https folders pretty urls redirects redirect 404 home page file name slug',
+  search:
+    'seo google search engine title format browser tab description share image social facebook sharing noindex sitemap robots structured data schema business',
+  performance: 'speed fast optimise optimize compress images quality resize webp purge css unused uikit trim minify',
+  publishing: 'publish upload ftp sftp server host password zip github deploy connection folder remote',
+  server: 'htaccess apache security headers _headers netlify cloudflare cache compression build files',
+  fonts: 'font fonts typeface adobe google bunny typekit woff2 upload web fonts preload',
+  tokens: 'token tokens variable variables placeholder company name phone email {{ }}',
+  code: 'code snippet snippets script analytics tracking goatcounter plausible google analytics chat widget head body verification',
+  media: 'media pictures images photos files library openverse free images credit credits',
+  data: 'data tables csv json spreadsheet database',
+};
+
 export const navHtml = (active) =>
+  `<input type="search" class="snavq" id="snavq" placeholder="Search settings" aria-label="Search settings"><div class="snone" hidden>Nothing matches.</div>` +
   GROUPS.map(
     (g) =>
       `${g.title ? `<div class="sgh">${g.title}</div>` : ''}${g.items
         .map(
           ([id, label, ic]) =>
-            `<button type="button" data-st="${id}" class="${id === active ? 'on' : ''}">${icon(ic, 17)}<span>${label}</span></button>`,
+            `<button type="button" data-st="${id}" data-kw="${label.toLowerCase()} ${KEYWORDS[id] || ''}" class="${id === active ? 'on' : ''}">${icon(ic, 17)}<span>${label}</span></button>`,
         )
         .join('')}`,
   ).join('');
+
+// Hide the sections that don't match what was typed (every word has to appear)
+export function filterNav(nav, q) {
+  const words = String(q).toLowerCase().split(/\s+/).filter(Boolean);
+  let any = false;
+  nav.querySelectorAll('[data-st]').forEach((b) => {
+    const hit = words.every((w) => b.dataset.kw.includes(w));
+    b.hidden = !hit;
+    any ||= hit;
+  });
+  nav.querySelectorAll('.sgh').forEach((g) => {
+    let el = g.nextElementSibling;
+    let some = false;
+    while (el && !el.classList.contains('sgh')) {
+      if (el.matches('[data-st]') && !el.hidden) some = true;
+      el = el.nextElementSibling;
+    }
+    g.hidden = !some;
+  });
+  nav.querySelector('.snone').hidden = any || !words.length;
+}
 
 // ── building blocks ──
 const card = ({ ic, title, desc = '', right = '', body, cls = '' }) =>
@@ -103,6 +143,54 @@ const sel = (key, options, cur, h) =>
   `<select data-s="${key}">${options.map(([v, l]) => `<option value="${h(v)}" ${v === cur ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
 const pick = (key, s, ph, h) =>
   `<div class="row2">${s[key] ? `<img class="thumb" src="/${h(String(s[key]).replace(/^\//, ''))}" alt="">` : ''}<input data-s="${key}" value="${h(s[key] || '')}" placeholder="${ph}"><button class="btn small" type="button" data-spick="${key}">Choose…</button></div>`;
+
+// The extra files a build writes, for the Server section (same rules as lib/seo.mjs and lib/optimize.mjs)
+export function buildListHtml(s, h) {
+  const addressOk = /^https?:\/\/[^\s/?#]+(\/[^\s?#]*)?$/i.test(
+    String(s.siteUrl || '')
+      .trim()
+      .replace(/\/+$/, ''),
+  );
+  const redirects = String(s.redirects || '')
+    .split('\n')
+    .filter((l) => l.trim() && !l.trim().startsWith('#')).length;
+  const seo = s.seoFiles !== false;
+  const rows = [
+    [
+      'sitemap.xml',
+      seo && addressOk,
+      !seo
+        ? 'Search files are off (Search and sharing)'
+        : !addressOk
+          ? 'Needs the site address (Pages and addresses)'
+          : 'Lists your pages for search engines',
+    ],
+    [
+      'robots.txt',
+      seo,
+      seo ? (s.noindexSite ? 'Asks search engines to stay away' : 'Welcomes search engines') : 'Search files are off (Search and sharing)',
+    ],
+    [
+      '_headers',
+      s.securityHeaders !== false,
+      s.securityHeaders !== false ? 'Security headers for Netlify and Cloudflare Pages' : 'Security headers are off',
+    ],
+    ['.htaccess', !!s.htaccess, s.htaccess ? 'Compression, caching and protection for Apache' : 'Off'],
+    [
+      '_redirects',
+      redirects > 0,
+      redirects
+        ? `${redirects} redirect${redirects === 1 ? '' : 's'}, plus a forwarding page each`
+        : 'No redirects set (Pages and addresses)',
+    ],
+  ];
+  return rows
+    .map(
+      ([f, on, why]) =>
+        `<div class="bl ${on ? '' : 'off'}"><span class="bm">${on ? '✓' : '–'}</span><code>${h(f)}</code><span>${h(why)}</span></div>`,
+    )
+    .join('');
+}
 
 // ── page titles ──
 const titleVars = (s, page) => ({
@@ -460,7 +548,7 @@ const SECTIONS = {
     })}`;
   },
 
-  server({ s }) {
+  server({ s, h }) {
     return `
     <h3 class="sh">Server</h3><p class="slead">Rules your web host applies to every visitor. Kumi writes them into files when you build.</p>
     ${card({
@@ -482,6 +570,12 @@ const SECTIONS = {
         'Turns on compression and long cache times, hides folder listings, and blocks hidden files and leftovers such as .bak and .sql.',
         sw('htaccess', !!s.htaccess),
       ),
+    })}
+    ${card({
+      ic: 'file',
+      title: 'What the next build writes',
+      desc: 'Extra files placed next to your pages. Updates as you change the switches.',
+      body: `<div id="buildList">${buildListHtml(s, h)}</div>`,
     })}`;
   },
 
@@ -558,21 +652,30 @@ const SECTIONS = {
     <div id="tkInfo"></div>`;
   },
 
-  code({ s, h }) {
+  code({ s, h, openSn = new Set() }) {
     const sn = s.snippets || [];
+    const kind = (code) => SERVICES.find(([re, , k]) => (k === 'tracker' || k === 'light') && re.test(code || ''));
     return `
     <h3 class="sh">Code</h3><p class="slead">Scripts and snippets added to the built site: analytics, chat widgets, verification tags.</p>
     <div class="snote">These are added to the built site only, never to the editor preview. If you add analytics, say so on your privacy page.</div>
     ${
       sn
-        .map(
-          (x, i) => `<section class="scard snip ${x.enabled === false ? 'dim' : ''}"><header><span class="ic">${icon('code')}</span>
-            <div class="tt"><input data-sn="${i}:name" value="${h(x.name || '')}" placeholder="Name (e.g. GoatCounter)"></div>
-            <div class="rt"><select data-sn="${i}:location" title="Where it is added"><option value="head" ${x.location === 'head' ? 'selected' : ''}>In &lt;head&gt;</option><option value="body" ${x.location !== 'head' ? 'selected' : ''}>End of &lt;body&gt;</option></select>
+        .map((x, i) => {
+          const svc = kind(x.code);
+          const open = openSn.has(i) || !String(x.code || '').trim();
+          const badge = svc
+            ? svc[2] === 'tracker'
+              ? `<span class="badge warn" title="${h(svc[1])}: counts visitors and may set cookies, so many places need consent first.">Tracks visitors</span>`
+              : `<span class="badge ok" title="${h(svc[1])}">Counts visits, no cookies</span>`
+            : '';
+          return `<section class="scard snip ${x.enabled === false ? 'dim' : ''}"><header><span class="ic">${icon('code')}</span>
+            <div class="tt">${open ? `<input data-sn="${i}:name" value="${h(x.name || '')}" placeholder="Name (e.g. GoatCounter)">` : `<b>${h(x.name || 'Untitled snippet')}</b> ${badge}<div class="hint">${x.location === 'body' ? 'End of body' : 'In head'}${svc ? ' · ' + h(svc[1]) : ''}</div>`}</div>
+            <div class="rt">${open ? `<select data-sn="${i}:location" title="Where it is added"><option value="head" ${x.location !== 'body' ? 'selected' : ''}>In &lt;head&gt;</option><option value="body" ${x.location === 'body' ? 'selected' : ''}>End of &lt;body&gt;</option></select>` : ''}
+            <button class="btn small" data-snedit="${i}" type="button" title="${open ? 'Done editing' : 'Edit this snippet'}">${open ? 'Done' : icon('pencil', 14)}</button>
             <input type="checkbox" class="switch" data-sn="${i}:enabled" ${x.enabled !== false ? 'checked' : ''} title="On or off">
             <button class="btn small danger" data-sndel="${i}" title="Delete this snippet">✕</button></div></header>
-            <div class="scb"><textarea class="mono" rows="3" data-sn="${i}:code" placeholder="&lt;script …&gt;&lt;/script&gt;">${h(x.code || '')}</textarea></div></section>`,
-        )
+            ${open ? `<div class="scb"><textarea class="mono" rows="4" data-sn="${i}:code" placeholder="&lt;script …&gt;&lt;/script&gt;">${h(x.code || '')}</textarea>${badge ? `<div style="margin-top:6px">${badge}</div>` : ''}</div>` : ''}</section>`;
+        })
         .join('') || '<div class="empty">No snippets yet.</div>'
     }
     <div class="sadd"><button class="btn primary" data-snadd="blank">${icon('plus', 14)} Custom snippet</button><button class="btn" data-snadd="goatcounter">GoatCounter</button><button class="btn" data-snadd="plausible">Plausible</button></div>`;

@@ -1,0 +1,32 @@
+// What a pasted script or link belongs to: [pattern, name, kind]. kind: tracker, light (privacy-friendly analytics), embed, font, cdn.
+// Shared by Preflight (checking built pages) and the Code section (badges on snippets).
+export const SERVICES = [
+  [/google-analytics\.com|googletagmanager\.com|gtag\(|\bga\(['"]create/i, 'Google Analytics / Tag Manager', 'tracker'],
+  [/connect\.facebook\.net|fbq\(|facebook\.com\/tr/i, 'Meta (Facebook) Pixel', 'tracker'],
+  [/hotjar\.com|static\.hotjar/i, 'Hotjar', 'tracker'],
+  [/clarity\.ms/i, 'Microsoft Clarity', 'tracker'],
+  [/doubleclick\.net|googlesyndication\.com|adsbygoogle/i, 'Google Ads', 'tracker'],
+  [/analytics\.tiktok\.com|ttq\.load/i, 'TikTok Pixel', 'tracker'],
+  [/snap\.licdn\.com|linkedin\.com\/px|_linkedin_partner_id/i, 'LinkedIn Insight', 'tracker'],
+  [/js\.hs-scripts\.com|hs-analytics|hubspot\.com/i, 'HubSpot', 'tracker'],
+  [/segment\.com|cdn\.segment/i, 'Segment', 'tracker'],
+  [/_paq\.push|matomo\.(js|php)|\/matomo\//i, 'Matomo', 'tracker'],
+  [/gc\.zgo\.at|goatcounter/i, 'GoatCounter (privacy-friendly analytics)', 'light'],
+  [/plausible\.io/i, 'Plausible (privacy-friendly analytics)', 'light'],
+  [/usefathom\.com|cdn\.usefathom/i, 'Fathom (privacy-friendly analytics)', 'light'],
+  [/simpleanalyticscdn\.com|scripts\.simpleanalytics/i, 'Simple Analytics (privacy-friendly)', 'light'],
+  [/youtube\.com|youtube-nocookie\.com|youtu\.be/i, 'YouTube', 'embed'],
+  [/vimeo\.com/i, 'Vimeo', 'embed'],
+  [/google\.com\/maps|maps\.googleapis\.com|maps\.google\./i, 'Google Maps', 'embed'],
+  [/platform\.twitter\.com|twitter\.com\/widgets|platform\.x\.com/i, 'X (Twitter) widgets', 'embed'],
+  [/instagram\.com\/embed|cdninstagram/i, 'Instagram embeds', 'embed'],
+  [/fonts\.googleapis\.com|fonts\.gstatic\.com/i, 'Google Fonts', 'font'],
+  [/use\.typekit\.net|p\.typekit\.net|fonts\.adobe\.com/i, 'Adobe Fonts', 'font'],
+  [
+    /cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|unpkg\.com|code\.jquery\.com|stackpath\.bootstrapcdn|maxcdn\.bootstrapcdn/i,
+    'Public code CDN',
+    'cdn',
+  ],
+  [/recaptcha|gstatic\.com\/recaptcha|hcaptcha\.com/i, 'CAPTCHA service', 'embed'],
+  [/js\.stripe\.com|paypal\.com\/sdk|paypalobjects\.com/i, 'Payment widget', 'embed'],
+];

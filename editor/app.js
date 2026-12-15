@@ -7,6 +7,7 @@ import {
   syncPublishFields,
   readPublish,
   checkConnection,
+  showSavedConnection,
   showPasswordState,
   savePublish,
   pickMethod,
@@ -14,6 +15,8 @@ import {
 import {
   renderSection,
   navHtml,
+  filterNav,
+  buildListHtml,
   sectionId,
   card as scard,
   titleExampleHtml,
@@ -2416,6 +2419,7 @@ function openSettings(tab = 'site') {
     pub.shown = true;
     syncPublishFields(body);
     showPasswordState(body, api, pub.site.id);
+    showSavedConnection(body, pub.site);
   };
 
   const draw = () => {
@@ -2438,6 +2442,7 @@ function openSettings(tab = 'site') {
       s,
       S,
       h,
+      openSn,
       mediaHtml: tab === 'media' ? `<div class="mg-wrap">${mediaGrid(false)}</div>` : '',
     });
     if (tab === 'media') wireMedia(body, null);
@@ -2456,6 +2461,7 @@ function openSettings(tab = 'site') {
       });
     });
   // Tokens: how often each is used and which ones point at nothing, read from the saved files
+  const openSn = new Set(); // snippets open for editing in the Code section (not saved)
   let tkData = null;
   const tkInfoFor = (name) => {
     const all = tkData ? [...tkData.builtin, ...tkData.user, ...tkData.sources, ...tkData.unknown] : [];
@@ -2588,7 +2594,7 @@ function openSettings(tab = 'site') {
     }
     const pm = e.target.closest('[data-pm]');
     if (pm) return pickMethod(body, pm);
-    if (e.target.closest('[data-a="testconn"]') && pub.site) return checkConnection(body, api, pub.site.id);
+    if (e.target.closest('[data-a="testconn"]') && pub.site) return checkConnection(body, api, pub.site.id, pub.site);
     if (e.target.closest('[data-pickout]')) {
       const r = await api('/api/pick-folder', { method: 'POST', body: JSON.stringify({ prompt: 'Choose the output folder' }) });
       if (r.path) body.querySelector('[name="poutput"]').value = r.path;
@@ -2660,11 +2666,20 @@ function openSettings(tab = 'site') {
         },
       }[sa.dataset.snadd];
       (work.settings.snippets ||= []).push({ id: uid(), enabled: true, ...T });
+      openSn.add(work.settings.snippets.length - 1); // a new one opens for editing
+      return draw();
+    }
+    const se = e.target.closest('[data-snedit]');
+    if (se) {
+      const i = +se.dataset.snedit;
+      if (openSn.has(i)) openSn.delete(i);
+      else openSn.add(i);
       return draw();
     }
     const sd = e.target.closest('[data-sndel]');
     if (sd) {
       work.settings.snippets.splice(+sd.dataset.sndel, 1);
+      openSn.clear();
       return draw();
     }
     if (e.target.dataset.a === 'save') {
@@ -2735,9 +2750,16 @@ function openSettings(tab = 'site') {
       if (JSON.stringify(S.settings[k]) !== JSON.stringify(before[k])) work.settings[k] = S.settings[k];
     draw();
   });
+  m.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.id === 'snavq') {
+      e.preventDefault();
+      e.target.closest('.snav').querySelector('[data-st]:not([hidden])')?.click();
+    }
+  });
   m.addEventListener('input', (e) => {
     const t = e.target,
       s = work.settings;
+    if (t.id === 'snavq') return filterNav(t.closest('.snav'), t.value);
     if (t.dataset.fn) {
       const [i, k] = t.dataset.fn.split(':');
       s.fonts[+i][k] = t.type === 'checkbox' ? t.checked : t.value;
@@ -2751,6 +2773,11 @@ function openSettings(tab = 'site') {
       if (o) o.textContent = t.value;
     }
     if (t.dataset.s) s[t.dataset.s] = t.value;
+    if (['phost', 'pport', 'puser', 'psecure'].includes(t.name)) {
+      const o = body.querySelector('#testout');
+      if (o) delete o.dataset.live; // typing changes the server, so the remembered check no longer applies
+      showSavedConnection(body, pub.site);
+    }
     if (t.matches?.('[data-tfmt]')) {
       const ex = body.querySelector('#titleEx');
       if (ex) ex.innerHTML = titleExampleHtml(s, S, h);
@@ -2759,6 +2786,8 @@ function openSettings(tab = 'site') {
       s[t.dataset.sc] = t.checked;
       syncDeps();
     }
+    const bl = body.querySelector('#buildList');
+    if (bl) bl.innerHTML = buildListHtml(s, h);
     if (t.dataset.vk != null || t.dataset.vv != null) {
       const rows = [...body.querySelectorAll('.kv')];
       rows.forEach((r) => {

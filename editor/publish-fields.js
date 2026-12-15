@@ -110,14 +110,42 @@ export function readPublish(root) {
   };
 }
 
-export async function checkConnection(root, api, siteId) {
+// What identifies a connection: if any of these change, the remembered check no longer applies
+export const connectionFp = (p) => [p.method, p.host, p.port, p.username, p.secure].join('|');
+const ago = (t) => {
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m} min ago`;
+  const hr = Math.round(m / 60);
+  if (hr < 24) return `${hr} hour${hr === 1 ? '' : 's'} ago`;
+  const d = Math.round(hr / 24);
+  return `${d} day${d === 1 ? '' : 's'} ago`;
+};
+// Show the last check for this server, if it was made with the same settings
+export function showSavedConnection(root, site) {
+  const out = root.querySelector('#testout');
+  const c = site?.connection;
+  if (!out || out.dataset.live) return;
+  const same = c && c.fp === connectionFp(readPublish(root).publish);
+  out.className = 'hint';
+  out.title = same ? c.note : '';
+  out.textContent = same ? (c.ok ? `✓ Connected ${ago(c.at)}` : `✗ Last check failed ${ago(c.at)}`) : '';
+  out.style.color = same ? (c.ok ? '#1a7f37' : '#b3261e') : '';
+}
+
+export async function checkConnection(root, api, siteId, site) {
   const out = root.querySelector('#testout');
   out.className = 'hint';
   out.style.color = '';
   out.textContent = 'Connecting…';
   const { publish, password } = readPublish(root);
+  out.dataset.live = '1';
   try {
-    const r = await api(`/api/sites/${siteId}/test-connection`, { method: 'POST', body: JSON.stringify({ publish, password }) });
+    const r = await api(`/api/sites/${siteId}/test-connection`, {
+      method: 'POST',
+      body: JSON.stringify({ publish, password, fp: connectionFp(publish) }),
+    });
+    if (site) site.connection = { ok: !!r.ok, note: r.note, at: Date.now(), fp: connectionFp(publish) };
     out.textContent = (r.ok ? '✓ ' : '✗ ') + r.note;
     out.style.color = r.ok ? '#1a7f37' : '#b3261e';
   } catch (err) {

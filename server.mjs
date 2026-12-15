@@ -435,10 +435,22 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { path: await pickFolder(prompt) });
     }
     if ((m = p.match(/^\/api\/sites\/([\w-]+)\/test-connection$/)) && req.method === 'POST') {
+      let fp = '';
+      const remember = (ok, note) => {
+        try {
+          if (fp) updateSite(m[1], { connection: { ok, note: String(note || ''), at: Date.now(), fp } });
+        } catch {
+          /* remembering is a nicety */
+        }
+      };
       try {
-        const { publish, password } = await json(req);
+        const body = await json(req);
+        const { publish, password } = body;
+        fp = String(body.fp || '');
         if (!publish || (publish.method !== 'ftp' && publish.method !== 'sftp')) throw new Error('Choose FTP or SFTP first.');
-        return send(res, 200, await publisher.testConnection(m[1], publish, password));
+        const r = await publisher.testConnection(m[1], publish, password);
+        remember(!!r.ok, r.note);
+        return send(res, 200, r);
       } catch (e) {
         let msg = String(e.message || e);
         if (/ENOTFOUND|EAI_AGAIN/.test(msg)) msg = `Can't find a server called that. Check the address. (${msg})`;
@@ -447,6 +459,7 @@ const server = http.createServer(async (req, res) => {
           msg = `The server didn't answer in time. Check the address and port, and whether a firewall is in the way. (${msg})`;
         else if (/530|Authentication|All configured authentication methods failed|Login/i.test(msg))
           msg = `The server rejected the user name or password. (${msg})`;
+        remember(false, msg);
         return send(res, 200, { ok: false, note: msg });
       }
     }

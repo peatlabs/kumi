@@ -1234,6 +1234,34 @@ fs.rmSync(tmp, { recursive: true, force: true });
   );
 }
 
+// Settings polish: the build file list and snippet badges
+{
+  const SS = await import(pathToFileURL(path.join(ROOT, 'editor/settings-sections.js')));
+  const { SERVICES } = await import(pathToFileURL(path.join(ROOT, 'editor/services.js')));
+  const esc2 = (x) => String(x);
+  const on = SS.buildListHtml({ siteUrl: 'https://example.com', htaccess: true, redirects: '/a /b\n# note\n' }, esc2);
+  const off = SS.buildListHtml({ seoFiles: false, securityHeaders: false }, esc2);
+  const flags = (html) =>
+    Object.fromEntries(
+      [...html.matchAll(/class="bl ([^"]*)"><span class="bm">[^<]*<\/span><code>([^<]*)</g)].map((m) => [m[2], m[1] === '']),
+    );
+  ok(
+    'settings: the build list shows what will be written',
+    JSON.stringify(flags(on)) ===
+      JSON.stringify({ 'sitemap.xml': true, 'robots.txt': true, _headers: true, '.htaccess': true, _redirects: true }) &&
+      JSON.stringify(flags(off)) ===
+        JSON.stringify({ 'sitemap.xml': false, 'robots.txt': false, _headers: false, '.htaccess': false, _redirects: false }),
+    JSON.stringify([flags(on), flags(off)]),
+  );
+  const kind = (code) => SERVICES.find(([re, , k]) => (k === 'tracker' || k === 'light') && re.test(code))?.[2];
+  ok(
+    'settings: analytics snippets are recognised',
+    kind('<script async src="https://www.googletagmanager.com/gtag/js?id=G-1"></script>') === 'tracker' &&
+      kind('<script data-goatcounter="https://x.goatcounter.com/count" src="https://gc.zgo.at/count.js"></script>') === 'light' &&
+      kind('<script>console.log(1)</script>') === undefined,
+  );
+}
+
 // Site settings window: old tab names still land in the right section, and every section draws from a bare settings object
 {
   const SS = await import(pathToFileURL(path.join(ROOT, 'editor/settings-sections.js')));

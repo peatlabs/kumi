@@ -68,6 +68,7 @@ select,
 input[type='text'],
 input[type='number'],
 input[type='password'],
+input[type='search'],
 textarea,
 input:not([type]) {
   font: inherit;
@@ -6501,4 +6502,52 @@ details.inner > summary {
 .fsadd textarea {
   flex: 1;
   font-size: 12px;
+}
+
+.badge.warn {
+  background: #fff1dd;
+  color: #9a5b00;
+}
+.snip .tt b {
+  font-weight: 600;
+}
+.snip .tt .hint {
+  margin-top: 1px;
+}
+
+.snavq {
+  width: 100%;
+  margin: 0 0 10px;
+  box-sizing: border-box;
+}
+.snone {
+  padding: 6px 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.bl {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 0;
+  font-size: 12.5px;
+  border-top: 1px solid var(--line);
+}
+.bl:first-child {
+  border-top: 0;
+}
+.bl .bm {
+  width: 14px;
+  color: #1a7f37;
+  font-weight: 600;
+}
+.bl code {
+  min-width: 96px;
+}
+.bl span:last-child {
+  color: var(--muted);
+}
+.bl.off code,
+.bl.off .bm {
+  color: #9aa1ac;
 }
