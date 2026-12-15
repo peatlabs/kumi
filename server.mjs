@@ -139,7 +139,7 @@ const within = (base, rel) => {
 };
 
 let ICONS_CACHE = null;
-const PREVIEW_SCRIPT = `<style id="pb-style">[data-pb-id]{cursor:default}[data-pb-id].pb-hover{outline:1px dashed #1e87f0;outline-offset:-1px}[data-pb-shared].pb-hover{outline:1px dashed #1e87f0;outline-offset:-1px}[data-pb-id].pb-sel{outline:2px solid #1e87f0!important;outline-offset:-2px}
+const PREVIEW_SCRIPT = `<style id="pb-style">[data-start-hidden]{outline:1px dashed #9aa4b2;outline-offset:-1px;background-image:repeating-linear-gradient(135deg,rgba(154,164,178,.12) 0 6px,transparent 6px 12px)}[data-pb-id]{cursor:default}[data-pb-id].pb-hover{outline:1px dashed #1e87f0;outline-offset:-1px}[data-pb-shared].pb-hover{outline:1px dashed #1e87f0;outline-offset:-1px}[data-pb-id].pb-sel{outline:2px solid #1e87f0!important;outline-offset:-2px}
 #pb-bar{position:absolute;z-index:99999;display:none;background:#fff;border-radius:4px 4px 0 0;box-shadow:0 1px 6px rgba(0,0,0,.35);font:12px/1 -apple-system,sans-serif;white-space:nowrap;overflow:hidden}
 #pb-add{position:absolute;z-index:99998;display:none;width:24px;height:24px;margin:0;padding:0;border:1.5px solid #1e87f0;border-radius:50%;background:#fff;color:#1e87f0;font:400 18px/1 -apple-system,sans-serif;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.3)}#pb-add:hover{background:#1e87f0;color:#fff}
 #pb-bar b{display:inline-block;padding:7px 8px;background:#1e87f0;color:#fff;font-weight:600}

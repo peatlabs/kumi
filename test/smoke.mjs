@@ -1262,6 +1262,66 @@ fs.rmSync(tmp, { recursive: true, force: true });
   );
 }
 
+// Toggle, Modal, Progress and Start hidden
+{
+  const X = await import(pathToFileURL(path.join(ROOT, 'lib/elements-extra.mjs')));
+  ok(
+    'toggle: targets are cleaned up (bare words become #ids, odd ones dropped)',
+    X.toggleTargets('details, .extra  more').join('|') === '#details|.extra|#more' && X.toggleTargets('a[b], <x>, #ok').join('|') === '#ok',
+  );
+  const { setSite } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')));
+  const { stage } = await import(pathToFileURL(path.join(ROOT, 'build.mjs')));
+  const { analyze } = await import(pathToFileURL(path.join(ROOT, 'lib/preflight.mjs')));
+  const site = path.join(tmp, 'site-reveal');
+  fs.cpSync(path.join(tpl, 'northlight'), site, { recursive: true });
+  const pj = path.join(site, 'pages', 'index.json');
+  const d = JSON.parse(fs.readFileSync(pj, 'utf8'));
+  d.layout[0].children[0].children[0].children = [
+    { id: 't1', type: 'toggle', props: { text: 'More', target: 'details, .nothere' } },
+    { id: 't2', type: 'text', props: { content: 'Hidden bit', anchor: 'details', start_hidden: true } },
+    {
+      id: 'm1',
+      type: 'modal',
+      props: { trigger_text: 'Open box', modal_title: 'Hello' },
+      children: [{ id: 'm1a', type: 'text', props: { content: 'Inside the box' } }],
+    },
+    { id: 'p1', type: 'progress', props: { label: 'Goal', value: '30', max: '60', show_value: true } },
+  ];
+  fs.writeFileSync(pj, JSON.stringify(d));
+  let st;
+  try {
+    setSite(site, path.join(tmp, 're-out'));
+    st = await stage({ quick: true });
+    const html = fs.readFileSync(path.join(st.dist, 'index.html'), 'utf8');
+    ok(
+      'toggle: the button points at its targets',
+      html.includes('uk-toggle="target: #details, .nothere; animation: uk-animation-fade"') && html.includes('aria-controls="details"'),
+    );
+    ok('start hidden: the element is written hidden', /<div hidden data-start-hidden[^>]*id="details"/.test(html));
+    ok(
+      'modal: a button opens a box that holds its children',
+      html.includes('uk-toggle="target: #modal-m1"') &&
+        /id="modal-m1"[^>]*uk-modal/.test(html) &&
+        html.includes('Inside the box') &&
+        html.includes('<h2 class="uk-modal-title">Hello</h2>'),
+    );
+    ok(
+      'progress: value, maximum and percentage',
+      html.includes('<progress class="uk-progress" value="30" max="60" aria-label="Goal">') && html.includes('<span>50%</span>'),
+    );
+    const r = await analyze({ ...st, siteDir: site, publish: { method: 'none' } });
+    const item = r.groups.flatMap((g) => g.items).find((i) => i.id === 'toggle-targets');
+    ok(
+      'toggle: Preflight notices a target that isn’t on the page',
+      !!item && item.detail?.includes('.nothere') && !item.detail.includes('#details'),
+      JSON.stringify(item),
+    );
+  } catch (e) {
+    ok('toggle: build', false, e.message);
+  }
+  if (st) fs.rmSync(st.dist, { recursive: true, force: true });
+}
+
 // Site settings window: old tab names still land in the right section, and every section draws from a bare settings object
 {
   const SS = await import(pathToFileURL(path.join(ROOT, 'editor/settings-sections.js')));

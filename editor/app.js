@@ -269,6 +269,9 @@ const ICON = {
   panel: '▢',
   overlay: '◪',
   placeholder: '▨',
+  toggle: '⇅',
+  modal: '❐',
+  progress: '▬',
 };
 const icon = (t) => ICON[t] || '▫';
 // 16px line icons for the "Add to" picker
@@ -285,6 +288,9 @@ const EL_SVG = {
   code: '<path d="M6 4L2 8l4 4M10 4l4 4-4 4"/>',
   html: '<path d="M5 4L1.5 8 5 12M11 4l3.5 4L11 12M9.2 3l-2.4 10"/>',
   totop: '<path d="M8 13V3M4 7l4-4 4 4"/>',
+  toggle: '<rect x="2" y="5" width="12" height="6" rx="3"/><circle cx="10.5" cy="8" r="1.6"/>',
+  modal: '<rect x="1.5" y="2.5" width="13" height="11" rx="1.5" stroke-dasharray="2 2"/><rect x="4" y="5" width="8" height="6" rx="1"/>',
+  progress: '<rect x="2" y="6.5" width="12" height="3" rx="1.5"/><path d="M2 8h6" stroke-width="3"/>',
   button: '<rect x="2" y="5" width="12" height="6" rx="3"/><path d="M6 8h4"/>',
   list: '<circle cx="3.5" cy="4" r=".8"/><circle cx="3.5" cy="8" r=".8"/><circle cx="3.5" cy="12" r=".8"/><path d="M6.5 4H14M6.5 8H14M6.5 12H14"/>',
   accordion:
@@ -605,13 +611,22 @@ async function addInto(parentId, index) {
       node = i === 'empty' ? makeNode('section') : cloneNode(saved[i].node);
     }
   } else {
-    const type = types.length === 1 && def(types[0]).item ? types[0] : await pickType(ptype, types);
-    if (!type) return;
+    let type, ws;
+    for (;;) {
+      type = types.length === 1 && def(types[0]).item ? types[0] : await pickType(ptype, types);
+      if (!type) return;
+      if (type === 'row' || type === 'row:more') {
+        ws = await pickLayout('Choose row layout', { back: types.length > 1 }); // Back returns to the add window
+        if (ws === BACK) continue;
+        if (!ws) return;
+      }
+      break;
+    }
     if (type.startsWith('preset:')) {
       const [, scope, pid] = type.split(':');
       node = cloneNode(S.presets[scope].find((x) => x.id === pid).node);
-    } else if (type.startsWith('row:')) node = type === 'row:more' ? await makeRow() : await makeRow(LAYOUTS[+type.split(':')[1]][1]);
-    else node = type === 'row' ? await makeRow() : makeNode(type);
+    } else if (type.startsWith('row:')) node = await makeRow(ws || LAYOUTS[+type.split(':')[1]][1]);
+    else node = type === 'row' ? await makeRow(ws) : makeNode(type);
   }
   if (!node) return;
   change(() => {
@@ -704,18 +719,21 @@ const layoutName = (cols) => {
   const ws = cols.map((c) => c.props?.width_medium || '1-1').join(',');
   return (LAYOUTS.find(([, w]) => w.join(',') === ws) || [cols.length === 1 ? 'Whole' : 'Custom'])[0];
 };
-async function pickLayout(title = 'Choose row layout') {
-  const body = `<div class="layouts">${LAYOUTS.map(([n, l], i) => `<button data-i="${i}">${layoutBars(l)}<small>${n}</small></button>`).join('')}</div>`;
+const BACK = Symbol('back');
+// With back: true the window offers "Back" to the add window, and answers BACK for it
+async function pickLayout(title = 'Choose row layout', { back = false } = {}) {
+  const body = `${back ? '<div style="margin-bottom:10px"><button class="btn small" data-back type="button">‹ Back to add</button></div>' : ''}<div class="layouts">${LAYOUTS.map(([n, l], i) => `<button data-i="${i}">${layoutBars(l)}<small>${n}</small></button>`).join('')}</div>`;
   const root_ = modal(title, body, { buttons: [] });
   const i = await new Promise((res) => {
     root_.onclick = (e) => {
       const b = e.target.closest('[data-i]');
       if (b) res(+b.dataset.i);
+      else if (e.target.closest('[data-back]')) res(BACK);
       else if (e.target.id === 'modal' || e.target.closest('[data-close]')) res(null);
     };
   });
   closeModal();
-  return i == null ? null : LAYOUTS[i][1];
+  return i === BACK ? BACK : i == null ? null : LAYOUTS[i][1];
 }
 const colProps = (ws, w) => ({ width_default: '1-1', width_medium: ws.length === 1 ? '' : w });
 // Re-flow an existing row to a new layout. Columns that no longer exist hand their elements to the last remaining column.
