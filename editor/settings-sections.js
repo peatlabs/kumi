@@ -647,7 +647,15 @@ const SECTIONS = {
               `<div class="kv tkv"><input data-vk="${i}" value="${h(k)}" placeholder="name"><input data-vv="${i}" value="${h(v)}" placeholder="value"><span class="tkuse" data-use="${h(k)}"></span><button class="btn small" data-vdel="${i}" title="Delete">✕</button></div>`,
           )
           .join('') || '<div class="empty">No tokens yet.</div>'
-      }</div><div class="hint tkmsg" id="tkMsg"></div>`,
+      }</div><div class="hint tkmsg" id="tkMsg"></div>${
+        STARTER_TOKENS.filter((k) => !(k in (s.variables || {}))).length
+          ? `<div class="chips" style="margin-top:10px"><span class="chiplabel">Suggested</span>${STARTER_TOKENS.filter(
+              (k) => !(k in (s.variables || {})),
+            )
+              .map((k) => `<button type="button" class="chip" data-tkadd="${k}">+ ${k}</button>`)
+              .join('')}</div>`
+          : ''
+      }`,
     })}
     <div id="tkInfo"></div>`;
   },
@@ -710,6 +718,9 @@ const SECTIONS = {
     })}`;
   },
 };
+
+// The tokens most sites want. If you remove one, it comes back as a suggestion under the list.
+const STARTER_TOKENS = ['company', 'tagline', 'email', 'phone', 'address'];
 
 // "used 3×" with the places in the tooltip
 export const useText = (u) => (u?.count ? `used ${u.count}×` : 'not used');
