@@ -22,6 +22,7 @@ import {
   migrateDoc,
   migratePresets,
 } from './lib/render.mjs';
+import { readPrefs, writePrefs } from './lib/prefs.mjs';
 import { listSites, addSite, updateSite, removeSite, activate, initActive, getSite, HOME } from './lib/sites.mjs';
 import * as publisher from './lib/publish.mjs';
 import { schemaForClient } from './lib/elements.mjs';
@@ -755,12 +756,14 @@ const server = http.createServer(async (req, res) => {
         return send(res, 400, { error: e.message });
       }
     }
+    if (p === '/api/prefs' && req.method === 'GET') return send(res, 200, readPrefs());
+    if (p === '/api/prefs' && req.method === 'PUT') return send(res, 200, writePrefs(await json(req)));
     if (p === '/api/preflight' && req.method === 'GET') {
       let st = null;
       try {
         st = await stage({ quick: true });
         const cur = getSite(listSites().active);
-        const res2 = await analyze({ ...st, siteDir: SITE, publish: cur && cur.publish });
+        const res2 = await analyze({ ...st, siteDir: SITE, publish: cur && cur.publish, prefs: readPrefs() });
         let ticks = {};
         ticks = (readJson(path.join(SITE, '.kumi', 'preflight.json'), {}) || {}).ticks || {};
         res2.manual = MANUAL.map(([id, title, detail]) => ({ id, title, detail, done: !!ticks[id] }));

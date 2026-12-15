@@ -39,7 +39,7 @@ const IMPACT = { critical: 0, serious: 1, moderate: 2, minor: 3 };
 const WHAT = { critical: 'Critical', serious: 'Serious', moderate: 'Moderate', minor: 'Minor' };
 
 // headless: run the scan without a window and hand the results to onDone (the Audit view shows them itself).
-export async function openA11y({ api, h, getState, goto, headless = false, onProgress, onDone }) {
+export async function openA11y({ api, h, getState, goto, headless = false, onProgress, onDone, onlySlug = '' }) {
   const S = getState();
   const ov = document.createElement('div');
   ov.id = 'sites-ov';
@@ -221,7 +221,7 @@ export async function openA11y({ api, h, getState, goto, headless = false, onPro
 
   async function run() {
     results = [];
-    const pages = S.pages;
+    const pages = onlySlug ? S.pages.filter((x) => x.slug === onlySlug) : S.pages;
     const all = [],
       seenShared = new Set();
     const frame = document.createElement('iframe');

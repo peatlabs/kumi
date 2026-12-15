@@ -1,26 +1,19 @@
-// Audit mode: one place to see how the site stands before it goes out.
-//   • Search, content, privacy and security: the Preflight checks
-//   • Accessibility: the axe-core scan of every page
-//   • Speed: each built page measured in a hidden window on a throttled "phone" connection (desktop app only)
-// Each part runs on its own or all together; the results stay until the next run.
-import { fetchPreflight } from '/editor/preflight-panel.js';
+// The floating audit panel: Preflight, the accessibility scan and the speed test in one window that stays open
+// while you work. After each save it checks again, and what you have fixed drops off the list.
+import { fetchPreflight, summaryText } from '/editor/preflight-panel.js';
 import { openA11y } from '/editor/a11y-panel.js';
 
 const DOT = { ok: '✓', warn: '!', bad: '✕' };
+const ORDER = 'bad warn ok';
 const IMPACT_ORDER = ['critical', 'serious', 'moderate', 'minor'];
 const WHAT = { critical: 'Critical', serious: 'Serious', moderate: 'Moderate', minor: 'Minor' };
 const ms = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1)} s` : `${Math.round(n)} ms`);
 const mb = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`);
+const POS = 'kumi.auditPanel';
 
-// Which Preflight groups belong to which tile
-const AREAS = [
-  { id: 'search', title: 'Search & sharing', groups: ['search', 'share'] },
-  { id: 'content', title: 'Content & spelling', groups: ['content', 'spelling'] },
-  { id: 'safe', title: 'Privacy & security', groups: ['privacy', 'security'] },
-];
-
-export function mountAudit(el, { api, h, toast, getState, goto, onFix, onAccept }) {
+export function mountAudit({ api, h, toast, getState, goto, onFix, onAccept, live = () => true }) {
   const st = {
+    tab: 'pre',
     pf: null,
     pfBusy: false,
     a11y: null,
@@ -30,164 +23,172 @@ export function mountAudit(el, { api, h, toast, getState, goto, onFix, onAccept 
     speedUnavailable: false,
     open: new Set(),
     at: null,
+    fixed: [], // what you just fixed: shown for a few seconds
+    timer: null,
   };
+  const el = document.createElement('div');
+  el.id = 'auditPanel';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', 'Audit');
+  el.hidden = true;
+  document.body.appendChild(el);
+  let saved = {};
+  try {
+    saved = JSON.parse(localStorage.getItem(POS) || '{}');
+  } catch {
+    saved = {};
+  }
+  const place = () => {
+    const w = Math.min(420, innerWidth - 24);
+    const side = document.querySelector('#panel')?.offsetWidth || 340;
+    const x = saved.x ?? Math.max(12, innerWidth - side - w - 24);
+    const y = saved.y ?? 62;
+    el.style.width = `${w}px`;
+    el.style.left = `${Math.min(Math.max(0, x), Math.max(0, innerWidth - 120))}px`;
+    el.style.top = `${Math.min(Math.max(0, y), Math.max(0, innerHeight - 60))}px`;
+    el.classList.toggle('min', !!saved.min);
+  };
+  const keep = () => localStorage.setItem(POS, JSON.stringify(saved));
 
   const counts = (items) => ({
     bad: items.filter((i) => i.level === 'bad').length,
     warn: items.filter((i) => i.level === 'warn').length,
-    ok: items.filter((i) => i.level === 'ok').length,
   });
-  const areaItems = (a) => (st.pf ? st.pf.groups.filter((g) => a.groups.includes(g.id)).flatMap((g) => g.items) : null);
-  const speedSettings = () => (st.pf ? st.pf.groups.find((g) => g.id === 'speed')?.items || [] : []);
+  const pfItems = () => (st.pf ? st.pf.groups.flatMap((g) => g.items) : []);
 
-  const pill = (c) =>
-    !c.bad && !c.warn
-      ? '<span class="au-state ok">All clear</span>'
-      : [
-          c.bad && `<span class="au-state bad">${c.bad} to fix</span>`,
-          c.warn && `<span class="au-state warn">${c.warn} worth a look</span>`,
-        ]
-          .filter(Boolean)
-          .join('');
-
-  const tile = (id, title, body, busy) =>
-    `<a class="au-tile" href="#au-${id}" data-go="${id}"><b>${h(title)}</b>${busy ? `<span class="au-busy">${h(busy)}</span>` : body}</a>`;
-
-  function tiles() {
-    const t = AREAS.map((a) => {
-      const it = areaItems(a);
-      return tile(a.id, a.title, it ? pill(counts(it)) : '<span class="au-none">Not run yet</span>', st.pfBusy && 'Checking…');
-    });
-    let a11yBody = '<span class="au-none">Not run yet</span>';
-    if (st.a11y) {
-      const by = Object.fromEntries(IMPACT_ORDER.map((k) => [k, st.a11y.filter((r) => r.impact === k).length]));
-      const serious = by.critical + by.serious;
-      a11yBody = !st.a11y.length
-        ? '<span class="au-state ok">No problems found</span>'
-        : `<span class="au-state ${serious ? 'bad' : 'warn'}">${st.a11y.length} problem${st.a11y.length > 1 ? 's' : ''}</span>${serious ? `<small>${serious} serious or critical</small>` : ''}`;
-    }
-    t.push(tile('a11y', 'Accessibility', a11yBody, st.a11yBusy && `Scanning ${st.a11yBusy.done + 1} of ${st.a11yBusy.total}…`));
-    let speedBody = '<span class="au-none">Not run yet</span>';
-    if (st.speedUnavailable) speedBody = '<span class="au-none">Desktop app only</span>';
-    else if (st.speed?.results)
-      speedBody = `<span class="au-score ${st.speed.grade}">${st.speed.average}</span><small>average over ${st.speed.results.length} page${st.speed.results.length > 1 ? 's' : ''}</small>`;
-    t.push(
-      tile(
-        'speed',
-        'Speed',
-        speedBody,
-        st.speedBusy &&
-          (st.speedBusy.total ? `Measuring ${Math.min(st.speedBusy.done + 1, st.speedBusy.total)} of ${st.speedBusy.total}…` : 'Building…'),
-      ),
-    );
-    return t.join('');
-  }
-
+  // ── drawing ──
   const fixes = [];
-  const reg = (it) => {
-    fixes.push(it.fix);
-    return `${fixes.length - 1}`;
+  const reg = (fix) => {
+    fixes.push(fix);
+    return fixes.length - 1;
   };
-
   function itemHtml(it) {
     const words = (it.words || []).map((w) => `<button class="btn small" data-ign="${h(w)}">Accept “${h(w)}”</button>`).join('');
-    return `<div class="pf-item ${it.level}"><span class="pf-dot">${DOT[it.level]}</span><div class="pf-t"><b>${h(it.title)}</b>${it.detail ? `<div class="hint">${h(it.detail)}</div>` : ''}${words ? `<div class="pf-words">${words}</div>` : ''}</div>${it.fix ? `<button class="btn small" data-fix="${reg(it)}">${it.fix.type === 'page' ? 'Open page' : 'Fix'}</button>` : ''}</div>`;
+    return `<div class="pf-item ${it.level}"><span class="pf-dot">${DOT[it.level]}</span><div class="pf-t"><b>${h(it.title)}</b>${it.detail ? `<div class="hint">${h(it.detail)}</div>` : ''}${words ? `<div class="pf-words">${words}</div>` : ''}</div>${it.fix ? `<button class="btn small" data-fix="${reg(it.fix)}">${it.fix.type === 'page' ? 'Open page' : 'Fix'}</button>` : ''}</div>`;
   }
-
-  function areaSection(a) {
-    const groups = st.pf ? st.pf.groups.filter((g) => a.groups.includes(g.id)) : [];
-    const body = !st.pf
-      ? '<p class="hint">Not run yet.</p>'
-      : groups
-          .map(
-            (g) =>
-              `<h5>${h(g.title)}</h5>${[...g.items]
-                .sort((x, y) => 'bad warn ok'.indexOf(x.level) - 'bad warn ok'.indexOf(y.level))
-                .map(itemHtml)
-                .join('')}`,
-          )
-          .join('');
-    return `<section class="au-sec" id="au-${a.id}"><h3>${h(a.title)}</h3>${body}</section>`;
+  function preTab() {
+    if (!st.pf) return `<p class="hint">${st.pfBusy ? 'Checking…' : 'Not checked yet.'}</p>`;
+    return st.pf.groups
+      .map((g) => {
+        const todo = g.items.filter((i) => i.level !== 'ok').sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level));
+        const ok = g.items.filter((i) => i.level === 'ok');
+        return `<section class="aup-g"><h5>${h(g.title)}</h5>${todo.map(itemHtml).join('')}${
+          ok.length
+            ? `<details class="aup-ok"><summary>${ok.length} ${todo.length ? 'other check' : 'check'}${ok.length > 1 ? 's' : ''} passed</summary>${ok.map(itemHtml).join('')}</details>`
+            : ''
+        }</section>`;
+      })
+      .join('');
   }
-
-  function a11ySection() {
-    let body = '<p class="hint">Not run yet.</p>';
-    if (st.a11y) {
-      const list = [...st.a11y].sort((x, y) => IMPACT_ORDER.indexOf(x.impact) - IMPACT_ORDER.indexOf(y.impact));
-      body = !list.length
-        ? '<p>No problems found. The automatic checks passed on every page. These catch many, not all, accessibility problems, so keep testing by hand too.</p>'
-        : `<div class="au-chips">${IMPACT_ORDER.map((k) => `<span class="a11y-badge ${k}${list.some((r) => r.impact === k) ? '' : ' zero'}">${WHAT[k]} ${list.filter((r) => r.impact === k).length}</span>`).join('')}</div>${list
-            .slice(0, 25)
-            .map(
-              (r) =>
-                `<div class="pf-item ${r.impact === 'minor' || r.impact === 'moderate' ? 'warn' : 'bad'}"><span class="pf-dot">${r.impact === 'minor' || r.impact === 'moderate' ? '!' : '✕'}</span><div class="pf-t"><b>${h(r.help)}</b><div class="hint">${h(r.pageTitle)}${r.where ? ` · ${h(r.where)}` : ''}${r.count > 1 ? ` · ${r.count} elements` : ''}</div></div>${r.id || r.shared ? `<button class="btn small" data-show="${list.indexOf(r)}">Show in layout</button>` : ''}</div>`,
-            )
-            .join('')}${list.length > 25 ? `<p class="hint">${list.length - 25} more in the full scan.</p>` : ''}`;
-      st.a11yList = list;
-    }
-    return `<section class="au-sec" id="au-a11y"><h3>Accessibility</h3>${body}<p><button class="btn small" data-a="a11yfull">Open the full scan</button></p></section>`;
+  function a11yTab() {
+    const S = getState();
+    const bar = `<p class="aup-btns"><button class="btn small" data-a="a11yone" ${st.a11yBusy || S.kind !== 'page' ? 'disabled' : ''}>Scan this page</button><button class="btn small" data-a="a11yall" ${st.a11yBusy ? 'disabled' : ''}>Scan all pages</button><button class="btn small" data-a="a11yfull">Open the full scan</button></p>`;
+    if (st.a11yBusy)
+      return `${bar}<p>Scanning ${h(st.a11yBusy.current || '')} (${Math.min(st.a11yBusy.done + 1, st.a11yBusy.total)} of ${st.a11yBusy.total})…</p><progress max="${st.a11yBusy.total}" value="${st.a11yBusy.done}" style="width:100%"></progress>`;
+    if (!st.a11y)
+      return `${bar}<p class="hint">Not scanned yet. This checks your pages the way a screen reader and keyboard user would meet them.</p>`;
+    const list = [...st.a11y].sort((x, y) => IMPACT_ORDER.indexOf(x.impact) - IMPACT_ORDER.indexOf(y.impact));
+    st.a11yList = list;
+    if (!list.length)
+      return `${bar}<p>No problems found. The automatic checks passed. They catch many, not all, accessibility problems, so keep testing by hand too.</p>`;
+    return `${bar}<div class="au-chips">${IMPACT_ORDER.map((k) => `<span class="a11y-badge ${k}${list.some((r) => r.impact === k) ? '' : ' zero'}">${WHAT[k]} ${list.filter((r) => r.impact === k).length}</span>`).join('')}</div>${list
+      .slice(0, 40)
+      .map((r, i) => {
+        const lv = r.impact === 'minor' || r.impact === 'moderate' ? 'warn' : 'bad';
+        return `<div class="pf-item ${lv}"><span class="pf-dot">${DOT[lv]}</span><div class="pf-t"><b>${h(r.help)}</b><div class="hint">${h(r.pageTitle)}${r.where ? ` · ${h(r.where)}` : ''}${r.count > 1 ? ` · ${r.count} elements` : ''}</div></div>${r.id || r.shared ? `<button class="btn small" data-show="${i}">Show</button>` : ''}</div>`;
+      })
+      .join('')}${list.length > 40 ? `<p class="hint">${list.length - 40} more in the full scan.</p>` : ''}`;
   }
-
-  function speedSection() {
-    let body;
+  function speedTab() {
+    const btn = `<p class="aup-btns"><button class="btn small" data-a="speed" ${st.speedBusy || st.speedUnavailable ? 'disabled' : ''}>${st.speed ? 'Measure again' : 'Measure speed'}</button></p>`;
     if (st.speedUnavailable)
-      body =
-        '<p>Speed is measured with the browser built into the Kumi desktop app, so it can’t run here. Open this site in the desktop app to measure it.</p>';
-    else if (st.speedBusy)
-      body = `<p>${st.speedBusy.total ? `Measuring <b>${h(st.speedBusy.current || '')}</b> (${Math.min(st.speedBusy.done + 1, st.speedBusy.total)} of ${st.speedBusy.total})…` : 'Building the site…'}</p><progress max="${st.speedBusy.total || 1}" value="${st.speedBusy.done}" style="width:100%"></progress>`;
-    else if (!st.speed)
-      body =
-        '<p class="hint">Not run yet. This builds the site, then loads each page in a hidden window as a mid-range phone on a slow connection would. It takes a few seconds per page.</p>';
-    else if (st.speed.error) body = `<p class="err">${h(st.speed.error)}</p>`;
-    else {
-      body = `<table class="au-table"><thead><tr><th>Page</th><th>Score</th><th>First paint</th><th>Largest item</th><th>Shifting</th><th>Busy</th><th>Size</th></tr></thead><tbody>${st.speed.results
-        .map((r, i) =>
-          r.error
-            ? `<tr><td>${h(r.title)}</td><td colspan="6" class="err">${h(r.error)}</td></tr>`
-            : `<tr class="au-row" data-sp="${i}"><td>${h(r.title)}</td><td><span class="au-score ${r.grade}">${r.score}</span></td><td>${ms(r.metrics.fcp)}</td><td>${ms(r.metrics.lcp)}</td><td>${r.metrics.cls.toFixed(2)}</td><td>${ms(r.metrics.tbt)}</td><td>${mb(r.bytes)}</td></tr>${
-                st.open.has(i)
-                  ? `<tr class="au-more"><td colspan="7">${r.suggestions
-                      .map(
-                        (s) =>
-                          `<div class="pf-item ${s.level}"><span class="pf-dot">${DOT[s.level]}</span><div class="pf-t"><b>${h(s.title)}</b><div class="hint">${h(s.detail)}</div></div>${s.fix ? `<button class="btn small" data-spfix='${h(JSON.stringify(s.fix))}'>Fix</button>` : ''}</div>`,
-                      )
-                      .join('')}</td></tr>`
-                  : ''
-              }`,
-        )
-        .join(
-          '',
-        )}</tbody></table><p class="hint">Click a page for suggestions. Scores are Kumi’s estimate from this computer with a throttled connection and processor, in the same spirit as PageSpeed Insights but not identical to it.</p>`;
-    }
-    const st2 = speedSettings();
-    const settings = st2.length ? `<h5>Settings</h5>${st2.map(itemHtml).join('')}` : '';
-    return `<section class="au-sec" id="au-speed"><h3>Speed</h3><p><button class="btn small" data-a="speed" ${st.speedBusy || st.speedUnavailable ? 'disabled' : ''}>${st.speed ? 'Measure again' : 'Measure speed'}</button></p>${body}${settings}</section>`;
+      return `${btn}<p>Speed is measured with the browser built into the Kumi desktop app, so it can’t run here. Open this site in the desktop app to measure it.</p>`;
+    if (st.speedBusy)
+      return `${btn}<p>${st.speedBusy.total ? `Measuring <b>${h(st.speedBusy.current || '')}</b> (${Math.min(st.speedBusy.done + 1, st.speedBusy.total)} of ${st.speedBusy.total})…` : 'Building the site…'}</p><progress max="${st.speedBusy.total || 1}" value="${st.speedBusy.done}" style="width:100%"></progress>`;
+    if (!st.speed)
+      return `${btn}<p class="hint">Builds the site, then loads each page in a hidden window the way a mid-range phone on a slow connection would. A few seconds per page. It doesn’t re-run on its own.</p>`;
+    if (st.speed.error) return `${btn}<p class="err">${h(st.speed.error)}</p>`;
+    return `${btn}<table class="au-table"><thead><tr><th>Page</th><th>Score</th><th>Paint</th><th>Largest</th><th>Shift</th><th>Size</th></tr></thead><tbody>${st.speed.results
+      .map((r, i) =>
+        r.error
+          ? `<tr><td>${h(r.title)}</td><td colspan="5" class="err">${h(r.error)}</td></tr>`
+          : `<tr class="au-row" data-sp="${i}"><td>${h(r.title)}</td><td><span class="au-score ${r.grade}">${r.score}</span></td><td>${ms(r.metrics.fcp)}</td><td>${ms(r.metrics.lcp)}</td><td>${r.metrics.cls.toFixed(2)}</td><td>${mb(r.bytes)}</td></tr>${
+              st.open.has(i)
+                ? `<tr class="au-more"><td colspan="6">${r.suggestions
+                    .map(
+                      (s) =>
+                        `<div class="pf-item ${s.level}"><span class="pf-dot">${DOT[s.level]}</span><div class="pf-t"><b>${h(s.title)}</b><div class="hint">${h(s.detail)}</div></div>${s.fix ? `<button class="btn small" data-fix="${reg(s.fix)}">Fix</button>` : ''}</div>`,
+                    )
+                    .join('')}</td></tr>`
+                : ''
+            }`,
+      )
+      .join(
+        '',
+      )}</tbody></table><p class="hint">Click a page for suggestions. Kumi’s own estimate from this computer, with a slowed connection and processor. Close to PageSpeed Insights, not identical.</p>`;
   }
 
   function draw() {
     fixes.length = 0;
-    const when = st.at ? `Last checked ${st.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Nothing checked yet';
-    el.innerHTML = `<div class="au-wrap"><div class="au-head"><h2>Audit</h2><span class="hint">${h(when)}</span><span class="grow"></span><button class="btn primary" data-a="all" ${st.pfBusy || st.a11yBusy || st.speedBusy ? 'disabled' : ''}>Run the full audit</button></div>
-      <p class="hint au-lede">Check the site the way an outside scanner would, then fix what turns up. Nothing here changes your site by itself.</p>
-      <div class="au-tiles">${tiles()}</div>
-      ${AREAS.map(areaSection).join('')}${a11ySection()}${speedSection()}</div>`;
+    const prevScroll = el.querySelector('.aup-body')?.scrollTop || 0;
+    const c = st.pf ? counts(pfItems()) : null;
+    const badge = (n, cls) => (n ? `<span class="aup-n ${cls}">${n}</span>` : '');
+    const tabs = [
+      ['pre', 'Preflight', c ? badge(c.bad, 'bad') + badge(c.warn, 'warn') : ''],
+      ['a11y', 'Accessibility', st.a11y ? badge(st.a11y.length, 'warn') : ''],
+      ['speed', 'Speed', st.speed?.results ? `<span class="au-score ${st.speed.grade} mini">${st.speed.average}</span>` : ''],
+    ];
+    const busy = st.pfBusy || st.a11yBusy || st.speedBusy;
+    const when = st.at ? `Checked ${st.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '';
+    const summary = st.tab === 'pre' && st.pf ? summaryText(st.pf.counts) : '';
+    el.innerHTML = `<header class="aup-h"><b>Audit</b>${busy ? '<span class="aup-spin" role="status" aria-label="Checking"></span>' : ''}<span class="grow"></span><button class="btn small ghost" data-a="min" aria-label="${saved.min ? 'Expand' : 'Collapse'}" title="${saved.min ? 'Expand' : 'Collapse'}">${saved.min ? '▢' : '–'}</button><button class="btn small ghost" data-a="close" aria-label="Close" title="Close">✕</button></header>
+      <nav class="aup-tabs">${tabs.map(([k, l, b]) => `<button data-tab="${k}" class="${st.tab === k ? 'on' : ''}">${l}${b}</button>`).join('')}</nav>
+      ${st.fixed.length ? `<div class="aup-fixed" role="status">${st.fixed.map((t) => `<div>✓ Fixed: ${h(t)}</div>`).join('')}</div>` : ''}
+      <div class="aup-body">${st.tab === 'pre' ? preTab() : st.tab === 'a11y' ? a11yTab() : speedTab()}</div>
+      <footer class="aup-f"><span class="hint">${h(summary ? `${summary}${when ? ` · ${when}` : ''}` : when)}</span><span class="grow"></span><button class="btn small" data-a="recheck" ${busy ? 'disabled' : ''}>Check again</button></footer>`;
+    const body = el.querySelector('.aup-body');
+    if (body) body.scrollTop = prevScroll;
   }
 
   // ── runners ──
-  async function runPreflight() {
+  const note = (titles) => {
+    if (!titles.length) return;
+    st.fixed = [...titles.slice(0, 4), ...(titles.length > 4 ? [`${titles.length - 4} more`] : [])];
+    clearTimeout(st.fixedTimer);
+    st.fixedTimer = setTimeout(() => {
+      st.fixed = [];
+      draw();
+    }, 7000);
+  };
+  async function runPreflight(quiet = false) {
+    if (st.pfBusy) return;
+    const before = pfItems().filter((i) => i.level !== 'ok');
     st.pfBusy = true;
     draw();
     try {
       st.pf = await fetchPreflight(api);
       st.at = new Date();
+      if (before.length) {
+        const now = new Map(
+          pfItems()
+            .filter((i) => i.level !== 'ok')
+            .map((i) => [i.id, i.level]),
+        );
+        // fixed = gone, or no longer a "fix first" item
+        note(before.filter((i) => !now.has(i.id) || (i.level === 'bad' && now.get(i.id) !== 'bad')).map((i) => i.title));
+      }
     } catch (e) {
-      toast(e.message, true);
+      if (!quiet) toast(e.message, true);
     }
     st.pfBusy = false;
     draw();
   }
-  async function runA11y() {
-    st.a11yBusy = { done: 0, total: getState().pages.length };
+  async function runA11y(onlyHere = false, quiet = false) {
+    if (st.a11yBusy) return;
+    const S = getState();
+    const slug = onlyHere && S.kind === 'page' ? S.slug : '';
+    const before = st.a11y || [];
+    st.a11yBusy = { done: 0, total: slug ? 1 : S.pages.length, current: '' };
     draw();
     await new Promise((res) => {
       openA11y({
@@ -196,22 +197,25 @@ export function mountAudit(el, { api, h, toast, getState, goto, onFix, onAccept 
         getState,
         goto,
         headless: true,
+        onlySlug: slug,
         onProgress: (p) => {
           st.a11yBusy = p.done >= p.total ? null : p;
-          draw();
+          if (!quiet) draw();
         },
         onDone: (list) => {
-          st.a11y = list;
-          st.a11yBusy = null;
+          // a one-page re-scan replaces that page's results (and the header and footer, which every page carries)
+          st.a11y = slug ? [...(st.a11y || []).filter((r) => r.kind === 'page' && r.slug !== slug), ...list] : list;
           st.at = new Date();
+          const now = new Set(st.a11y.map((r) => r.sig));
+          note(before.filter((r) => !now.has(r.sig)).map((r) => r.help));
           res();
         },
       }).catch((e) => {
-        toast(e.message, true);
-        st.a11yBusy = null;
+        if (!quiet) toast(e.message, true);
         res();
       });
     });
+    st.a11yBusy = null;
     draw();
   }
   async function runSpeed() {
@@ -223,8 +227,7 @@ export function mountAudit(el, { api, h, toast, getState, goto, onFix, onAccept 
       if (start.unavailable) {
         st.speedUnavailable = true;
         st.speedBusy = null;
-        draw();
-        return;
+        return draw();
       }
       for (;;) {
         await new Promise((r) => setTimeout(r, 1200));
@@ -243,44 +246,95 @@ export function mountAudit(el, { api, h, toast, getState, goto, onFix, onAccept 
     st.speedBusy = null;
     draw();
   }
-  async function runAll() {
-    await runPreflight();
-    await runA11y();
-    await runSpeed();
-  }
 
+  const hide = () => {
+    el.hidden = true;
+    clearTimeout(st.timer);
+  };
+
+  // ── events ──
   el.addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-a],[data-fix],[data-show],[data-sp],[data-spfix],[data-ign],[data-go]');
+    const b = e.target.closest('[data-a],[data-tab],[data-fix],[data-show],[data-sp],[data-ign]');
     if (!b) return;
-    if (b.dataset.go) {
-      e.preventDefault();
-      el.querySelector(`#au-${b.dataset.go}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } else if (b.dataset.a === 'all') runAll();
-    else if (b.dataset.a === 'speed') runSpeed();
-    else if (b.dataset.a === 'a11yfull') openA11y({ api, h, toast, getState, goto: async (...a) => (st.leave?.(), goto(...a)) });
-    else if (b.dataset.fix != null) (st.leave?.(), onFix(fixes[+b.dataset.fix]));
-    else if (b.dataset.show != null) {
-      const r = st.a11yList[+b.dataset.show];
-      st.leave?.();
-      goto(r.slug, r.kind, r.id);
-    } else if (b.dataset.spfix) {
-      st.leave?.();
-      onFix(JSON.parse(b.dataset.spfix));
-    } else if (b.dataset.sp != null) {
-      const i = +b.dataset.sp;
-      st.open.has(i) ? st.open.delete(i) : st.open.add(i);
+    const d = b.dataset;
+    if (d.tab) {
+      st.tab = d.tab;
       draw();
-    } else if (b.dataset.ign) {
-      await onAccept([b.dataset.ign]);
-      runPreflight();
+      if (d.tab === 'pre' && !st.pf) runPreflight();
+    } else if (d.a === 'close') hide();
+    else if (d.a === 'min') {
+      saved.min = !saved.min;
+      keep();
+      el.classList.toggle('min', saved.min);
+      draw();
+    } else if (d.a === 'recheck') {
+      if (st.tab === 'pre') runPreflight();
+      else if (st.tab === 'a11y') runA11y(false);
+      else runSpeed();
+    } else if (d.a === 'a11yone') runA11y(true);
+    else if (d.a === 'a11yall') runA11y(false);
+    else if (d.a === 'a11yfull') openA11y({ api, h, getState, goto });
+    else if (d.a === 'speed') runSpeed();
+    else if (d.fix != null) onFix(fixes[+d.fix]);
+    else if (d.show != null) {
+      const r = st.a11yList[+d.show];
+      goto(r.slug, r.kind, r.id);
+    } else if (d.sp != null) {
+      const i = +d.sp;
+      if (st.open.has(i)) st.open.delete(i);
+      else st.open.add(i);
+      draw();
+    } else if (d.ign) {
+      await onAccept([d.ign]);
+      runPreflight(true);
     }
+  });
+  // drag by the title bar
+  el.addEventListener('pointerdown', (e) => {
+    const bar = e.target.closest('.aup-h');
+    if (!bar || e.target.closest('button')) return;
+    const r = el.getBoundingClientRect(),
+      dx = e.clientX - r.left,
+      dy = e.clientY - r.top;
+    bar.setPointerCapture(e.pointerId);
+    const move = (ev) => {
+      saved.x = Math.min(Math.max(0, ev.clientX - dx), innerWidth - 120);
+      saved.y = Math.min(Math.max(0, ev.clientY - dy), innerHeight - 50);
+      el.style.left = `${saved.x}px`;
+      el.style.top = `${saved.y}px`;
+    };
+    const up = () => {
+      bar.removeEventListener('pointermove', move);
+      bar.removeEventListener('pointerup', up);
+      keep();
+    };
+    bar.addEventListener('pointermove', move);
+    bar.addEventListener('pointerup', up);
+  });
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') hide();
   });
 
   return {
-    show(leave) {
-      st.leave = leave;
+    // Open on a tab, and run it if it hasn't been run yet (or if asked to)
+    open(tab = st.tab, { run = false } = {}) {
+      st.tab = tab;
+      el.hidden = false;
+      place();
       draw();
-      if (!st.pf && !st.pfBusy) runPreflight(); // the quick part runs as soon as the view opens
+      if (tab === 'pre' && (run || !st.pf)) runPreflight();
+      if (tab === 'a11y' && (run || !st.a11y)) runA11y(false);
+      if (tab === 'speed' && run) runSpeed();
+    },
+    close: hide,
+    // Called after a save: check again shortly, in the background
+    touch() {
+      if (el.hidden || !live()) return;
+      clearTimeout(st.timer);
+      st.timer = setTimeout(() => {
+        runPreflight(true);
+        if (st.a11y) runA11y(true, true);
+      }, 1500);
     },
   };
 }

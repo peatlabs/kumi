@@ -75,11 +75,40 @@ function createWindow() {
   });
 }
 
+// Menu items that open panels inside the editor page (Preferences, About, Claude)
+const ask = (fn) => {
+  if (win && !win.isDestroyed()) win.webContents.executeJavaScript(`window.${fn} && window.${fn}()`).catch(() => {});
+};
+
 app.whenReady().then(async () => {
   await startEditor();
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
-      process.platform === 'darwin' ? { role: 'appMenu' } : { role: 'fileMenu' },
+      process.platform === 'darwin'
+        ? {
+            label: app.name,
+            submenu: [
+              { label: 'About Kumi', click: () => ask('kumiAbout') },
+              { type: 'separator' },
+              { label: 'Preferences…', accelerator: 'CmdOrCtrl+,', click: () => ask('kumiPrefs') },
+              { type: 'separator' },
+              { role: 'services' },
+              { type: 'separator' },
+              { role: 'hide' },
+              { role: 'hideOthers' },
+              { role: 'unhide' },
+              { type: 'separator' },
+              { role: 'quit' },
+            ],
+          }
+        : {
+            label: 'File',
+            submenu: [
+              { label: 'Preferences…', accelerator: 'CmdOrCtrl+,', click: () => ask('kumiPrefs') },
+              { type: 'separator' },
+              { role: 'quit' },
+            ],
+          },
       { role: 'editMenu' },
       {
         label: 'View',
@@ -94,6 +123,13 @@ app.whenReady().then(async () => {
         ],
       },
       { role: 'windowMenu' },
+      {
+        role: 'help',
+        submenu: [
+          { label: 'Using Kumi with Claude…', click: () => ask('kumiClaude') },
+          ...(process.platform === 'darwin' ? [] : [{ label: 'About Kumi', click: () => ask('kumiAbout') }]),
+        ],
+      },
     ]),
   );
   // Downloads (the Claude extension file) go to Downloads and are shown in the file manager.

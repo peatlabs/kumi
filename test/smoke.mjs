@@ -989,6 +989,15 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   ok('replace: placeholder to image just swaps', r.node.type === 'image' && r.lost.length === 0 && r.dropped === 0);
 }
 
+{
+  const { clean, DEFAULTS } = await import(pathToFileURL(path.join(ROOT, 'lib/prefs.mjs')));
+  ok(
+    'prefs: unknown keys are dropped, bad values fall back to the defaults',
+    JSON.stringify(clean({ spellCheck: false, defaultDevice: 'watch', junk: 1 })) ===
+      JSON.stringify({ spellCheck: false, liveAudit: true, defaultDevice: 'desktop' }) && clean({}).spellCheck === DEFAULTS.spellCheck,
+  );
+}
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

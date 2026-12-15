@@ -1,7 +1,7 @@
 import { cardsHtml } from './templates-ui.js';
 // The Sites screen: the list of sites Kumi manages, each with a source folder (what you edit)
 // and an output folder (the built files you upload or push).
-export function openSites({ api, h, toast, dirty, forced = false, editId = '' }) {
+export function openSites({ api, h, toast, dirty, forced = false, onSettings = () => {} }) {
   const ov = document.createElement('div');
   ov.id = 'sites-ov';
   document.body.appendChild(ov);
@@ -21,11 +21,6 @@ export function openSites({ api, h, toast, dirty, forced = false, editId = '' })
     } catch {
       tpls = [];
     }
-    if (editId) {
-      editing = data.sites.find((x) => x.id === editId) || null;
-      if (editing) mode = 'edit';
-      editId = '';
-    }
     draw();
   }
 
@@ -36,7 +31,7 @@ export function openSites({ api, h, toast, dirty, forced = false, editId = '' })
           (s) => `<div class="srow ${s.id === data.active ? 'on' : ''}" data-id="${h(s.id)}">
       <div class="sinfo"><b>${h(s.name)}</b>${s.id === data.active ? ' <span class="pill">open</span>' : ''}${!s.exists ? ' <span class="pill bad">folder missing</span>' : ''}
         <small>Edit: ${h(s.source)}</small><small>Build to: ${h(s.output)}</small></div>
-      <div class="sbtn">${s.id === data.active ? '' : `<button class="btn small primary" data-a="open" ${s.exists ? '' : 'disabled'}>Open</button>`}<button class="btn small" data-a="share" title="Save this site as one .kumisite file to open on another computer">Share</button><button class="btn small" data-a="edit">Settings</button><button class="btn small" data-a="remove">Remove</button></div>
+      <div class="sbtn">${s.id === data.active ? '' : `<button class="btn small primary" data-a="open" ${s.exists ? '' : 'disabled'}>Open</button>`}<button class="btn small" data-a="share" title="Save this site as one .kumisite file to open on another computer">Share</button>${s.id === data.active ? '<button class="btn small" data-a="settings" title="Name, publishing and the other settings for the open site">Settings</button>' : ''}<button class="btn small" data-a="remove">Remove</button></div>
     </div>`,
         )
         .join('') || '<div class="empty">No sites yet. Create a new site or add a folder you already have.</div>';
@@ -53,9 +48,8 @@ export function openSites({ api, h, toast, dirty, forced = false, editId = '' })
 
   function formHtml() {
     const s = editing || {};
-    const isNew = mode === 'new',
-      isEdit = mode === 'edit';
-    const title = isNew ? 'New site' : isEdit ? `Settings: ${h(s.name)}` : 'Add an existing site folder';
+    const isNew = mode === 'new';
+    const title = isNew ? 'New site' : 'Add an existing site folder';
     return `<form id="sform" autocomplete="off">
       <h3>${title}</h3>
       <label>Name<input name="name" value="${h(s.name || '')}" placeholder="My site" required></label>
@@ -65,44 +59,10 @@ export function openSites({ api, h, toast, dirty, forced = false, editId = '' })
         <span class="row2"><input name="output" value="${h(s.output || '')}" placeholder="Leave empty to use “dist” inside the source folder"><button class="btn small" type="button" data-pick="output">Choose…</button></span></label>
       ${isNew && tpls?.length ? `<div class="lbl2">Start from</div>${cardsHtml(tpls, tplSel, h, { blank: true })}` : ''}
       ${isNew ? '<p class="hint">If the source folder is empty or doesn\'t exist yet, Kumi creates a starter site there.</p>' : ''}
-      ${isEdit ? '<p class="hint">Changing the output folder doesn\'t move files that were already built.</p>' : ''}
-      ${isEdit ? publishHtml(s) : ''}
-      <div class="sfoot"><button class="btn" type="button" data-a="back">Back</button><button class="btn primary" type="submit">${isEdit ? 'Save' : isNew ? 'Create site' : 'Add site'}</button></div>
+      <div class="sfoot"><button class="btn" type="button" data-a="back">Back</button><button class="btn primary" type="submit">${isNew ? 'Create site' : 'Add site'}</button></div>
       <div class="err" id="serr"></div></form>`;
   }
-
-  function publishHtml(s) {
-    const p = s.publish || { method: 'none' };
-    const opt = (v, t) => `<option value="${v}" ${p.method === v ? 'selected' : ''}>${t}</option>`;
-    return `<fieldset class="pubset"><legend>Publish</legend>
-      <label>Method<select name="pmethod">${opt('none', 'Not set up yet')}${opt('git', 'GitHub / git push (output folder is a repository)')}${opt('sftp', 'SFTP (SSH) upload')}${opt('ftp', 'FTP / FTPS upload')}${opt('zip', 'Zip file (clean, ready to upload by hand)')}${/Mac/.test(navigator.platform) ? opt('nova', 'Open the output folder in Nova') : ''}</select></label>
-      <div class="pub-zip">
-        <label>Save the zip in<input name="pzip" value="${h(p.zipFolder || '')}" placeholder="~/Downloads"></label>
-        <label class="chk"><input type="checkbox" name="pznh" ${p.zipNoHeaders ? 'checked' : ''}> Leave out <code>_headers</code> (only Netlify and Cloudflare Pages use it)</label>
-      </div>
-      <div class="pub-remote">
-        <label>Server<span class="row2"><input name="phost" value="${h(p.host || '')}" placeholder="example.com"><input name="pport" value="${h(p.port || '')}" placeholder="port" style="max-width:80px"></span></label>
-        <label>User name<input name="puser" value="${h(p.username || '')}"></label>
-        <label>Password <small id="pwstate"></small><input name="ppass" type="password" placeholder="Leave blank to keep the saved one" autocomplete="new-password"></label>
-        <p class="hint">Kept in the macOS Keychain, or encrypted by Windows for your account. Never saved as plain text. For SFTP you can use a key file instead, and the password then unlocks it.</p>
-        <label class="pub-sftp">Key file (optional)<input name="pkey" value="${h(p.keyFile || '')}" placeholder="~/.ssh/id_ed25519"></label>
-        <label class="pub-ftp">Security<select name="psecure"><option value="" ${!p.secure ? 'selected' : ''}>Plain FTP</option><option value="explicit" ${p.secure === 'explicit' ? 'selected' : ''}>FTPS (explicit, usual)</option><option value="implicit" ${p.secure === 'implicit' ? 'selected' : ''}>FTPS (implicit)</option></select></label>
-        <div class="pub-test"><button class="btn small" type="button" data-a="testconn">Check connection</button> <span class="hint" id="testout"></span></div>
-        <label>Folder on the server<input name="ppath" value="${h(p.remotePath || '')}" placeholder="/public_html"></label>
-        <label class="chk"><input type="checkbox" name="pdel" ${p.deleteRemoved ? 'checked' : ''}> Also delete files on the server that I've removed from the site</label>
-      </div></fieldset>`;
-  }
-  const syncPub = () => {
-    const f = ov.querySelector('#sform')?.elements;
-    if (!f?.pmethod) return;
-    const m = f.pmethod.value;
-    ov.querySelector('.pub-zip').style.display = m === 'zip' ? '' : 'none';
-    ov.querySelector('.pub-remote').style.display = m === 'sftp' || m === 'ftp' ? '' : 'none';
-    ov.querySelectorAll('.pub-sftp').forEach((x) => (x.style.display = m === 'sftp' ? '' : 'none'));
-    ov.querySelectorAll('.pub-ftp').forEach((x) => (x.style.display = m === 'ftp' ? '' : 'none'));
-  };
   ov.addEventListener('change', (e) => {
-    if (e.target.name === 'pmethod') syncPub();
     if (e.target.name === 'tpl') {
       tplSel = e.target.value;
       ov.querySelectorAll('.tcard').forEach((c) => c.classList.toggle('on', c.querySelector('input').checked));
@@ -110,14 +70,6 @@ export function openSites({ api, h, toast, dirty, forced = false, editId = '' })
   });
   function draw() {
     drawList();
-    syncPub();
-    if (mode === 'edit' && editing)
-      api(`/api/sites/${editing.id}/secret`)
-        .then((r) => {
-          const el = ov.querySelector('#pwstate');
-          if (el) el.textContent = r.has ? '(saved ✓)' : '(none saved)';
-        })
-        .catch(() => {});
   }
 
   ov.addEventListener('click', async (e) => {
@@ -133,33 +85,6 @@ export function openSites({ api, h, toast, dirty, forced = false, editId = '' })
         form.elements[f].value = p;
         if (f === 'source' && !form.elements.name.value) form.elements.name.value = p.split('/').pop();
       } else toast('Type the folder path, or use the desktop app to choose it.', false);
-      return;
-    }
-    if (a === 'testconn') {
-      const f = ov.querySelector('#sform').elements,
-        out = ov.querySelector('#testout');
-      out.className = 'hint';
-      out.textContent = 'Connecting…';
-      const publish = {
-        method: f.pmethod.value,
-        host: f.phost.value.trim(),
-        port: f.pport.value.trim(),
-        username: f.puser.value.trim(),
-        keyFile: f.pkey.value.trim(),
-        secure: f.psecure.value,
-        remotePath: f.ppath.value.trim(),
-      };
-      try {
-        const r = await api(`/api/sites/${editing ? editing.id : 'new'}/test-connection`, {
-          method: 'POST',
-          body: JSON.stringify({ publish, password: f.ppass.value }),
-        });
-        out.textContent = (r.ok ? '✓ ' : '✗ ') + r.note;
-        out.style.color = r.ok ? '#1a7f37' : '#b3261e';
-      } catch (err) {
-        out.textContent = '✗ ' + err.message;
-        out.style.color = '#b3261e';
-      }
       return;
     }
     if (a === 'share') {
@@ -214,10 +139,9 @@ export function openSites({ api, h, toast, dirty, forced = false, editId = '' })
       editing = null;
       return draw();
     }
-    if (a === 'edit') {
-      mode = 'edit';
-      editing = data.sites.find((s) => s.id === id);
-      return draw();
+    if (a === 'settings') {
+      close();
+      return onSettings();
     }
     if (a === 'open') {
       if (dirty() && !confirm('You have unsaved changes in the open site. Open another site anyway?')) return;
@@ -247,35 +171,13 @@ export function openSites({ api, h, toast, dirty, forced = false, editId = '' })
       err = ov.querySelector('#serr');
     const body = { name: f.name.value.trim(), source: f.source.value.trim(), output: f.output.value.trim() || undefined };
     try {
-      if (mode === 'edit') {
-        body.publish = {
-          method: f.pmethod.value,
-          host: f.phost.value.trim(),
-          port: f.pport.value.trim(),
-          username: f.puser.value.trim(),
-          keyFile: f.pkey.value.trim(),
-          secure: f.psecure.value,
-          remotePath: f.ppath.value.trim(),
-          deleteRemoved: f.pdel.checked,
-          zipFolder: f.pzip.value.trim(),
-          zipNoHeaders: f.pznh.checked,
-        };
-        if (f.ppass.value)
-          await api(`/api/sites/${editing.id}/secret`, {
-            method: 'PUT',
-            body: JSON.stringify({ password: f.ppass.value, account: f.puser.value.trim() }),
-          });
-        await api(`/api/sites/${editing.id}`, { method: 'PUT', body: JSON.stringify(body) });
-        if (editing.id === data.active) return location.reload();
-      } else {
-        const r = await api('/api/sites', {
-          method: 'POST',
-          body: JSON.stringify({ ...body, create: mode === 'new', template: mode === 'new' ? tplSel : '' }),
-        });
-        if (!data.active || forced) {
-          await api(`/api/sites/${r.site.id}/activate`, { method: 'POST' });
-          return location.reload();
-        }
+      const r = await api('/api/sites', {
+        method: 'POST',
+        body: JSON.stringify({ ...body, create: mode === 'new', template: mode === 'new' ? tplSel : '' }),
+      });
+      if (!data.active || forced) {
+        await api(`/api/sites/${r.site.id}/activate`, { method: 'POST' });
+        return location.reload();
       }
       mode = 'list';
       await load();

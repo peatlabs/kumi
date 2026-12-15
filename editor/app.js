@@ -2,9 +2,15 @@
 import { mountDataEditor } from '/editor/data-editor.js';
 import { openTableEditor, blankData } from '/editor/table-editor.js';
 import { openSites } from '/editor/sites-panel.js';
+import {
+  publishFieldsHtml,
+  syncPublishFields,
+  readPublish,
+  checkConnection,
+  showPasswordState,
+  savePublish,
+} from '/editor/publish-fields.js';
 import { openPublish } from '/editor/publish-panel.js';
-import { openA11y } from '/editor/a11y-panel.js';
-import { openPreflight } from '/editor/preflight-panel.js';
 import { mountAudit } from '/editor/audit-panel.js';
 import { openMenus } from '/editor/menu-builder.js';
 import { openAddresses } from '/editor/addresses-panel.js';
@@ -2315,6 +2321,7 @@ function openSettings(tab = 'site') {
   for (const f of S.fontFiles) if (!ws.fonts.some((x) => x.file === f)) ws.fonts.push(guessFont(f));
   const TABS = [
     ['site', 'Site'],
+    ['publishing', 'Publishing'],
     ['vars', 'Variables'],
     ['fonts', 'Fonts'],
     ['seo', 'Search & sharing'],
@@ -2338,7 +2345,47 @@ function openSettings(tab = 'site') {
     body,
   );
 
+  // Publishing details live in Kumi's site list, not in the site's files, so they are loaded and saved on their own.
+  const pub = { site: null, publish: null, password: '', output: '', shown: false };
+  const collectPub = () => {
+    if (!pub.shown || !body.querySelector('[name="pmethod"]')) return;
+    const r = readPublish(body);
+    pub.publish = r.publish;
+    pub.password = r.password || pub.password;
+    pub.output = body.querySelector('[name="poutput"]')?.value.trim() || '';
+  };
+  const drawPublishing = async () => {
+    body.innerHTML = '<p class="hint">Loading…</p>';
+    if (!pub.site) {
+      try {
+        const d = await api('/api/sites');
+        pub.site = d.sites.find((x) => x.id === d.active) || null;
+        pub.publish = pub.site?.publish || { method: 'none' };
+        pub.output = pub.site?.output || '';
+      } catch (e) {
+        body.innerHTML = `<p class="err">${h(e.message)}</p>`;
+        return;
+      }
+    }
+    if (tab !== 'publishing') return; // the user already moved on
+    if (!pub.site) {
+      body.innerHTML = '<p class="hint">Open a site from the sites menu first.</p>';
+      return;
+    }
+    body.innerHTML = `<div class="fields" style="padding:0;max-width:640px">
+      <div class="field"><label class="lbl">Source folder</label><div class="hint" style="margin:0">${h(pub.site.source)}</div><div class="hint">Where Kumi keeps this site's pages, media and settings. To move a site, remove it from Manage sites and add the new folder.</div></div>
+      <div class="field"><label class="lbl">Output folder</label><span class="row2"><input name="poutput" value="${h(pub.output)}" placeholder="Leave empty to use “dist” inside the source folder"><button class="btn small" type="button" data-pickout>Choose…</button></span><div class="hint">Where the finished site is built. Changing it doesn't move files that were already built.</div></div>
+      <div class="group-title">How this site goes online</div>
+      ${publishFieldsHtml(pub.publish, h)}
+    </div>`;
+    pub.shown = true;
+    syncPublishFields(body);
+    showPasswordState(body, api, pub.site.id);
+  };
+
   const draw = () => {
+    collectPub();
+    pub.shown = false;
     m.querySelectorAll('[data-st]').forEach((b) => b.classList.toggle('on', b.dataset.st === tab));
     const s = work.settings;
     const foot = m.querySelector('footer');
@@ -2348,9 +2395,13 @@ function openSettings(tab = 'site') {
       mountDataEditor(body, { api, put, toast, h, S });
       return;
     }
+    if (tab === 'publishing') {
+      drawPublishing();
+      return;
+    }
     if (tab === 'site') {
       body.innerHTML = `<div class="fields" style="padding:0;max-width:640px">
-        <div class="field"><label class="lbl">Site title</label><input data-s="title" value="${h(s.title)}"></div>
+        <div class="field"><label class="lbl">Site title</label><input data-s="title" value="${h(s.title)}"><div class="hint">Also the name shown for this site in the sites menu.</div></div>
         <div class="field"><label class="lbl">Language</label><input data-s="lang" value="${h(s.lang)}"></div>
         <div class="field"><label class="lbl">Words the spell check accepts</label><textarea data-s="spellIgnore" rows="3" placeholder="One word per line">${h(s.spellIgnore || '')}</textarea><div class="hint">Names and terms that are spelled right but aren't in the dictionary. Used by Preflight. The site title and page titles are accepted automatically.</div></div>
         <div class="field"><label class="lbl">Mode</label><select data-s="mode"><option value="light" ${s.mode !== 'dark' ? 'selected' : ''}>Light</option><option value="dark" ${s.mode === 'dark' ? 'selected' : ''}>Dark (whole site inverse; set colors under Theme → Dark mode colors)</option></select></div>
@@ -2495,6 +2546,13 @@ function openSettings(tab = 'site') {
   draw();
 
   m.onclick = async (e) => {
+    if (e.target.closest('[data-a="testconn"]') && pub.site) return checkConnection(body, api, pub.site.id);
+    if (e.target.closest('[data-pickout]')) {
+      const r = await api('/api/pick-folder', { method: 'POST', body: JSON.stringify({ prompt: 'Choose the output folder' }) });
+      if (r.path) body.querySelector('[name="poutput"]').value = r.path;
+      else toast('Type the folder path, or use the desktop app to choose it.');
+      return;
+    }
     if (e.target.closest('[data-estall]')) {
       const out = m.querySelector('#estallout');
       out.textContent = 'Working it out…';
@@ -2569,9 +2627,27 @@ function openSettings(tab = 'site') {
     }
     if (e.target.dataset.a === 'save') {
       collectExtra();
+      collectPub();
       S.settings = work.settings;
       try {
         const r = await put('/api/settings', S.settings);
+        // the site list: the label follows the Site title, and publishing details are saved if the tab was opened
+        const label = String(S.settings.title || '').trim();
+        const site = pub.site || (S.siteId ? { id: S.siteId } : null);
+        if (site && (pub.site || (label && label !== S.siteName))) {
+          const saved = await savePublish(api, site, {
+            publish: pub.publish || pub.site?.publish || { method: 'none' },
+            password: pub.password,
+            output: pub.output,
+            name: label || '',
+          });
+          if (pub.site) pub.site = saved.site || pub.site;
+        }
+        if (label) {
+          S.siteName = label;
+          $('#siteName').textContent = label;
+          document.title = `${label} · Kumi`;
+        }
         if (r.lessError) {
           closeModal();
           S.left = 'style';
@@ -2581,6 +2657,7 @@ function openSettings(tab = 'site') {
         }
         closeModal();
         toast('Settings saved');
+        auditPanel?.touch();
         renderPanel();
         // some settings only change the theme CSS (link underlines, fonts), which a body-only patch would not reload
         S.liveCss = null;
@@ -2603,6 +2680,7 @@ function openSettings(tab = 'site') {
     }
   };
   m.addEventListener('change', async (e) => {
+    if (e.target.name === 'pmethod') return syncPublishFields(body);
     const t = e.target;
     if (!t.dataset.sp) return;
     const before = JSON.parse(JSON.stringify(S.settings));
@@ -3257,14 +3335,17 @@ async function save() {
     setDirty(false);
     refreshDocSelect();
     toast('Saved');
+    auditPanel?.touch();
   } catch (e) {
     toast(e.message, true);
   }
 }
 
+let building = false;
 async function buildSite() {
+  if (building) return;
+  building = true;
   if (S.dirty) await save();
-  $('#build').disabled = true;
   try {
     const r = await api('/api/build', { method: 'POST' });
     const w = r.warnings?.length ? `<br><small>${r.warnings.map(h).join('<br>')}</small>` : '';
@@ -3277,7 +3358,7 @@ async function buildSite() {
   } catch (e) {
     toast(`Build failed: ${e.message}`, true, 8000);
   }
-  $('#build').disabled = false;
+  building = false;
 }
 
 function renderAll() {
@@ -3323,9 +3404,114 @@ const showMenus = async (start) => {
     },
   });
 };
-const showSites = (forced = false, editId = '') => openSites({ api, h, toast, dirty: () => S.dirty, forced, editId });
+const showSites = (forced = false) =>
+  openSites({ api, h, toast, dirty: () => S.dirty, forced, onSettings: () => openSettings('publishing') });
 
-// Site menu in the top bar: the sites Kumi manages, click one to open it, with a gear for that site's settings.
+// App-wide preferences (not per site). Kept by the server so every site sees the same ones.
+let prefs = { spellCheck: true, liveAudit: true, defaultDevice: 'desktop' };
+let auditPanel = null;
+const DEVICES = { desktop: 0, tablet: 1, mobile: 2 };
+function applyDevice(name) {
+  const b = document.querySelectorAll('#devices button')[DEVICES[name] ?? 0];
+  if (b) b.click();
+}
+async function openPreferences(tab = 'general') {
+  const TABS = [
+    ['general', 'General'],
+    ['checking', 'Checking'],
+    ['claude', 'Claude'],
+  ];
+  const m = modal('Preferences', '', { buttons: [['Done', 'close', 'primary']] });
+  m.querySelector('.dlg').insertBefore(
+    Object.assign(document.createElement('div'), {
+      className: 'stabs',
+      innerHTML: TABS.map(([k, l]) => `<button data-pt="${k}">${l}</button>`).join(''),
+    }),
+    m.querySelector('.body'),
+  );
+  const body = m.querySelector('.body');
+  const draw = () => {
+    m.querySelectorAll('[data-pt]').forEach((b) => b.classList.toggle('on', b.dataset.pt === tab));
+    body.innerHTML =
+      tab === 'general'
+        ? `<div class="fields" style="padding:0"><div class="field"><label class="lbl">Preview size when a site opens</label><select data-pref="defaultDevice">${['desktop', 'tablet', 'mobile'].map((d) => `<option value="${d}" ${prefs.defaultDevice === d ? 'selected' : ''}>${d[0].toUpperCase()}${d.slice(1)}</option>`).join('')}</select></div><p class="hint">These preferences apply to every site. Settings for one site are under Site settings.</p></div>`
+        : tab === 'checking'
+          ? `<div class="fields" style="padding:0"><div class="field check"><label><input type="checkbox" data-pref="spellCheck" ${prefs.spellCheck ? 'checked' : ''}> Check spelling in Preflight</label><div class="hint">Words a site should accept are kept in that site's settings.</div></div><div class="field check"><label><input type="checkbox" data-pref="liveAudit" ${prefs.liveAudit ? 'checked' : ''}> Keep the Audit panel up to date as I save</label><div class="hint">When the panel is open, Kumi checks again a moment after each save, and fixed items drop off the list. The speed test never runs by itself.</div></div></div>`
+          : `<p>Claude can build and edit pages in Kumi through a connector. Set it up once and it works with every site.</p><p><button class="btn" data-a="claude">Set up Claude…</button></p>`;
+  };
+  draw();
+  m.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-pt]');
+    if (t) {
+      tab = t.dataset.pt;
+      draw();
+    } else if (e.target.closest('[data-a="close"]')) closeModal();
+    else if (e.target.closest('[data-a="claude"]')) {
+      closeModal();
+      openConnect({ api, h, toast });
+    }
+  });
+  m.addEventListener('change', async (e) => {
+    const k = e.target.dataset.pref;
+    if (!k) return;
+    const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    try {
+      prefs = await put('/api/prefs', { [k]: v });
+      if (k === 'defaultDevice') applyDevice(v);
+      toast('Saved');
+    } catch (err) {
+      toast(err.message, true);
+    }
+  });
+}
+
+// A small menu under a header button
+function dropMenu(btn, items) {
+  if ($('#dmenu')) return closeDropMenu();
+  const m = document.createElement('div');
+  m.id = 'dmenu';
+  m.setAttribute('role', 'menu');
+  m.innerHTML = items
+    .map((it, i) =>
+      it === '-'
+        ? '<hr>'
+        : `<button class="manage" role="menuitem" data-i="${i}"><span aria-hidden="true">${it.icon || ''}</span>${h(it.label)}${it.note ? `<small>${h(it.note)}</small>` : ''}</button>`,
+    )
+    .join('');
+  const cover = document.createElement('div');
+  cover.id = 'sitemenu-cover';
+  cover.onclick = closeDropMenu;
+  document.body.appendChild(cover);
+  document.body.appendChild(m);
+  const r = btn.getBoundingClientRect();
+  m.style.top = `${r.bottom + 6}px`;
+  m.style.left = `${Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8))}px`;
+  btn.setAttribute('aria-expanded', 'true');
+  m.dataset.btn = btn.id;
+  m.onclick = (e) => {
+    const b = e.target.closest('[data-i]');
+    if (!b) return;
+    closeDropMenu();
+    items[+b.dataset.i].run();
+  };
+  m.querySelector('button')?.focus();
+  setTimeout(() => document.addEventListener('keydown', escDropMenu, true));
+}
+function closeDropMenu() {
+  const m = $('#dmenu');
+  if (m) {
+    const b = document.getElementById(m.dataset.btn);
+    if (b) b.setAttribute('aria-expanded', 'false');
+    m.remove();
+  }
+  $('#sitemenu-cover')?.remove();
+  document.removeEventListener('keydown', escDropMenu, true);
+}
+function escDropMenu(e) {
+  if (e.key === 'Escape') closeDropMenu();
+}
+
+// Site menu in the top bar: the sites Kumi manages, click one to open it.
 async function toggleSiteMenu() {
   const btn = $('#siteBtn');
   if ($('#sitemenu')) return closeSiteMenu();
@@ -3338,17 +3524,14 @@ async function toggleSiteMenu() {
   const m = document.createElement('div');
   m.id = 'sitemenu';
   m.setAttribute('role', 'menu');
-  // A proper gear: a ring of teeth around a hub.
-  const gear =
-    '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.4h3.4l.5 2.4 1.7.7 2.1-1.3 2.4 2.4-1.3 2.1.7 1.7 2.4.5v3.4l-2.4.5-.7 1.7 1.3 2.1-2.4 2.4-2.1-1.3-1.7.7-.5 2.4h-3.4l-.5-2.4-1.7-.7-2.1 1.3-2.4-2.4 1.3-2.1-.7-1.7-2.4-.5v-3.4l2.4-.5.7-1.7-1.3-2.1 2.4-2.4 2.1 1.3 1.7-.7z"/><circle cx="12" cy="12" r="3.2"/></svg>';
   m.innerHTML =
     data.sites
       .map(
         (x) =>
-          `<div class="srow3 ${x.id === data.active ? 'cur' : ''}" data-id="${h(x.id)}"><button class="nm" data-sm="open" role="menuitem" ${x.exists ? '' : 'disabled'}>${h(x.name)}${x.exists ? '' : '<small>folder missing</small>'}</button><button class="gr" data-sm="settings" title="Settings for ${h(x.name)}" aria-label="Settings for ${h(x.name)}">${gear}</button></div>`,
+          `<div class="srow3 ${x.id === data.active ? 'cur' : ''}" data-id="${h(x.id)}"><button class="nm" data-sm="open" role="menuitem" ${x.exists ? '' : 'disabled'}>${h(x.name)}${x.exists ? '' : '<small>folder missing</small>'}</button></div>`,
       )
       .join('') +
-    '<hr><button class="manage" data-sm="manage">Manage sites…</button><button class="manage" data-sm="about">About Kumi…</button>';
+    '<hr><button class="manage" data-sm="manage">Manage sites…</button><button class="manage" data-sm="prefs">Preferences…</button><button class="manage" data-sm="about">About Kumi…</button>';
   // The preview is its own document, so clicks in it never reach this page: a see-through cover over everything catches them.
   const cover = document.createElement('div');
   cover.id = 'sitemenu-cover';
@@ -3367,7 +3550,7 @@ async function toggleSiteMenu() {
     if (b.dataset.sm === 'open' && id === data.active) return; // already open: just close the menu
     if (b.dataset.sm === 'about') return openAbout({ api, h }).catch((err) => toast(err.message, true));
     if (b.dataset.sm === 'manage') return showSites();
-    if (b.dataset.sm === 'settings') return showSites(false, id);
+    if (b.dataset.sm === 'prefs') return openPreferences();
     if (S.dirty && !confirm('You have unsaved changes in the open site. Open another site anyway?')) return;
     try {
       await api(`/api/sites/${id}/activate`, { method: 'POST' });
@@ -3468,6 +3651,11 @@ function claudeBar() {
 
 async function boot() {
   const st = await api('/api/state');
+  try {
+    prefs = await api('/api/prefs');
+  } catch {
+    /* the defaults will do */
+  }
   $('#siteBtn').onclick = () => toggleSiteMenu();
   if (st.noSite) {
     document.title = 'Kumi';
@@ -3476,6 +3664,7 @@ async function boot() {
   const cur = st.sites?.sites.find((x) => x.id === st.sites.active);
   S.siteId = st.sites?.active || null;
   if (cur) {
+    S.siteName = cur.name;
     $('#siteName').textContent = cur.name;
     document.title = `${cur.name} · Kumi`;
   }
@@ -3675,30 +3864,11 @@ async function boot() {
       if (S.dirty) await save();
       if (`${S.kind}:${S.slug}` !== `page:${fix.slug}`) await openDoc(`page:${fix.slug}`);
     } else if (fix.type === 'settings') openSettings(fix.tab || 'site');
-    else if (fix.type === 'a11y') $('#a11y').click();
+    else if (fix.type === 'a11y') auditPanel.open('a11y', { run: true });
     else if (fix.type === 'newpage') newPageFlow();
-    else showSites(false, S.siteId);
+    else openSettings('publishing');
   };
-  const runPreflight = async () => {
-    if (S.dirty) await save();
-    openPreflight({
-      api,
-      h,
-      toast,
-      onFix: preflightFix,
-      // "Accept this word": add it to the site's list of words the spell check allows, and save the settings
-      onAccept: async (words) => {
-        const have = String(S.settings.spellIgnore || '')
-          .split('\n')
-          .map((x) => x.trim())
-          .filter(Boolean);
-        S.settings.spellIgnore = [...new Set([...have, ...words])].join('\n');
-        await put('/api/settings', S.settings);
-      },
-    });
-  };
-  $('#preflight').onclick = runPreflight;
-  // Audit mode: the Build / Audit switch in the header swaps the editor panes for the audit report
+  // "Accept this word": add it to the site's list of words the spell check allows, and save the settings
   const acceptWords = async (words) => {
     const have = String(S.settings.spellIgnore || '')
       .split('\n')
@@ -3707,57 +3877,50 @@ async function boot() {
     S.settings.spellIgnore = [...new Set([...have, ...words])].join('\n');
     await put('/api/settings', S.settings);
   };
-  let audit = null;
-  const setMode = async (mode) => {
-    if (mode === 'audit' && S.dirty) await save();
-    $('#app').classList.toggle('audit', mode === 'audit');
-    $('#auditView').hidden = mode !== 'audit';
-    document.querySelectorAll('#modeSw button').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
-    if (mode === 'audit') {
-      audit ||= mountAudit($('#auditView'), {
-        api,
-        h,
-        toast,
-        getState: () => S,
-        onFix: preflightFix,
-        onAccept: acceptWords,
-        goto: async (slug, kind, id) => {
-          if (S.dirty) await save();
-          const want = kind === 'page' ? `page:${slug}` : kind;
-          if (`${S.kind}:${S.slug}` !== (kind === 'page' ? want : `${kind}:${kind}`)) await openDoc(want);
-          if (id) select(id, { scroll: true });
-        },
-      });
-      audit.show(() => setMode('build'));
-    }
+  const gotoNode = async (slug, kind, id) => {
+    if (S.dirty) await save();
+    const want = kind === 'page' ? `page:${slug}` : kind;
+    if (`${S.kind}:${S.slug}` !== (kind === 'page' ? want : `${kind}:${kind}`)) await openDoc(want);
+    if (id) select(id, { scroll: true });
   };
-  $('#modeSw').addEventListener('click', (e) => {
-    const b = e.target.closest('button');
-    if (b) setMode(b.dataset.mode);
+  // The floating Audit panel: Preflight, accessibility and speed. It checks again after each save.
+  auditPanel = mountAudit({
+    api,
+    h,
+    toast,
+    getState: () => S,
+    goto: gotoNode,
+    onFix: preflightFix,
+    onAccept: acceptWords,
+    live: () => prefs.liveAudit,
   });
+  const openAudit = async (tab, run) => {
+    if (S.dirty) await save();
+    auditPanel.open(tab, { run });
+  };
+  $('#preflight').onclick = () =>
+    dropMenu($('#preflight'), [
+      { icon: '✓', label: 'Preflight check', run: () => openAudit('pre', true) },
+      { icon: '♿', label: 'Accessibility scan', run: () => openAudit('a11y', true) },
+      { icon: '⏱', label: 'Speed test', note: 'desktop app', run: () => openAudit('speed', false) },
+    ]);
+  $('#publish').onclick = () =>
+    dropMenu($('#publish'), [
+      { icon: '⚒', label: 'Build site', run: buildSite },
+      '-',
+      {
+        icon: '⬆',
+        label: 'Publish site…',
+        run: async () => {
+          if (S.dirty) await save();
+          openPublish({ api, h, toast, onPreflight: () => openAudit('pre', true) });
+        },
+      },
+    ]);
   $('#undo').onclick = undo;
   $('#redo').onclick = redo;
   $('#save').onclick = save;
   $('#revert').onclick = revertDoc;
-  $('#build').onclick = buildSite;
-  $('#claudeConn').onclick = () => openConnect({ api, h, toast });
-  $('#a11y').onclick = () =>
-    openA11y({
-      api,
-      h,
-      toast,
-      getState: () => S,
-      goto: async (slug, kind, id) => {
-        if (S.dirty) await save();
-        const want = kind === 'page' ? `page:${slug}` : kind;
-        if (`${S.kind}:${S.slug}` !== (kind === 'page' ? want : `${kind}:${kind}`)) await openDoc(want);
-        if (id) select(id, { scroll: true });
-      },
-    });
-  $('#publish').onclick = async () => {
-    if (S.dirty) await save();
-    openPublish({ api, h, toast, onPreflight: runPreflight });
-  };
   $('#openLive').onclick = () => window.open(`/live/${S.kind === 'page' ? S.slug : 'index'}.html`, 'pb-live');
   $('#openSettings').onclick = () => openSettings();
   $('#devices').addEventListener('click', (e) => {
@@ -3767,6 +3930,11 @@ async function boot() {
     b.classList.add('on');
     $('#frameWrap').style.width = b.dataset.w;
   });
+  if (prefs.defaultDevice !== 'desktop') applyDevice(prefs.defaultDevice);
+  // the Mac menu bar (Kumi → Preferences…, Help) calls these
+  window.kumiPrefs = () => openPreferences();
+  window.kumiClaude = () => openConnect({ api, h, toast });
+  window.kumiAbout = () => openAbout({ api, h }).catch((err) => toast(err.message, true));
 
   window.addEventListener('message', (e) => {
     if (e.source !== $('#preview').contentWindow) return; // only the preview frame may speak here

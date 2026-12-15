@@ -43,7 +43,7 @@ export async function openPublish({ api, h, toast, onPreflight }) {
     ? `<div class="pf-note ${c.bad ? 'bad' : c.warn ? '' : 'ok'}"><span class="grow"><b>Preflight:</b> ${h(summaryText(c))}. ${c.bad || c.warn ? 'You can still publish.' : ''}</span>${onPreflight ? '<button class="btn small" id="pfopen">Review</button>' : ''}</div>`
     : '';
   if (!plan.ok) {
-    win(`${banner}<p>${h(plan.note)}</p><p class="hint">Set the method up from the site menu (the gear beside the site name).</p>`);
+    win(`${banner}<p>${h(plan.note)}</p><p class="hint">Set the method up under Site settings → Publishing.</p>`);
     return;
   }
 
