@@ -11,7 +11,8 @@ import {
   savePublish,
   pickMethod,
 } from '/editor/publish-fields.js';
-import { renderSection, navHtml, sectionId, card as scard } from '/editor/settings-sections.js';
+import { renderSection, navHtml, sectionId, card as scard, titleExampleHtml } from '/editor/settings-sections.js';
+import { pageTitleText, fillTokens, plainTitle } from '/editor/title-format.js';
 import { openPublish } from '/editor/publish-panel.js';
 import { mountAudit } from '/editor/audit-panel.js';
 import { openMenus } from '/editor/menu-builder.js';
@@ -1361,21 +1362,35 @@ const pageField = (key, label, o = {}) => {
     ? `<textarea data-page="${key}" rows="${o.rows || 3}" class="${o.mono ? 'mono' : ''}">${h(v)}</textarea>`
     : `<input data-page="${key}" value="${h(v)}" ${o.ph ? `placeholder="${h(o.ph)}"` : ''} ${o.disabled ? 'disabled' : ''}>`;
   const pick = o.pick ? `<button class="btn small" type="button" data-ppick="${key}">Choose</button>` : '';
-  return `<div class="field"><label class="lbl"><span>${h(label)}</span>${o.hint ? '<button type="button" class="info" data-info title="More about this">i</button>' : ''}</label>${pick ? `<div class="row2">${ctl}${pick}</div>` : ctl}${o.hint ? `<div class="hint" hidden>${h(o.hint)}</div>` : ''}</div>`;
+  const tok = o.tokens
+    ? '<button type="button" class="varbtn" data-pvar="' +
+      key +
+      '" title="Insert a {{token}}"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 2.5C4 2.5 4 3.5 4 5s0 2-1.5 3C4 9 4 9.5 4 11s0 2.5 1.5 2.5M10.5 2.5C12 2.5 12 3.5 12 5s0 2 1.5 3c-1.5 1-1.5 1.5-1.5 3s0 2.5-1.5 2.5"/></svg></button>'
+    : '';
+  return `<div class="field"><label class="lbl"><span>${h(label)}</span><span class="lblr">${tok}${o.hint ? '<button type="button" class="info" data-info title="More about this">i</button>' : ''}</span></label>${pick ? `<div class="row2">${ctl}${pick}</div>` : ctl}${o.hint ? `<div class="hint" hidden>${h(o.hint)}</div>` : ''}</div>`;
 };
 const pageSwitch = (key, label, hint) =>
   `<div class="field row check"><label class="lbl"><span>${h(label)}</span>${hint ? '<button type="button" class="info" data-info title="More about this">i</button>' : ''}</label><div class="ctl"><input type="checkbox" class="switch" data-page-chk="${key}" ${(key.startsWith('show') ? S.doc[key] !== false : S.doc[key]) ? 'checked' : ''}></div>${hint ? `<div class="hint" hidden>${h(hint)}</div>` : ''}</div>`;
 const count = (n, max) => `<span class="cnt ${n > max ? 'over' : n && n >= max * 0.5 ? 'ok' : ''}">${n} / ${max}</span>`;
+// The tokens the editor knows about (the build also knows tokens that come from sources)
+const tokenVars = () => ({
+  year: new Date().getFullYear(),
+  'site.title': S.settings.title || '',
+  'page.title': S.doc?.title || '',
+  ...(S.settings.variables || {}),
+});
 function seoPreviewHtml() {
   const p = S.doc;
   const site = S.settings.title || '';
-  const title = p.pageTitle || (site && p.slug !== 'index' ? `${p.title} – ${site}` : p.title) || 'Untitled';
+  const vars = tokenVars();
+  const fill = (v) => fillTokens(v || '', vars, { keep: true });
+  const title = pageTitleText(p, S.settings, vars, { keep: true }) || 'Untitled';
   const base = String(S.settings.siteUrl || '').replace(/\/+$/, '');
   const host = base.replace(/^https?:\/\//, '') || 'yourdomain.com';
   const path = p.slug === 'index' ? '' : ` › ${p.slug}`;
-  const desc = p.description || '';
-  const sTitle = p.shareTitle || title;
-  const sDesc = p.shareDescription || desc;
+  const desc = fill(p.description);
+  const sTitle = fill(p.shareTitle) || plainTitle(p, S.settings) || title;
+  const sDesc = fill(p.shareDescription) || desc;
   const img = p.shareImage || S.settings.shareImage || ''; // the same rule the build uses for og:image
   const pv = S.sharePv || 'facebook';
   const image = img ? `<img src="/${h(img)}" alt="">` : '<div class="noimg">No image</div>';
@@ -1559,11 +1574,15 @@ function pagePanelHtml() {
         disabled: ty === 'home' || ty === 'notfound',
         hint: 'The page’s address, such as about or services/branding (a page inside a services folder). Links and menus follow a change, and the old address forwards. The Home and 404 pages have fixed addresses: change the Page type to move them.',
       }) +
-      pageField('pageTitle', 'Browser title', { ph: 'Title – Site title', hint: 'Overrides “Title – Site title”.' }) +
-      pageField('description', 'Meta description', { area: true, rows: 3 });
+      pageField('pageTitle', 'Browser title', {
+        ph: pageTitleText({ ...S.doc, pageTitle: '' }, S.settings, tokenVars(), { keep: true }),
+        hint: 'Replaces the title format from Site settings → Search and sharing for this page. Tokens such as {{site.title}} work here.',
+        tokens: true,
+      }) +
+      pageField('description', 'Meta description', { area: true, rows: 3, tokens: true });
   } else if (S.ptab === 'seo') {
     body = `<div id="seoPrev" class="seoprev">${seoPreviewHtml()}</div>
-      <details class="sec" open><summary>Share and search settings</summary><div class="secbody">${pageField('shareTitle', 'Share title', { ph: 'Same as page title', hint: 'Shown when the link is shared. Empty uses the page title.' })}${pageField('shareDescription', 'Share description', { area: true, rows: 2, hint: 'Empty uses the meta description.' })}${pageField('shareImage', 'Share image', { ph: 'media/share.jpg', pick: true, hint: 'About 1200 × 630 px. Empty uses an image from the page, then the site share image. Needs the site address in Site settings.' })}${pageField('canonical', 'Canonical address', { ph: '/other-page or https://…', hint: 'Only if this page repeats another one. Empty uses this page’s own address.' })}${pageSwitch('noindex', 'Hide from search engines', 'Also leaves the page out of the sitemap.')}</div></details>`;
+      <details class="sec" open><summary>Share and search settings</summary><div class="secbody">${pageField('shareTitle', 'Share title', { tokens: true, ph: 'Same as page title', hint: 'Shown when the link is shared. Empty uses the page title.' })}${pageField('shareDescription', 'Share description', { tokens: true, area: true, rows: 2, hint: 'Empty uses the meta description.' })}${pageField('shareImage', 'Share image', { ph: 'media/share.jpg', pick: true, hint: 'About 1200 × 630 px. Empty uses an image from the page, then the site share image. Needs the site address in Site settings.' })}${pageField('canonical', 'Canonical address', { ph: '/other-page or https://…', hint: 'Only if this page repeats another one. Empty uses this page’s own address.' })}${pageSwitch('noindex', 'Hide from search engines', 'Also leaves the page out of the sitemap.')}</div></details>`;
   } else {
     body =
       pageField('scripts', 'Page scripts', { area: true, rows: 3, mono: true, hint: 'One path per line, e.g. js/table.js.' }) +
@@ -1845,6 +1864,18 @@ function setupPanel() {
     if (spv) {
       S.sharePv = spv.dataset.spv;
       $('#seoPrev').innerHTML = seoPreviewHtml();
+      return;
+    }
+    const pvar = e.target.closest('[data-pvar]');
+    if (pvar) {
+      const inp = el.querySelector(`[data-page="${pvar.dataset.pvar}"]`);
+      const name = await pickVariable();
+      if (name == null || !inp) return;
+      const a = inp.selectionStart ?? inp.value.length;
+      const z = inp.selectionEnd ?? a;
+      inp.value = inp.value.slice(0, a) + `{{${name}}}` + inp.value.slice(z);
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      inp.focus();
       return;
     }
     const ppick = e.target.closest('[data-ppick]');
@@ -2443,7 +2474,25 @@ function openSettings(tab = 'site') {
   };
   draw();
 
+  // Title format: chips add text where the cursor is (the other-pages field if none was clicked)
+  let lastTitleField = null;
+  m.addEventListener('focusin', (e) => {
+    if (e.target.matches?.('[data-tfmt]')) lastTitleField = e.target;
+  });
   m.onclick = async (e) => {
+    const chip = e.target.closest('[data-chip]');
+    if (chip) {
+      const inp = lastTitleField?.isConnected ? lastTitleField : body.querySelector('[data-s="titleFormat"]');
+      if (!inp) return;
+      const a = inp.selectionStart ?? inp.value.length;
+      const z = inp.selectionEnd ?? a;
+      inp.value = inp.value.slice(0, a) + chip.dataset.chip + inp.value.slice(z);
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      inp.focus();
+      const at = a + chip.dataset.chip.length;
+      inp.setSelectionRange(at, at);
+      return;
+    }
     const pm = e.target.closest('[data-pm]');
     if (pm) return pickMethod(body, pm);
     if (e.target.closest('[data-a="testconn"]') && pub.site) return checkConnection(body, api, pub.site.id);
@@ -2609,6 +2658,10 @@ function openSettings(tab = 'site') {
       if (o) o.textContent = t.value;
     }
     if (t.dataset.s) s[t.dataset.s] = t.value;
+    if (t.matches?.('[data-tfmt]')) {
+      const ex = body.querySelector('#titleEx');
+      if (ex) ex.innerHTML = titleExampleHtml(s, S, h);
+    }
     if (t.dataset.sc) {
       s[t.dataset.sc] = t.checked;
       syncDeps();

@@ -1,6 +1,8 @@
 // Site settings window: the side list of sections and the HTML of each one.
 // Every control keeps its data-s / data-sc / data-sp / data-sn / data-fn attribute, so the saving code in app.js is unchanged.
 
+import { titleFormats, pageTitleText, TITLE_LIMIT, SEPARATORS } from './title-format.js';
+
 const I = {
   sliders: '<path d="M2 4.5h7M12 4.5h2M2 11.5h2M7 11.5h7"/><circle cx="10.5" cy="4.5" r="1.5"/><circle cx="5.5" cy="11.5" r="1.5"/>',
   sitemap:
@@ -101,6 +103,36 @@ const sel = (key, options, cur, h) =>
   `<select data-s="${key}">${options.map(([v, l]) => `<option value="${h(v)}" ${v === cur ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
 const pick = (key, s, ph, h) =>
   `<div class="row2">${s[key] ? `<img class="thumb" src="/${h(String(s[key]).replace(/^\//, ''))}" alt="">` : ''}<input data-s="${key}" value="${h(s[key] || '')}" placeholder="${ph}"><button class="btn small" type="button" data-spick="${key}">Choose…</button></div>`;
+
+// ── page titles ──
+const titleVars = (s, page) => ({
+  year: new Date().getFullYear(),
+  'site.title': s.title || '',
+  'page.title': page?.title || '',
+  ...(s.variables || {}),
+});
+// A page to show as the example: the first one that isn't the home page
+const samplePage = (S) => (S?.pages || []).find((p) => p.slug !== 'index' && p.title) || { slug: 'about', title: 'About' };
+export function titleExampleHtml(s, S, h) {
+  const home = (S?.pages || []).find((p) => p.slug === 'index') || { slug: 'index', title: 'Home' };
+  const other = samplePage(S);
+  const line = (label, page) => {
+    const t = pageTitleText({ slug: page.slug, title: page.title }, s, titleVars(s, page), { keep: true });
+    const long = t.length > TITLE_LIMIT;
+    return `<div class="tex"><span>${label}</span><b>${h(t)}</b><em class="${long ? 'long' : ''}">${t.length} characters${long ? ', may be cut off in search results' : ', fits'}</em></div>`;
+  };
+  return `${line('Home page', home)}${line(`“${h(other.title)}”`, other)}`;
+}
+function titleBuilder(s, S, h) {
+  const f = titleFormats(s);
+  const chip = (text, label, cls = '') => `<button type="button" class="chip ${cls}" data-chip="${h(text)}">${label}</button>`;
+  const custom = Object.keys(s.variables || {}).filter((k) => k.trim());
+  return `${field('Home page', `<input data-s="titleHome" data-tfmt value="${h(f.home)}">`)}
+    ${field('All other pages', `<input data-s="titleFormat" data-tfmt value="${h(f.page)}">`)}
+    <div class="chips"><span class="chiplabel">Add</span>${chip('{{page.title}}', 'Page title', 'tok')}${chip('{{site.title}}', 'Site title', 'tok')}${custom.map((k) => chip(`{{${k}}}`, h(k), 'tok')).join('')}<span class="chipsep"></span>${SEPARATORS.map((x) => chip(` ${x} `, x)).join('')}</div>
+    <div class="hint" style="margin:6px 0 8px">Click a chip to add it where you are typing. Tokens (<code>{{…}}</code>) come from the Tokens section.</div>
+    <div id="titleEx">${titleExampleHtml(s, S, h)}</div>`;
+}
 
 // ── sections ──
 const SECTIONS = {
@@ -283,7 +315,7 @@ const SECTIONS = {
     })}`;
   },
 
-  search({ s, h }) {
+  search({ s, S, h }) {
     const ldOpts = [
       ['', 'Nothing (no structured data)'],
       ['Organization', 'An organization or company'],
@@ -293,9 +325,15 @@ const SECTIONS = {
     return `
     <h3 class="sh">Search and sharing</h3><p class="slead">How your site looks in search results and when someone shares a link.</p>
     ${card({
+      ic: 'tag',
+      title: 'Page titles',
+      desc: 'The title in the browser tab and in search results. A page can override it in its own settings.',
+      body: titleBuilder(s, S, h),
+    })}
+    ${card({
       ic: 'share',
       title: 'Sharing',
-      desc: 'Used when a page has no share image of its own.',
+      desc: 'Used when a page has no share image of its own. Shared links show the plain page title, with the site name beside it.',
       body: field(
         'Default share image',
         pick('shareImage', s, 'media/share.jpg', h),

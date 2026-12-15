@@ -1099,6 +1099,77 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
 }
 
 fs.rmSync(tmp, { recursive: true, force: true });
+// Browser titles: the format, tokens in meta fields, and the share title
+{
+  const T = await import(pathToFileURL(path.join(ROOT, 'editor/title-format.js')));
+  const st0 = { title: 'Peat Labs' };
+  const vars = { 'site.title': 'Peat Labs', 'page.title': 'About', company: 'Acme', empty: '' };
+  ok(
+    "titles: the defaults give today's titles",
+    T.pageTitleText({ slug: 'index', title: 'Home' }, st0, vars) === 'Peat Labs' &&
+      T.pageTitleText({ slug: 'about', title: 'About' }, st0, vars) === 'About – Peat Labs' &&
+      T.pageTitleText({ slug: 'x', title: '' }, st0, { ...vars, 'page.title': '' }) === 'Peat Labs' &&
+      T.pageTitleText({ slug: 'about', pageTitle: 'Custom' }, st0, vars) === 'Custom',
+  );
+  ok(
+    'titles: custom formats and tokens, and no dangling separator',
+    T.pageTitleText({ slug: 'about' }, { ...st0, titleFormat: '{{company}} | {{page.title}}' }, vars) === 'Acme | About' &&
+      T.pageTitleText({ slug: 'about' }, { ...st0, titleFormat: '{{page.title}} · {{empty}} · {{site.title}}' }, vars) ===
+        'About · Peat Labs' &&
+      T.pageTitleText({ slug: 'about', pageTitle: 'Hello {{company}}' }, st0, vars) === 'Hello Acme' &&
+      T.fillTokens('a {{nope}} b', vars, { keep: true }) === 'a {{nope}} b' &&
+      T.plainTitle({ slug: 'index', title: 'Home' }, st0) === 'Peat Labs',
+  );
+  const { setSite } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')));
+  const { stage } = await import(pathToFileURL(path.join(ROOT, 'build.mjs')));
+  const site = path.join(tmp, 'site-titles');
+  fs.cpSync(path.join(tpl, 'northlight'), site, { recursive: true });
+  const sf = path.join(site, 'settings.json');
+  const sett = JSON.parse(fs.readFileSync(sf, 'utf8'));
+  Object.assign(sett, {
+    title: 'Peat Labs',
+    siteUrl: 'https://example.com',
+    urlStyle: 'flat',
+    titleFormat: '{{company}} | {{page.title}}',
+    variables: { ...(sett.variables || {}), company: 'Acme' },
+  });
+  fs.writeFileSync(sf, JSON.stringify(sett));
+  const pf = fs.readdirSync(path.join(site, 'pages')).find((f) => f.endsWith('.json') && f !== 'index.json');
+  const pj = path.join(site, 'pages', pf);
+  const pg = JSON.parse(fs.readFileSync(pj, 'utf8'));
+  Object.assign(pg, {
+    title: 'Services',
+    description: 'What {{company}} does and {{nope}}',
+    shareTitle: '',
+    shareDescription: 'Share {{company}}',
+  });
+  delete pg.pageTitle;
+  fs.writeFileSync(pj, JSON.stringify(pg));
+  let st;
+  try {
+    setSite(site, path.join(tmp, 'ti-out'));
+    st = await stage({ quick: true });
+    const file = fs.readdirSync(st.dist).find((f) => f === pf.replace('.json', '.html'));
+    const html = fs.readFileSync(path.join(st.dist, file), 'utf8');
+    ok('titles: the build uses the format', html.includes('<title>Acme | Services</title>'), html.match(/<title>.*<\/title>/)?.[0]);
+    ok(
+      'titles: tokens work in the meta description and share fields',
+      html.includes('content="What Acme does and "') && html.includes('og:description" content="Share Acme"'),
+    );
+    ok(
+      'titles: the share title is the plain page title and the site name travels separately',
+      html.includes('og:title" content="Services"') && html.includes('og:site_name" content="Peat Labs"'),
+    );
+    ok(
+      'titles: an unknown token is reported',
+      st.warnings.some((w) => /Unknown variable \{\{nope\}\}/.test(w)),
+    );
+  } catch (e) {
+    ok('titles: build', false, e.message);
+  }
+  if (st) fs.rmSync(st.dist, { recursive: true, force: true });
+}
+
 // Site settings window: old tab names still land in the right section, and every section draws from a bare settings object
 {
   const SS = await import(pathToFileURL(path.join(ROOT, 'editor/settings-sections.js')));
