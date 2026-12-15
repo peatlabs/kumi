@@ -9,7 +9,9 @@ import {
   checkConnection,
   showPasswordState,
   savePublish,
+  pickMethod,
 } from '/editor/publish-fields.js';
+import { renderSection, navHtml, sectionId, card as scard } from '/editor/settings-sections.js';
 import { openPublish } from '/editor/publish-panel.js';
 import { mountAudit } from '/editor/audit-panel.js';
 import { openMenus } from '/editor/menu-builder.js';
@@ -2319,16 +2321,7 @@ function openSettings(tab = 'site') {
   }
   ws.fonts = (ws.fonts || []).filter((f) => S.fontFiles.includes(f.file));
   for (const f of S.fontFiles) if (!ws.fonts.some((x) => x.file === f)) ws.fonts.push(guessFont(f));
-  const TABS = [
-    ['site', 'Site'],
-    ['publishing', 'Publishing'],
-    ['vars', 'Variables'],
-    ['fonts', 'Fonts'],
-    ['seo', 'Search & sharing'],
-    ['scripts', 'Scripts & tracking'],
-    ['media', 'Media'],
-    ['data', 'Data'],
-  ];
+  tab = sectionId(tab);
   const m = modal('Site settings', '', {
     wide: true,
     buttons: [
@@ -2337,13 +2330,11 @@ function openSettings(tab = 'site') {
     ],
   });
   const body = m.querySelector('.body');
-  m.querySelector('.dlg').insertBefore(
-    Object.assign(document.createElement('div'), {
-      className: 'stabs',
-      innerHTML: TABS.map(([k, l]) => `<button data-st="${k}">${l}</button>`).join(''),
-    }),
-    body,
-  );
+  m.querySelector('.dlg').classList.add('sdlg');
+  const wrap = Object.assign(document.createElement('div'), { className: 'sset' });
+  wrap.append(Object.assign(document.createElement('nav'), { className: 'snav', innerHTML: navHtml(tab) }));
+  m.querySelector('.dlg').insertBefore(wrap, body);
+  wrap.append(body);
 
   // Publishing details live in Kumi's site list, not in the site's files, so they are loaded and saved on their own.
   const pub = { site: null, publish: null, password: '', output: '', shown: false };
@@ -2372,12 +2363,15 @@ function openSettings(tab = 'site') {
       body.innerHTML = '<p class="hint">Open a site from the sites menu first.</p>';
       return;
     }
-    body.innerHTML = `<div class="fields" style="padding:0;max-width:640px">
-      <div class="field"><label class="lbl">Source folder</label><div class="hint" style="margin:0">${h(pub.site.source)}</div><div class="hint">Where Kumi keeps this site's pages, media and settings. To move a site, remove it from Manage sites and add the new folder.</div></div>
-      <div class="field"><label class="lbl">Output folder</label><span class="row2"><input name="poutput" value="${h(pub.output)}" placeholder="Leave empty to use “dist” inside the source folder"><button class="btn small" type="button" data-pickout>Choose…</button></span><div class="hint">Where the finished site is built. Changing it doesn't move files that were already built.</div></div>
-      <div class="group-title">How this site goes online</div>
-      ${publishFieldsHtml(pub.publish, h)}
-    </div>`;
+    body.innerHTML = `<div class="sin"><h3 class="sh">Publishing</h3><p class="slead">How this site gets from your computer to the web. Passwords stay in the system keychain, never in the site's files.</p>
+      ${scard({
+        ic: 'folder',
+        title: 'Folders',
+        desc: 'Where Kumi reads and writes on this computer.',
+        body: `<div class="field"><label class="lbl">Source folder</label><div class="pathshow">${h(pub.site.source)}</div><div class="hint">Where Kumi keeps this site's pages, media and settings. To move a site, remove it from Manage sites and add the new folder.</div></div>
+        <div class="field" style="margin:0"><label class="lbl">Output folder</label><span class="row2"><input name="poutput" value="${h(pub.output)}" placeholder="Leave empty to use “dist” inside the source folder"><button class="btn small" type="button" data-pickout>Choose…</button></span><div class="hint">Where the finished site is built. Changing it doesn't move files that were already built.</div></div>`,
+      })}
+      ${publishFieldsHtml(pub.publish, h)}</div>`;
     pub.shown = true;
     syncPublishFields(body);
     showPasswordState(body, api, pub.site.id);
@@ -2399,153 +2393,59 @@ function openSettings(tab = 'site') {
       drawPublishing();
       return;
     }
-    if (tab === 'site') {
-      body.innerHTML = `<div class="fields" style="padding:0;max-width:640px">
-        <div class="field"><label class="lbl">Site title</label><input data-s="title" value="${h(s.title)}"><div class="hint">Also the name shown for this site in the sites menu.</div></div>
-        <div class="field"><label class="lbl">Language</label><input data-s="lang" value="${h(s.lang)}"></div>
-        <div class="field"><label class="lbl">Words the spell check accepts</label><textarea data-s="spellIgnore" rows="3" placeholder="One word per line">${h(s.spellIgnore || '')}</textarea><div class="hint">Names and terms that are spelled right but aren't in the dictionary. Used by Preflight. The site title and page titles are accepted automatically.</div></div>
-        <div class="field"><label class="lbl">Mode</label><select data-s="mode"><option value="light" ${s.mode !== 'dark' ? 'selected' : ''}>Light</option><option value="dark" ${s.mode === 'dark' ? 'selected' : ''}>Dark (whole site inverse; set colors under Theme → Dark mode colors)</option></select></div>
-        <div class="field"><label class="lbl">Link underlines (links inside content)</label><select data-s="linkUnderline"><option value="always" ${!['text', 'hover'].includes(s.linkUnderline) ? 'selected' : ''}>Always underlined</option><option value="text" ${s.linkUnderline === 'text' ? 'selected' : ''}>Underlined in paragraphs; in lists and tables on hover and keyboard focus</option><option value="hover" ${s.linkUnderline === 'hover' ? 'selected' : ''}>On hover and keyboard focus only</option></select><div class="hint">Links inside a sentence must not rely on color alone (WCAG 1.4.1). Keep them underlined, or give them at least 3:1 contrast against the surrounding text. Lists of links such as a menu do not need an underline. Links with a class (buttons, the top menu) are not affected.</div></div>
-        <div class="field"><label class="chk"><input type="checkbox" data-sc="localRun" ${s.localRun ? 'checked' : ''}> Local run structure</label><div class="hint">For a site people open straight from a folder, drive or share, with no web server. The build is just the home page plus a “content” folder holding every other page and a “site-assets” folder for the scripts, styles, fonts and media. Not for a site you publish online.</div></div>
-        <div class="field"><label class="lbl">Home page file name ${s.localRun ? '' : '(optional)'}</label><input data-s="homeFile" value="${h(s.homeFile || '')}" placeholder="${s.localRun ? 'Start_Here' : 'index'}"><div class="hint">For example “Start Here” or “Double Click First”. Spaces become underscores in the file name (Start_Here.html), so addresses never need %20. Leave empty for a normal website: web servers look for index.html.</div></div>
-        <div class="field"><label class="lbl">Home page</label><select data-sp="home">${S.pages.map((x) => `<option value="${h(x.slug)}" ${x.slug === 'index' ? 'selected' : ''}>${h(x.title)}</option>`).join('')}</select><div class="hint">The page visitors see first. The same choice is Page settings → Page type.</div></div>
-        <div class="field"><label class="lbl">404 page</label><select data-sp="404"><option value="">None</option>${S.pages.map((x) => `<option value="${h(x.slug)}" ${x.slug === '404' ? 'selected' : ''}>${h(x.title)}</option>`).join('')}</select><div class="hint">Shown when an address doesn’t exist (built as 404.html). The same choice is Page settings → Page type.</div></div>
-        <div class="field"><label class="lbl">Page URLs</label><select data-s="urlStyle"><option value="folders" ${s.urlStyle !== 'flat' ? 'selected' : ''}>Folders — about/index.html</option><option value="flat" ${s.urlStyle === 'flat' ? 'selected' : ''}>Flat files — about.html</option></select></div>
-        <div class="field"><label class="lbl">Site logo</label><div class="row2">${s.logo ? `<img class="thumb" src="/${h(String(s.logo).replace(/^\//, ''))}" alt="">` : ''}<input data-s="logo" value="${h(s.logo || '')}" placeholder="media/logo.svg"><button class="btn small" type="button" data-spick="logo">Choose…</button></div><div class="hint">Used by every <b>Logo</b> element (e.g. in the header). Put the file in <code>media/</code> and enter its path. SVG or PNG.</div></div>
-        <div class="field"><label class="lbl">Favicon</label><div class="row2">${s.favicon ? `<img class="thumb" src="/${h(String(s.favicon).replace(/^\//, ''))}" alt="">` : ''}<input data-s="favicon" value="${h(s.favicon || '')}" placeholder="media/favicon.png"><button class="btn small" type="button" data-spick="favicon">Choose…</button></div><div class="hint">Point this at one square PNG (512×512 or larger) in <code>media/</code> and the build makes the .ico, 32/192/512 px and Apple touch icons and adds the tags. Any other file (svg, ico) is linked as-is.</div></div>
-        <div class="field"><label class="lbl">Favicon background</label><input data-s="faviconBg" value="${h(s.faviconBg || '')}" placeholder="#20202b (blank keeps transparency)"></div>
-        <div class="field"><label class="lbl">Favicon padding (%)</label><input data-s="faviconPad" type="number" min="0" max="30" value="${h(s.faviconPad || '')}" placeholder="0"><div class="hint">Margin around the artwork inside the icon. The Apple touch icon is always opaque (white if no background is set).</div></div>
-        <div class="field check"><label><input type="checkbox" data-sc="smoothScroll" ${s.smoothScroll !== false ? 'checked' : ''}> Smooth scrolling for links to a spot on the same page (<code>#anchor</code>); respects the visitor's reduced-motion setting</label></div>
-        <div class="field check"><label><input type="checkbox" data-sc="prettyUrls" ${s.prettyUrls ? 'checked' : ''}> Pretty URLs (link to <code>/about/</code> instead of <code>about/index.html</code>; needs a web server)</label></div>
-        <div class="group-title">Speed (applied when you build)</div>
-        <div class="field check"><label><input type="checkbox" data-sc="optimize" ${s.optimize !== false ? 'checked' : ''}> Optimise the built site: combine and shrink CSS and scripts into a few cached files, and trim the HTML</label></div>
-        <div class="field check"><label><input type="checkbox" data-sc="speedFixes" ${s.speedFixes !== false ? 'checked' : ''}> Speed fixes for pictures: add missing sizes so the page doesn’t jump, load the top picture first, and wait to load the others until they’re near the screen</label><div class="hint">The picture at the top of each page loads straight away with high priority, and a hero picture set as a section background is preloaded. Everything else is lazy. Changes only the built copy.</div></div>
-        <div class="field check"><label><input type="checkbox" data-sc="purgeCss" ${s.purgeCss !== false ? 'checked' : ''}> Remove UIkit styles the site never uses (a smaller stylesheet)</label><div class="hint">Only styles for UIkit classes that appear nowhere in your pages, scripts or own CSS, and that UIkit’s script can’t add itself. If a class is made up by your own script in a way Kumi can’t see, switch this off.</div></div>
-        <div class="field check"><label><input type="checkbox" data-sc="trimUikit" ${s.trimUikit !== false ? 'checked' : ''}> Trim unused UIkit: include only the UIkit scripts and icons the pages use (a page with none gets no UIkit script). Kept in full automatically if your own scripts mention UIkit</label></div>
-        <div class="field check"><label><input type="checkbox" data-sc="htaccess" ${s.htaccess ? 'checked' : ''}> Write an <code>.htaccess</code> with compression and caching rules (Apache / FTP hosts only; GitHub Pages ignores it)</label></div>
-        <div class="group-title">Images (applied when you build; your original files are never changed)</div>
-        <div class="field check"><label><input type="checkbox" data-sc="imgCompress" ${s.imgCompress !== false ? 'checked' : ''}> Compress and resize images: each picture ships at the size it is shown, never larger than the maximum width</label></div>
-        <div class="field"><label class="lbl">Quality (<span id="imgqv">${h(s.imgQuality || 80)}</span>)</label><input type="range" min="40" max="100" step="1" data-s="imgQuality" value="${h(s.imgQuality || 80)}"><div class="hint">80 is a good balance. Below 70 shows softness on photos; above 90 mostly adds file size.</div></div>
-        <div class="field check"><label><input type="checkbox" data-sc="imgWebp" ${s.imgWebp !== false ? 'checked' : ''}> Use WebP (about 30% smaller than JPEG; all current browsers show it). Off keeps JPEG as JPEG and PNG as PNG</label></div>
-        <div class="field check"><label><input type="checkbox" data-sc="imgRetina" ${s.imgRetina !== false ? 'checked' : ''}> Retina (2×) copy when the original is big enough</label></div>
-        <div class="field"><label class="lbl">Maximum width (px)</label><input data-s="imgMaxWidth" type="number" min="400" max="8000" value="${h(s.imgMaxWidth || 2000)}"><div class="hint">Applies to full-width and background pictures, and anything without a set width.</div></div>
-        <div class="field"><button class="btn small" type="button" data-estall>Estimate all images</button> <span class="hint" id="estallout"></span></div>
-        <div class="field check"><label><input type="checkbox" data-sc="freeImages" ${s.freeImages !== false ? 'checked' : ''}> Free image search in the media browser (searches go to openverse.org)</label></div>
-        <div class="field"><label class="lbl">Photo credit style</label><select data-s="creditStyle"><option value="caption" ${s.creditStyle !== 'corner' ? 'selected' : ''}>Caption below the image</option><option value="corner" ${s.creditStyle === 'corner' ? 'selected' : ''}>Small box in the bottom right corner</option></select><div class="hint">For free images whose license asks for a credit. Each image can override this.</div></div>
-        <div class="field check"><label><input type="checkbox" data-sc="pruneMedia" ${s.pruneMedia !== false ? 'checked' : ''}> Leave out files in <code>media/</code> that nothing uses</label></div>
-        <div class="field"><label class="lbl">Allowed external hosts</label><input data-s="externalOk" value="${h(s.externalOk || '')}" placeholder="gc.zgo.at, www.youtube-nocookie.com"><div class="hint">Everything is served from your own site. If the build finds a script, style, image or frame loaded from another host, it warns you, unless the host is listed here.</div></div></div>`;
-    } else if (tab === 'seo') {
-      body.innerHTML = `<div class="fields" style="padding:0;max-width:640px">
-        <div class="field"><label class="lbl">Site address</label><input data-s="siteUrl" value="${h(s.siteUrl || '')}" placeholder="https://www.example.com"><div class="hint">Where the site will live. Needed for the sitemap, canonical addresses and share images. Include <code>https://</code>.</div></div>
-        <div class="field"><label class="lbl">Share image</label><div class="row2">${s.shareImage ? `<img class="thumb" src="/${h(String(s.shareImage).replace(/^\//, ''))}" alt="">` : ''}<input data-s="shareImage" value="${h(s.shareImage || '')}" placeholder="media/share.jpg"><button class="btn small" type="button" data-spick="shareImage">Choose…</button></div><div class="hint">Shown when any page is shared and has no image of its own. About 1200 × 630 px, in <code>media/</code>.</div></div>
-        <div class="field"><label class="lbl">Browser theme color</label><input data-s="themeColor" value="${h(s.themeColor || '')}" placeholder="#8c2f3a"><div class="hint">Colors the address bar on phones. Optional.</div></div>
-        <div class="field check"><label><input type="checkbox" data-sc="noindexSite" ${s.noindexSite ? 'checked' : ''}> Ask search engines not to list any page of this site (use while it is being built)</label></div>
-        <div class="field check"><label><input type="checkbox" data-sc="seoFiles" ${s.seoFiles !== false ? 'checked' : ''}> Write <code>sitemap.xml</code> and <code>robots.txt</code> when building</label></div>
-        <div class="field check"><label><input type="checkbox" data-sc="securityHeaders" ${s.securityHeaders !== false ? 'checked' : ''}> Write security headers (recommended)</label><div class="hint">Stops browsers guessing file types, limits what is sent to other sites, and stops other sites framing yours. Saved as <code>_headers</code> (Netlify, Cloudflare Pages) and in <code>.htaccess</code> when that is switched on under Site → Speed.</div></div>
-        <div class="group-title">Structured data (helps search engines show who you are)</div>
-        <div class="field"><label class="lbl">This site belongs to</label><select data-s="ldType">${[
-          ['', 'Nothing (no structured data)'],
-          ['Organization', 'An organization or company'],
-          ['Person', 'A person'],
-          ['LocalBusiness', 'A local business (shop, studio, office)'],
-        ]
-          .map(([v, l]) => `<option value="${v}" ${(s.ldType || '') === v ? 'selected' : ''}>${l}</option>`)
-          .join(
-            '',
-          )}</select><div class="hint">Written on the home page, other pages get a breadcrumb. Needs the site address above.</div></div>
-        <div class="field"><label class="lbl">Name (empty uses the site title)</label><input data-s="ldName" value="${h(s.ldName || '')}"></div>
-        <div class="field"><label class="lbl">Phone</label><input data-s="ldPhone" value="${h(s.ldPhone || '')}"></div>
-        <div class="field"><label class="lbl">Email</label><input data-s="ldEmail" value="${h(s.ldEmail || '')}"></div>
-        <div class="field"><label class="lbl">Address (one line)</label><input data-s="ldAddress" value="${h(s.ldAddress || '')}" placeholder="12 Main Street, Springfield, OR 97477"></div>
-        <div class="field"><label class="lbl">Profiles elsewhere (one address per line)</label><textarea class="mono" rows="3" data-s="ldSameAs" placeholder="https://github.com/you&#10;https://www.linkedin.com/in/you">${h(s.ldSameAs || '')}</textarea></div>
-        <div class="field"><label class="lbl">Redirects</label><textarea class="mono" rows="5" data-s="redirects" placeholder="/old-page /new-page&#10;/blog https://example.com/news">${h(s.redirects || '')}</textarea><div class="hint">One per line: old address, a space, then the page or full address it should go to. Kumi writes a small forwarding page at the old address, plus a <code>_redirects</code> file for hosts that read one.</div></div>
-      </div>`;
-    } else if (tab === 'fonts') {
-      const fonts = s.fonts || [];
-      body.innerHTML = `<p class="hint" style="margin-top:0">Upload font files (.woff2 preferred, also .woff, .ttf, .otf). They are stored in <code>fonts/</code>, copied to the built site and loaded from your own domain (no Google request). Then pick them by name under Theme → Fonts. Set the family name and weight for each file; files with the same family name become one family.</p>
-        <div class="dropzone" id="fdz">Drop font files here or <label style="color:var(--accent);cursor:pointer;text-decoration:underline">browse<input type="file" id="fupl" multiple hidden accept=".woff2,.woff,.ttf,.otf"></label></div>
-        ${
-          fonts
-            .map(
-              (
-                f,
-                i,
-              ) => `<div class="kv" style="grid-template-columns:1.2fr 1.2fr 90px 100px 70px 30px"><span title="${h(f.file)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${h(f.file)}</span>
-          <input data-fn="${i}:family" value="${h(f.family)}" placeholder="Family name">
-          <input data-fn="${i}:weight" value="${h(f.weight)}" title="One weight (400) or a range for variable fonts (300 700)" placeholder="400">
-          <select data-fn="${i}:style"><option ${f.style !== 'italic' ? 'selected' : ''}>normal</option><option ${f.style === 'italic' ? 'selected' : ''}>italic</option></select>
-          <label title="Preload this font for faster first paint"><input type="checkbox" data-fn="${i}:preload" ${f.preload ? 'checked' : ''} style="width:auto"> preload</label>
-          <button class="btn small danger" data-fdel="${h(f.file)}">✕</button></div>`,
-            )
-            .join('') || '<div class="empty">No fonts installed.</div>'
-        }`;
-      const up = async (files) => {
-        for (const file of files) {
-          const r = await fetch(`/api/fonts?name=${encodeURIComponent(file.name)}`, {
-            method: 'POST',
-            body: file,
-            headers: { 'X-Kumi-Token': TOKEN },
-          });
-          const d = await r.json();
-          if (!r.ok) toast(d.error || 'Upload failed', true);
-          else S.fontFiles = d.fonts;
-        }
-        for (const f of S.fontFiles) if (!work.settings.fonts.some((x) => x.file === f)) work.settings.fonts.push(guessFont(f));
-        draw();
-      };
-      body.querySelector('#fupl').onchange = (e) => up(e.target.files);
-      const dz = body.querySelector('#fdz');
-      dz.ondragover = (e) => {
-        e.preventDefault();
-        dz.classList.add('over');
-      };
-      dz.ondragleave = () => dz.classList.remove('over');
-      dz.ondrop = (e) => {
-        e.preventDefault();
-        dz.classList.remove('over');
-        up(e.dataTransfer.files);
-      };
-    } else if (tab === 'scripts') {
-      const sn = s.snippets || [];
-      body.innerHTML = `<p class="hint" style="margin-top:0">Tracking and external scripts. Each one can be switched off or deleted on its own. They are added to the built site only, never to the editor preview. If you add analytics, make sure your privacy page says so.</p>
-        ${
-          sn
-            .map(
-              (x, i) => `<div class="snip" style="border:1px solid var(--line);border-radius:6px;padding:10px;margin-bottom:10px">
-          <div class="row2" style="align-items:center;margin-bottom:6px"><label style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" data-sn="${i}:enabled" ${x.enabled !== false ? 'checked' : ''} style="width:auto"> On</label>
-          <input data-sn="${i}:name" value="${h(x.name || '')}" placeholder="Name (e.g. GoatCounter)">
-          <select data-sn="${i}:location" style="width:150px"><option value="head" ${x.location === 'head' ? 'selected' : ''}>In &lt;head&gt;</option><option value="body" ${x.location !== 'head' ? 'selected' : ''}>End of &lt;body&gt;</option></select>
-          <button class="btn small danger" data-sndel="${i}">Delete</button></div>
-          <textarea class="mono" rows="3" data-sn="${i}:code" placeholder="&lt;script …&gt;&lt;/script&gt;">${h(x.code || '')}</textarea></div>`,
-            )
-            .join('') || '<div class="empty">No scripts yet.</div>'
-        }
-        <div class="row2"><button class="btn" data-snadd="blank">+ Custom snippet</button><button class="btn" data-snadd="goatcounter">+ GoatCounter</button><button class="btn" data-snadd="plausible">+ Plausible</button></div>`;
-    } else if (tab === 'vars') {
-      const vars = Object.entries(s.variables || {});
-      body.innerHTML = `<p class="hint" style="margin-top:0">Use <code>{{name}}</code> in any text, link or title field. Built in: <code>{{year}}</code>, <code>{{site.title}}</code>, <code>{{page.title}}</code>.</p>
-        <div id="kvs">${vars.map(([k, v], i) => `<div class="kv"><input data-vk="${i}" value="${h(k)}" placeholder="name"><input data-vv="${i}" value="${h(v)}" placeholder="value"><button class="btn small" data-vdel="${i}">✕</button></div>`).join('')}</div>
-        <button class="btn" id="addVar">+ Add variable</button>`;
-    } else if (tab === 'theme') {
-      const th = s.theme || (s.theme = {});
-      const families = [...new Set((s.fonts || []).map((f) => f.family))];
-      body.innerHTML = `<datalist id="fontstacks">${families.map((f) => `<option value="&quot;${h(f)}&quot;, sans-serif">${h(f)}</option>`).join('')}<option value="Georgia, 'Times New Roman', serif">Georgia (system serif)</option><option value="ui-monospace, Menlo, Consolas, monospace">System monospace</option></datalist><p class="hint" style="margin-top:0">UIkit Less variables. Leave blank to keep the UIkit default. Values can reference other variables (e.g. <code>@global-primary-background</code>).</p>
-        ${S.themeGroups.map((g) => `<div class="group-title">${h(g.group)}</div>${g.vars.map(([name, label, type, dflt]) => `<div class="theme-row"><div class="nm">${h(label)}<small>${h(name)}</small></div><div class="row2">${type === 'color' ? `<input type="color" data-tc="${h(name)}" value="${/^#[0-9a-f]{6}$/i.test(th[name] || dflt) ? th[name] || dflt : '#ffffff'}">` : ''}<input data-t="${h(name)}" value="${h(th[name] || '')}" placeholder="${h(dflt)}" ${type === 'font' ? 'list="fontstacks"' : ''}></div></div>`).join('')}`).join('')}
-        <div class="group-title">Other variables</div><textarea class="mono" rows="4" id="extraVars" placeholder="@card-title-font-size: 1.5rem;">${h(
-          Object.entries(th)
-            .filter(([k]) => !S.themeGroups.some((g) => g.vars.some((v) => v[0] === k)))
-            .map(([k, v]) => `${k}: ${v};`)
-            .join('\n'),
-        )}</textarea>
-        <div class="group-title">Custom Less (added after UIkit — hooks, extra rules)</div><textarea class="mono" rows="8" data-s="customLess">${h(s.customLess || '')}</textarea><div class="err" id="lessErr"></div>`;
-    } else if (tab === 'media') {
-      body.innerHTML = `<div class="mg-wrap">${mediaGrid(false)}</div>`;
-      wireMedia(body, null);
-    }
+    body.innerHTML = renderSection(tab, {
+      s,
+      S,
+      h,
+      mediaHtml: tab === 'media' ? `<div class="mg-wrap">${mediaGrid(false)}</div>` : '',
+    });
+    if (tab === 'media') wireMedia(body, null);
+    if (tab === 'fonts') wireFonts();
+    syncDeps();
+    body.scrollTop = 0;
+  };
+  // Options that only matter when another switch is on are greyed out while it is off
+  const syncDeps = () =>
+    body.querySelectorAll('[data-dep]').forEach((el) => {
+      const on = body.querySelector(`[data-sc="${el.dataset.dep}"]`)?.checked !== false;
+      el.classList.toggle('off', !on);
+      el.querySelectorAll('input,select,button,textarea').forEach((x) => {
+        if (x.dataset.sc !== el.dataset.dep) x.disabled = !on;
+      });
+    });
+  const wireFonts = () => {
+    const up = async (files) => {
+      for (const file of files) {
+        const r = await fetch(`/api/fonts?name=${encodeURIComponent(file.name)}`, {
+          method: 'POST',
+          body: file,
+          headers: { 'X-Kumi-Token': TOKEN },
+        });
+        const d = await r.json();
+        if (!r.ok) toast(d.error || 'Upload failed', true);
+        else S.fontFiles = d.fonts;
+      }
+      for (const f of S.fontFiles) if (!work.settings.fonts.some((x) => x.file === f)) work.settings.fonts.push(guessFont(f));
+      draw();
+    };
+    body.querySelector('#fupl').onchange = (e) => up(e.target.files);
+    const dz = body.querySelector('#fdz');
+    dz.ondragover = (e) => {
+      e.preventDefault();
+      dz.classList.add('over');
+    };
+    dz.ondragleave = () => dz.classList.remove('over');
+    dz.ondrop = (e) => {
+      e.preventDefault();
+      dz.classList.remove('over');
+      up(e.dataTransfer.files);
+    };
   };
   draw();
 
   m.onclick = async (e) => {
+    const pm = e.target.closest('[data-pm]');
+    if (pm) return pickMethod(body, pm);
     if (e.target.closest('[data-a="testconn"]') && pub.site) return checkConnection(body, api, pub.site.id);
     if (e.target.closest('[data-pickout]')) {
       const r = await api('/api/pick-folder', { method: 'POST', body: JSON.stringify({ prompt: 'Choose the output folder' }) });
@@ -2709,7 +2609,10 @@ function openSettings(tab = 'site') {
       if (o) o.textContent = t.value;
     }
     if (t.dataset.s) s[t.dataset.s] = t.value;
-    if (t.dataset.sc) s[t.dataset.sc] = t.checked;
+    if (t.dataset.sc) {
+      s[t.dataset.sc] = t.checked;
+      syncDeps();
+    }
     if (t.dataset.vk != null || t.dataset.vv != null) {
       const rows = [...body.querySelectorAll('.kv')];
       s.variables = {};

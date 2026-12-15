@@ -1,0 +1,556 @@
+// Site settings window: the side list of sections and the HTML of each one.
+// Every control keeps its data-s / data-sc / data-sp / data-sn / data-fn attribute, so the saving code in app.js is unchanged.
+
+const I = {
+  sliders: '<path d="M2 4.5h7M12 4.5h2M2 11.5h2M7 11.5h7"/><circle cx="10.5" cy="4.5" r="1.5"/><circle cx="5.5" cy="11.5" r="1.5"/>',
+  sitemap:
+    '<rect x="6" y="2" width="4" height="3" rx=".6"/><rect x="1.5" y="11" width="4" height="3" rx=".6"/><rect x="10.5" y="11" width="4" height="3" rx=".6"/><path d="M8 5v3M3.5 11V8h9v3"/>',
+  share:
+    '<circle cx="4" cy="8" r="1.6"/><circle cx="12" cy="3.5" r="1.6"/><circle cx="12" cy="12.5" r="1.6"/><path d="M5.5 7.2l5-2.9M5.5 8.8l5 2.9"/>',
+  bolt: '<path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z"/>',
+  cloud: '<path d="M4.8 11.5a3.1 3.1 0 01-.2-6.2 4 4 0 017.7 1.1 2.6 2.6 0 01-.5 5.1M8 14V8M5.8 10L8 7.8 10.2 10"/>',
+  server:
+    '<rect x="2" y="2.5" width="12" height="4.5" rx="1"/><rect x="2" y="9" width="12" height="4.5" rx="1"/><path d="M4.5 4.75h.01M4.5 11.25h.01"/>',
+  type: '<path d="M3 4.5V3h10v1.5M8 3v10M6 13h4"/>',
+  braces:
+    '<path d="M6 2.5c-1.5 0-2 .6-2 2v2c0 .8-.5 1.5-1.5 1.5.9 0 1.5.7 1.5 1.5v2c0 1.4.5 2 2 2M10 2.5c1.5 0 2 .6 2 2v2c0 .8.5 1.5 1.5 1.5-1 0-1.5.7-1.5 1.5v2c0 1.4-.5 2-2 2"/>',
+  code: '<path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5M9 3l-2 10"/>',
+  image: '<rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="5.5" cy="6.5" r="1"/><path d="M2.5 12l3.5-3.5 2.5 2.5 2-2 3 3"/>',
+  table: '<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2 6.5h12M2 10h12M6.5 3v10"/>',
+  shield: '<path d="M8 1.5l5 2v4c0 3-2 5.2-5 7-3-1.8-5-4-5-7v-4z"/><path d="M6 8l1.5 1.5L10.5 6.5"/>',
+  file: '<path d="M4 1.5h5l3.5 3.5v9.5H4zM9 1.5V5h3.5M6.5 8.5L5.5 10l1 1.5M9.5 8.5l1 1.5-1 1.5"/>',
+  folder: '<path d="M1.5 4.5v8.5h13V5.5H8L6.5 3.5h-5z"/>',
+  id: '<rect x="2" y="3.5" width="12" height="9" rx="1.5"/><circle cx="6" cy="8" r="1.5"/><path d="M9.5 7h3M9.5 9.5h2"/>',
+  sun: '<circle cx="8" cy="8" r="3"/><path d="M8 1.5V3M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M12.6 3.4l-1 1M4.4 11.6l-1 1"/>',
+  spell: '<path d="M2 11l3-8 3 8M3 8.5h4M10 9l2 2 3-4"/>',
+  arrow: '<path d="M2 8h10M9 4.5L12.5 8 9 11.5"/>',
+  home: '<path d="M2 7.5L8 2.5l6 5M3.5 6.5V13h9V6.5"/>',
+  search: '<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/>',
+  globe: '<circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 1.8 3 3.8 3 6s-1 4.2-3 6c-2-1.8-3-3.8-3-6s1-4.2 3-6z"/>',
+  link: '<path d="M6.5 9.5a2.5 2.5 0 003.5 0l2.5-2.5a2.5 2.5 0 00-3.5-3.5L8 4.5M9.5 6.5a2.5 2.5 0 00-3.5 0L3.5 9a2.5 2.5 0 003.5 3.5L8 11.5"/>',
+  lock: '<rect x="3.5" y="7" width="9" height="6.5" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/>',
+  plug: '<path d="M6 2v3M10 2v3M4.5 5h7v2.5a3.5 3.5 0 01-7 0zM8 11v3"/>',
+  trash: '<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/>',
+  chart: '<path d="M2.5 13.5h11M4.5 13V8M8 13V4M11.5 13V9.5"/>',
+  tag: '<path d="M2 8.5V2.5h6l6 6-6 6z"/><circle cx="5" cy="5.5" r="1"/>',
+  plus: '<path d="M8 3v10M3 8h10"/>',
+  circle: '<circle cx="8" cy="8" r="5.5" stroke-dasharray="2 2"/>',
+  git: '<circle cx="4.5" cy="4" r="1.6"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="11.5" cy="6.5" r="1.6"/><path d="M4.5 5.6v4.8M11.5 8.1c0 2-2 2.4-5.4 3"/>',
+};
+export const icon = (k, size = 16) =>
+  `<svg viewBox="0 0 16 16" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k] || ''}</svg>`;
+
+// The side list. [id, label, icon]
+export const GROUPS = [
+  {
+    title: '',
+    items: [
+      ['general', 'General', 'sliders'],
+      ['pages', 'Pages and addresses', 'sitemap'],
+      ['search', 'Search and sharing', 'share'],
+      ['performance', 'Performance', 'bolt'],
+    ],
+  },
+  {
+    title: 'Publishing',
+    items: [
+      ['publishing', 'Publishing', 'cloud'],
+      ['server', 'Server', 'server'],
+    ],
+  },
+  {
+    title: 'Design and code',
+    items: [
+      ['fonts', 'Fonts', 'type'],
+      ['tokens', 'Tokens', 'braces'],
+      ['code', 'Code', 'code'],
+      ['media', 'Media', 'image'],
+      ['data', 'Data', 'table'],
+    ],
+  },
+];
+export const SECTION_IDS = GROUPS.flatMap((g) => g.items.map((i) => i[0]));
+// Old tab names, so every link into the window (Preflight, the audits, Manage sites) still lands in the right place
+export const ALIAS = { site: 'general', seo: 'search', vars: 'tokens', scripts: 'code', theme: 'tokens' };
+export const sectionId = (t) => (SECTION_IDS.includes(t) ? t : ALIAS[t] || 'general');
+
+export const navHtml = (active) =>
+  GROUPS.map(
+    (g) =>
+      `${g.title ? `<div class="sgh">${g.title}</div>` : ''}${g.items
+        .map(
+          ([id, label, ic]) =>
+            `<button type="button" data-st="${id}" class="${id === active ? 'on' : ''}">${icon(ic, 17)}<span>${label}</span></button>`,
+        )
+        .join('')}`,
+  ).join('');
+
+// ── building blocks ──
+const card = ({ ic, title, desc = '', right = '', body, cls = '' }) =>
+  `<section class="scard ${cls}"><header><span class="ic">${icon(ic)}</span><div class="tt"><h4>${title}</h4>${desc ? `<p>${desc}</p>` : ''}</div>${right ? `<div class="rt">${right}</div>` : ''}</header><div class="scb">${body}</div></section>`;
+const fold = ({ ic, title, desc = '', body, open = false }) =>
+  `<details class="scard fold" ${open ? 'open' : ''}><summary><span class="ic">${icon(ic)}</span><div class="tt"><h4>${title}</h4>${desc ? `<p>${desc}</p>` : ''}</div><span class="chev"></span></summary><div class="scb">${body}</div></details>`;
+const sw = (key, on) => `<input type="checkbox" class="switch" data-sc="${key}" ${on ? 'checked' : ''}>`;
+// a setting row: title and explanation on the left, the control on the right
+const opt = (title, desc, control, dep = '') =>
+  `<div class="sopt" ${dep ? `data-dep="${dep}"` : ''}><div class="st"><b>${title}</b>${desc ? `<small>${desc}</small>` : ''}</div>${control}</div>`;
+const field = (label, control, hint = '') =>
+  `<div class="field"><label class="lbl">${label}</label>${control}${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
+const cols = (...x) => `<div class="scols">${x.join('')}</div>`;
+const sel = (key, options, cur, h) =>
+  `<select data-s="${key}">${options.map(([v, l]) => `<option value="${h(v)}" ${v === cur ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+const pick = (key, s, ph, h) =>
+  `<div class="row2">${s[key] ? `<img class="thumb" src="/${h(String(s[key]).replace(/^\//, ''))}" alt="">` : ''}<input data-s="${key}" value="${h(s[key] || '')}" placeholder="${ph}"><button class="btn small" type="button" data-spick="${key}">Choose…</button></div>`;
+
+// ── sections ──
+const SECTIONS = {
+  general({ s, h }) {
+    const lu = ['text', 'hover'].includes(s.linkUnderline) ? s.linkUnderline : 'always';
+    return `
+    <h3 class="sh">General</h3><p class="slead">The basics: what your site is called, how it looks, and how it is recognised.</p>
+    ${card({
+      ic: 'id',
+      title: 'Your site',
+      body: cols(
+        field('Site title', `<input data-s="title" value="${h(s.title)}">`, 'Also the name shown for this site in the sites menu.'),
+        field('Language', `<input data-s="lang" value="${h(s.lang)}">`, 'A code such as en or fr.'),
+      ),
+    })}
+    ${card({
+      ic: 'image',
+      title: 'Identity',
+      desc: 'How your site is recognised: in the header, in browser tabs and on phones.',
+      body: [
+        field(
+          'Site logo',
+          pick('logo', s, 'media/logo.svg', h),
+          'Used by every <b>Logo</b> element (for example in the header). Put the file in <code>media/</code>. SVG or PNG.',
+        ),
+        field(
+          'Favicon',
+          pick('favicon', s, 'media/favicon.png', h),
+          'Point this at one square PNG (512×512 or larger) in <code>media/</code> and the build makes the .ico, 32/192/512 px and Apple touch icons and adds the tags. Any other file (svg, ico) is linked as-is.',
+        ),
+        `<details class="inner"><summary>Favicon options</summary>${cols(
+          field(
+            'Background',
+            `<input data-s="faviconBg" value="${h(s.faviconBg || '')}" placeholder="#20202b (blank keeps transparency)">`,
+          ),
+          field(
+            'Padding (%)',
+            `<input data-s="faviconPad" type="number" min="0" max="30" value="${h(s.faviconPad || '')}" placeholder="0">`,
+            'Margin around the artwork. The Apple touch icon is always opaque (white if no background is set).',
+          ),
+        )}</details>`,
+        field(
+          'Browser theme color',
+          `<input data-s="themeColor" value="${h(s.themeColor || '')}" placeholder="#8c2f3a">`,
+          'Colors the address bar on phones. Optional.',
+        ),
+      ].join(''),
+    })}
+    ${card({
+      ic: 'sun',
+      title: 'Look',
+      body:
+        field(
+          'Mode',
+          sel(
+            'mode',
+            [
+              ['light', 'Light'],
+              ['dark', 'Dark (whole site inverse; set colors under Theme → Dark mode colors)'],
+            ],
+            s.mode === 'dark' ? 'dark' : 'light',
+            h,
+          ),
+        ) +
+        field(
+          'Link underlines (links inside content)',
+          sel(
+            'linkUnderline',
+            [
+              ['always', 'Always underlined'],
+              ['text', 'Underlined in paragraphs; in lists and tables on hover and keyboard focus'],
+              ['hover', 'On hover and keyboard focus only'],
+            ],
+            lu,
+            h,
+          ),
+          'Links inside a sentence must not rely on color alone (WCAG 1.4.1). Keep them underlined, or give them at least 3:1 contrast against the surrounding text. Lists of links such as a menu do not need an underline. Links with a class (buttons, the top menu) are not affected.',
+        ) +
+        opt(
+          'Smooth scrolling',
+          'Links to a spot on the same page (<code>#anchor</code>) glide instead of jumping. Respects the visitor’s reduced-motion setting.',
+          sw('smoothScroll', s.smoothScroll !== false),
+        ),
+    })}
+    ${fold({
+      ic: 'spell',
+      title: 'Spelling',
+      desc: 'Words the spell check accepts.',
+      body: field(
+        'Accepted words',
+        `<textarea data-s="spellIgnore" rows="3" placeholder="One word per line">${h(s.spellIgnore || '')}</textarea>`,
+        'Names and terms that are spelled right but aren’t in the dictionary. Used by Preflight. The site title and page titles are accepted automatically.',
+      ),
+      open: !!(s.spellIgnore || '').trim(),
+    })}`;
+  },
+
+  pages({ s, S, h }) {
+    const pages = S.pages || [];
+    const http = /^http:\/\//i.test(s.siteUrl || '');
+    return `
+    <h3 class="sh">Pages and addresses</h3><p class="slead">Where your site lives, which pages are special, and how page addresses look.</p>
+    ${card({
+      ic: 'globe',
+      title: 'Site address',
+      desc: 'The public address once it is published. Used for the sitemap, canonical links, share images and the Live Site Audit.',
+      body: field(
+        'Address',
+        `<input data-s="siteUrl" value="${h(s.siteUrl || '')}" placeholder="https://www.example.com">`,
+        http
+          ? '<b>This starts with http.</b> Browsers mark such sites “not secure”. Use https:// if your host offers it.'
+          : 'Include <code>https://</code>.',
+      ),
+    })}
+    ${card({
+      ic: 'home',
+      title: 'Special pages',
+      body: cols(
+        field(
+          'Home page',
+          `<select data-sp="home">${pages.map((x) => `<option value="${h(x.slug)}" ${x.slug === 'index' ? 'selected' : ''}>${h(x.title)}</option>`).join('')}</select>`,
+          'The page visitors see first. The same choice is Page settings → Page type.',
+        ),
+        field(
+          '404 page',
+          `<select data-sp="404"><option value="">None</option>${pages.map((x) => `<option value="${h(x.slug)}" ${x.slug === '404' ? 'selected' : ''}>${h(x.title)}</option>`).join('')}</select>`,
+          'Shown when an address doesn’t exist (built as 404.html).',
+        ),
+      ),
+    })}
+    ${card({
+      ic: 'link',
+      title: 'Page addresses',
+      body:
+        field(
+          'File style',
+          sel(
+            'urlStyle',
+            [
+              ['folders', 'Folders — about/index.html'],
+              ['flat', 'Flat files — about.html'],
+            ],
+            s.urlStyle === 'flat' ? 'flat' : 'folders',
+            h,
+          ),
+        ) +
+        opt(
+          'Pretty URLs',
+          'Link to <code>/about/</code> instead of <code>about/index.html</code>. Needs a web server, so it won’t work opened from a folder.',
+          sw('prettyUrls', !!s.prettyUrls),
+        ),
+    })}
+    ${fold({
+      ic: 'arrow',
+      title: 'Redirects',
+      desc: s.redirects?.trim() ? `${s.redirects.trim().split('\n').length} set.` : 'Send old addresses to new pages.',
+      open: !!s.redirects?.trim(),
+      body: field(
+        'One per line',
+        `<textarea class="mono" rows="5" data-s="redirects" placeholder="/old-page /new-page&#10;/blog https://example.com/news">${h(s.redirects || '')}</textarea>`,
+        'Old address, a space, then the page or full address it should go to. Kumi writes a small forwarding page at the old address, plus a <code>_redirects</code> file for hosts that read one.',
+      ),
+    })}
+    ${fold({
+      ic: 'folder',
+      title: 'Opening from a folder (local run)',
+      desc: s.localRun ? 'On.' : 'For sites people double-click instead of hosting. Off.',
+      open: !!s.localRun,
+      body:
+        opt(
+          'Local run structure',
+          'For a site people open straight from a folder, drive or share, with no web server. The build is the home page plus a “content” folder for every other page and a “site-assets” folder for scripts, styles, fonts and media. Not for a site you publish online.',
+          sw('localRun', !!s.localRun),
+        ) +
+        field(
+          `Home page file name ${s.localRun ? '' : '(optional)'}`,
+          `<input data-s="homeFile" value="${h(s.homeFile || '')}" placeholder="${s.localRun ? 'Start_Here' : 'index'}">`,
+          'For example “Start Here” or “Double Click First”. Spaces become underscores in the file name (Start_Here.html). Leave empty for a normal website: web servers look for index.html.',
+        ),
+    })}`;
+  },
+
+  search({ s, h }) {
+    const ldOpts = [
+      ['', 'Nothing (no structured data)'],
+      ['Organization', 'An organization or company'],
+      ['Person', 'A person'],
+      ['LocalBusiness', 'A local business (shop, studio, office)'],
+    ];
+    return `
+    <h3 class="sh">Search and sharing</h3><p class="slead">How your site looks in search results and when someone shares a link.</p>
+    ${card({
+      ic: 'share',
+      title: 'Sharing',
+      desc: 'Used when a page has no share image of its own.',
+      body: field(
+        'Default share image',
+        pick('shareImage', s, 'media/share.jpg', h),
+        'Shown when any page is shared and has no image of its own. About 1200 × 630 px, in <code>media/</code>.',
+      ),
+    })}
+    ${card({
+      ic: 'search',
+      title: 'Search engines',
+      body:
+        opt(
+          'Hide this whole site from search',
+          'Asks search engines not to list any page. Good while the site is being built.',
+          sw('noindexSite', !!s.noindexSite),
+        ) +
+        opt(
+          'Write sitemap.xml and robots.txt',
+          'Helps search engines find your pages. Written when you build.',
+          sw('seoFiles', s.seoFiles !== false),
+        ),
+    })}
+    ${fold({
+      ic: 'id',
+      title: 'About you or your business',
+      desc: s.ldType ? 'Structured data is on.' : 'Structured data. Not set.',
+      open: !!s.ldType,
+      body: [
+        field(
+          'This site belongs to',
+          `<select data-s="ldType">${ldOpts.map(([v, l]) => `<option value="${v}" ${(s.ldType || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`,
+          'Written on the home page; other pages get a breadcrumb. Needs the site address (Pages and addresses).',
+        ),
+        field('Name (empty uses the site title)', `<input data-s="ldName" value="${h(s.ldName || '')}">`),
+        cols(
+          field('Phone', `<input data-s="ldPhone" value="${h(s.ldPhone || '')}">`),
+          field('Email', `<input data-s="ldEmail" value="${h(s.ldEmail || '')}">`),
+        ),
+        field(
+          'Address (one line)',
+          `<input data-s="ldAddress" value="${h(s.ldAddress || '')}" placeholder="12 Main Street, Springfield, OR 97477">`,
+        ),
+        field(
+          'Profiles elsewhere (one address per line)',
+          `<textarea class="mono" rows="3" data-s="ldSameAs" placeholder="https://github.com/you&#10;https://www.linkedin.com/in/you">${h(s.ldSameAs || '')}</textarea>`,
+        ),
+      ].join(''),
+    })}`;
+  },
+
+  performance({ s, h }) {
+    return `
+    <h3 class="sh">Performance</h3><p class="slead">Applied when you build. Your original files are never changed. The defaults suit most sites.</p>
+    ${card({
+      ic: 'code',
+      title: 'Code',
+      body:
+        opt(
+          'Optimise the built site',
+          'Combines and shrinks CSS and scripts into a few cached files, and trims the HTML.',
+          sw('optimize', s.optimize !== false),
+        ) +
+        opt(
+          'Remove UIkit styles the site never uses',
+          'A smaller stylesheet. Only styles for UIkit classes that appear nowhere in your pages, scripts or own CSS, and that UIkit’s script can’t add itself. If a class is made up by your own script in a way Kumi can’t see, switch this off.',
+          sw('purgeCss', s.purgeCss !== false),
+        ) +
+        opt(
+          'Include only the UIkit scripts and icons the pages use',
+          'A page with none gets no UIkit script. Kept in full automatically if your own scripts mention UIkit.',
+          sw('trimUikit', s.trimUikit !== false),
+        ),
+    })}
+    ${card({
+      ic: 'image',
+      title: 'Images',
+      desc: 'Your original files are never changed.',
+      body: [
+        opt(
+          'Compress and resize images',
+          'Each picture ships at the size it is shown, never larger than the maximum width.',
+          sw('imgCompress', s.imgCompress !== false),
+        ),
+        `<div class="sdep" data-dep="imgCompress">`,
+        field(
+          `<span>Quality: <b id="imgqv">${h(s.imgQuality || 80)}</b></span>`,
+          `<input type="range" min="40" max="100" step="1" data-s="imgQuality" value="${h(s.imgQuality || 80)}">`,
+          '80 is a good balance. Below 70 shows softness on photos; above 90 mostly adds file size.',
+        ),
+        field(
+          'Maximum width (px)',
+          `<input data-s="imgMaxWidth" type="number" min="400" max="8000" value="${h(s.imgMaxWidth || 2000)}">`,
+          'Applies to full-width and background pictures, and anything without a set width.',
+        ),
+        opt(
+          'Use WebP',
+          'About 30% smaller than JPEG; all current browsers show it. Off keeps JPEG as JPEG and PNG as PNG.',
+          sw('imgWebp', s.imgWebp !== false),
+        ),
+        opt('Retina (2×) copy', 'Added when the original is big enough.', sw('imgRetina', s.imgRetina !== false)),
+        `<div class="field"><button class="btn small" type="button" data-estall>Estimate all images</button> <span class="hint" id="estallout"></span></div>`,
+        `</div>`,
+        opt(
+          'Speed fixes for pictures',
+          'Adds missing sizes so the page doesn’t jump, loads the top picture first, and waits to load the others until they’re near the screen. A hero picture set as a section background is preloaded. Changes only the built copy.',
+          sw('speedFixes', s.speedFixes !== false),
+        ),
+        opt(
+          'Leave out unused media',
+          'Files in <code>media/</code> that no page uses are not copied to the built site.',
+          sw('pruneMedia', s.pruneMedia !== false),
+        ),
+      ].join(''),
+    })}
+    ${fold({
+      ic: 'globe',
+      title: 'External hosts',
+      desc: s.externalOk?.trim() ? 'Hosts the build may load files from.' : 'Hosts the build may load files from. None allowed.',
+      open: !!s.externalOk?.trim(),
+      body: field(
+        'Allowed hosts',
+        `<input data-s="externalOk" value="${h(s.externalOk || '')}" placeholder="gc.zgo.at, www.youtube-nocookie.com">`,
+        'Everything is served from your own site. If the build finds a script, style, image or frame loaded from another host, it warns you, unless the host is listed here.',
+      ),
+    })}`;
+  },
+
+  server({ s }) {
+    return `
+    <h3 class="sh">Server</h3><p class="slead">Rules your web host applies to every visitor. Kumi writes them into files when you build.</p>
+    ${card({
+      ic: 'shield',
+      title: 'Security headers',
+      desc: 'Quiet protections sent with every page.',
+      body: opt(
+        'Write security headers <span class="badge">Recommended</span>',
+        'Stops browsers guessing file types, limits what is sent to other sites, and stops other sites framing yours. Saved as <code>_headers</code> (Netlify, Cloudflare Pages) and in <code>.htaccess</code> when that is switched on below.',
+        sw('securityHeaders', s.securityHeaders !== false),
+      ),
+    })}
+    ${card({
+      ic: 'file',
+      title: 'Apache rules (.htaccess)',
+      desc: 'For Apache and FTP hosts. GitHub Pages ignores it.',
+      body: opt(
+        'Write an .htaccess file',
+        'Turns on compression and long cache times, hides folder listings, and blocks hidden files and leftovers such as .bak and .sql.',
+        sw('htaccess', !!s.htaccess),
+      ),
+    })}`;
+  },
+
+  fonts({ s, h }) {
+    const fonts = s.fonts || [];
+    const rows = fonts
+      .map(
+        (
+          f,
+          i,
+        ) => `<div class="frow"><div class="fnm"><span class="aa" style="font-family:'${h(f.family)}',system-ui;${f.style === 'italic' ? 'font-style:italic;' : ''}font-weight:${h(String(f.weight).split(' ')[0] || 400)}">Aa</span><span class="ff" title="${h(f.file)}">${h(f.file)}</span></div>
+          <input data-fn="${i}:family" value="${h(f.family)}" placeholder="Family name">
+          <input data-fn="${i}:weight" value="${h(f.weight)}" title="One weight (400) or a range for variable fonts (300 700)" placeholder="400">
+          <select data-fn="${i}:style"><option ${f.style !== 'italic' ? 'selected' : ''}>normal</option><option ${f.style === 'italic' ? 'selected' : ''}>italic</option></select>
+          <label class="pre" title="Preload this font for faster first paint"><input type="checkbox" class="switch" data-fn="${i}:preload" ${f.preload ? 'checked' : ''}> preload</label>
+          <button class="btn small danger" data-fdel="${h(f.file)}" title="Delete this font file">✕</button></div>`,
+      )
+      .join('');
+    const fams = new Set(fonts.map((f) => f.family));
+    return `
+    <h3 class="sh">Fonts</h3><p class="slead">Fonts load from your own site, so visitors never make a request to Google. Pick them by name in the Style tab of the editor.</p>
+    ${card({
+      ic: 'type',
+      title: 'Your fonts',
+      desc: fonts.length
+        ? `${fonts.length} file${fonts.length === 1 ? '' : 's'}, ${fams.size} ${fams.size === 1 ? 'family' : 'families'}`
+        : 'No font files yet.',
+      body: `<div class="dropzone" id="fdz">Drop font files here or <label style="color:var(--accent);cursor:pointer;text-decoration:underline">browse<input type="file" id="fupl" multiple hidden accept=".woff2,.woff,.ttf,.otf"></label><div class="hint" style="margin-top:4px">.woff2 is best; .woff, .ttf and .otf also work. Files with the same family name become one family.</div></div>
+        ${fonts.length ? `<div class="frow fhead"><span>File</span><span>Family name</span><span>Weight</span><span>Style</span><span></span><span></span></div>${rows}` : ''}`,
+    })}`;
+  },
+
+  tokens({ s, h }) {
+    const vars = Object.entries(s.variables || {});
+    const built = [
+      ['year', String(new Date().getFullYear())],
+      ['site.title', s.title || ''],
+      ['page.title', 'The page’s own title'],
+    ];
+    return `
+    <h3 class="sh">Tokens</h3><p class="slead">Write <code>{{name}}</code> in any text, link or title field and Kumi fills in the value when it builds.</p>
+    ${card({
+      ic: 'braces',
+      title: 'Your tokens',
+      desc: 'Change a value here and every page that uses it updates.',
+      right: '<button class="btn small" id="addVar" type="button">+ Add token</button>',
+      body: `<div id="kvs">${vars.map(([k, v], i) => `<div class="kv"><input data-vk="${i}" value="${h(k)}" placeholder="name"><input data-vv="${i}" value="${h(v)}" placeholder="value"><button class="btn small" data-vdel="${i}" title="Delete">✕</button></div>`).join('') || '<div class="empty">No tokens yet.</div>'}</div>`,
+    })}
+    ${card({
+      ic: 'lock',
+      title: 'Built in',
+      desc: 'Always available. Can’t be changed here.',
+      body: built.map(([k, v]) => `<div class="tkrow"><code>{{${k}}}</code><span>${h(v)}</span></div>`).join(''),
+    })}`;
+  },
+
+  code({ s, h }) {
+    const sn = s.snippets || [];
+    return `
+    <h3 class="sh">Code</h3><p class="slead">Scripts and snippets added to the built site: analytics, chat widgets, verification tags.</p>
+    <div class="snote">These are added to the built site only, never to the editor preview. If you add analytics, say so on your privacy page.</div>
+    ${
+      sn
+        .map(
+          (x, i) => `<section class="scard snip ${x.enabled === false ? 'dim' : ''}"><header><span class="ic">${icon('code')}</span>
+            <div class="tt"><input data-sn="${i}:name" value="${h(x.name || '')}" placeholder="Name (e.g. GoatCounter)"></div>
+            <div class="rt"><select data-sn="${i}:location" title="Where it is added"><option value="head" ${x.location === 'head' ? 'selected' : ''}>In &lt;head&gt;</option><option value="body" ${x.location !== 'head' ? 'selected' : ''}>End of &lt;body&gt;</option></select>
+            <input type="checkbox" class="switch" data-sn="${i}:enabled" ${x.enabled !== false ? 'checked' : ''} title="On or off">
+            <button class="btn small danger" data-sndel="${i}" title="Delete this snippet">✕</button></div></header>
+            <div class="scb"><textarea class="mono" rows="3" data-sn="${i}:code" placeholder="&lt;script …&gt;&lt;/script&gt;">${h(x.code || '')}</textarea></div></section>`,
+        )
+        .join('') || '<div class="empty">No snippets yet.</div>'
+    }
+    <div class="sadd"><button class="btn primary" data-snadd="blank">${icon('plus', 14)} Custom snippet</button><button class="btn" data-snadd="goatcounter">GoatCounter</button><button class="btn" data-snadd="plausible">Plausible</button></div>`;
+  },
+
+  media({ s, h, mediaHtml }) {
+    return `
+    <h3 class="sh">Media</h3><p class="slead">Pictures and files for your pages, plus a free image search.</p>
+    ${card({ ic: 'image', title: 'Media library', body: mediaHtml })}
+    ${card({
+      ic: 'sliders',
+      title: 'Free images and credits',
+      body:
+        opt(
+          'Free image search',
+          'In the media browser. Searches go to openverse.org. Only images free to use, including on commercial sites.',
+          sw('freeImages', s.freeImages !== false),
+        ) +
+        field(
+          'Photo credit style',
+          sel(
+            'creditStyle',
+            [
+              ['caption', 'Caption below the image'],
+              ['corner', 'Small box in the bottom right corner'],
+            ],
+            s.creditStyle === 'corner' ? 'corner' : 'caption',
+            h,
+          ),
+          'For free images whose license asks for a credit. Each image can override this.',
+        ),
+    })}`;
+  },
+};
+
+export function renderSection(id, ctx) {
+  return `<div class="sin">${SECTIONS[id]?.(ctx) || ''}</div>`;
+}
+export { card, fold, field, opt, sw, cols };

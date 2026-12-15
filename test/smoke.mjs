@@ -1099,5 +1099,81 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
 }
 
 fs.rmSync(tmp, { recursive: true, force: true });
+// Site settings window: old tab names still land in the right section, and every section draws from a bare settings object
+{
+  const SS = await import(pathToFileURL(path.join(ROOT, 'editor/settings-sections.js')));
+  const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  ok(
+    'settings window: old tab names map to the new sections',
+    SS.sectionId('site') === 'general' &&
+      SS.sectionId('seo') === 'search' &&
+      SS.sectionId('scripts') === 'code' &&
+      SS.sectionId('vars') === 'tokens' &&
+      SS.sectionId('publishing') === 'publishing' &&
+      SS.sectionId('nonsense') === 'general',
+  );
+  const drawn = SS.SECTION_IDS.filter((id) => !['publishing', 'data'].includes(id)).map((id) => [
+    id,
+    SS.renderSection(id, {
+      s: { title: 'T', lang: 'en', fonts: [], snippets: [], variables: {} },
+      S: { pages: [{ slug: 'index', title: 'Home' }] },
+      h: esc,
+      mediaHtml: '<i></i>',
+    }),
+  ]);
+  ok(
+    'settings window: every section draws with a bare settings object',
+    drawn.every(([, html]) => html.length > 200),
+    drawn.find(([, x]) => x.length <= 200)?.[0],
+  );
+  // every saved setting the old window edited is still editable somewhere
+  const all = drawn.map(([, x]) => x).join('\n');
+  const keys = [
+    'title',
+    'lang',
+    'mode',
+    'linkUnderline',
+    'spellIgnore',
+    'logo',
+    'favicon',
+    'faviconBg',
+    'faviconPad',
+    'themeColor',
+    'smoothScroll',
+    'siteUrl',
+    'urlStyle',
+    'prettyUrls',
+    'redirects',
+    'localRun',
+    'homeFile',
+    'shareImage',
+    'noindexSite',
+    'seoFiles',
+    'securityHeaders',
+    'htaccess',
+    'ldType',
+    'ldName',
+    'ldPhone',
+    'ldEmail',
+    'ldAddress',
+    'ldSameAs',
+    'optimize',
+    'speedFixes',
+    'purgeCss',
+    'trimUikit',
+    'imgCompress',
+    'imgQuality',
+    'imgWebp',
+    'imgRetina',
+    'imgMaxWidth',
+    'freeImages',
+    'creditStyle',
+    'pruneMedia',
+    'externalOk',
+  ];
+  const lost = keys.filter((k) => !new RegExp(`data-(s|sc)="${k}"`).test(all));
+  ok('settings window: no setting was lost in the move', lost.length === 0, lost.join(', '));
+}
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

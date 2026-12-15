@@ -1,23 +1,81 @@
 // The "how this site goes online" fields, shared by Site settings → Publishing.
 // The values live in Kumi's own site list (not in the site's files), so they are read and saved separately from the other settings.
+import { card, opt, icon } from '/editor/settings-sections.js';
+const METHODS = [
+  ['none', 'Not set up', 'circle'],
+  ['git', 'GitHub / git', 'git'],
+  ['sftp', 'SFTP', 'lock'],
+  ['ftp', 'FTP / FTPS', 'server'],
+  ['zip', 'Zip file', 'file'],
+];
 export function publishFieldsHtml(p, h) {
   p = p || { method: 'none' };
-  const opt = (v, t) => `<option value="${v}" ${p.method === v ? 'selected' : ''}>${t}</option>`;
-  return `<div class="field"><label class="lbl">Method</label><select name="pmethod">${opt('none', 'Not set up yet')}${opt('git', 'GitHub / git push (output folder is a repository)')}${opt('sftp', 'SFTP (SSH) upload')}${opt('ftp', 'FTP / FTPS upload')}${opt('zip', 'Zip file (clean, ready to upload by hand)')}${/Mac/.test(navigator.platform) ? opt('nova', 'Open the output folder in Nova') : ''}</select></div>
-    <div class="pub-zip">
-      <div class="field"><label class="lbl">Save the zip in</label><input name="pzip" value="${h(p.zipFolder || '')}" placeholder="~/Downloads"></div>
-      <div class="field"><label class="chk"><input type="checkbox" name="pznh" ${p.zipNoHeaders ? 'checked' : ''}> Leave out <code>_headers</code> (only Netlify and Cloudflare Pages use it)</label></div>
-    </div>
-    <div class="pub-remote">
-      <div class="field"><label class="lbl">Server</label><span class="row2"><input name="phost" value="${h(p.host || '')}" placeholder="example.com"><input name="pport" value="${h(p.port || '')}" placeholder="port" style="max-width:80px"></span></div>
-      <div class="field"><label class="lbl">User name</label><input name="puser" value="${h(p.username || '')}"></div>
-      <div class="field"><label class="lbl">Password <small id="pwstate"></small></label><input name="ppass" type="password" placeholder="Leave blank to keep the saved one" autocomplete="new-password"><div class="hint">Kept in the macOS Keychain, or encrypted by Windows for your account. Never saved as plain text. For SFTP you can use a key file instead, and the password then unlocks it.</div></div>
+  const mac = /Mac/.test(navigator.platform);
+  const tiles = (mac ? [...METHODS, ['nova', 'Open in Nova', 'code']] : METHODS)
+    .map(
+      ([v, t, ic]) =>
+        `<button type="button" class="mtile ${p.method === v ? 'on' : ''}" data-pm="${v}">${icon(ic, 18)}<span>${t}</span></button>`,
+    )
+    .join('');
+  const hints = {
+    none: 'Choose how this site gets online.',
+    git: 'The output folder is a git repository. Publishing commits and pushes it.',
+    sftp: 'Uploads over SSH. The safest way to upload to your own server.',
+    ftp: 'Uploads by FTP. Use FTPS if your host offers it.',
+    zip: 'Makes a clean zip you can upload by hand.',
+    nova: 'Opens the output folder in Nova.',
+  };
+  return `${card({
+    ic: 'cloud',
+    title: 'Publish method',
+    desc: 'Where Publish site… sends the build.',
+    body: `<input type="hidden" name="pmethod" value="${h(p.method || 'none')}"><div class="mtiles">${tiles}</div><div class="hint" id="pmhint" data-hints='${h(JSON.stringify(hints))}'>${h(hints[p.method] || '')}</div>`,
+  })}
+    <div class="pub-zip">${card({
+      ic: 'file',
+      title: 'Zip file',
+      body:
+        `<div class="field"><label class="lbl">Save the zip in</label><input name="pzip" value="${h(p.zipFolder || '')}" placeholder="~/Downloads"></div>` +
+        opt(
+          'Leave out _headers',
+          'Only Netlify and Cloudflare Pages use it.',
+          `<input type="checkbox" class="switch" name="pznh" ${p.zipNoHeaders ? 'checked' : ''}>`,
+        ),
+    })}</div>
+    <div class="pub-remote">${card({
+      ic: 'plug',
+      title: 'Server connection',
+      right: '<span class="hint" id="testout"></span><button class="btn small" type="button" data-a="testconn">Check connection</button>',
+      body: `<div class="scols wide2"><div class="field"><label class="lbl">Server</label><input name="phost" value="${h(p.host || '')}" placeholder="example.com"></div><div class="field"><label class="lbl">Port</label><input name="pport" value="${h(p.port || '')}" placeholder="22"></div></div>
+      <div class="scols"><div class="field"><label class="lbl">User name</label><input name="puser" value="${h(p.username || '')}"></div>
+      <div class="field"><label class="lbl">Password <small id="pwstate"></small></label><input name="ppass" type="password" placeholder="Leave blank to keep the saved one" autocomplete="new-password"></div></div>
+      <div class="hint" style="margin:-4px 0 10px">Kept in the macOS Keychain, or encrypted by Windows for your account. Never saved as plain text. For SFTP you can use a key file instead, and the password then unlocks it.</div>
       <div class="field pub-sftp"><label class="lbl">Key file (optional)</label><input name="pkey" value="${h(p.keyFile || '')}" placeholder="~/.ssh/id_ed25519"></div>
       <div class="field pub-ftp"><label class="lbl">Security</label><select name="psecure"><option value="" ${!p.secure ? 'selected' : ''}>Plain FTP</option><option value="explicit" ${p.secure === 'explicit' ? 'selected' : ''}>FTPS (explicit, usual)</option><option value="implicit" ${p.secure === 'implicit' ? 'selected' : ''}>FTPS (implicit)</option></select></div>
-      <div class="field"><button class="btn small" type="button" data-a="testconn">Check connection</button> <span class="hint" id="testout"></span></div>
-      <div class="field"><label class="lbl">Folder on the server</label><input name="ppath" value="${h(p.remotePath || '')}" placeholder="/public_html"></div>
-      <div class="field"><label class="chk"><input type="checkbox" name="pdel" ${p.deleteRemoved ? 'checked' : ''}> Also delete files on the server that I've removed from the site</label></div>
-    </div>`;
+      <div class="field" style="margin:0"><label class="lbl">Folder on the server</label><input name="ppath" value="${h(p.remotePath || '')}" placeholder="/public_html"></div>`,
+    })}
+    ${card({
+      ic: 'trash',
+      title: 'Cleaning up',
+      desc: 'What happens to files you have removed.',
+      cls: 'warn',
+      body: opt(
+        'Delete files on the server that I’ve removed from the site',
+        'Keeps the server matching your build exactly. Files someone else uploaded to that folder would be removed too.',
+        `<input type="checkbox" class="switch" name="pdel" ${p.deleteRemoved ? 'checked' : ''}>`,
+      ),
+    })}</div>`;
+}
+
+// A method tile was clicked
+export function pickMethod(root, btn) {
+  const inp = q(root, 'pmethod');
+  if (!inp) return;
+  inp.value = btn.dataset.pm;
+  root.querySelectorAll('.mtile').forEach((b) => b.classList.toggle('on', b === btn));
+  const hint = root.querySelector('#pmhint');
+  if (hint) hint.textContent = JSON.parse(hint.dataset.hints)[btn.dataset.pm] || '';
+  syncPublishFields(root);
 }
 
 const q = (root, n) => root.querySelector(`[name="${n}"]`);

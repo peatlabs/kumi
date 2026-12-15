@@ -292,7 +292,7 @@ export function mountAudit({ api, h, toast, getState, goto, onFix, onAccept, liv
       const start = await api('/api/audit/live', { method: 'POST', body: JSON.stringify({ speed: st.liveSpeed }) });
       if (start.needsAddress) {
         st.liveBusy = null;
-        st.liveMsg = 'Set your site’s public address first (Site settings → Search & sharing → Site address), then run this again.';
+        st.liveMsg = 'Set your site’s public address first (Site settings → Pages and addresses → Site address), then run this again.';
         return draw();
       }
       for (;;) {
