@@ -1,0 +1,121 @@
+{
+  "main": [
+    {
+      "label": "Home",
+      "href": "/"
+    },
+    {
+      "label": "Work",
+      "href": "/projects",
+      "children": [
+        {
+          "label": "Projects",
+          "href": "/projects"
+        },
+        {
+          "label": "Apps and tools",
+          "href": "/apps"
+        },
+        {
+          "label": "Calendar",
+          "href": "/calendar"
+        },
+        {
+          "label": "Meeting notes",
+          "href": "/meetings"
+        }
+      ]
+    },
+    {
+      "label": "Resources",
+      "href": "/items",
+      "children": [
+        {
+          "label": "Guides",
+          "href": "/items"
+        },
+        {
+          "label": "Resource library",
+          "href": "/resources"
+        },
+        {
+          "label": "Forms",
+          "href": "/forms"
+        },
+        {
+          "label": "Policies",
+          "href": "/policies"
+        },
+        {
+          "label": "Change log",
+          "href": "/changelog"
+        }
+      ]
+    },
+    {
+      "label": "People",
+      "href": "/directory",
+      "children": [
+        {
+          "label": "Directory",
+          "href": "/directory"
+        },
+        {
+          "label": "Operations",
+          "href": "/department"
+        },
+        {
+          "label": "HR hub",
+          "href": "/hr"
+        },
+        {
+          "label": "New here",
+          "href": "/onboarding"
+        }
+      ]
+    },
+    {
+      "label": "News",
+      "href": "/news"
+    },
+    {
+      "label": "Office",
+      "href": "/office"
+    },
+    {
+      "label": "IT help",
+      "href": "/it-help",
+      "button": "primary"
+    }
+  ],
+  "footer": [
+    {
+      "label": "Home",
+      "href": "/"
+    },
+    {
+      "label": "Guides",
+      "href": "/items"
+    },
+    {
+      "label": "Policies",
+      "href": "/policies"
+    },
+    {
+      "label": "Directory",
+      "href": "/directory"
+    },
+    {
+      "label": "News",
+      "href": "/news"
+    },
+    {
+      "label": "Office",
+      "href": "/office"
+    },
+    {
+      "label": "IT help",
+      "href": "/it-help"
+    }
+  ]
+}

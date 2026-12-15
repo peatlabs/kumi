@@ -1,0 +1,315 @@
+{
+  "title": "Operations",
+  "description": "One department: what it does, who is in it, key links and news.",
+  "layout": [
+    {
+      "id": "t9",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t8",
+          "type": "row",
+          "props": {
+            "width": "large"
+          },
+          "children": [
+            {
+              "id": "t7",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "t4",
+                  "type": "breadcrumb",
+                  "props": {},
+                  "children": [
+                    {
+                      "id": "t1",
+                      "type": "breadcrumb_item",
+                      "props": {
+                        "label": "Home",
+                        "link": "/",
+                        "icon": "home",
+                        "icon_only": true
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t2",
+                      "type": "breadcrumb_item",
+                      "props": {
+                        "label": "Directory",
+                        "link": "/directory"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t3",
+                      "type": "breadcrumb_item",
+                      "props": {
+                        "label": "Operations"
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "t5",
+                  "type": "headline",
+                  "props": {
+                    "title": "Operations",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t6",
+                  "type": "text",
+                  "props": {
+                    "content": "We keep the office, suppliers and day-to-day processes running smoothly.",
+                    "text_size": "lead",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "to",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tn",
+          "type": "row",
+          "props": {
+            "column_gap": "large"
+          },
+          "children": [
+            {
+              "id": "tj",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "2-3"
+              },
+              "children": [
+                {
+                  "id": "ta",
+                  "type": "headline",
+                  "props": {
+                    "title": "What we do",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tf",
+                  "type": "list",
+                  "props": {
+                    "style": "bullet"
+                  },
+                  "children": [
+                    {
+                      "id": "tb",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Office, facilities and equipment"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tc",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Suppliers, contracts and purchasing"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "td",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Health and safety"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "te",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Travel and events"
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "tg",
+                  "type": "headline",
+                  "props": {
+                    "title": "Latest from the team",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "th",
+                  "type": "text",
+                  "props": {
+                    "content": "<strong>Dec 10</strong> · New visitor sign-in process starts in January."
+                  },
+                  "children": []
+                },
+                {
+                  "id": "ti",
+                  "type": "text",
+                  "props": {
+                    "content": "<strong>Nov 28</strong> · Parking permits renew at the end of the month."
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "tm",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3"
+              },
+              "children": [
+                {
+                  "id": "tk",
+                  "type": "panel",
+                  "props": {
+                    "title": "Contact",
+                    "content": "<p>Priya Shah, Head of Operations<br>ops@example.com<br>Ext. 204</p>",
+                    "style": "card-default",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tl",
+                  "type": "panel",
+                  "props": {
+                    "title": "Quick links",
+                    "content": "<ul class=\"uk-list\"><li><a href=\"/forms\">Request forms</a></li><li><a href=\"/policies\">Policies</a></li><li><a href=\"/office\">Office info</a></li></ul>",
+                    "style": "card-default",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tx",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tw",
+          "type": "row",
+          "props": {
+            "width": "large"
+          },
+          "children": [
+            {
+              "id": "tv",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "tu",
+                  "type": "headline",
+                  "props": {
+                    "title": "The team",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tt",
+                  "type": "grid",
+                  "props": {
+                    "columns": "4",
+                    "columns_small": "1",
+                    "gap": "medium",
+                    "panel": "card-default",
+                    "title_element": "h3"
+                  },
+                  "children": [
+                    {
+                      "id": "tp",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Priya Shah",
+                        "content": "Head of Operations"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tq",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Riley Evans",
+                        "content": "Office Manager"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tr",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Devon Park",
+                        "content": "Facilities Coordinator"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "ts",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Jamie Cole",
+                        "content": "Purchasing Assistant"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "id": "department",
+  "name": "Department page",
+  "metaDescription": "What the Operations team does and how to reach it.",
+  "slug": "department"
+}

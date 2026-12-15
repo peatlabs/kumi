@@ -1,0 +1,251 @@
+{
+  "title": "Announcements",
+  "description": "A pinned notice and a list of dated announcements.",
+  "layout": [
+    {
+      "id": "t5",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t4",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "Announcements",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "What is new at {{company}}.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tq",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tp",
+          "type": "row",
+          "props": {
+            "width": "default"
+          },
+          "children": [
+            {
+              "id": "to",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "t6",
+                  "type": "panel",
+                  "props": {
+                    "title": "Pinned: office closed on Monday",
+                    "content": "<p>The office is closed for the public holiday. Normal opening resumes on Tuesday at 8:30.</p>",
+                    "style": "card-primary",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t7",
+                  "type": "text",
+                  "props": {
+                    "content": "Dec 8, 2026",
+                    "color": "muted",
+                    "text_size": "small",
+                    "margin": "remove"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t8",
+                  "type": "headline",
+                  "props": {
+                    "title": "New expense system from January",
+                    "title_element": "h2",
+                    "style": "h4",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t9",
+                  "type": "text",
+                  "props": {
+                    "content": "Expenses move to the new tool on January 1. A short guide is on the Resources page and a drop-in session is planned for the first week."
+                  },
+                  "children": []
+                },
+                {
+                  "id": "ta",
+                  "type": "divider",
+                  "props": {},
+                  "children": []
+                },
+                {
+                  "id": "tb",
+                  "type": "text",
+                  "props": {
+                    "content": "Dec 2, 2026",
+                    "color": "muted",
+                    "text_size": "small",
+                    "margin": "remove"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tc",
+                  "type": "headline",
+                  "props": {
+                    "title": "Welcome, our newest team members",
+                    "title_element": "h2",
+                    "style": "h4",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "td",
+                  "type": "text",
+                  "props": {
+                    "content": "Three people joined this month in Sales, Finance and IT. Say hello when you see them."
+                  },
+                  "children": []
+                },
+                {
+                  "id": "te",
+                  "type": "divider",
+                  "props": {},
+                  "children": []
+                },
+                {
+                  "id": "tf",
+                  "type": "text",
+                  "props": {
+                    "content": "Nov 20, 2026",
+                    "color": "muted",
+                    "text_size": "small",
+                    "margin": "remove"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tg",
+                  "type": "headline",
+                  "props": {
+                    "title": "Security training due January 14",
+                    "title_element": "h2",
+                    "style": "h4",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "th",
+                  "type": "text",
+                  "props": {
+                    "content": "Everyone needs to complete the yearly security training. It takes about 20 minutes."
+                  },
+                  "children": []
+                },
+                {
+                  "id": "ti",
+                  "type": "divider",
+                  "props": {},
+                  "children": []
+                },
+                {
+                  "id": "tj",
+                  "type": "text",
+                  "props": {
+                    "content": "Nov 4, 2026",
+                    "color": "muted",
+                    "text_size": "small",
+                    "margin": "remove"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tk",
+                  "type": "headline",
+                  "props": {
+                    "title": "Car park changes",
+                    "title_element": "h2",
+                    "style": "h4",
+                    "margin": "small"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tl",
+                  "type": "text",
+                  "props": {
+                    "content": "Visitor spaces move to the north side while the south side is resurfaced."
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tm",
+                  "type": "divider",
+                  "props": {},
+                  "children": []
+                },
+                {
+                  "id": "tn",
+                  "type": "text",
+                  "props": {
+                    "content": "Older posts can be moved to a separate page, such as “Archive”.",
+                    "color": "muted",
+                    "text_size": "small"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "id": "news",
+  "name": "Announcements",
+  "metaDescription": "What is new at {{company}}.",
+  "slug": "news"
+}

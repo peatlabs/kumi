@@ -1,0 +1,187 @@
+{
+  "title": "Meeting notes",
+  "description": "A dated list of meetings, each linking to its notes.",
+  "layout": [
+    {
+      "id": "t5",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t4",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "Meeting notes",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "Agendas and notes from team meetings.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t9",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t8",
+          "type": "row",
+          "props": {
+            "width": "large"
+          },
+          "children": [
+            {
+              "id": "t7",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "t6",
+                  "type": "table_builder",
+                  "props": {
+                    "header_rows": 1,
+                    "style": "divider",
+                    "responsive": true,
+                    "middle": true,
+                    "data": {
+                      "rows": 6,
+                      "cols": 3,
+                      "cells": [
+                        [
+                          {
+                            "t": "text",
+                            "text": "Date"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Meeting"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Notes"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Dec 15"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Leadership weekly"
+                          },
+                          {
+                            "t": "text",
+                            "text": "<a href=\"/article\">Open notes</a>"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Dec 11"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Project review"
+                          },
+                          {
+                            "t": "text",
+                            "text": "<a href=\"/article\">Open notes</a>"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Dec 8"
+                          },
+                          {
+                            "t": "text",
+                            "text": "All-hands"
+                          },
+                          {
+                            "t": "text",
+                            "text": "<a href=\"/article\">Open notes</a>"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Dec 1"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Leadership weekly"
+                          },
+                          {
+                            "t": "text",
+                            "text": "<a href=\"/article\">Open notes</a>"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Nov 24"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Project review"
+                          },
+                          {
+                            "t": "text",
+                            "text": "<a href=\"/article\">Open notes</a>"
+                          }
+                        ]
+                      ]
+                    }
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "id": "meeting-notes",
+  "name": "Meeting notes index",
+  "metaDescription": "Notes from past meetings.",
+  "slug": "meetings"
+}

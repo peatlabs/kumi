@@ -1,0 +1,257 @@
+{
+  "title": "Calendar",
+  "description": "Dates and events as a simple list, with holidays highlighted.",
+  "layout": [
+    {
+      "id": "t5",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t4",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "Company calendar",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "Key dates, events and holidays. Update this list as the year goes on.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tc",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tb",
+          "type": "row",
+          "props": {
+            "width": "large"
+          },
+          "children": [
+            {
+              "id": "ta",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "t6",
+                  "type": "table_builder",
+                  "props": {
+                    "header_rows": 1,
+                    "style": "divider",
+                    "responsive": true,
+                    "middle": true,
+                    "data": {
+                      "rows": 7,
+                      "cols": 4,
+                      "cells": [
+                        [
+                          {
+                            "t": "text",
+                            "text": "Date"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Event"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Where"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Type"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Dec 18"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Year-end all-hands"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Main hall and online"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Company"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Dec 22"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Last working day of the year"
+                          },
+                          {
+                            "t": "text",
+                            "text": ""
+                          },
+                          {
+                            "t": "text",
+                            "text": "Holiday"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Jan 6"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Office reopens"
+                          },
+                          {
+                            "t": "text",
+                            "text": ""
+                          },
+                          {
+                            "t": "text",
+                            "text": "Holiday"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Jan 14"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Security training due"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Online"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Deadline"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Feb 3"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Quarterly planning"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Room 2"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Company"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Feb 20"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Team lunch"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Canteen"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Social"
+                          }
+                        ]
+                      ]
+                    }
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t7",
+                  "type": "text",
+                  "props": {
+                    "content": "Looking for something live? Link to your shared calendar here with a button.",
+                    "color": "muted"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t9",
+                  "type": "button",
+                  "props": {
+                    "margin": "default"
+                  },
+                  "children": [
+                    {
+                      "id": "t8",
+                      "type": "button_item",
+                      "props": {
+                        "content": "Open the shared calendar",
+                        "link": "https://example.com",
+                        "style": "default"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "id": "calendar",
+  "name": "Company calendar",
+  "metaDescription": "Key dates, events and holidays.",
+  "slug": "calendar"
+}

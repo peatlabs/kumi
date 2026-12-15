@@ -1,0 +1,408 @@
+{
+  "title": "Resources",
+  "description": "Documents, templates and downloads.",
+  "layout": [
+    {
+      "id": "t5",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t4",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "Resources",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "Templates, brand files and reference documents. Download what you need.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ta",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t9",
+          "type": "row",
+          "props": {
+            "width": "large"
+          },
+          "children": [
+            {
+              "id": "t8",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "t7",
+                  "type": "headline",
+                  "props": {
+                    "title": "Brand and templates",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t6",
+                  "type": "table_builder",
+                  "props": {
+                    "header_rows": 1,
+                    "style": "divider",
+                    "responsive": true,
+                    "middle": true,
+                    "data": {
+                      "rows": 5,
+                      "cols": 4,
+                      "cells": [
+                        [
+                          {
+                            "t": "text",
+                            "text": "Document"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Type"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Updated"
+                          },
+                          {
+                            "t": "text",
+                            "text": ""
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Logo pack"
+                          },
+                          {
+                            "t": "text",
+                            "text": "ZIP"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Nov 2026"
+                          },
+                          {
+                            "t": "text",
+                            "text": "<a href=\"media/logo-pack.zip\" download>Download</a>"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Slide template"
+                          },
+                          {
+                            "t": "text",
+                            "text": "PPTX"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Oct 2026"
+                          },
+                          {
+                            "t": "text",
+                            "text": "<a href=\"media/slide-template.pptx\" download>Download</a>"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Letterhead"
+                          },
+                          {
+                            "t": "text",
+                            "text": "DOCX"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Aug 2026"
+                          },
+                          {
+                            "t": "text",
+                            "text": "<a href=\"media/letterhead.docx\" download>Download</a>"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Email signature guide"
+                          },
+                          {
+                            "t": "text",
+                            "text": "PDF"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Jul 2026"
+                          },
+                          {
+                            "t": "text",
+                            "text": "<a href=\"media/signature-guide.pdf\" download>Download</a>"
+                          }
+                        ]
+                      ]
+                    }
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tf",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "te",
+          "type": "row",
+          "props": {
+            "width": "large"
+          },
+          "children": [
+            {
+              "id": "td",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "tc",
+                  "type": "headline",
+                  "props": {
+                    "title": "Finance and HR",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tb",
+                  "type": "table_builder",
+                  "props": {
+                    "header_rows": 1,
+                    "style": "divider",
+                    "responsive": true,
+                    "middle": true,
+                    "data": {
+                      "rows": 5,
+                      "cols": 4,
+                      "cells": [
+                        [
+                          {
+                            "t": "text",
+                            "text": "Document"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Type"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Updated"
+                          },
+                          {
+                            "t": "text",
+                            "text": ""
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Expense policy summary"
+                          },
+                          {
+                            "t": "text",
+                            "text": "PDF"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Dec 2026"
+                          },
+                          {
+                            "t": "text",
+                            "text": "<a href=\"media/expense-summary.pdf\" download>Download</a>"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Org chart"
+                          },
+                          {
+                            "t": "text",
+                            "text": "PDF"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Dec 2026"
+                          },
+                          {
+                            "t": "text",
+                            "text": "<a href=\"media/org-chart.pdf\" download>Download</a>"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Benefits guide"
+                          },
+                          {
+                            "t": "text",
+                            "text": "PDF"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Nov 2026"
+                          },
+                          {
+                            "t": "text",
+                            "text": "<a href=\"media/benefits.pdf\" download>Download</a>"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Holiday calendar"
+                          },
+                          {
+                            "t": "text",
+                            "text": "PDF"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Jan 2026"
+                          },
+                          {
+                            "t": "text",
+                            "text": "<a href=\"media/holidays.pdf\" download>Download</a>"
+                          }
+                        ]
+                      ]
+                    }
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tm",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tl",
+          "type": "row",
+          "props": {
+            "width": "large"
+          },
+          "children": [
+            {
+              "id": "tk",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "ti",
+                  "type": "headline",
+                  "props": {
+                    "title": "Can’t find it?",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tj",
+                  "type": "text",
+                  "props": {
+                    "content": "Ask the team that owns the document, or write to {{email}}.",
+                    "color": "muted"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "th",
+                  "type": "button",
+                  "props": {
+                    "margin": "default"
+                  },
+                  "children": [
+                    {
+                      "id": "tg",
+                      "type": "button_item",
+                      "props": {
+                        "content": "Contact the helpdesk",
+                        "link": "/it-help",
+                        "style": "default"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "slug": "resources"
+}

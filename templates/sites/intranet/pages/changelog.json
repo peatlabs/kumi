@@ -1,0 +1,188 @@
+{
+  "title": "Change log",
+  "description": "What changed and when.",
+  "layout": [
+    {
+      "id": "t5",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t4",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "Change log",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "A running list of what changed.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tk",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tj",
+          "type": "row",
+          "props": {
+            "width": "default"
+          },
+          "children": [
+            {
+              "id": "ti",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "t6",
+                  "type": "headline",
+                  "props": {
+                    "title": "Version 1.2 · Dec 2026",
+                    "title_element": "h2",
+                    "style": "h4"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "ta",
+                  "type": "list",
+                  "props": {
+                    "style": "bullet"
+                  },
+                  "children": [
+                    {
+                      "id": "t7",
+                      "type": "list_item",
+                      "props": {
+                        "content": "New expense categories"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t8",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Faster approval emails"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t9",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Fixed duplicate receipts"
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "tb",
+                  "type": "headline",
+                  "props": {
+                    "title": "Version 1.1 · Oct 2026",
+                    "title_element": "h2",
+                    "style": "h4"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "te",
+                  "type": "list",
+                  "props": {
+                    "style": "bullet"
+                  },
+                  "children": [
+                    {
+                      "id": "tc",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Added mobile photo upload"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "td",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Approvers can add comments"
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "tf",
+                  "type": "headline",
+                  "props": {
+                    "title": "Version 1.0 · Aug 2026",
+                    "title_element": "h2",
+                    "style": "h4"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "th",
+                  "type": "list",
+                  "props": {
+                    "style": "bullet"
+                  },
+                  "children": [
+                    {
+                      "id": "tg",
+                      "type": "list_item",
+                      "props": {
+                        "content": "First release"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "slug": "changelog"
+}

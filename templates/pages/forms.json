@@ -1,0 +1,265 @@
+{
+  "title": "Forms",
+  "description": "Request forms with who handles each one and how long it takes.",
+  "layout": [
+    {
+      "id": "t5",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t4",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "Forms",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "Pick the form you need. Each row says who handles it and how long it usually takes.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "td",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tc",
+          "type": "row",
+          "props": {
+            "width": "large"
+          },
+          "children": [
+            {
+              "id": "tb",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "t6",
+                  "type": "table_builder",
+                  "props": {
+                    "header_rows": 1,
+                    "style": "divider",
+                    "responsive": true,
+                    "middle": true,
+                    "data": {
+                      "rows": 7,
+                      "cols": 4,
+                      "cells": [
+                        [
+                          {
+                            "t": "text",
+                            "text": "Form"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Goes to"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Usual time"
+                          },
+                          {
+                            "t": "text",
+                            "text": ""
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Time-off request"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Your manager"
+                          },
+                          {
+                            "t": "text",
+                            "text": "1 day"
+                          },
+                          {
+                            "t": "text",
+                            "text": "<a href=\"media/time-off.pdf\" download>Download form</a>"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Expense claim"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Finance"
+                          },
+                          {
+                            "t": "text",
+                            "text": "5 days"
+                          },
+                          {
+                            "t": "text",
+                            "text": "<a href=\"media/expense.pdf\" download>Download form</a>"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "New equipment"
+                          },
+                          {
+                            "t": "text",
+                            "text": "IT"
+                          },
+                          {
+                            "t": "text",
+                            "text": "3 days"
+                          },
+                          {
+                            "t": "text",
+                            "text": "<a href=\"/it-help\">Ask IT</a>"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Travel request"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Operations"
+                          },
+                          {
+                            "t": "text",
+                            "text": "2 days"
+                          },
+                          {
+                            "t": "text",
+                            "text": "<a href=\"media/travel.pdf\" download>Download form</a>"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Change of details"
+                          },
+                          {
+                            "t": "text",
+                            "text": "HR"
+                          },
+                          {
+                            "t": "text",
+                            "text": "2 days"
+                          },
+                          {
+                            "t": "text",
+                            "text": "<a href=\"media/details.pdf\" download>Download form</a>"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Building access"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Operations"
+                          },
+                          {
+                            "t": "text",
+                            "text": "1 day"
+                          },
+                          {
+                            "t": "text",
+                            "text": "<a href=\"media/access.pdf\" download>Download form</a>"
+                          }
+                        ]
+                      ]
+                    }
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t7",
+                  "type": "headline",
+                  "props": {
+                    "title": "Not sure which form?",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t8",
+                  "type": "text",
+                  "props": {
+                    "content": "Ask the helpdesk and we will point you to the right one."
+                  },
+                  "children": []
+                },
+                {
+                  "id": "ta",
+                  "type": "button",
+                  "props": {
+                    "margin": "default"
+                  },
+                  "children": [
+                    {
+                      "id": "t9",
+                      "type": "button_item",
+                      "props": {
+                        "content": "Contact the helpdesk",
+                        "link": "/it-help",
+                        "style": "default"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "id": "forms",
+  "name": "Forms center",
+  "metaDescription": "Request forms and who handles them.",
+  "slug": "forms"
+}

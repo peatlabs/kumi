@@ -1,0 +1,27 @@
+{
+  "lang": "en",
+  "urlStyle": "flat",
+  "prettyUrls": false,
+  "logo": "media/logo.svg",
+  "title": "Your Company intranet",
+  "variables": {
+    "company": "Your Company",
+    "tagline": "Everything you need to get your work done.",
+    "email": "it@example.com",
+    "phone": "(555) 010-0100",
+    "address": "1 Main Street, Springfield"
+  },
+  "theme": {
+    "@global-primary-background": "#1d4e89",
+    "@global-link-color": "#1d4e89",
+    "@global-link-hover-color": "#12335c",
+    "@global-secondary-background": "#12263f",
+    "@global-muted-background": "#f3f6fa",
+    "@base-heading-font-weight": "600",
+    "@navbar-nav-item-text-transform": "none",
+    "@navbar-nav-item-font-size": "0.95rem"
+  },
+  "customLess": "",
+  "headCode": "",
+  "footCode": ""
+}

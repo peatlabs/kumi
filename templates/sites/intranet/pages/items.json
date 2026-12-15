@@ -1,0 +1,178 @@
+{
+  "title": "Guides",
+  "description": "Short how-to guides for everyday tasks.",
+  "layout": [
+    {
+      "id": "t5",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t4",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "Guides",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "Short how-to guides for everyday tasks. Pick a topic to narrow the list.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tf",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "te",
+          "type": "row",
+          "props": {
+            "width": "large"
+          },
+          "children": [
+            {
+              "id": "td",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "tc",
+                  "type": "grid",
+                  "props": {
+                    "columns": "3",
+                    "columns_small": "1",
+                    "gap": "medium",
+                    "panel": "card-default",
+                    "title_element": "h2",
+                    "filter": true,
+                    "filter_all_label": "All guides",
+                    "filter_style": "subnav-pill",
+                    "filter_margin": "medium"
+                  },
+                  "children": [
+                    {
+                      "id": "t6",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Set up your laptop",
+                        "content": "Install the standard apps and sign in for the first time.",
+                        "meta": "10 min · Getting started",
+                        "tags": "Getting started",
+                        "link": "/article",
+                        "link_text": "Open guide"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t7",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Connect to the VPN",
+                        "content": "Work safely from home or while travelling.",
+                        "meta": "5 min · IT",
+                        "tags": "IT",
+                        "link": "/article",
+                        "link_text": "Open guide"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t8",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Book a meeting room",
+                        "content": "Reserve a room and add the video link.",
+                        "meta": "3 min · Office",
+                        "tags": "Office",
+                        "link": "/article",
+                        "link_text": "Open guide"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t9",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Submit an expense",
+                        "content": "Take a photo, pick a category, send for approval.",
+                        "meta": "6 min · Finance",
+                        "tags": "Finance",
+                        "link": "/article",
+                        "link_text": "Open guide"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "ta",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Reset your password",
+                        "content": "Change it yourself in two minutes.",
+                        "meta": "2 min · IT",
+                        "tags": "IT, Getting started",
+                        "link": "/article",
+                        "link_text": "Open guide"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tb",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Request time off",
+                        "content": "See your balance and send a request to your manager.",
+                        "meta": "4 min · HR",
+                        "tags": "HR",
+                        "link": "/article",
+                        "link_text": "Open guide"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "slug": "items"
+}

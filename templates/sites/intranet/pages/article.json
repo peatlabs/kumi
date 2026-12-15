@@ -1,0 +1,278 @@
+{
+  "title": "Guide: Connect to the VPN",
+  "description": "Step by step.",
+  "layout": [
+    {
+      "id": "ta",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t9",
+          "type": "row",
+          "props": {
+            "width": "default"
+          },
+          "children": [
+            {
+              "id": "t8",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "t4",
+                  "type": "breadcrumb",
+                  "props": {},
+                  "children": [
+                    {
+                      "id": "t1",
+                      "type": "breadcrumb_item",
+                      "props": {
+                        "label": "Home",
+                        "link": "/",
+                        "icon": "home",
+                        "icon_only": true
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t2",
+                      "type": "breadcrumb_item",
+                      "props": {
+                        "label": "Guides",
+                        "link": "/items"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t3",
+                      "type": "breadcrumb_item",
+                      "props": {
+                        "label": "Connect to the VPN"
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "t5",
+                  "type": "headline",
+                  "props": {
+                    "title": "How to connect to the VPN",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t6",
+                  "type": "text",
+                  "props": {
+                    "content": "Work safely from home or while travelling. Takes about five minutes.",
+                    "text_size": "lead",
+                    "color": "muted"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t7",
+                  "type": "text",
+                  "props": {
+                    "content": "Updated Dec 2026 · IT",
+                    "color": "muted",
+                    "text_size": "small"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tu",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tt",
+          "type": "row",
+          "props": {
+            "width": "default"
+          },
+          "children": [
+            {
+              "id": "ts",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "tb",
+                  "type": "headline",
+                  "props": {
+                    "title": "Before you start",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tc",
+                  "type": "text",
+                  "props": {
+                    "content": "You need your work laptop and a working internet connection."
+                  },
+                  "children": []
+                },
+                {
+                  "id": "td",
+                  "type": "headline",
+                  "props": {
+                    "title": "Steps",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "ti",
+                  "type": "list",
+                  "props": {
+                    "style": "decimal"
+                  },
+                  "children": [
+                    {
+                      "id": "te",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Open the VPN app from the Start menu or Applications folder."
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tf",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Choose <strong>{{company}}</strong> from the list."
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tg",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Sign in with your work email and approve the prompt on your phone."
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "th",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Wait for the green “Connected” message."
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "tj",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Screenshot",
+                    "note": "Optional: show the VPN app window",
+                    "ratio": "16-9",
+                    "frame": true
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tk",
+                  "type": "panel",
+                  "props": {
+                    "title": "Tip",
+                    "content": "<p>If it will not connect, restart the app and try again before contacting IT.</p>",
+                    "style": "card-secondary",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tl",
+                  "type": "headline",
+                  "props": {
+                    "title": "Related guides",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tp",
+                  "type": "list",
+                  "props": {
+                    "style": "bullet"
+                  },
+                  "children": [
+                    {
+                      "id": "tm",
+                      "type": "list_item",
+                      "props": {
+                        "content": "<a href=\"/article\">Set up two-step sign-in</a>"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tn",
+                      "type": "list_item",
+                      "props": {
+                        "content": "<a href=\"/article\">Reset your password</a>"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "to",
+                      "type": "list_item",
+                      "props": {
+                        "content": "<a href=\"/it-help\">Contact IT</a>"
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "tr",
+                  "type": "button",
+                  "props": {
+                    "margin": "default"
+                  },
+                  "children": [
+                    {
+                      "id": "tq",
+                      "type": "button_item",
+                      "props": {
+                        "content": "Back to all guides",
+                        "link": "/items",
+                        "style": "text"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "slug": "article"
+}

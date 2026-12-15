@@ -1,0 +1,516 @@
+{
+  "title": "Home",
+  "description": "Everything you need to get your work done in one place.",
+  "layout": [
+    {
+      "id": "ta",
+      "type": "section",
+      "props": {
+        "style": "primary",
+        "padding": "large",
+        "text_color": "light"
+      },
+      "children": [
+        {
+          "id": "t9",
+          "type": "row",
+          "props": {
+            "column_gap": "large",
+            "vertical_align": "middle"
+          },
+          "children": [
+            {
+              "id": "t6",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "2-3",
+                "vertical_align": "middle"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "Welcome to {{company}}",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "{{tagline}} Find tools, policies, forms and people here, and see what is new.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t5",
+                  "type": "button",
+                  "props": {
+                    "margin": "default"
+                  },
+                  "children": [
+                    {
+                      "id": "t3",
+                      "type": "button_item",
+                      "props": {
+                        "content": "Browse resources",
+                        "link": "/resources",
+                        "style": "default"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t4",
+                      "type": "button_item",
+                      "props": {
+                        "content": "New here? Start with onboarding",
+                        "link": "/onboarding",
+                        "style": "text"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "t8",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3"
+              },
+              "children": [
+                {
+                  "id": "t7",
+                  "type": "panel",
+                  "props": {
+                    "title": "Need help?",
+                    "content": "<p>IT: {{email}}<br>Phone: {{phone}}</p>",
+                    "style": "card-secondary",
+                    "link": "/it-help",
+                    "link_text": "IT help and support",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tl",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tk",
+          "type": "row",
+          "props": {
+            "width": "large"
+          },
+          "children": [
+            {
+              "id": "tj",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "ti",
+                  "type": "headline",
+                  "props": {
+                    "title": "I need to…",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "th",
+                  "type": "grid",
+                  "props": {
+                    "columns": "3",
+                    "columns_small": "1",
+                    "gap": "medium",
+                    "panel": "card-hover",
+                    "title_element": "h3",
+                    "link_panel": true
+                  },
+                  "children": [
+                    {
+                      "id": "tb",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Request time off",
+                        "content": "Vacation, sick days and leave.",
+                        "link": "/forms",
+                        "link_text": "Open forms"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tc",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Get IT help",
+                        "content": "Passwords, equipment and software.",
+                        "link": "/it-help",
+                        "link_text": "Get help"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "td",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Find a colleague",
+                        "content": "Names, roles and contact details.",
+                        "link": "/directory",
+                        "link_text": "Open directory"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "te",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Read a policy",
+                        "content": "Conduct, security, travel and more.",
+                        "link": "/policies",
+                        "link_text": "Read policies"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tf",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Submit an expense",
+                        "content": "Claims and reimbursements.",
+                        "link": "/forms",
+                        "link_text": "Open forms"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tg",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Open an app",
+                        "content": "Payroll, CRM, helpdesk and others.",
+                        "link": "/apps",
+                        "link_text": "All apps"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tv",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tu",
+          "type": "row",
+          "props": {
+            "width": "large"
+          },
+          "children": [
+            {
+              "id": "tt",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "ts",
+                  "type": "headline",
+                  "props": {
+                    "title": "Latest announcements",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tp",
+                  "type": "grid",
+                  "props": {
+                    "columns": "3",
+                    "columns_small": "1",
+                    "gap": "medium",
+                    "panel": "card-default",
+                    "title_element": "h3"
+                  },
+                  "children": [
+                    {
+                      "id": "tm",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Office closed Monday",
+                        "content": "The office is closed for the public holiday. Back to normal on Tuesday.",
+                        "meta": "Dec 12",
+                        "link": "/news",
+                        "link_text": "Read more"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tn",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "New expense system",
+                        "content": "From January, expenses are submitted in the new tool. A short guide is on the Resources page.",
+                        "meta": "Dec 8",
+                        "link": "/news",
+                        "link_text": "Read more"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "to",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Welcome, our new team members",
+                        "content": "Three people joined this month. Say hello when you see them.",
+                        "meta": "Dec 2",
+                        "link": "/news",
+                        "link_text": "Read more"
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "tr",
+                  "type": "button",
+                  "props": {
+                    "margin": "default"
+                  },
+                  "children": [
+                    {
+                      "id": "tq",
+                      "type": "button_item",
+                      "props": {
+                        "content": "All announcements",
+                        "link": "/news",
+                        "style": "text"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t19",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t18",
+          "type": "row",
+          "props": {
+            "column_gap": "large"
+          },
+          "children": [
+            {
+              "id": "t10",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-2"
+              },
+              "children": [
+                {
+                  "id": "tw",
+                  "type": "headline",
+                  "props": {
+                    "title": "Coming up",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tx",
+                  "type": "table_builder",
+                  "props": {
+                    "header_rows": 1,
+                    "style": "divider",
+                    "responsive": true,
+                    "middle": true,
+                    "data": {
+                      "rows": 5,
+                      "cols": 2,
+                      "cells": [
+                        [
+                          {
+                            "t": "text",
+                            "text": "Date"
+                          },
+                          {
+                            "t": "text",
+                            "text": "What"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Dec 18"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Year-end all-hands, 10:00"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Dec 22"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Last day before the holiday break"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Jan 6"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Office reopens"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Jan 14"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Security training due"
+                          }
+                        ]
+                      ]
+                    }
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tz",
+                  "type": "button",
+                  "props": {
+                    "margin": "default"
+                  },
+                  "children": [
+                    {
+                      "id": "ty",
+                      "type": "button_item",
+                      "props": {
+                        "content": "Full calendar",
+                        "link": "/calendar",
+                        "style": "text"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "t17",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-2"
+              },
+              "children": [
+                {
+                  "id": "t11",
+                  "type": "headline",
+                  "props": {
+                    "title": "Popular this week",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t16",
+                  "type": "list",
+                  "props": {
+                    "style": "divider"
+                  },
+                  "children": [
+                    {
+                      "id": "t12",
+                      "type": "list_item",
+                      "props": {
+                        "content": "<a href=\"/policies\">Remote work policy</a>"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t13",
+                      "type": "list_item",
+                      "props": {
+                        "content": "<a href=\"/article\">How to set up the VPN</a>"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t14",
+                      "type": "list_item",
+                      "props": {
+                        "content": "<a href=\"/forms\">Time-off request form</a>"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t15",
+                      "type": "list_item",
+                      "props": {
+                        "content": "<a href=\"/office\">Office hours and locations</a>"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "slug": "index"
+}

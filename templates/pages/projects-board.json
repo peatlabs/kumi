@@ -1,0 +1,405 @@
+{
+  "title": "Projects",
+  "description": "Project cards with a status, an owner and a due date, filterable by status. Edited by hand in Kumi.",
+  "layout": [
+    {
+      "id": "t5",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t4",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "Project status",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "A snapshot of what we are working on. Updated weekly.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tj",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "default"
+      },
+      "children": [
+        {
+          "id": "ti",
+          "type": "row",
+          "props": {
+            "column_gap": "large"
+          },
+          "children": [
+            {
+              "id": "t8",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-4",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "t6",
+                  "type": "headline",
+                  "props": {
+                    "title": "4",
+                    "title_element": "div",
+                    "style": "heading-large",
+                    "color": "primary",
+                    "margin": "remove",
+                    "text_align": "center"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t7",
+                  "type": "text",
+                  "props": {
+                    "content": "On track",
+                    "text_align": "center",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "tb",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-4",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "t9",
+                  "type": "headline",
+                  "props": {
+                    "title": "2",
+                    "title_element": "div",
+                    "style": "heading-large",
+                    "color": "primary",
+                    "margin": "remove",
+                    "text_align": "center"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "ta",
+                  "type": "text",
+                  "props": {
+                    "content": "At risk",
+                    "text_align": "center",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "te",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-4",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "tc",
+                  "type": "headline",
+                  "props": {
+                    "title": "1",
+                    "title_element": "div",
+                    "style": "heading-large",
+                    "color": "primary",
+                    "margin": "remove",
+                    "text_align": "center"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "td",
+                  "type": "text",
+                  "props": {
+                    "content": "Blocked",
+                    "text_align": "center",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "th",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-4",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "tf",
+                  "type": "headline",
+                  "props": {
+                    "title": "3",
+                    "title_element": "div",
+                    "style": "heading-large",
+                    "color": "primary",
+                    "margin": "remove",
+                    "text_align": "center"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tg",
+                  "type": "text",
+                  "props": {
+                    "content": "Done",
+                    "text_align": "center",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tt",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "ts",
+          "type": "row",
+          "props": {
+            "width": "large"
+          },
+          "children": [
+            {
+              "id": "tr",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "tq",
+                  "type": "grid",
+                  "props": {
+                    "columns": "3",
+                    "columns_small": "1",
+                    "gap": "medium",
+                    "panel": "card-default",
+                    "title_element": "h2",
+                    "filter": true,
+                    "filter_all_label": "All projects",
+                    "filter_style": "subnav-pill",
+                    "filter_margin": "medium"
+                  },
+                  "children": [
+                    {
+                      "id": "tk",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "New website",
+                        "content": "Design is approved and content is being written.<br><span class=\"uk-text-meta\">Owner: Jordan · Due Feb 15</span>",
+                        "meta": "On track",
+                        "tags": "On track"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tl",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Office move",
+                        "content": "Builder is two weeks behind. Dates under review.<br><span class=\"uk-text-meta\">Owner: Riley · Due Mar 1</span>",
+                        "meta": "At risk",
+                        "tags": "At risk"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tm",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Expense tool rollout",
+                        "content": "Training sessions are booked.<br><span class=\"uk-text-meta\">Owner: Sam · Due Jan 1</span>",
+                        "meta": "On track",
+                        "tags": "On track"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tn",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Security audit",
+                        "content": "Waiting on the supplier’s report.<br><span class=\"uk-text-meta\">Owner: Taylor · Due Jan 31</span>",
+                        "meta": "Blocked",
+                        "tags": "Blocked"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "to",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Customer portal",
+                        "content": "Scope grew. A plan is due this week.<br><span class=\"uk-text-meta\">Owner: Casey · Due Apr 10</span>",
+                        "meta": "At risk",
+                        "tags": "At risk"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tp",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Annual report",
+                        "content": "Published and sent to the board.<br><span class=\"uk-text-meta\">Owner: Alex · Due Nov 30</span>",
+                        "meta": "Done",
+                        "tags": "Done"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t11",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t10",
+          "type": "row",
+          "props": {
+            "width": "large"
+          },
+          "children": [
+            {
+              "id": "tz",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "ty",
+                  "type": "headline",
+                  "props": {
+                    "title": "Progress",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tu",
+                  "type": "progress",
+                  "props": {
+                    "label": "New website",
+                    "value": "65",
+                    "max": "100",
+                    "show_value": true
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tv",
+                  "type": "progress",
+                  "props": {
+                    "label": "Expense tool rollout",
+                    "value": "85",
+                    "max": "100",
+                    "show_value": true
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tw",
+                  "type": "progress",
+                  "props": {
+                    "label": "Office move",
+                    "value": "30",
+                    "max": "100",
+                    "show_value": true
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tx",
+                  "type": "progress",
+                  "props": {
+                    "label": "Customer portal",
+                    "value": "20",
+                    "max": "100",
+                    "show_value": true
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "id": "projects-board",
+  "name": "Project status board",
+  "metaDescription": "What is in progress, at risk and done.",
+  "slug": "projects"
+}

@@ -1,0 +1,205 @@
+{
+  "title": "Apps and tools",
+  "description": "The systems we use every day.",
+  "layout": [
+    {
+      "id": "t5",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t4",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "Apps and tools",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "Sign in to the systems you use every day.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "th",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tg",
+          "type": "row",
+          "props": {
+            "width": "large"
+          },
+          "children": [
+            {
+              "id": "tf",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "te",
+                  "type": "grid",
+                  "props": {
+                    "columns": "4",
+                    "columns_small": "1",
+                    "gap": "medium",
+                    "panel": "card-default",
+                    "title_element": "h2",
+                    "filter": true,
+                    "filter_all_label": "All apps",
+                    "filter_style": "subnav-pill",
+                    "filter_margin": "medium",
+                    "link_style": "button"
+                  },
+                  "children": [
+                    {
+                      "id": "t6",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Payroll",
+                        "content": "Payslips and tax documents.",
+                        "meta": "HR",
+                        "tags": "People",
+                        "link": "https://example.com",
+                        "link_text": "Open"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t7",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Helpdesk",
+                        "content": "Report a problem or request equipment.",
+                        "meta": "IT",
+                        "tags": "IT",
+                        "link": "https://example.com",
+                        "link_text": "Open"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t8",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "CRM",
+                        "content": "Customers, deals and notes.",
+                        "meta": "Sales",
+                        "tags": "Work",
+                        "link": "https://example.com",
+                        "link_text": "Open"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t9",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Expenses",
+                        "content": "Claims and receipts.",
+                        "meta": "Finance",
+                        "tags": "Finance",
+                        "link": "https://example.com",
+                        "link_text": "Open"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "ta",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Calendar and email",
+                        "content": "Your mail, meetings and rooms.",
+                        "meta": "Everyone",
+                        "tags": "Work",
+                        "link": "https://example.com",
+                        "link_text": "Open"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tb",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Learning portal",
+                        "content": "Training courses and certificates.",
+                        "meta": "People",
+                        "tags": "People",
+                        "link": "https://example.com",
+                        "link_text": "Open"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tc",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "File storage",
+                        "content": "Shared drives and documents.",
+                        "meta": "Everyone",
+                        "tags": "Work",
+                        "link": "https://example.com",
+                        "link_text": "Open"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "td",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Time tracking",
+                        "content": "Log hours against projects.",
+                        "meta": "Everyone",
+                        "tags": "Work, Finance",
+                        "link": "https://example.com",
+                        "link_text": "Open"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "slug": "apps"
+}

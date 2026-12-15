@@ -1,0 +1,256 @@
+{
+  "title": "HR hub",
+  "description": "Pay, benefits and time off.",
+  "layout": [
+    {
+      "id": "t5",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t4",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "HR hub",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "Pay, benefits, time off and people support.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tf",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "te",
+          "type": "row",
+          "props": {
+            "width": "large"
+          },
+          "children": [
+            {
+              "id": "td",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "tc",
+                  "type": "grid",
+                  "props": {
+                    "columns": "3",
+                    "columns_small": "1",
+                    "gap": "medium",
+                    "panel": "card-default",
+                    "title_element": "h2"
+                  },
+                  "children": [
+                    {
+                      "id": "t6",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Pay and payslips",
+                        "content": "Pay dates, payslips and tax documents.",
+                        "link": "/apps",
+                        "link_text": "Open payroll"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t7",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Benefits",
+                        "content": "Health, pension and perks.",
+                        "link": "/resources",
+                        "link_text": "Read the guide"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t8",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Time off",
+                        "content": "Your balance, how to request, public holidays.",
+                        "link": "/forms",
+                        "link_text": "Request time off"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t9",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Learning",
+                        "content": "Courses and development budget.",
+                        "link": "/apps",
+                        "link_text": "Open the portal"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "ta",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Wellbeing",
+                        "content": "Support, counselling and flexible working.",
+                        "link": "/policies",
+                        "link_text": "Read more"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tb",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Leaving us",
+                        "content": "Notice, handover and final pay.",
+                        "link": "/policies",
+                        "link_text": "Read more"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tk",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tj",
+          "type": "row",
+          "props": {
+            "width": "large"
+          },
+          "children": [
+            {
+              "id": "ti",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "th",
+                  "type": "headline",
+                  "props": {
+                    "title": "Pay dates",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tg",
+                  "type": "table_builder",
+                  "props": {
+                    "header_rows": 1,
+                    "style": "divider",
+                    "responsive": true,
+                    "middle": true,
+                    "data": {
+                      "rows": 4,
+                      "cols": 2,
+                      "cells": [
+                        [
+                          {
+                            "t": "text",
+                            "text": "Month"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Pay date"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "December"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Dec 19 (early, for the holidays)"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "January"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Jan 28"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "February"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Feb 26"
+                          }
+                        ]
+                      ]
+                    }
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "slug": "hr"
+}

@@ -1,0 +1,27 @@
+{
+  "id": "intranet",
+  "name": "Company intranet",
+  "description": "An internal site for a small company: announcements, guides, policies, forms, directory, projects and office info.",
+  "accent": "#1d4e89",
+  "pages": [
+    "Home",
+    "Guides",
+    "Guide: Connect to the VPN",
+    "Resources",
+    "Apps and tools",
+    "Forms",
+    "Policies",
+    "Directory",
+    "Operations",
+    "HR hub",
+    "New here",
+    "Announcements",
+    "Calendar",
+    "Projects",
+    "Meeting notes",
+    "Change log",
+    "Office",
+    "IT help",
+    "Page not found"
+  ]
+}

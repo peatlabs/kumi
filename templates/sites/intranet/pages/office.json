@@ -1,0 +1,360 @@
+{
+  "title": "Office",
+  "description": "Where we are and how to get around.",
+  "layout": [
+    {
+      "id": "t5",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t4",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "Office information",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "Where we are, when we are open and who to call.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tg",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tf",
+          "type": "row",
+          "props": {
+            "column_gap": "large"
+          },
+          "children": [
+            {
+              "id": "tc",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-2"
+              },
+              "children": [
+                {
+                  "id": "t6",
+                  "type": "headline",
+                  "props": {
+                    "title": "Main office",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tb",
+                  "type": "description_list",
+                  "props": {
+                    "style": "divider"
+                  },
+                  "children": [
+                    {
+                      "id": "t7",
+                      "type": "description_list_item",
+                      "props": {
+                        "title": "Address",
+                        "content": "{{address}}"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t8",
+                      "type": "description_list_item",
+                      "props": {
+                        "title": "Hours",
+                        "content": "Mon to Fri, 8:30 to 17:30"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t9",
+                      "type": "description_list_item",
+                      "props": {
+                        "title": "Reception",
+                        "content": "{{phone}}"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "ta",
+                      "type": "description_list_item",
+                      "props": {
+                        "title": "Parking",
+                        "content": "Visitor spaces by the north entrance. Staff permits at reception."
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "te",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-2"
+              },
+              "children": [
+                {
+                  "id": "td",
+                  "type": "placeholder",
+                  "props": {
+                    "title": "Map or floor plan",
+                    "note": "",
+                    "ratio": "4-3",
+                    "frame": true
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tl",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tk",
+          "type": "row",
+          "props": {
+            "width": "large"
+          },
+          "children": [
+            {
+              "id": "tj",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "ti",
+                  "type": "headline",
+                  "props": {
+                    "title": "Emergency contacts",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "th",
+                  "type": "table_builder",
+                  "props": {
+                    "header_rows": 1,
+                    "style": "divider",
+                    "responsive": true,
+                    "middle": true,
+                    "data": {
+                      "rows": 5,
+                      "cols": 3,
+                      "cells": [
+                        [
+                          {
+                            "t": "text",
+                            "text": "Who"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Phone"
+                          },
+                          {
+                            "t": "text",
+                            "text": "When"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Emergency services"
+                          },
+                          {
+                            "t": "text",
+                            "text": "911"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Any danger to people"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Building security"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Ext. 100"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Alarms, locked doors"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "First aiders"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Ext. 101"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Illness or injury"
+                          }
+                        ],
+                        [
+                          {
+                            "t": "text",
+                            "text": "Facilities"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Ext. 204"
+                          },
+                          {
+                            "t": "text",
+                            "text": "Heat, light, leaks"
+                          }
+                        ]
+                      ]
+                    }
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tt",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "ts",
+          "type": "row",
+          "props": {
+            "width": "large"
+          },
+          "children": [
+            {
+              "id": "tr",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "tq",
+                  "type": "headline",
+                  "props": {
+                    "title": "Meeting rooms",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tp",
+                  "type": "grid",
+                  "props": {
+                    "columns": "3",
+                    "columns_small": "1",
+                    "gap": "medium",
+                    "panel": "card-default",
+                    "title_element": "h3"
+                  },
+                  "children": [
+                    {
+                      "id": "tm",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Room 1",
+                        "content": "Seats 6, video call equipment."
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tn",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Room 2",
+                        "content": "Seats 12, projector and whiteboard."
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "to",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "The hall",
+                        "content": "Seats 60, for all-hands and events."
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "slug": "office"
+}

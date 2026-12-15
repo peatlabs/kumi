@@ -1,0 +1,321 @@
+{
+  "title": "New here",
+  "description": "A checklist for your first weeks.",
+  "layout": [
+    {
+      "id": "t5",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t4",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "Welcome to {{company}}",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "A checklist for your first weeks. Tick things off as you go and ask your manager if anything is unclear.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ts",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tr",
+          "type": "row",
+          "props": {
+            "width": "default"
+          },
+          "children": [
+            {
+              "id": "tq",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "t6",
+                  "type": "headline",
+                  "props": {
+                    "title": "Before day one",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "ta",
+                  "type": "list",
+                  "props": {
+                    "style": "divider"
+                  },
+                  "children": [
+                    {
+                      "id": "t7",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Return your signed contract and bank details to HR"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t8",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Check your laptop and accounts are ready (IT will email you)"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t9",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Read the <a href=\"/policies\">code of conduct</a>"
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "tb",
+                  "type": "headline",
+                  "props": {
+                    "title": "Week one",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "th",
+                  "type": "list",
+                  "props": {
+                    "style": "divider"
+                  },
+                  "children": [
+                    {
+                      "id": "tc",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Meet your manager and your team"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "td",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Sign in to the <a href=\"/apps\">main apps</a>"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "te",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Set up two-step sign-in and the <a href=\"/article\">VPN</a>"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tf",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Find your way around the <a href=\"/office\">office</a>"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tg",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Look at the <a href=\"/directory\">staff directory</a> and say hello"
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "ti",
+                  "type": "headline",
+                  "props": {
+                    "title": "First month",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tn",
+                  "type": "list",
+                  "props": {
+                    "style": "divider"
+                  },
+                  "children": [
+                    {
+                      "id": "tj",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Complete the security training"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tk",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Agree your goals with your manager"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tl",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Read the policies for your department"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tm",
+                      "type": "list_item",
+                      "props": {
+                        "content": "Book a catch-up with HR"
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "to",
+                  "type": "progress",
+                  "props": {
+                    "label": "Example: your onboarding progress",
+                    "value": "40",
+                    "max": "100",
+                    "show_value": true
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tp",
+                  "type": "text",
+                  "props": {
+                    "content": "That bar is an example. Change its value as you add real tracking, or delete it.",
+                    "color": "muted",
+                    "text_size": "small"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tz",
+      "type": "section",
+      "props": {
+        "style": "primary",
+        "padding": "large",
+        "text_color": "light"
+      },
+      "children": [
+        {
+          "id": "ty",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "tx",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "tt",
+                  "type": "headline",
+                  "props": {
+                    "title": "Questions on your first day?",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tu",
+                  "type": "text",
+                  "props": {
+                    "content": "Everyone was new once. Ask away.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tw",
+                  "type": "button",
+                  "props": {
+                    "margin": "default"
+                  },
+                  "children": [
+                    {
+                      "id": "tv",
+                      "type": "button_item",
+                      "props": {
+                        "content": "Contact HR",
+                        "link": "/it-help",
+                        "style": "default"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "slug": "onboarding"
+}

@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { intranetPages } from './intranet.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let n = 0;
@@ -1011,6 +1012,8 @@ const PAGES = {
   },
 };
 
+Object.assign(PAGES, intranetPages({ el, H, T, P, BTN, COL, ROW, SEC, page, pageHeader, stats, cta }));
+
 // logos (fake, as SVG)
 const svg = (mark, color) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 56" role="img" aria-label="__NAME__"><title>__NAME__</title>${mark}<text x="64" y="37" font-family="-apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="26" font-weight="700" fill="${color}" letter-spacing="-.3">__NAME__</text></svg>\n`;
@@ -1026,6 +1029,10 @@ const LOGOS = {
   labs: svg(
     '<rect x="6" y="6" width="44" height="44" rx="10" fill="#8c2f3a"/><path d="M22 15v12l-7 11a3 3 0 0 0 2.6 4.5h20.8A3 3 0 0 0 41 38l-7-11V15" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 15h18" stroke="#fff" stroke-width="4" stroke-linecap="round"/>',
     '#2b1a1d',
+  ),
+  intranet: svg(
+    '<rect x="6" y="6" width="44" height="44" rx="8" fill="#1d4e89"/><path d="M16 38V22l12-8 12 8v16" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M24 38V28h8v10" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>',
+    '#12263f',
   ),
   greenfield: svg(
     '<path d="M28 4C46 8 54 26 44 44 36 52 18 52 10 42 4 30 12 10 28 4Z" fill="#1f7a5c"/><path d="M14 46C22 34 30 26 40 16" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>',
@@ -1132,6 +1139,91 @@ const SITES = {
       ['contact', 'Contact'],
     ],
     cta: ['Get in touch', '/contact'],
+  },
+  intranet: {
+    name: 'Company intranet',
+    description: 'An internal site for a small company: announcements, guides, policies, forms, directory, projects and office info.',
+    accent: '#1d4e89',
+    logo: LOGOS.intranet,
+    brand: 'Your Company',
+    settings: {
+      title: 'Your Company intranet',
+      variables: {
+        company: 'Your Company',
+        tagline: 'Everything you need to get your work done.',
+        email: 'it@example.com',
+        phone: '(555) 010-0100',
+        address: '1 Main Street, Springfield',
+      },
+      theme: {
+        '@global-primary-background': '#1d4e89',
+        '@global-link-color': '#1d4e89',
+        '@global-link-hover-color': '#12335c',
+        '@global-secondary-background': '#12263f',
+        '@global-muted-background': '#f3f6fa',
+        '@base-heading-font-weight': '600',
+        '@navbar-nav-item-text-transform': 'none',
+        '@navbar-nav-item-font-size': '0.95rem',
+      },
+    },
+    pages: [
+      ['home-intranet', 'Home'],
+      ['items-grid', 'Guides'],
+      ['article', 'Guide: Connect to the VPN'],
+      ['resource-library', 'Resources'],
+      ['apps', 'Apps and tools'],
+      ['forms', 'Forms'],
+      ['policies', 'Policies'],
+      ['directory', 'Directory'],
+      ['department', 'Operations'],
+      ['hr-hub', 'HR hub'],
+      ['onboarding', 'New here'],
+      ['news', 'Announcements'],
+      ['calendar', 'Calendar'],
+      ['projects-board', 'Projects'],
+      ['meeting-notes', 'Meeting notes'],
+      ['changelog', 'Change log'],
+      ['office', 'Office'],
+      ['it-help', 'IT help'],
+      ['404', 'Page not found'],
+    ],
+    cta: ['IT help', '/it-help'],
+    menus: () => ({
+      main: [
+        link('Home', '/'),
+        link('Work', '/projects', [
+          link('Projects', '/projects'),
+          link('Apps and tools', '/apps'),
+          link('Calendar', '/calendar'),
+          link('Meeting notes', '/meetings'),
+        ]),
+        link('Resources', '/items', [
+          link('Guides', '/items'),
+          link('Resource library', '/resources'),
+          link('Forms', '/forms'),
+          link('Policies', '/policies'),
+          link('Change log', '/changelog'),
+        ]),
+        link('People', '/directory', [
+          link('Directory', '/directory'),
+          link('Operations', '/department'),
+          link('HR hub', '/hr'),
+          link('New here', '/onboarding'),
+        ]),
+        link('News', '/news'),
+        link('Office', '/office'),
+        { ...link('IT help', '/it-help'), button: 'primary' },
+      ],
+      footer: [
+        link('Home', '/'),
+        link('Guides', '/items'),
+        link('Policies', '/policies'),
+        link('Directory', '/directory'),
+        link('News', '/news'),
+        link('Office', '/office'),
+        link('IT help', '/it-help'),
+      ],
+    }),
   },
   greenfield: {
     name: 'Small business',
@@ -1251,13 +1343,18 @@ for (const [sid, spec] of Object.entries(SITES)) {
     headCode: '',
     footCode: '',
   });
-  w(path.join(dir, 'menus.json'), {
-    main: [
-      ...spec.pages.filter((p) => !p[3]).map(([k, t, sl]) => link(t, k.startsWith('home') ? '/' : `/${sl || slugOf(k)}`)),
-      { ...link(spec.cta[0], spec.cta[1]), button: 'primary' },
-    ],
-    footer: spec.pages.filter((p) => !p[3]).map(([k, t, sl]) => link(t, k.startsWith('home') ? '/' : `/${sl || slugOf(k)}`)),
-  });
+  w(
+    path.join(dir, 'menus.json'),
+    spec.menus
+      ? spec.menus()
+      : {
+          main: [
+            ...spec.pages.filter((p) => !p[3]).map(([k, t, sl]) => link(t, k.startsWith('home') ? '/' : `/${sl || slugOf(k)}`)),
+            { ...link(spec.cta[0], spec.cta[1]), button: 'primary' },
+          ],
+          footer: spec.pages.filter((p) => !p[3]).map(([k, t, sl]) => link(t, k.startsWith('home') ? '/' : `/${sl || slugOf(k)}`)),
+        },
+  );
   w(path.join(dir, 'partials/header.json'), header());
   w(path.join(dir, 'partials/footer.json'), footer());
   w(path.join(dir, 'media/logo.svg'), spec.logo.replaceAll('__NAME__', spec.brand));

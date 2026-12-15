@@ -1,0 +1,224 @@
+{
+  "title": "Policies",
+  "description": "The rules and the reasons behind them.",
+  "layout": [
+    {
+      "id": "t5",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t4",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "Policies and procedures",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "Short summaries of our policies. Each one lists who owns it and when it was last reviewed.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tn",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tm",
+          "type": "row",
+          "props": {
+            "width": "default"
+          },
+          "children": [
+            {
+              "id": "tl",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "t9",
+                  "type": "headline",
+                  "props": {
+                    "title": "Working here",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "ta",
+                  "type": "accordion",
+                  "props": {
+                    "collapsible": true,
+                    "open_first": false,
+                    "deeplinks": true
+                  },
+                  "children": [
+                    {
+                      "id": "t6",
+                      "type": "accordion_item",
+                      "props": {
+                        "title": "Code of conduct",
+                        "content": "<p>How we treat each other, our clients and our suppliers. Replace this with a short summary and a link to the full document.</p><p class=\"uk-text-meta\">Owner: HR · Last reviewed Sep 2026</p>"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t7",
+                      "type": "accordion_item",
+                      "props": {
+                        "title": "Remote and hybrid work",
+                        "content": "<p>Who can work from home, how many days, and what to agree with your manager.</p><p class=\"uk-text-meta\">Owner: HR · Last reviewed Oct 2026</p>"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t8",
+                      "type": "accordion_item",
+                      "props": {
+                        "title": "Holidays and time off",
+                        "content": "<p>How much leave you have, how to request it, and public holidays.</p><p class=\"uk-text-meta\">Owner: HR · Last reviewed Jan 2026</p>"
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "te",
+                  "type": "headline",
+                  "props": {
+                    "title": "Security and IT",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tf",
+                  "type": "accordion",
+                  "props": {
+                    "collapsible": true,
+                    "open_first": false,
+                    "deeplinks": true
+                  },
+                  "children": [
+                    {
+                      "id": "tb",
+                      "type": "accordion_item",
+                      "props": {
+                        "title": "Acceptable use",
+                        "content": "<p>What you may and may not do with company equipment and accounts.</p><p class=\"uk-text-meta\">Owner: IT · Last reviewed Aug 2026</p>"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tc",
+                      "type": "accordion_item",
+                      "props": {
+                        "title": "Passwords and sign-in",
+                        "content": "<p>Length, two-step sign-in and how to report a lost device.</p><p class=\"uk-text-meta\">Owner: IT · Last reviewed Nov 2026</p>"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "td",
+                      "type": "accordion_item",
+                      "props": {
+                        "title": "Data protection",
+                        "content": "<p>How personal data is handled, kept and deleted.</p><p class=\"uk-text-meta\">Owner: Legal · Last reviewed Jun 2026</p>"
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "ti",
+                  "type": "headline",
+                  "props": {
+                    "title": "Money and travel",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tj",
+                  "type": "accordion",
+                  "props": {
+                    "collapsible": true,
+                    "open_first": false,
+                    "deeplinks": true
+                  },
+                  "children": [
+                    {
+                      "id": "tg",
+                      "type": "accordion_item",
+                      "props": {
+                        "title": "Expenses",
+                        "content": "<p>What you can claim, receipts, and how long approval takes.</p><p class=\"uk-text-meta\">Owner: Finance · Last reviewed Dec 2026</p>"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "th",
+                      "type": "accordion_item",
+                      "props": {
+                        "title": "Business travel",
+                        "content": "<p>Booking, limits and who approves a trip.</p><p class=\"uk-text-meta\">Owner: Operations · Last reviewed Mar 2026</p>"
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "id": "tk",
+                  "type": "text",
+                  "props": {
+                    "content": "Need a policy that is not listed? Write to {{email}}.",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "slug": "policies"
+}

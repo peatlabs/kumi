@@ -1,0 +1,222 @@
+{
+  "title": "IT help",
+  "description": "Fix common problems or get in touch.",
+  "layout": [
+    {
+      "id": "t5",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t4",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "IT help and support",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "Try the quick fixes first. If that does not work, contact us.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "td",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tc",
+          "type": "row",
+          "props": {
+            "column_gap": "medium",
+            "match": true
+          },
+          "children": [
+            {
+              "id": "t7",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3"
+              },
+              "children": [
+                {
+                  "id": "t6",
+                  "type": "panel",
+                  "props": {
+                    "title": "Service status",
+                    "content": "<p>All systems are running normally.</p><p class=\"uk-text-meta\">Update this message when something is down.</p>",
+                    "style": "card-primary",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "t9",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3"
+              },
+              "children": [
+                {
+                  "id": "t8",
+                  "type": "panel",
+                  "props": {
+                    "title": "Contact IT",
+                    "content": "<p>Email {{email}}<br>Phone {{phone}}<br>Mon to Fri, 8:00 to 18:00</p>",
+                    "style": "card-default",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "tb",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-3"
+              },
+              "children": [
+                {
+                  "id": "ta",
+                  "type": "panel",
+                  "props": {
+                    "title": "Urgent",
+                    "content": "<p>Lost laptop or a suspected security problem? Call straight away.</p>",
+                    "style": "card-secondary",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tm",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tl",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "tk",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width": "default"
+              },
+              "children": [
+                {
+                  "id": "te",
+                  "type": "headline",
+                  "props": {
+                    "title": "Quick fixes",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "tj",
+                  "type": "accordion",
+                  "props": {
+                    "collapsible": true,
+                    "open_first": true
+                  },
+                  "children": [
+                    {
+                      "id": "tf",
+                      "type": "accordion_item",
+                      "props": {
+                        "title": "I forgot my password",
+                        "content": "<p>Use “Forgot password” on the sign-in page. A link arrives by email within a few minutes.</p>"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tg",
+                      "type": "accordion_item",
+                      "props": {
+                        "title": "My computer is slow",
+                        "content": "<p>Restart it, close unused programs, and check for updates. Still slow? Contact IT.</p>"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "th",
+                      "type": "accordion_item",
+                      "props": {
+                        "title": "I cannot connect to the VPN",
+                        "content": "<p>Check your internet first, then sign out and in again. See the <a href=\"/article\">VPN guide</a>.</p>"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "ti",
+                      "type": "accordion_item",
+                      "props": {
+                        "title": "I need new equipment",
+                        "content": "<p>Use the New equipment form on the <a href=\"/forms\">Forms</a> page.</p>"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "slug": "it-help"
+}

@@ -1,0 +1,191 @@
+{
+  "title": "Staff directory",
+  "description": "People cards with role, department and contact details, filterable by department.",
+  "layout": [
+    {
+      "id": "t5",
+      "type": "section",
+      "props": {
+        "style": "muted",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t4",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "Staff directory",
+                    "title_element": "h1",
+                    "style": "heading-large"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "Find a colleague by department. Names and details here are examples to replace.",
+                    "text_size": "lead"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "th",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "tg",
+          "type": "row",
+          "props": {
+            "width": "large"
+          },
+          "children": [
+            {
+              "id": "tf",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "te",
+                  "type": "grid",
+                  "props": {
+                    "columns": "4",
+                    "columns_small": "1",
+                    "gap": "medium",
+                    "panel": "card-default",
+                    "title_element": "h2",
+                    "filter": true,
+                    "filter_all_label": "Everyone",
+                    "filter_style": "subnav-pill",
+                    "filter_margin": "medium"
+                  },
+                  "children": [
+                    {
+                      "id": "t6",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Alex Morgan",
+                        "content": "Chief Executive<br><a href=\"mailto:alex@example.com\">alex@example.com</a>",
+                        "meta": "Leadership",
+                        "tags": "Leadership"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t7",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Priya Shah",
+                        "content": "Head of Operations<br><a href=\"mailto:priya@example.com\">priya@example.com</a>",
+                        "meta": "Operations",
+                        "tags": "Operations"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t8",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Sam Ortiz",
+                        "content": "Finance Manager<br><a href=\"mailto:sam@example.com\">sam@example.com</a>",
+                        "meta": "Finance",
+                        "tags": "Finance"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t9",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Jordan Lee",
+                        "content": "HR Partner<br><a href=\"mailto:jordan@example.com\">jordan@example.com</a>",
+                        "meta": "People",
+                        "tags": "People"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "ta",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Taylor Brooks",
+                        "content": "IT Lead<br><a href=\"mailto:taylor@example.com\">taylor@example.com</a>",
+                        "meta": "IT",
+                        "tags": "IT"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tb",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Casey Nguyen",
+                        "content": "Sales Lead<br><a href=\"mailto:casey@example.com\">casey@example.com</a>",
+                        "meta": "Sales",
+                        "tags": "Sales"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "tc",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Riley Evans",
+                        "content": "Office Manager<br><a href=\"mailto:riley@example.com\">riley@example.com</a>",
+                        "meta": "Operations",
+                        "tags": "Operations"
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "td",
+                      "type": "grid_item",
+                      "props": {
+                        "title": "Morgan Diaz",
+                        "content": "Accountant<br><a href=\"mailto:morgan@example.com\">morgan@example.com</a>",
+                        "meta": "Finance",
+                        "tags": "Finance"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "id": "directory",
+  "name": "Staff directory",
+  "metaDescription": "Who is who, and how to reach them.",
+  "slug": "directory"
+}

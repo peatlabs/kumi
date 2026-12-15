@@ -1,0 +1,138 @@
+{
+  "layout": [
+    {
+      "id": "te",
+      "type": "section",
+      "props": {
+        "style": "secondary",
+        "padding": "large",
+        "text_color": "light"
+      },
+      "children": [
+        {
+          "id": "ta",
+          "type": "row",
+          "props": {
+            "column_gap": "large"
+          },
+          "children": [
+            {
+              "id": "t3",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-2"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "logo",
+                  "props": {
+                    "height": "32",
+                    "link": "/"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t2",
+                  "type": "text",
+                  "props": {
+                    "content": "{{tagline}}",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "t6",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-4",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "t4",
+                  "type": "headline",
+                  "props": {
+                    "title": "Pages",
+                    "title_element": "div",
+                    "style": "h5"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t5",
+                  "type": "menu",
+                  "props": {
+                    "menu": "footer",
+                    "style": "nav-default"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "id": "t9",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "width_medium": "1-4",
+                "width_small": "1-2"
+              },
+              "children": [
+                {
+                  "id": "t7",
+                  "type": "headline",
+                  "props": {
+                    "title": "Contact",
+                    "title_element": "div",
+                    "style": "h5"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t8",
+                  "type": "text",
+                  "props": {
+                    "content": "{{email}}<br>{{phone}}<br>{{address}}",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "td",
+          "type": "row",
+          "props": {},
+          "children": [
+            {
+              "id": "tc",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "tb",
+                  "type": "text",
+                  "props": {
+                    "content": "© {{year}} {{company}}. All rights reserved.",
+                    "margin": "remove",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
