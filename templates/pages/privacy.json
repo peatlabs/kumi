@@ -102,5 +102,7 @@
   "id": "privacy",
   "name": "Privacy policy (starter)",
   "metaDescription": "How {{company}} handles your information.",
-  "slug": "privacy"
+  "slug": "privacy",
+  "type": "Legal",
+  "tags": []
 }

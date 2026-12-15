@@ -401,5 +401,9 @@
   "id": "projects-board",
   "name": "Project status board",
   "metaDescription": "What is in progress, at risk and done.",
-  "slug": "projects"
+  "slug": "projects",
+  "type": "Projects",
+  "tags": [
+    "Intranet"
+  ]
 }

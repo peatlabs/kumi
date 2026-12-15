@@ -82,5 +82,7 @@
   "id": "404",
   "name": "404 (page not found)",
   "metaDescription": "That page does not exist.",
-  "slug": "404"
+  "slug": "404",
+  "type": "Utility",
+  "tags": []
 }

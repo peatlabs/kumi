@@ -90,5 +90,7 @@
   "id": "legal",
   "name": "Plain legal text",
   "metaDescription": "How we handle your information.",
-  "slug": "privacy"
+  "slug": "privacy",
+  "type": "Legal",
+  "tags": []
 }

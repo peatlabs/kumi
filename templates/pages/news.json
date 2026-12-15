@@ -247,5 +247,9 @@
   "id": "news",
   "name": "Announcements",
   "metaDescription": "What is new at {{company}}.",
-  "slug": "news"
+  "slug": "news",
+  "type": "News and dates",
+  "tags": [
+    "Intranet"
+  ]
 }

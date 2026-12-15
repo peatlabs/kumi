@@ -223,5 +223,9 @@
   "id": "policies",
   "name": "Policies and procedures",
   "metaDescription": "The rules and the reasons behind them.",
-  "slug": "policies"
+  "slug": "policies",
+  "type": "Documents",
+  "tags": [
+    "Intranet"
+  ]
 }

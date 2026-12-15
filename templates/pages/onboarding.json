@@ -320,5 +320,9 @@
   "id": "onboarding",
   "name": "Onboarding checklist",
   "metaDescription": "A checklist for your first weeks.",
-  "slug": "onboarding"
+  "slug": "onboarding",
+  "type": "Help",
+  "tags": [
+    "Intranet"
+  ]
 }

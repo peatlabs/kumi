@@ -685,5 +685,9 @@
   "id": "home-business",
   "name": "Home: small business",
   "metaDescription": "Friendly, reliable local service.",
-  "slug": "index"
+  "slug": "index",
+  "type": "Home",
+  "tags": [
+    "Business"
+  ]
 }

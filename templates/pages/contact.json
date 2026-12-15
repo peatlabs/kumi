@@ -223,5 +223,13 @@
   "id": "contact",
   "name": "Contact",
   "metaDescription": "Get in touch.",
-  "slug": "contact"
+  "slug": "contact",
+  "type": "Contact",
+  "tags": [
+    "Product",
+    "Portfolio",
+    "Company",
+    "Showcase",
+    "Business"
+  ]
 }

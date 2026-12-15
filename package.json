@@ -25,7 +25,8 @@
     "package:linux": "node scripts/package.mjs linux",
     "package:zip": "ditto -c -k --keepParent release/Kumi-darwin-arm64/Kumi.app release/Kumi-darwin-arm64.zip",
     "lint": "eslint .",
-    "format": "prettier --write \"{lib,editor,electron,mcp,test}/**/*.{js,mjs,cjs,css}\" server.mjs build.mjs"
+    "format": "prettier --write \"{lib,editor,electron,mcp,test}/**/*.{js,mjs,cjs,css}\" server.mjs build.mjs",
+    "thumbs": "electron templates/_src/thumbs.mjs"
   },
   "dependencies": {
     "axe-core": "^4.14.1",

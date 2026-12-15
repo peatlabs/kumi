@@ -271,6 +271,10 @@ const hasToken = (req, url) =>
 const sameOrigin = (req) =>
   LOCAL_HOST.test(req.headers.host || '') && (!req.headers.origin || req.headers.origin === `http://${req.headers.host}`);
 
+// The picture of a starter template (made by `npm run thumbs`), or '' when there is none yet.
+const templateThumb = (kind, id) =>
+  fs.existsSync(path.join(ROOT, 'templates/thumbs', kind, `${id}.jpg`)) ? `/template-thumbs/${kind}/${id}.jpg` : '';
+
 const THUMB = { html: '' };
 // Draw the stashed page in a hidden window and return a small JPEG of its top, as a data: URL.
 async function captureThumb() {
@@ -369,6 +373,7 @@ const server = http.createServer(async (req, res) => {
             .filter((d) => fs.existsSync(path.join(sd, d, 'template.json')))
             .map((d) => ({
               ...readJson(path.join(sd, d, 'template.json')),
+              thumb: templateThumb('sites', d),
               home: readJson(path.join(sd, d, 'pages/index.json'), { layout: [] }).layout,
             }))
         : [];
@@ -378,7 +383,15 @@ const server = http.createServer(async (req, res) => {
             .filter((f) => f.endsWith('.json'))
             .map((f) => {
               const t = readJson(path.join(pd, f));
-              return { id: t.id, name: t.name, description: t.description, layout: t.layout };
+              return {
+                id: t.id,
+                name: t.name,
+                description: t.description,
+                type: t.type || '',
+                tags: t.tags || [],
+                thumb: templateThumb('pages', t.id),
+                layout: t.layout,
+              };
             })
         : [];
       return send(res, 200, { sites, pages, sections: readJson(path.join(ROOT, 'templates/sections.json'), []) });
@@ -1046,6 +1059,8 @@ const server = http.createServer(async (req, res) => {
       return res.end(html);
     }
     if (p === '/vendor/axe.js') return serveFile(res, path.join(ROOT, 'node_modules/axe-core/axe.min.js'));
+    if ((m = p.match(/^\/template-thumbs\/(sites|pages)\/([\w-]+)\.jpg$/)))
+      return serveFile(res, path.join(ROOT, 'templates/thumbs', m[1], `${m[2]}.jpg`));
     if (p.startsWith('/editor/')) return serveFile(res, within(path.join(ROOT, 'editor'), p.slice(8)) || '');
     if (p.startsWith('/css/') && p !== '/css/theme.css') return serveFile(res, within(path.join(SITE, 'css'), p.slice(5)) || '');
     if (p.startsWith('/fonts/')) return serveFile(res, within(path.join(SITE, 'fonts'), p.slice(7)) || '');

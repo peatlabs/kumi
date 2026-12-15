@@ -204,5 +204,9 @@
   "id": "faq",
   "name": "FAQ",
   "metaDescription": "Answers to common questions.",
-  "slug": "faq"
+  "slug": "faq",
+  "type": "Help",
+  "tags": [
+    "Product"
+  ]
 }

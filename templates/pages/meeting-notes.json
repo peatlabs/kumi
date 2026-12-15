@@ -183,5 +183,9 @@
   "id": "meeting-notes",
   "name": "Meeting notes index",
   "metaDescription": "Notes from past meetings.",
-  "slug": "meetings"
+  "slug": "meetings",
+  "type": "Projects",
+  "tags": [
+    "Intranet"
+  ]
 }

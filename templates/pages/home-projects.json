@@ -370,5 +370,10 @@
   "id": "home-projects",
   "name": "Home: project list",
   "metaDescription": "A short welcome and the projects we are working on.",
-  "slug": "index"
+  "slug": "index",
+  "type": "Home",
+  "tags": [
+    "Portfolio",
+    "Showcase"
+  ]
 }

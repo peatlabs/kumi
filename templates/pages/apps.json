@@ -204,5 +204,9 @@
   "id": "apps",
   "name": "Apps and tools",
   "metaDescription": "The systems we use every day.",
-  "slug": "apps"
+  "slug": "apps",
+  "type": "Grids and lists",
+  "tags": [
+    "Intranet"
+  ]
 }

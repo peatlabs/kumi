@@ -221,5 +221,9 @@
   "id": "it-help",
   "name": "IT help and support",
   "metaDescription": "Fix common problems or get in touch.",
-  "slug": "it-help"
+  "slug": "it-help",
+  "type": "Help",
+  "tags": [
+    "Intranet"
+  ]
 }

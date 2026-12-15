@@ -102,5 +102,7 @@
   "id": "accessibility",
   "name": "Accessibility statement (starter)",
   "metaDescription": "How {{company}} works to make this site accessible.",
-  "slug": "accessibility"
+  "slug": "accessibility",
+  "type": "Legal",
+  "tags": []
 }

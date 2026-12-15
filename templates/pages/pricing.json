@@ -243,5 +243,9 @@
   "id": "pricing",
   "name": "Pricing",
   "metaDescription": "Simple, honest pricing.",
-  "slug": "pricing"
+  "slug": "pricing",
+  "type": "Pricing",
+  "tags": [
+    "Product"
+  ]
 }

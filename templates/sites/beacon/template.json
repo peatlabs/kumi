@@ -3,6 +3,9 @@
   "name": "Product launch",
   "description": "A modern landing site for an app or SaaS product: hero with screenshot, features, pricing and FAQ.",
   "accent": "#4f46e5",
+  "tags": [
+    "Product"
+  ],
   "pages": [
     "Home",
     "Features",

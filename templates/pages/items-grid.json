@@ -177,5 +177,9 @@
   "id": "items-grid",
   "name": "Items grid (filterable)",
   "metaDescription": "Short how-to guides for everyday tasks.",
-  "slug": "items"
+  "slug": "items",
+  "type": "Grids and lists",
+  "tags": [
+    "Intranet"
+  ]
 }

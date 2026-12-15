@@ -584,5 +584,11 @@
   "id": "about",
   "name": "About",
   "metaDescription": "About {{company}}.",
-  "slug": "about"
+  "slug": "about",
+  "type": "About",
+  "tags": [
+    "Portfolio",
+    "Company",
+    "Business"
+  ]
 }

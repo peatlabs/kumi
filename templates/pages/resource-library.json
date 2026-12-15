@@ -407,5 +407,9 @@
   "id": "resource-library",
   "name": "Resource library",
   "metaDescription": "Documents, templates and downloads.",
-  "slug": "resources"
+  "slug": "resources",
+  "type": "Grids and lists",
+  "tags": [
+    "Intranet"
+  ]
 }

@@ -816,5 +816,9 @@
   "id": "home-product",
   "name": "Home: product launch",
   "metaDescription": "The product that makes your day shorter.",
-  "slug": "index"
+  "slug": "index",
+  "type": "Home",
+  "tags": [
+    "Product"
+  ]
 }

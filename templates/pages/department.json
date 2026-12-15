@@ -311,5 +311,9 @@
   "id": "department",
   "name": "Department page",
   "metaDescription": "What the Operations team does and how to reach it.",
-  "slug": "department"
+  "slug": "department",
+  "type": "People",
+  "tags": [
+    "Intranet"
+  ]
 }

@@ -1044,6 +1044,7 @@ const LOGOS = {
 const link = (label, href, children) => ({ label, href, ...(children ? { children } : {}) });
 const SITES = {
   beacon: {
+    tags: ['Product'],
     name: 'Product launch',
     description: 'A modern landing site for an app or SaaS product: hero with screenshot, features, pricing and FAQ.',
     accent: '#4f46e5',
@@ -1079,6 +1080,7 @@ const SITES = {
     cta: ['Start free trial', '/pricing'],
   },
   northlight: {
+    tags: ['Portfolio', 'Company'],
     name: 'Studio portfolio',
     description: 'A confident, editorial site for a design studio, agency or freelancer, with a project grid.',
     accent: '#e4572e',
@@ -1113,6 +1115,7 @@ const SITES = {
     cta: ['Start a project', '/contact'],
   },
   labs: {
+    tags: ['Portfolio', 'Showcase'],
     name: 'Project showcase',
     description: 'A lab or maker site: a big statement, a short welcome, and a stack of projects that each link to their own page.',
     accent: '#8c2f3a',
@@ -1141,6 +1144,7 @@ const SITES = {
     cta: ['Get in touch', '/contact'],
   },
   intranet: {
+    tags: ['Intranet'],
     name: 'Company intranet',
     description: 'An internal site for a small company: announcements, guides, policies, forms, directory, projects and office info.',
     accent: '#1d4e89',
@@ -1226,6 +1230,7 @@ const SITES = {
     }),
   },
   greenfield: {
+    tags: ['Business'],
     name: 'Small business',
     description: 'A warm, trustworthy site for a local service business: services, reasons to choose you, hours and reviews.',
     accent: '#1f7a5c',
@@ -1331,6 +1336,7 @@ for (const [sid, spec] of Object.entries(SITES)) {
     name: spec.name,
     description: spec.description,
     accent: spec.accent,
+    tags: spec.tags,
     pages: spec.pages.map(([, t]) => t),
   });
   w(path.join(dir, 'settings.json'), {
@@ -1365,6 +1371,54 @@ for (const [sid, spec] of Object.entries(SITES)) {
     w(path.join(dir, 'pages', `${slug}.json`), { ...p, title, slug });
   }
 }
+// What kind of page each template is (the "Page type" chips) and which site styles use it (the "Style" chips).
+const PAGE_TYPE = {
+  'home-business': 'Home',
+  'home-intranet': 'Home',
+  'home-product': 'Home',
+  'home-projects': 'Home',
+  'home-studio': 'Home',
+  about: 'About',
+  contact: 'Contact',
+  pricing: 'Pricing',
+  features: 'Features',
+  services: 'Services',
+  work: 'Work',
+  team: 'People',
+  directory: 'People',
+  department: 'People',
+  faq: 'Help',
+  'it-help': 'Help',
+  onboarding: 'Help',
+  'hr-hub': 'Help',
+  legal: 'Legal',
+  privacy: 'Legal',
+  accessibility: 'Legal',
+  404: 'Utility',
+  'coming-soon': 'Utility',
+  project: 'Projects',
+  'projects-board': 'Projects',
+  'meeting-notes': 'Projects',
+  'items-grid': 'Grids and lists',
+  'resource-library': 'Grids and lists',
+  apps: 'Grids and lists',
+  forms: 'Grids and lists',
+  policies: 'Documents',
+  article: 'Documents',
+  changelog: 'Documents',
+  news: 'News and dates',
+  calendar: 'News and dates',
+  office: 'About',
+};
+// Pages no site uses yet, tagged by hand.
+const EXTRA_TAGS = { team: ['Company', 'Business'] };
+// Utility and legal pages suit any style, so they carry no style tag and show under every Style chip.
+const tagsOfPage = (key) => {
+  const t = new Set(EXTRA_TAGS[key] || []);
+  if (['Utility', 'Legal'].includes(PAGE_TYPE[key])) return [];
+  for (const s of Object.values(SITES)) if (s.pages.some(([k]) => k === key)) for (const x of s.tags) t.add(x);
+  return [...t];
+};
 for (const [key, def] of Object.entries(PAGES)) {
   reset();
   const p = def.build();
@@ -1375,6 +1429,8 @@ for (const [key, def] of Object.entries(PAGES)) {
     metaDescription: p.description,
     description: def.description,
     slug: def.slug,
+    type: PAGE_TYPE[key] || 'Other',
+    tags: tagsOfPage(key),
   });
 }
 

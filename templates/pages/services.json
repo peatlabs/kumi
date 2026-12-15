@@ -387,5 +387,9 @@
   "id": "services",
   "name": "Services",
   "metaDescription": "What we do.",
-  "slug": "services"
+  "slug": "services",
+  "type": "Services",
+  "tags": [
+    "Business"
+  ]
 }

@@ -3,6 +3,10 @@
   "name": "Studio portfolio",
   "description": "A confident, editorial site for a design studio, agency or freelancer, with a project grid.",
   "accent": "#e4572e",
+  "tags": [
+    "Portfolio",
+    "Company"
+  ],
   "pages": [
     "Home",
     "Work",

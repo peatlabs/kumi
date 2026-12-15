@@ -277,5 +277,9 @@
   "id": "article",
   "name": "Knowledge base article",
   "metaDescription": "Step by step.",
-  "slug": "article"
+  "slug": "article",
+  "type": "Documents",
+  "tags": [
+    "Intranet"
+  ]
 }

@@ -253,5 +253,9 @@
   "id": "calendar",
   "name": "Company calendar",
   "metaDescription": "Key dates, events and holidays.",
-  "slug": "calendar"
+  "slug": "calendar",
+  "type": "News and dates",
+  "tags": [
+    "Intranet"
+  ]
 }

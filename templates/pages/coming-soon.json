@@ -78,5 +78,7 @@
   "id": "coming-soon",
   "name": "Coming soon",
   "metaDescription": "Something new is on the way.",
-  "slug": "coming-soon"
+  "slug": "coming-soon",
+  "type": "Utility",
+  "tags": []
 }

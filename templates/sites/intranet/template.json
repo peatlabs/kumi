@@ -3,6 +3,9 @@
   "name": "Company intranet",
   "description": "An internal site for a small company: announcements, guides, policies, forms, directory, projects and office info.",
   "accent": "#1d4e89",
+  "tags": [
+    "Intranet"
+  ],
   "pages": [
     "Home",
     "Guides",

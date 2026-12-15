@@ -515,5 +515,9 @@
   "id": "home-intranet",
   "name": "Home: intranet",
   "metaDescription": "Everything you need to get your work done in one place.",
-  "slug": "index"
+  "slug": "index",
+  "type": "Home",
+  "tags": [
+    "Intranet"
+  ]
 }

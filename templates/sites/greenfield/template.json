@@ -3,6 +3,9 @@
   "name": "Small business",
   "description": "A warm, trustworthy site for a local service business: services, reasons to choose you, hours and reviews.",
   "accent": "#1f7a5c",
+  "tags": [
+    "Business"
+  ],
   "pages": [
     "Home",
     "Services",

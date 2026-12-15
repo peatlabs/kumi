@@ -71,6 +71,23 @@ for (const name of fs.readdirSync(tpl)) {
   }
 }
 
+// 3b. Every starter template has a page type or style tag and a picture (made by `npm run thumbs`).
+{
+  const bad = [];
+  for (const name of fs.readdirSync(tpl)) {
+    const t = JSON.parse(fs.readFileSync(path.join(tpl, name, 'template.json'), 'utf8'));
+    if (!t.tags?.length) bad.push(`site ${name}: no tags`);
+    if (!fs.existsSync(path.join(ROOT, 'templates/thumbs/sites', `${name}.jpg`))) bad.push(`site ${name}: no picture`);
+  }
+  const pd = path.join(ROOT, 'templates/pages');
+  for (const f of fs.readdirSync(pd).filter((x) => x.endsWith('.json'))) {
+    const t = JSON.parse(fs.readFileSync(path.join(pd, f), 'utf8'));
+    if (!t.type) bad.push(`page ${t.id}: no type`);
+    if (!fs.existsSync(path.join(ROOT, 'templates/thumbs/pages', `${t.id}.jpg`))) bad.push(`page ${t.id}: no picture`);
+  }
+  ok('templates: tags, types and pictures', !bad.length, bad.slice(0, 4).join('; '));
+}
+
 // 4. Add-on library: the example element loads and a broken file is skipped, not fatal.
 const lib = path.join(home, 'library', 'elements');
 fs.mkdirSync(lib, { recursive: true });

@@ -1,4 +1,4 @@
-import { cardsHtml } from './templates-ui.js';
+import { bindFilters, cardsHtml } from './templates-ui.js';
 // The Sites screen: the list of sites Kumi manages, each with a source folder (what you edit)
 // and an output folder (the built files you upload or push).
 export function openSites({ api, h, toast, dirty, forced = false, onSettings = () => {} }) {
@@ -44,6 +44,7 @@ export function openSites({ api, h, toast, dirty, forced = false, onSettings = (
       <p class="hint">Removing a site only takes it off this list. Your files are never deleted.</p>`
           : form
       }</div></div>`;
+    bindFilters(ov);
   }
 
   function formHtml() {

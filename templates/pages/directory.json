@@ -187,5 +187,9 @@
   "id": "directory",
   "name": "Staff directory",
   "metaDescription": "Who is who, and how to reach them.",
-  "slug": "directory"
+  "slug": "directory",
+  "type": "People",
+  "tags": [
+    "Intranet"
+  ]
 }

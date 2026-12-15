@@ -528,5 +528,10 @@
   "id": "work",
   "name": "Portfolio / work",
   "metaDescription": "Selected projects.",
-  "slug": "work"
+  "slug": "work",
+  "type": "Work",
+  "tags": [
+    "Portfolio",
+    "Company"
+  ]
 }

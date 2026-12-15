@@ -187,5 +187,9 @@
   "id": "changelog",
   "name": "Change log",
   "metaDescription": "What changed and when.",
-  "slug": "changelog"
+  "slug": "changelog",
+  "type": "Documents",
+  "tags": [
+    "Intranet"
+  ]
 }

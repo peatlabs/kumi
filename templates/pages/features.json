@@ -605,5 +605,9 @@
   "id": "features",
   "name": "Features",
   "metaDescription": "What {{company}} can do.",
-  "slug": "features"
+  "slug": "features",
+  "type": "Features",
+  "tags": [
+    "Product"
+  ]
 }

@@ -255,5 +255,9 @@
   "id": "hr-hub",
   "name": "Benefits and HR hub",
   "metaDescription": "Pay, benefits and time off.",
-  "slug": "hr"
+  "slug": "hr",
+  "type": "Help",
+  "tags": [
+    "Intranet"
+  ]
 }

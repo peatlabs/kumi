@@ -673,5 +673,10 @@
   "id": "home-studio",
   "name": "Home: studio portfolio",
   "metaDescription": "An independent design studio.",
-  "slug": "index"
+  "slug": "index",
+  "type": "Home",
+  "tags": [
+    "Portfolio",
+    "Company"
+  ]
 }

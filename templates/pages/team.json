@@ -436,5 +436,10 @@
   "id": "team",
   "name": "Team",
   "metaDescription": "Meet the team.",
-  "slug": "team"
+  "slug": "team",
+  "type": "People",
+  "tags": [
+    "Company",
+    "Business"
+  ]
 }
