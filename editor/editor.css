@@ -5930,3 +5930,11 @@ input.switch:checked::after {
   flex-wrap: wrap;
   margin: 2px 0 8px;
 }
+
+#dmenu .mic {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: #4b5563;
+}

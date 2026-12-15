@@ -3465,6 +3465,18 @@ async function openPreferences(tab = 'general') {
   });
 }
 
+// Menu icons: the same 16px outline style as the header buttons
+const mi = (d) =>
+  `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const MENU_ICON = {
+  check: mi('<path d="M2.4 3.6l1.1 1.1 2-2.2M2.4 8l1.1 1.1 2-2.2M2.4 12.4l1.1 1.1 2-2.2M8 3.6h5.6M8 8h5.6M8 12.4h5.6" />'),
+  access: mi('<circle cx="8" cy="3.2" r="1.3" /><path d="M2.8 5.6h10.4M8 5.6v3.2M5.4 14l2.6-5.2 2.6 5.2" />'),
+  speed: mi('<path d="M2.4 11.5a5.8 5.8 0 1111.2 0M8 11.5l2.6-3.8M4.2 11.5h.01M8 5.7v.01M11.8 11.5h.01" />'),
+  build: mi('<path d="M3 13l5.5-5.5M9.5 3.2l3.3 3.3-1.7 1.7-3.3-3.3zM8.2 5.5L4.6 9.1" />'),
+  globe: mi('<circle cx="8" cy="8" r="6" /><path d="M2 8h12M8 2c2 1.8 3 3.8 3 6s-1 4.2-3 6c-2-1.8-3-3.8-3-6s1-4.2 3-6z" />'),
+  publish: mi('<path d="M4.8 11.5a3.1 3.1 0 01-.2-6.2 4 4 0 017.7 1.1 2.6 2.6 0 01-.5 5.1M8 14V8M5.8 10L8 7.8 10.2 10" />'),
+};
+
 // A small menu under a header button
 function dropMenu(btn, items) {
   if ($('#dmenu')) return closeDropMenu();
@@ -3475,7 +3487,7 @@ function dropMenu(btn, items) {
     .map((it, i) =>
       it === '-'
         ? '<hr>'
-        : `<button class="manage" role="menuitem" data-i="${i}"><span aria-hidden="true">${it.icon || ''}</span>${h(it.label)}${it.note ? `<small>${h(it.note)}</small>` : ''}</button>`,
+        : `<button class="manage" role="menuitem" data-i="${i}"><span class="mic" aria-hidden="true">${MENU_ICON[it.icon] || ''}</span>${h(it.label)}${it.note ? `<small>${h(it.note)}</small>` : ''}</button>`,
     )
     .join('');
   const cover = document.createElement('div');
@@ -3903,17 +3915,17 @@ async function boot() {
   };
   $('#preflight').onclick = () =>
     dropMenu($('#preflight'), [
-      { icon: '✓', label: 'Preflight check', run: () => openAudit('pre', true) },
-      { icon: '♿', label: 'Accessibility scan', run: () => openAudit('a11y', true) },
-      { icon: '⏱', label: 'Speed test', note: 'desktop app', run: () => openAudit('speed', false) },
+      { icon: 'check', label: 'Preflight check', run: () => openAudit('pre', true) },
+      { icon: 'access', label: 'Accessibility scan', run: () => openAudit('a11y', true) },
+      { icon: 'speed', label: 'Speed test', note: 'desktop app', run: () => openAudit('speed', false) },
     ]);
   $('#publish').onclick = () =>
     dropMenu($('#publish'), [
-      { icon: '⚒', label: 'Build site', run: buildSite },
-      { icon: '◎', label: 'Live site audit', run: () => openAudit('live', false) },
+      { icon: 'build', label: 'Build site', run: buildSite },
+      { icon: 'globe', label: 'Live site audit', run: () => openAudit('live', false) },
       '-',
       {
-        icon: '⬆',
+        icon: 'publish',
         label: 'Publish site…',
         run: async () => {
           if (S.dirty) await save();
