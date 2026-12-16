@@ -1667,7 +1667,11 @@ function pagePanelHtml() {
         hint: 'Replaces the title format from Site settings → Search and sharing for this page. Tokens such as {{site.title}} work here.',
         tokens: true,
       }) +
-      pageField('description', 'Meta description', { area: true, rows: 3, tokens: true });
+      pageField('description', 'Meta description', { area: true, rows: 3, tokens: true }) +
+      pageField('breadcrumbTitle', 'Breadcrumb title', {
+        ph: p.title || 'Same as the page title',
+        hint: 'The name this page has in automatic breadcrumbs. Leave empty to use the page title, or give a shorter one here.',
+      });
   } else if (S.ptab === 'seo') {
     body = `<div id="seoPrev" class="seoprev">${seoPreviewHtml()}</div>
       <details class="sec" open><summary>Share and search settings</summary><div class="secbody">${pageField('shareTitle', 'Share title', { tokens: true, ph: 'Same as page title', hint: 'Shown when the link is shared. Empty uses the page title.' })}${pageField('shareDescription', 'Share description', { tokens: true, area: true, rows: 2, hint: 'Empty uses the meta description.' })}${pageField('shareImage', 'Share image', { ph: 'media/share.jpg', pick: true, hint: 'About 1200 × 630 px. Empty uses an image from the page, then the site share image. Needs the site address in Site settings.' })}${pageField('canonical', 'Canonical address', { ph: '/other-page or https://…', hint: 'Only if this page repeats another one. Empty uses this page’s own address.' })}${pageSwitch('noindex', 'Hide from search engines', 'Also leaves the page out of the sitemap.')}</div></details>`;
@@ -1728,7 +1732,7 @@ function renderPanel() {
         S.tab,
       ) || '<div class="hint">No settings.</div>'
     }
-    ${d.accepts?.some((t) => def(t).item) ? itemsHtml(node, d) : ''}
+    ${d.accepts?.some((t) => def(t).item) && !(node.type === 'breadcrumb' && effective(node, 'auto')) ? itemsHtml(node, d) : ''}
     ${S.tab === 'settings' && !d.item ? styleLinksHtml(node, info) : ''}
     ${d.item && isContainer(node.type) && S.tab === 'content' ? contentHtml(node) : ''}</div>
     ${pageListHtml()}`;

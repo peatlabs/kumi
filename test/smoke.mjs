@@ -1872,5 +1872,40 @@ fs.rmSync(tmp, { recursive: true, force: true });
   );
 }
 
+// Auto breadcrumbs: Home, the folders of the address (linked when a page lives there), the page itself
+{
+  const { renderPage } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')).href);
+  const hdr = {
+    layout: [
+      {
+        id: 'hs',
+        type: 'section',
+        children: [
+          {
+            id: 'hr',
+            type: 'row',
+            children: [{ id: 'hc', type: 'column', children: [{ id: 'b', type: 'breadcrumb', props: { auto: true } }] }],
+          },
+        ],
+      },
+    ],
+  };
+  const pages = [
+    { slug: 'index', title: 'Start', layout: [] },
+    { slug: 'services', title: 'Services', breadcrumbTitle: 'What we do', layout: [] },
+    { slug: 'services/work', title: 'Our Work', layout: [] },
+    { slug: 'notes/today', title: 'Today', layout: [] },
+  ];
+  const site = { settings: { title: 'T' }, menus: {}, header: hdr, footer: { layout: [] }, blocks: [], pages };
+  const trail = (pg) => (renderPage(site, pg, {}).html.match(/<ul class="uk-breadcrumb">.*?<\/ul>/s) || [''])[0];
+  const deep = trail(pages[2]);
+  ok(
+    'breadcrumbs: Home, linked parent, the page itself without a link',
+    /<a href="[^"]*">Home<\/a>.*<a href="[^"]*">What we do<\/a>.*<span aria-current="page">Our Work<\/span>/s.test(deep),
+  );
+  ok('breadcrumbs: a folder with no page of its own is a label, not a link', /<li><span>Notes<\/span><\/li>/.test(trail(pages[3])));
+  ok('breadcrumbs: on the home page it is just Home, not a link', /<li><span aria-current="page">Home<\/span><\/li>/.test(trail(pages[0])));
+}
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

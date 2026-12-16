@@ -421,6 +421,7 @@ const TOOLS = [
         target: { type: 'string' },
         title: { type: 'string' },
         description: { type: 'string' },
+        breadcrumbTitle: { type: 'string', description: 'Name used for this page in automatic breadcrumbs (empty = the page title).' },
         showHeader: { type: 'boolean' },
         showFooter: { type: 'boolean' },
       },
@@ -432,6 +433,7 @@ const TOOLS = [
       for (const k of [
         'title',
         'description',
+        'breadcrumbTitle',
         'showHeader',
         'showFooter',
         'noindex',
