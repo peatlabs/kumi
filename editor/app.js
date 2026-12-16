@@ -78,6 +78,9 @@ const S = {
 };
 
 const TOKEN = document.querySelector('meta[name=kumi-token]')?.content || '';
+// Put the reload key in the address so pressing reload asks for the editor again with proof that it is the editor
+const RELOAD = document.querySelector('meta[name=kumi-reload]')?.content;
+if (RELOAD && !location.search) history.replaceState(null, '', `${location.pathname}?k=${RELOAD}`);
 async function api(path, opts = {}) {
   const headers = {
     'X-Kumi-Token': TOKEN,
@@ -129,6 +132,14 @@ const accepts = (type, id) => {
 };
 const canContain = (parentType, childType, id) => accepts(parentType, id).includes(childType);
 const isContainer = (type) => accepts(type).length > 0;
+// What an Add button adds, in words: sections at the top, "List Item" / "Accordion Item" inside things made of items, otherwise an element (rows count as elements)
+function addLabel(parentType) {
+  if (parentType === 'root') return 'Add Section';
+  const kinds = accepts(parentType);
+  if (kinds.length && kinds.every((t) => def(t).item))
+    return `Add ${kinds.length === 1 ? def(kinds[0]).title.replace(/\b[a-z]/g, (c) => c.toUpperCase()) : 'Item'}`;
+  return 'Add Element';
+}
 
 function makeNode(type, props = {}) {
   const d = def(type);
@@ -371,8 +382,8 @@ function renderTree() {
     !accepts(parentType).length
       ? ''
       : empty
-        ? `<div class="gap empty" data-gap="${parentId || ''}" data-index="${index}"><button type="button"><i>+</i><span>Empty: click to add an element</span></button></div>`
-        : `<div class="gap" data-gap="${parentId || ''}" data-index="${index}"><button tabindex="-1" aria-label="Add here"><i>+</i><span>${parentType === 'root' ? 'Add Section' : 'Add'}</span></button></div>`;
+        ? `<div class="gap empty" data-gap="${parentId || ''}" data-index="${index}"><button type="button"><i>+</i><span>Empty: click to ${addLabel(parentType).toLowerCase()}</span></button></div>`
+        : `<div class="gap" data-gap="${parentId || ''}" data-index="${index}"><button tabindex="-1" aria-label="${addLabel(parentType)}" title="${addLabel(parentType)}"><i>+</i><span>${addLabel(parentType)}</span></button></div>`;
   // A row with a single column is just a wrapper: hide it and show the column's elements directly.
   // Small header above every row: its layout, a way to pick the row (settings), change the layout, or delete it.
   const rowBar = (n, kids) =>
@@ -458,7 +469,7 @@ function renderTree() {
         <span class="tb"><b class="tt">${h(label)}</b>${meta ? `<span class="tm">${h(meta)}</span>` : ''}</span>
         <span class="acts">
           <button data-act="edit" title="Edit">✎</button>
-          ${isContainer(n.type) ? '<button data-act="add" title="Add inside">+</button>' : ''}
+          ${isContainer(n.type) ? `<button data-act="add" title="${addLabel(n.type)}" aria-label="${addLabel(n.type)}">+</button>` : ''}
           <button data-act="dup" title="Duplicate">⧉</button>
           ${canReplace(n.type, S.schema) ? '<button data-act="replace" title="Replace with another element">' + REFRESH_SVG + '</button>' : ''}
           <button data-act="preset" title="Save to library">☆</button>
@@ -1299,7 +1310,38 @@ async function loadImageEstimate() {
     if (b) b.textContent = '';
   }
 }
+// Little pictures for the alignment choices: where the box sits in its container, and how the text lines up inside it
+const ALIGN_ICON = {
+  box: {
+    '': '<rect x="2" y="3" width="10" height="10" rx="1"/><rect x="3.5" y="5" width="4" height="6" rx=".6" fill="currentColor" stroke="none"/>',
+    center:
+      '<rect x="2" y="3" width="10" height="10" rx="1"/><rect x="5" y="5" width="4" height="6" rx=".6" fill="currentColor" stroke="none"/>',
+    right:
+      '<rect x="2" y="3" width="10" height="10" rx="1"/><rect x="6.5" y="5" width="4" height="6" rx=".6" fill="currentColor" stroke="none"/>',
+  },
+  text: {
+    left: '<path d="M2 4h10M2 7h6M2 10h9M2 13h5"/>',
+    center: '<path d="M2 4h10M4 7h6M2.5 10h9M4.5 13h5"/>',
+    right: '<path d="M2 4h10M8 7h4M3 10h9M7 13h5"/>',
+    justify: '<path d="M2 4h10M2 7h10M2 10h10M2 13h6"/>',
+  },
+};
+const alignSeg = (k, f, v, h) => {
+  const set = k === 'box_align' ? ALIGN_ICON.box : ALIGN_ICON.text;
+  const buttons = f.options.map(([l, val]) => {
+    const svg = set[val];
+    return `<button type="button" data-seg="${h(val)}" class="${String(v) === String(val) ? 'on' : ''}" title="${h(l)}" aria-label="${h(l)}">${svg ? `<svg viewBox="0 0 14 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">${svg}</svg>` : h(l)}</button>`;
+  });
+  return `<div class="seg alignseg" data-segk="${k}">${buttons.join('')}</div>`;
+};
+// A field that does nothing until another is set (Position in container needs a Max width) stays visible but greyed, with the reason.
 function fieldHtml(node, k, f) {
+  const html = fieldHtmlInner(node, k, f);
+  if (!f.dimIf) return html;
+  const met = Object.entries(f.dimIf).every(([dk, dv]) => (dv === '*' ? !!effective(node, dk) : effective(node, dk) === dv));
+  return met ? html : `<div class="dimmed" title="${h(f.dimNote || '')}">${html}<div class="dimnote">${h(f.dimNote || '')}</div></div>`;
+}
+function fieldHtmlInner(node, k, f) {
   if (node.type === 'image' && k === 'src' && !f._plain) {
     setTimeout(loadImageEstimate, 0);
     return fieldHtml(node, k, { ...f, _plain: true }) + imageToolsHtml(node);
@@ -1318,6 +1360,7 @@ function fieldHtml(node, k, f) {
       return `<div class="field"><button class="btn primary" type="button" data-action="${h(f.action)}" style="width:100%">${h(f.label)}</button></div>`;
     case 'select': {
       const opts = f.options;
+      if (k === 'box_align' || k === 'text_align') return `<div class="field">${lbl}${alignSeg(k, f, v, h)}${hintDiv(f)}</div>`;
       if (opts.length >= 2 && opts.length <= 4 && opts.every(([l]) => String(l).length <= 11)) {
         return `<div class="field">${lbl}<div class="seg" data-segk="${k}">${opts.map(([l, val]) => `<button type="button" data-seg="${h(val)}" class="${String(v) === String(val) ? 'on' : ''}">${h(l)}</button>`).join('')}</div>${hintDiv(f)}</div>`;
       }

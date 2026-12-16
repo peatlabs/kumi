@@ -6779,3 +6779,20 @@ a.golink {
 a.golink:hover {
   text-decoration: underline;
 }
+
+/* alignment choices shown as little pictures; a setting that needs another one first is greyed with the reason */
+.seg.alignseg button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 0;
+}
+.dimmed > .field {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.dimmed .dimnote {
+  font-size: 11.5px;
+  color: var(--muted, #6b7280);
+  margin: -4px 0 8px;
+}

@@ -303,7 +303,7 @@ export function richField({ id, k, value, rows = 8, h, inline = false, more = fa
     <div class="rte-bar">${inline ? '' : `<select class="rte-block" title="Paragraph style"><option value="p">Paragraph</option>${[2, 3, 4, 5, 6].map((n) => `<option value="h${n}">Heading ${n}</option>`).join('')}</select>`}${styleSelect(inline)}${bar}
       <select class="rte-chars" title="Special character"><option value="">Ω</option>${['©', '®', '™', '–', '—', '…', '•', '°', '±', '×', '÷', '½', '¼', '¾', '€', '£', '¥', '→', '←', '&nbsp;'].map((c) => `<option value="${c === '&nbsp;' ? ' ' : c}">${c === '&nbsp;' ? 'non-breaking space' : c}</option>`).join('')}</select></div>
     <div class="rte-sbar" hidden><b class="sb-k"></b><span class="sb-chips"></span><input class="sb-add" list="rte-classes" placeholder="+ add class" autocomplete="off" spellcheck="false"><button type="button" class="btn small" data-sb="add">Add</button><span class="grow"></span><button type="button" class="btn small" data-sb="clear"></button></div>
-    <div class="rte-area" contenteditable="true" spellcheck="true" style="min-height:${inline ? 1.6 : rows * 1.5}em">${mdOn ? '' : displayHtml(value, inline)}</div>
+    <div class="rte-area" contenteditable="true" spellcheck="true" style="min-height:${inline && rows <= 2 ? 1.6 : rows * 1.5}em">${mdOn ? '' : displayHtml(value, inline)}</div>
     <textarea id="${id}" data-k="${k}" rows="${inline ? 2 : rows}" class="mono rte-code">${h(value)}</textarea>
     ${more && !inline ? POPUP : ''}
     <div class="rte-pop rte-linkpop" hidden>

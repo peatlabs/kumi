@@ -200,7 +200,7 @@ const TOOLS = [
                 label: f.label,
                 tab: f.tab,
                 ...(f.options ? { options: f.options.map(([l, v]) => (v === '' ? `(empty)=${l}` : `${v}=${l}`)) } : {}),
-                ...(f.showIf ? { only_when: f.showIf } : {}),
+                ...(f.showIf || f.dimIf ? { only_when: f.showIf || f.dimIf } : {}),
                 ...(f.hint ? { hint: f.hint } : {}),
               },
             ]),

@@ -284,6 +284,9 @@ const EDITOR_CSP = () =>
   `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; frame-src http://${PREVIEW_HOST}:${PORT}; object-src 'none'; base-uri http://${PREVIEW_HOST}:${PORT}; form-action 'self'`;
 const previewHost = (req) => String(req.headers.host || '') === `${PREVIEW_HOST}:${PORT}`;
 const PREVIEWS = new Map(); // pages waiting to be shown in the preview frame (kept in memory, newest few)
+// The editor page puts this in its own address (?k=…). A reload asks for that address again, without a referrer, and shows it
+// to the server as proof it is the editor reloading; a page of a site never sees it.
+const RELOAD_KEY = crypto.randomBytes(16).toString('hex');
 const TOKEN = crypto.randomBytes(24).toString('hex'); // proves a request comes from the editor page this server handed out
 const hasToken = (req, url) =>
   req.headers['x-kumi-token'] === TOKEN || (url.pathname === '/kumi.mcpb' && url.searchParams.get('t') === TOKEN);
@@ -1297,11 +1300,14 @@ const server = http.createServer(async (req, res) => {
       } catch {
         /* no referrer */
       }
-      if ((dest && dest !== 'document') || (how && how !== 'none' && !(how === 'same-origin' && fromEditor)))
+      if (
+        (dest && dest !== 'document') ||
+        (how && how !== 'none' && !(how === 'same-origin' && (fromEditor || url.searchParams.get('k') === RELOAD_KEY)))
+      )
         return send(res, 403, { error: 'The editor page can only be opened as a page.' });
       const html = fs
         .readFileSync(path.join(ROOT, 'editor/index.html'), 'utf8')
-        .replace('</head>', `<meta name="kumi-token" content="${TOKEN}">\n</head>`);
+        .replace('</head>', `<meta name="kumi-token" content="${TOKEN}">\n<meta name="kumi-reload" content="${RELOAD_KEY}">\n</head>`);
       res.writeHead(200, {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'no-store',
