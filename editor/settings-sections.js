@@ -392,7 +392,7 @@ const SECTIONS = {
       body:
         opt(
           'Local run structure',
-          'For a site people open straight from a folder, drive or share, with no web server. The build is the home page plus a “content” folder for every other page and a “site-assets” folder for scripts, styles, fonts and media. Not for a site you publish online.',
+          'For a site people open straight from a folder, drive or share, with no web server. The build is the home page plus a “content” folder for every other page and a “site-assets” folder for scripts, styles, fonts and media. Pages keep their folders: a page with pages under it is built as its own folder’s index.html (content/tutorials/index.html), and its pages sit beside it (content/tutorials/setup.html). Not for a site you publish online.',
           sw('localRun', !!s.localRun),
         ) +
         field(

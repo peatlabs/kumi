@@ -1907,5 +1907,53 @@ fs.rmSync(tmp, { recursive: true, force: true });
   ok('breadcrumbs: on the home page it is just Home, not a link', /<li><span aria-current="page">Home<\/span><\/li>/.test(trail(pages[0])));
 }
 
+// Local run keeps folders: pages move under content/ at their depth and every relative link still lands on a file
+{
+  const { restructure } = await import(pathToFileURL(path.join(ROOT, 'lib/localrun.mjs')).href);
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'kumi-lr-'));
+  const put = (f, text) => {
+    fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true });
+    fs.writeFileSync(path.join(d, f), text);
+  };
+  put(
+    'Start_Here.html',
+    '<a href="tutorials/index.html">T</a><a href="tutorials/setup.html">S</a><img src="media/a b.png"><link href="css/site.css">',
+  );
+  put('tutorials/index.html', '<a href="../Start_Here.html">H</a><a href="setup.html">S</a><link href="../css/site.css">');
+  put(
+    'tutorials/setup.html',
+    '<a href="index.html">T</a><a href="../Start_Here.html#x">H</a><img src="../media/a%20b.png" srcset="../media/a%20b.png 1x">',
+  );
+  put('about.html', '<a href="Start_Here.html">H</a><a href="tutorials/index.html">T</a>');
+  put('css/site.css', 'body{}');
+  put('media/a b.png', 'x');
+  put('robots.txt', 'x');
+  restructure(d, 'Start_Here', ['Start_Here.html', 'tutorials/index.html', 'tutorials/setup.html', 'about.html']);
+  const there = (f) => fs.existsSync(path.join(d, f));
+  ok(
+    'local run: pages keep their folders under content/, assets go to site-assets, web files are dropped',
+    there('Start_Here.html') &&
+      there('content/tutorials/index.html') &&
+      there('content/tutorials/setup.html') &&
+      there('content/about.html') &&
+      there('content/site-assets/css/site.css') &&
+      !there('robots.txt'),
+  );
+  let missing = 0;
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const f = path.join(dir, e.name);
+      if (e.isDirectory()) walk(f);
+      else if (f.endsWith('.html'))
+        for (const m of fs.readFileSync(f, 'utf8').matchAll(/(?:href|src)="([^"#?]+)/g)) {
+          if (!fs.existsSync(path.resolve(path.dirname(f), decodeURIComponent(m[1])))) missing++;
+        }
+    }
+  };
+  walk(d);
+  ok('local run: every relative link in every page lands on a file', missing === 0, `${missing} broken`);
+  fs.rmSync(d, { recursive: true, force: true });
+}
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

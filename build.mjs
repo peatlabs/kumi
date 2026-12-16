@@ -4,7 +4,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { restructure } from './lib/localrun.mjs';
-import { ROOT, SITE, DIST, loadSite, renderPage, homeFileOf } from './lib/render.mjs';
+import { ROOT, SITE, DIST, loadSite, renderPage, homeFileOf, folderSlugs } from './lib/render.mjs';
 import { initActive } from './lib/sites.mjs';
 import { compileTheme } from './lib/styles.mjs';
 import { buildDataScripts } from './lib/data.mjs';
@@ -114,24 +114,28 @@ async function stageInto(dist, { quick = false } = {}) {
 
   const written = [],
     rendered = [];
+  const folders = folderSlugs(site.pages);
   for (const page of site.pages) {
     const slug = page.slug.replace(/^\/+|\/+$/g, '');
     const flat = site.settings.urlStyle === 'flat';
+    const local = site.settings.urlStyle === 'local';
     const notFound = isNotFound(page); // the 404 page is always 404.html at the top, whatever the URL style
-    const depth = slug === 'index' || notFound ? 0 : flat ? slug.split('/').length - 1 : slug.split('/').length;
-    const { html, warnings: w, lint } = renderPage(site, page, { root: '../'.repeat(depth) });
-    rendered.push({ page, html, lint });
-    if (page.review)
-      warnings.push(`${page.slug}: this page is still an unedited starter template (open it, read it and edit it before you publish).`);
-    warnings.push(...w.map((x) => `${page.slug}: ${x}`), ...lint.map((x) => `${page.slug} (accessibility): ${x}`));
     const out =
       slug === 'index'
         ? `${homeFileOf(site.settings) || 'index'}.html`
         : notFound
           ? '404.html'
-          : flat
-            ? `${slug}.html`
-            : `${slug}/index.html`;
+          : local
+            ? `${slug}${folders.has(slug) ? '/index' : ''}.html`
+            : flat
+              ? `${slug}.html`
+              : `${slug}/index.html`;
+    const depth = out.split('/').length - 1;
+    const { html, warnings: w, lint } = renderPage(site, page, { root: '../'.repeat(depth) });
+    rendered.push({ page, html, lint });
+    if (page.review)
+      warnings.push(`${page.slug}: this page is still an unedited starter template (open it, read it and edit it before you publish).`);
+    warnings.push(...w.map((x) => `${page.slug}: ${x}`), ...lint.map((x) => `${page.slug} (accessibility): ${x}`));
     fs.mkdirSync(path.dirname(path.join(dist, out)), { recursive: true });
     fs.writeFileSync(path.join(dist, out), html);
     written.push(out);
@@ -165,12 +169,7 @@ export async function build() {
 async function finish({ dist, warnings, written, uikit, speed, images, fixes }) {
   const sites = loadSite();
   if (sites.settings.localRun) {
-    const deep = sites.pages.find((x) => x.slug.includes('/') && !x.draft);
-    if (deep)
-      throw new Error(
-        `Local run structure can't hold the page address “${deep.slug}” (it has a slash). Rename it in Manage page addresses.`,
-      );
-    restructure(dist, sites.settings.homeFile);
+    restructure(dist, sites.settings.homeFile, written);
     for (let i = 0; i < written.length; i++)
       written[i] = written[i] === `${sites.settings.homeFile}.html` ? written[i] : `content/${written[i]}`;
   }

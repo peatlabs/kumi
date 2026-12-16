@@ -5,7 +5,7 @@
 - `blocks/<id>.json`: global blocks (named pieces of layout placed on many pages with the Global block element); built into every page that uses them
 - `menus.json`: named menus used by the Navbar and Menu elements
 - `settings.json`: title, light/dark mode, URL style, `{{variables}}`, theme variables, fonts, scripts and tracking, and the publishing choices (method, host, Netlify site, S3 bucket; passwords and tokens are kept in the system keychain, never in this file)
-  - `localRun` (true/false) and `homeFile`: **Local run structure**, for a site opened straight from a folder, drive or share. The build is just the home page (named by `homeFile`, default “Start_Here”; spaces in the name become underscores) plus `content/` (every other page) and `content/site-assets/` (css, js, fonts, media, downloads). No `_headers`, sitemap, robots or 404. Not for a site you publish online.
+  - `localRun` (true/false) and `homeFile`: **Local run structure**, for a site opened straight from a folder, drive or share. The build is just the home page (named by `homeFile`, default “Start_Here”; spaces in the name become underscores) plus `content/` (every other page, keeping its folders: a page with pages under it is `folder/index.html`, the pages under it are `folder/name.html`) and `content/site-assets/` (css, js, fonts, media, downloads). Links are rewritten for every depth. No `_headers`, sitemap, robots or 404. Not for a site you publish online.
 - `data/*.csv`: data tables used by Data elements, and `credits.json`: picture credits kept from Openverse
 - `presets.json`: "My Presets" for this site (presets for all sites live in the builder's own `presets.json`)
 - `media/`, `fonts/`: images and installed fonts, copied to the built site
