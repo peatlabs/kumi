@@ -85,6 +85,8 @@ for (const name of fs.readdirSync(tpl)) {
     if (!t.type) bad.push(`page ${t.id}: no type`);
     if (!fs.existsSync(path.join(ROOT, 'templates/thumbs/pages', `${t.id}.jpg`))) bad.push(`page ${t.id}: no picture`);
   }
+  for (const sec of JSON.parse(fs.readFileSync(path.join(ROOT, 'templates/sections.json'), 'utf8')))
+    if (!fs.existsSync(path.join(ROOT, 'templates/thumbs/sections', `${sec.id}.jpg`))) bad.push(`section ${sec.id}: no picture`);
   ok('templates: tags, types and pictures', !bad.length, bad.slice(0, 4).join('; '));
 }
 

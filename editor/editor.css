@@ -6672,6 +6672,9 @@ details.inner > summary {
 .tcard img.thumb-shot.tall {
   aspect-ratio: 4 / 5;
 }
+.tcard img.thumb-shot.wide {
+  aspect-ratio: 16 / 10;
+}
 
 /* Google Fonts picker */
 .gfbar {

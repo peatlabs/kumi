@@ -924,7 +924,7 @@ async function openLibrary(tab = 'pages') {
             ];
       const modeSel = `<select id="libMode" style="width:auto">${opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
       const card = (x) =>
-        `<button class="tcard libcard" data-lib="${h(x.id)}" ${tab === 'pages' ? filterAttrs(x, h) : ''}>${x.thumb ? `<img class="thumb-shot tall" src="${x.thumb}" alt="" loading="lazy">` : wire(tab === 'pages' ? x.layout : [x.node])}<b>${h(x.name)}</b><small>${h(x.description || '')}</small></button>`;
+        `<button class="tcard libcard" data-lib="${h(x.id)}" ${tab === 'pages' ? filterAttrs(x, h) : ''}>${x.thumb ? `<img class="thumb-shot ${tab === 'pages' ? 'tall' : 'wide'}" src="${x.thumb}" alt="" loading="lazy">` : wire(tab === 'pages' ? x.layout : [x.node])}<b>${h(x.name)}</b><small>${h(x.description || '')}</small></button>`;
       let body;
       if (tab === 'pages') body = `${filterBar(S.tplLib.pages)}<div class="tgrid">${S.tplLib.pages.map(card).join('')}</div>`;
       else {

@@ -481,7 +481,11 @@ const server = http.createServer(async (req, res) => {
               };
             })
         : [];
-      return send(res, 200, { sites, pages, sections: readJson(path.join(ROOT, 'templates/sections.json'), []) });
+      const sections = readJson(path.join(ROOT, 'templates/sections.json'), []).map((x) => ({
+        ...x,
+        thumb: templateThumb('sections', x.id),
+      }));
+      return send(res, 200, { sites, pages, sections });
     }
     if (p === '/api/sites' && req.method === 'GET') return send(res, 200, { ...listSites(), current: SITE });
     if (p === '/api/sites' && req.method === 'POST') {
@@ -1258,7 +1262,7 @@ const server = http.createServer(async (req, res) => {
       return res.end(html);
     }
     if (p === '/vendor/axe.js') return serveFile(res, path.join(ROOT, 'node_modules/axe-core/axe.min.js'));
-    if ((m = p.match(/^\/template-thumbs\/(sites|pages)\/([\w-]+)\.jpg$/)))
+    if ((m = p.match(/^\/template-thumbs\/(sites|pages|sections)\/([\w-]+)\.jpg$/)))
       return serveFile(res, path.join(ROOT, 'templates/thumbs', m[1], `${m[2]}.jpg`));
     if (p.startsWith('/editor/')) return serveFile(res, within(path.join(ROOT, 'editor'), p.slice(8)) || '');
     if (p.startsWith('/css/') && p !== '/css/theme.css') return serveFile(res, within(path.join(SITE, 'css'), p.slice(5)) || '');
