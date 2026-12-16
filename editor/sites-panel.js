@@ -36,7 +36,7 @@ export function openSites({ api, h, toast, dirty, forced = false, onSettings = (
         )
         .join('') || '<div class="empty">No sites yet. Create a new site or add a folder you already have.</div>';
     const form = mode === 'list' ? '' : formHtml();
-    ov.innerHTML = `<div class="sites-win" role="dialog" aria-label="Sites">
+    ov.innerHTML = `<div class="sites-win${mode === 'new' ? ' tall' : ''}" role="dialog" aria-label="Sites">
       <header><b>Your sites</b><span class="grow"></span>${forced ? '' : '<button class="btn small" data-a="close">✕</button>'}</header>
       <div class="sbody">${
         mode === 'list'
@@ -52,16 +52,22 @@ export function openSites({ api, h, toast, dirty, forced = false, onSettings = (
     const isNew = mode === 'new';
     const title = isNew ? 'New site' : 'Add an existing site folder';
     return `<form id="sform" autocomplete="off">
+      <div class="sform-scroll">
+      <div class="sform-top">
       <h3>${title}</h3>
       <label>Name<input name="name" value="${h(s.name || '')}" placeholder="My site" required></label>
       <label>Source folder <small>(where Kumi keeps this site's pages, media and settings)</small>
         <span class="row2"><input name="source" value="${h(s.source || '')}" placeholder="/Users/you/Sites/my-site" required><button class="btn small" type="button" data-pick="source">Choose…</button></span></label>
       <label>Output folder <small>(where the finished site is built, ready to upload or push)</small>
         <span class="row2"><input name="output" value="${h(s.output || '')}" placeholder="Leave empty to use “dist” inside the source folder"><button class="btn small" type="button" data-pick="output">Choose…</button></span></label>
-      ${isNew && tpls?.length ? `<div class="lbl2">Start from</div>${cardsHtml(tpls, tplSel, h, { blank: true })}` : ''}
+      </div>
+      ${isNew && tpls?.length ? `<div class="sform-pick"><div class="lbl2">Start from</div>${cardsHtml(tpls, tplSel, h, { blank: true })}</div>` : ''}
+      </div>
+      <div class="sform-foot">
       ${isNew ? '<p class="hint">If the source folder is empty or doesn\'t exist yet, Kumi creates a starter site there.</p>' : ''}
+      <div class="err" id="serr"></div>
       <div class="sfoot"><button class="btn" type="button" data-a="back">Back</button><button class="btn primary" type="submit">${isNew ? 'Create site' : 'Add site'}</button></div>
-      <div class="err" id="serr"></div></form>`;
+      </div></form>`;
   }
   ov.addEventListener('change', (e) => {
     if (e.target.name === 'tpl') {

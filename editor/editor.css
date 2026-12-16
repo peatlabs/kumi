@@ -1391,6 +1391,69 @@ table.tb-grid {
   padding: 16px;
   overflow: auto;
 }
+.sites-win.tall {
+  height: min(88vh, 820px);
+}
+.sites-win.tall .sbody {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+}
+.sites-win.tall #sform {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.sites-win.tall .sform-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.sites-win.tall .sform-top {
+  padding: 16px 16px 0;
+}
+.sites-win.tall .sform-pick {
+  flex: 1;
+  min-height: 140px;
+  overflow: auto;
+  padding: 0 16px 8px;
+}
+.sites-win.tall .sform-pick .tfilter {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #fff;
+  padding-top: 4px;
+}
+/* On a short window there is no room to hold the fields still: everything above the footer scrolls together */
+@media (max-height: 800px) {
+  .sites-win.tall .sform-scroll {
+    display: block;
+    overflow: auto;
+  }
+  .sites-win.tall .sform-pick {
+    overflow: visible;
+    min-height: 0;
+  }
+}
+.sites-win.tall .sform-foot {
+  border-top: 1px solid var(--line);
+  padding: 10px 16px 14px;
+}
+.sites-win.tall .sform-foot .hint {
+  margin: 0 0 6px;
+}
+.sites-win.tall .sform-foot .err {
+  margin-top: 0;
+}
+.sites-win.tall .sform-foot .sfoot {
+  margin-top: 8px;
+}
 .srow {
   display: flex;
   align-items: center;
