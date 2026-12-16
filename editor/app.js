@@ -1429,7 +1429,8 @@ function groupFields(entries) {
 }
 function sectionsHtml(node, entries, tab) {
   const groups = groupFields(entries);
-  if (groups.length < 2) return groups.map((g) => g.items.map(([k, f]) => fieldHtml(node, k, f)).join('')).join('');
+  if (groups.length < 2 && !entries.some(([, f]) => f.keepHeader))
+    return groups.map((g) => g.items.map(([k, f]) => fieldHtml(node, k, f)).join('')).join('');
   return groups
     .map((g) => {
       const key = `${node.type}:${tab}:${g.name}`;
@@ -1441,6 +1442,40 @@ function sectionsHtml(node, entries, tab) {
       return `<details class="sec" data-sec="${h(key)}" ${open ? 'open' : ''}><summary>${h(g.name)}${changed ? '<span class="dot" title="Changed from the default"></span>' : ''}</summary><div class="secbody">${g.items.map(([k, f]) => fieldHtml(node, k, g.items.length === 1 && f.label === g.name ? { ...f, label: '' } : f)).join('')}</div></details>`;
     })
     .join('');
+}
+
+// Parent page: a page's parent is the folder part of its address, so choosing one moves the page (and any pages under it) into that folder.
+const folderOf = (slug) => (slug.includes('/') ? slug.slice(0, slug.lastIndexOf('/')) : '');
+function parentFieldHtml(ty) {
+  if (ty === 'home' || ty === 'notfound') return '';
+  const me = S.slug,
+    cur = folderOf(me);
+  const taken = (s) => s === me || s.startsWith(me + '/'); // a page cannot go under itself or under its own children
+  const opts = S.pages.filter((x) => x.slug !== 'index' && x.slug !== '404' && !taken(x.slug)).sort((a, b) => a.slug.localeCompare(b.slug));
+  const label = (x) => `${'— '.repeat(x.slug.split('/').length - 1)}${x.title || x.slug}`;
+  const orphan =
+    cur && !opts.some((x) => x.slug === cur) ? `<option value="${h(cur)}" selected>Folder “${h(cur)}” (no page of its own)</option>` : '';
+  return `<div class="field row"><label class="lbl"><span>Parent page</span><button type="button" class="info" data-info title="More about this">i</button></label><div class="ctl"><select data-parentpage><option value="" ${cur ? '' : 'selected'}>None (top level)</option>${opts.map((x) => `<option value="${h(x.slug)}" ${x.slug === cur ? 'selected' : ''}>${h(label(x))}</option>`).join('')}${orphan}</select></div><div class="hint" hidden>Puts this page under another one, like “Resources”. In the address it becomes a folder (resources/${h(me.split('/').pop())}), and in breadcrumbs the parent appears before this page. Pages under this one move with it. Links and menus follow, and the old address forwards.</div></div>`;
+}
+async function moveUnder(parent) {
+  if (S.kind !== 'page') return;
+  if (S.dirty) await save();
+  const old = S.slug,
+    last = old.split('/').pop(),
+    to = parent ? `${parent}/${last}` : last;
+  if (to === old) return;
+  const kids = S.pages.filter((x) => x.slug.startsWith(old + '/')).map((x) => x.slug);
+  const changes = [old, ...kids].map((from) => ({ from, to: to + from.slice(old.length) }));
+  try {
+    const r = await api('/api/addresses', { method: 'POST', body: JSON.stringify({ changes, redirect: true }) });
+    const st = await api('/api/state');
+    Object.assign(S, { pages: st.pages, menus: st.menus, settings: st.settings });
+    await openDoc(`page:${(r.map || {})[old] || to}`);
+    toast(kids.length ? `Moved this page and ${kids.length} under it` : 'Moved');
+  } catch (e) {
+    toast(e.message, true);
+    renderPanel();
+  }
 }
 
 // ---- Page settings with a Search and share tab (Google result and share-card previews) ----
@@ -1660,8 +1695,9 @@ function pagePanelHtml() {
       `<div class="field"><label class="lbl"><span>Page type</span><button type="button" class="info" data-info title="More about this">i</button></label><select data-ptype>${PAGE_TYPES.map(([id, l]) => `<option value="${id}" ${id === ty ? 'selected' : ''}>${l}</option>`).join('')}</select><div class="hint">${PAGE_TYPE_HINT[ty]}${ty === 'home' && S.settings.homeFile ? ` Published as “${h(String(S.settings.homeFile).replace(/\s+/g, '_'))}.html” (set in Site settings).` : ''}</div></div>` +
       pageField('slug', 'Slug', {
         disabled: ty === 'home' || ty === 'notfound',
-        hint: 'The page’s address, such as about or services/branding (a page inside a services folder). Links and menus follow a change, and the old address forwards. The Home and 404 pages have fixed addresses: change the Page type to move them.',
+        hint: 'The page’s address. To put a page inside another one, use Parent page below instead of typing a folder. Links and menus follow a change, and the old address forwards. The Home and 404 pages have fixed addresses: change the Page type to move them.',
       }) +
+      parentFieldHtml(ty) +
       pageField('pageTitle', 'Browser title', {
         ph: pageTitleText({ ...S.doc, pageTitle: '' }, S.settings, tokenVars(), { keep: true }),
         hint: 'Replaces the title format from Site settings → Search and sharing for this page. Tokens such as {{site.title}} work here.',
@@ -1890,6 +1926,10 @@ function setupPanel() {
     const t = e.target;
     if (t.dataset.ptype !== undefined) {
       setPageType(S.slug, t.value).then(() => renderPanel());
+      return;
+    }
+    if (t.dataset.parentpage !== undefined) {
+      moveUnder(t.value);
       return;
     }
     if (t.dataset.page) {
