@@ -6,24 +6,24 @@ const METHODS = [
   ['git', 'GitHub / git', 'git'],
   ['sftp', 'SFTP', 'lock'],
   ['ftp', 'FTP / FTPS', 'server'],
+  ['netlify', 'Netlify', 'cloud'],
+  ['s3', 'S3 storage', 'server'],
   ['zip', 'Zip file', 'file'],
 ];
 export function publishFieldsHtml(p, h) {
   p = p || { method: 'none' };
-  const mac = /Mac/.test(navigator.platform);
-  const tiles = (mac ? [...METHODS, ['nova', 'Open in Nova', 'code']] : METHODS)
-    .map(
-      ([v, t, ic]) =>
-        `<button type="button" class="mtile ${p.method === v ? 'on' : ''}" data-pm="${v}">${icon(ic, 18)}<span>${t}</span></button>`,
-    )
-    .join('');
+  const tiles = METHODS.map(
+    ([v, t, ic]) =>
+      `<button type="button" class="mtile ${p.method === v ? 'on' : ''}" data-pm="${v}">${icon(ic, 18)}<span>${t}</span></button>`,
+  ).join('');
   const hints = {
     none: 'Choose how this site gets online.',
     git: 'The output folder is a git repository. Publishing commits and pushes it.',
     sftp: 'Uploads over SSH. The safest way to upload to your own server.',
     ftp: 'Uploads by FTP. Use FTPS if your host offers it.',
+    netlify: 'Sends the whole site to Netlify as one deploy. Needs a free Netlify account and an access token.',
+    s3: 'Uploads to Amazon S3, Cloudflare R2, Backblaze B2 or any storage that speaks the S3 protocol.',
     zip: 'Makes a clean zip you can upload by hand.',
-    nova: 'Opens the output folder in Nova.',
   };
   return `${card({
     ic: 'cloud',
@@ -42,23 +42,34 @@ export function publishFieldsHtml(p, h) {
           `<input type="checkbox" class="switch" name="pznh" ${p.zipNoHeaders ? 'checked' : ''}>`,
         ),
     })}</div>
+    <div class="pub-netlify">${card({
+      ic: 'cloud',
+      title: 'Netlify',
+      right: '<span class="hint" id="testout2"></span><button class="btn small" type="button" data-a="testconn">Check connection</button>',
+      body: `<div class="field"><label class="lbl">Netlify site <small>(optional)</small></label><input name="pnsite" value="${h(p.netlifySite || '')}" placeholder="my-site or my-site.netlify.app"></div>
+      <div class="hint" style="margin:-4px 0 10px">Leave it empty the first time: Kumi creates a new Netlify site and fills this in for you.</div>
+      <div class="field"><label class="lbl">Access token <small id="pwstate2"></small></label><input name="ptoken" type="password" placeholder="Leave blank to keep the saved one" autocomplete="new-password"></div>
+      <div class="hint" style="margin:-4px 0 0">Make one at app.netlify.com → User settings → Applications → Personal access tokens. It is kept in the macOS Keychain, or encrypted by Windows for your account.</div>`,
+    })}</div>
     <div class="pub-remote">${card({
       ic: 'plug',
       title: 'Server connection',
       right: '<span class="hint" id="testout"></span><button class="btn small" type="button" data-a="testconn">Check connection</button>',
-      body: `<div class="scols wide2"><div class="field"><label class="lbl">Server</label><input name="phost" value="${h(p.host || '')}" placeholder="example.com"></div><div class="field"><label class="lbl">Port</label><input name="pport" value="${h(p.port || '')}" placeholder="22"></div></div>
-      <div class="scols"><div class="field"><label class="lbl">User name</label><input name="puser" value="${h(p.username || '')}"></div>
-      <div class="field"><label class="lbl">Password <small id="pwstate"></small></label><input name="ppass" type="password" placeholder="Leave blank to keep the saved one" autocomplete="new-password"></div></div>
-      <div class="hint" style="margin:-4px 0 10px">Kept in the macOS Keychain, or encrypted by Windows for your account. Never saved as plain text. For SFTP you can use a key file instead, and the password then unlocks it.</div>
+      body: `<div class="scols wide2"><div class="field"><label class="lbl"><span class="pl-std">Server</span><span class="pl-s3">Endpoint</span></label><input name="phost" value="${h(p.host || '')}" placeholder="example.com"></div><div class="field pub-port"><label class="lbl">Port</label><input name="pport" value="${h(p.port || '')}" placeholder="22"></div><div class="field pub-s3"><label class="lbl">Region</label><input name="pregion" value="${h(p.region || '')}" placeholder="us-east-1"></div></div>
+      <div class="field pub-s3"><label class="lbl">Bucket</label><input name="pbucket" value="${h(p.bucket || '')}" placeholder="my-site-bucket"></div>
+      <div class="hint pub-s3" style="margin:-4px 0 10px">Endpoint examples: s3.us-east-1.amazonaws.com, &lt;account&gt;.r2.cloudflarestorage.com (region “auto”), s3.us-west-004.backblazeb2.com. Turn on public access or a website setting for the bucket at your provider.</div>
+      <div class="scols"><div class="field"><label class="lbl"><span class="pl-std">User name</span><span class="pl-s3">Access key ID</span></label><input name="puser" value="${h(p.username || '')}"></div>
+      <div class="field"><label class="lbl"><span class="pl-std">Password</span><span class="pl-s3">Secret access key</span> <small id="pwstate"></small></label><input name="ppass" type="password" placeholder="Leave blank to keep the saved one" autocomplete="new-password"></div></div>
+      <div class="hint" style="margin:-4px 0 10px">Kept in the macOS Keychain, or encrypted by Windows for your account. Never saved as plain text.<span class="pl-std"> For SFTP you can use a key file instead, and the password then unlocks it.</span></div>
       <div class="field pub-sftp"><label class="lbl">Key file (optional)</label><input name="pkey" value="${h(p.keyFile || '')}" placeholder="~/.ssh/id_ed25519"></div>
       <div class="field pub-ftp"><label class="lbl">Security</label><select name="psecure"><option value="" ${!p.secure ? 'selected' : ''}>Plain FTP</option><option value="explicit" ${p.secure === 'explicit' ? 'selected' : ''}>FTPS (explicit, usual)</option><option value="implicit" ${p.secure === 'implicit' ? 'selected' : ''}>FTPS (implicit)</option></select></div>
-      <div class="field" style="margin:0"><label class="lbl">Folder on the server</label><input name="ppath" value="${h(p.remotePath || '')}" placeholder="/public_html"></div>`,
+      <div class="field" style="margin:0"><label class="lbl"><span class="pl-std">Folder on the server</span><span class="pl-s3">Folder in the bucket (optional)</span></label><input name="ppath" value="${h(p.remotePath || '')}" placeholder="/public_html (S3: a folder name, or empty)"></div>`,
     })}
     ${card({
       ic: 'trash',
       title: 'Cleaning up',
+      cls: 'warn pub-clean',
       desc: 'What happens to files you have removed.',
-      cls: 'warn',
       body: opt(
         'Delete files on the server that I’ve removed from the site',
         'Keeps the server matching your build exactly. Files someone else uploaded to that folder would be removed too.',
@@ -86,7 +97,12 @@ export function syncPublishFields(root) {
   if (!sel) return;
   const m = sel.value;
   root.querySelector('.pub-zip').style.display = m === 'zip' ? '' : 'none';
-  root.querySelector('.pub-remote').style.display = m === 'sftp' || m === 'ftp' ? '' : 'none';
+  root.querySelector('.pub-remote').style.display = m === 'sftp' || m === 'ftp' || m === 's3' ? '' : 'none';
+  root.querySelector('.pub-netlify').style.display = m === 'netlify' ? '' : 'none';
+  root.querySelectorAll('.pub-s3, .pl-s3').forEach((x) => (x.style.display = m === 's3' ? '' : 'none'));
+  root.querySelectorAll('.pl-std').forEach((x) => (x.style.display = m === 's3' ? 'none' : ''));
+  root.querySelectorAll('.pub-port').forEach((x) => (x.style.display = m === 's3' ? 'none' : ''));
+  root.querySelector('.pub-clean')?.style.setProperty('display', m === 'netlify' ? 'none' : '');
   root.querySelectorAll('.pub-sftp').forEach((x) => (x.style.display = m === 'sftp' ? '' : 'none'));
   root.querySelectorAll('.pub-ftp').forEach((x) => (x.style.display = m === 'ftp' ? '' : 'none'));
 }
@@ -105,13 +121,16 @@ export function readPublish(root) {
       deleteRemoved: !!q(root, 'pdel')?.checked,
       zipFolder: v('pzip'),
       zipNoHeaders: !!q(root, 'pznh')?.checked,
+      netlifySite: v('pnsite'),
+      bucket: v('pbucket'),
+      region: v('pregion'),
     },
-    password: q(root, 'ppass')?.value || '',
+    password: (v('pmethod') === 'netlify' ? q(root, 'ptoken')?.value : q(root, 'ppass')?.value) || '',
   };
 }
 
 // What identifies a connection: if any of these change, the remembered check no longer applies
-export const connectionFp = (p) => [p.method, p.host, p.port, p.username, p.secure].join('|');
+export const connectionFp = (p) => [p.method, p.host, p.port, p.username, p.secure, p.bucket, p.region, p.netlifySite].join('|');
 const ago = (t) => {
   const m = Math.round((Date.now() - t) / 60000);
   if (m < 1) return 'just now';
@@ -123,42 +142,44 @@ const ago = (t) => {
 };
 // Show the last check for this server, if it was made with the same settings
 export function showSavedConnection(root, site) {
-  const out = root.querySelector('#testout');
   const c = site?.connection;
-  if (!out || out.dataset.live) return;
-  const same = c && c.fp === connectionFp(readPublish(root).publish);
-  out.className = 'hint';
-  out.title = same ? c.note : '';
-  out.textContent = same ? (c.ok ? `✓ Connected ${ago(c.at)}` : `✗ Last check failed ${ago(c.at)}`) : '';
-  out.style.color = same ? (c.ok ? '#1a7f37' : '#b3261e') : '';
+  for (const out of root.querySelectorAll('#testout, #testout2')) {
+    if (out.dataset.live) continue;
+    const same = c && c.fp === connectionFp(readPublish(root).publish);
+    out.className = 'hint';
+    out.title = same ? c.note : '';
+    out.textContent = same ? (c.ok ? `✓ Connected ${ago(c.at)}` : `✗ Last check failed ${ago(c.at)}`) : '';
+    out.style.color = same ? (c.ok ? '#1a7f37' : '#b3261e') : '';
+  }
 }
 
 export async function checkConnection(root, api, siteId, site) {
-  const out = root.querySelector('#testout');
-  out.className = 'hint';
-  out.style.color = '';
-  out.textContent = 'Connecting…';
+  const outs = [...root.querySelectorAll('#testout, #testout2')];
+  const show = (text, color = '') =>
+    outs.forEach((o) => {
+      o.className = 'hint';
+      o.style.color = color;
+      o.textContent = text;
+      o.dataset.live = '1';
+    });
+  show('Connecting…');
   const { publish, password } = readPublish(root);
-  out.dataset.live = '1';
   try {
     const r = await api(`/api/sites/${siteId}/test-connection`, {
       method: 'POST',
       body: JSON.stringify({ publish, password, fp: connectionFp(publish) }),
     });
     if (site) site.connection = { ok: !!r.ok, note: r.note, at: Date.now(), fp: connectionFp(publish) };
-    out.textContent = (r.ok ? '✓ ' : '✗ ') + r.note;
-    out.style.color = r.ok ? '#1a7f37' : '#b3261e';
+    show((r.ok ? '✓ ' : '✗ ') + r.note, r.ok ? '#1a7f37' : '#b3261e');
   } catch (err) {
-    out.textContent = '✗ ' + err.message;
-    out.style.color = '#b3261e';
+    show('✗ ' + err.message, '#b3261e');
   }
 }
 
 export async function showPasswordState(root, api, siteId) {
   try {
     const r = await api(`/api/sites/${siteId}/secret`);
-    const el = root.querySelector('#pwstate');
-    if (el) el.textContent = r.has ? '(saved ✓)' : '(none saved)';
+    root.querySelectorAll('#pwstate, #pwstate2').forEach((el) => (el.textContent = r.has ? '(saved ✓)' : '(none saved)'));
   } catch {
     /* the note is a nicety */
   }

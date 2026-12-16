@@ -2968,9 +2968,8 @@ function openSettings(tab = 'site') {
       if (o) o.textContent = t.value;
     }
     if (t.dataset.s) s[t.dataset.s] = t.value;
-    if (['phost', 'pport', 'puser', 'psecure'].includes(t.name)) {
-      const o = body.querySelector('#testout');
-      if (o) delete o.dataset.live; // typing changes the server, so the remembered check no longer applies
+    if (['phost', 'pport', 'puser', 'psecure', 'pbucket', 'pregion', 'pnsite'].includes(t.name)) {
+      body.querySelectorAll('#testout, #testout2').forEach((o) => delete o.dataset.live); // typing changes the server, so the remembered check no longer applies
       showSavedConnection(body, pub.site);
     }
     if (t.matches?.('[data-tfmt]')) {

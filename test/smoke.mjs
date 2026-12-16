@@ -1532,5 +1532,157 @@ fs.rmSync(tmp, { recursive: true, force: true });
   }
 }
 
+// publishing: S3 signing, S3 upload, Netlify deploy (against small local stand-in servers)
+{
+  const http = await import('node:http');
+  const crypto = await import('node:crypto');
+  const S3 = await import(pathToFileURL(path.join(ROOT, 'lib/s3.mjs')));
+  const NL = await import(pathToFileURL(path.join(ROOT, 'lib/netlify.mjs')));
+  const pub = await import(pathToFileURL(path.join(ROOT, 'lib/publish.mjs')));
+  const vec = S3.sign(
+    {
+      endpoint: 's3.amazonaws.com',
+      region: 'us-east-1',
+      bucket: 'examplebucket',
+      accessKey: 'AKIAIOSFODNN7EXAMPLE',
+      secretKey: 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
+      pathStyle: false,
+    },
+    { key: 'test.txt', headers: { range: 'bytes=0-9' }, now: new Date('2013-05-24T00:00:00Z') },
+  );
+  ok(
+    's3: the signature matches the example in the AWS documentation',
+    vec.signature === 'f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41',
+  );
+  ok(
+    's3: content types and endpoints',
+    S3.contentType('a/b.woff2') === 'font/woff2' &&
+      S3.contentType('x.unknown') === 'application/octet-stream' &&
+      S3.cleanEndpoint('https://s3.x.com/') === 's3.x.com',
+  );
+
+  // a stand-in S3 server: keeps what is uploaded, checks the body matches its signed hash
+  const store = new Map();
+  let badHash = 0;
+  const s3srv = http.createServer((req, res) => {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      const body = Buffer.concat(chunks);
+      const u = new URL(req.url, 'http://x');
+      if (req.method === 'PUT') {
+        if (req.headers['x-amz-content-sha256'] !== crypto.createHash('sha256').update(body).digest('hex')) badHash++;
+        if (!/^AWS4-HMAC-SHA256 Credential=AKID\//.test(req.headers.authorization || '')) badHash++;
+        store.set(decodeURIComponent(u.pathname), { body, type: req.headers['content-type'] });
+        res.writeHead(200).end();
+      } else if (req.method === 'DELETE') {
+        store.delete(decodeURIComponent(u.pathname));
+        res.writeHead(204).end();
+      } else res.writeHead(200).end(`<ListBucketResult><KeyCount>${store.size ? 1 : 0}</KeyCount></ListBucketResult>`);
+    });
+  });
+  await new Promise((r) => s3srv.listen(0, '127.0.0.1', r));
+  const dir = fs.mkdtempSync(path.join(tmp, 'pub-'));
+  const out = path.join(dir, 'out');
+  fs.mkdirSync(path.join(out, 'about'), { recursive: true });
+  fs.writeFileSync(path.join(out, 'index.html'), '<h1>Hi</h1>');
+  fs.writeFileSync(path.join(out, 'about/index.html'), '<h1>About us</h1>');
+  const siteObj = (publish) => ({ id: 'test-pub', name: 'Test', source: dir, output: out, publish });
+  const s3p = {
+    method: 's3',
+    host: `127.0.0.1:${s3srv.address().port}`,
+    bucket: 'bk',
+    username: 'AKID',
+    region: 'auto',
+    remotePath: 'web',
+  };
+  process.env.KUMI_PASSWORD = 'secret';
+  process.env.KUMI_S3_HTTP = '1';
+  try {
+    const pl = await pub.plan(siteObj(s3p));
+    ok(
+      's3: the plan lists every file the first time',
+      pl.ok && pl.added.length === 2 && pl.target.startsWith('bk/web'),
+      JSON.stringify(pl).slice(0, 200),
+    );
+    ok('s3: missing details are explained', !(await pub.plan(siteObj({ method: 's3', host: 'x' }))).ok);
+    await pub.publish(siteObj(s3p), {}, () => {});
+    ok(
+      's3: files land under the folder with the right type',
+      store.get('/bk/web/index.html')?.type === 'text/html; charset=utf-8' &&
+        store.get('/bk/web/about/index.html')?.body.toString() === '<h1>About us</h1>' &&
+        badHash === 0,
+      `${[...store.keys()].join()} bad=${badHash}`,
+    );
+    const again = await pub.plan(siteObj(s3p));
+    ok('s3: the next plan sees nothing changed', again.nothing === true);
+    fs.writeFileSync(path.join(out, 'index.html'), '<h1>Hi again</h1>');
+    fs.rmSync(path.join(out, 'about'), { recursive: true });
+    const third = await pub.plan(siteObj(s3p));
+    ok('s3: a change and a removal are noticed', third.changed.join() === 'index.html' && third.removed.join() === 'about/index.html');
+    await pub.publish(siteObj(s3p), { deleteRemoved: true }, () => {});
+    ok('s3: the removed file is deleted from the bucket', store.has('/bk/web/index.html') && !store.has('/bk/web/about/index.html'));
+    const t = await pub.testConnection('test-pub', s3p, 'secret');
+    ok('s3: the connection check works', t.ok && /reachable/.test(t.note), t.note);
+  } finally {
+    delete process.env.KUMI_S3_HTTP;
+    s3srv.close();
+  }
+
+  // a stand-in Netlify
+  const calls = [];
+  let polls = 0;
+  const nl = http.createServer((req, res) => {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      calls.push(`${req.method} ${req.url} ${req.headers['content-type'] || ''} ${Buffer.concat(chunks).length}`);
+      const json = (code, o) => res.writeHead(code, { 'Content-Type': 'application/json' }).end(JSON.stringify(o));
+      if (req.headers.authorization !== 'Bearer tok') return json(401, {});
+      if (req.method === 'POST' && req.url === '/sites')
+        return json(200, { id: 'site-123', ssl_url: 'https://new.netlify.app', deploy_id: 'd1' });
+      if (req.method === 'POST' && req.url.endsWith('/deploys'))
+        return json(200, { id: 'd2', site_id: 'site-9', state: 'uploading', ssl_url: 'https://old.netlify.app' });
+      if (req.url.startsWith('/deploys/'))
+        return json(200, { id: 'x', state: ++polls < 2 ? 'processing' : 'ready', ssl_url: 'https://live.netlify.app' });
+      if (req.url.startsWith('/sites/')) return json(200, { name: 'old', ssl_url: 'https://old.netlify.app' });
+      return json(200, []);
+    });
+  });
+  await new Promise((r) => nl.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${nl.address().port}`;
+  try {
+    const made = await NL.deploy({ token: 'tok', site: '', zip: Buffer.from('zipdata'), base, every: 5 });
+    ok(
+      'netlify: with no site name a new site is made and its id reported',
+      made.siteId === 'site-123' && /live\.netlify/.test(made.url) && calls[0].startsWith('POST /sites application/zip 7'),
+      calls.join(' | '),
+    );
+    const upd = await NL.deploy({ token: 'tok', site: 'https://old.netlify.app/', zip: Buffer.from('z'), base, every: 5 });
+    ok(
+      'netlify: an existing site is updated by name',
+      upd.siteId === undefined && calls.some((c) => c.startsWith('POST /sites/old.netlify.app/deploys')),
+    );
+    const chk = await NL.check('tok', 'old', base);
+    ok('netlify: the connection check names the site', chk.ok && /old/.test(chk.note));
+    let bad = '';
+    try {
+      await NL.check('wrong', '', base);
+    } catch (e) {
+      bad = e.message;
+    }
+    ok('netlify: a refused token is explained', /access token/.test(bad), bad);
+  } finally {
+    nl.close();
+    delete process.env.KUMI_PASSWORD;
+  }
+  const npl = await pub.plan(siteObj({ method: 'netlify' }));
+  ok(
+    'netlify: the plan says it will make a new site',
+    npl.ok && /new Netlify site/.test(npl.target) && /2 files|1 files/.test(npl.note),
+    npl.note,
+  );
+}
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

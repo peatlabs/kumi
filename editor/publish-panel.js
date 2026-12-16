@@ -51,22 +51,22 @@ export async function openPublish({ api, h, toast, onPreflight }) {
     ? '<p class="hint">First publish for this server: every file will be sent. If some are already up there, they\'ll be overwritten.</p>'
     : '';
   const del =
-    (plan.method === 'sftp' || plan.method === 'ftp') && plan.removed.length
+    (plan.method === 'sftp' || plan.method === 'ftp' || plan.method === 's3') && plan.removed.length
       ? `<label class="chk"><input type="checkbox" id="pdel"> Also delete the ${plan.removed.length} removed file(s) from the server</label>`
       : '';
   const msg = plan.method === 'git' && !plan.nothing ? '<label>Commit message<input id="pmsg" placeholder="Publish"></label>' : '';
   const label =
-    plan.method === 'nova'
-      ? 'Open in Nova'
+    plan.method === 'netlify'
+      ? 'Deploy to Netlify'
       : plan.method === 'zip'
         ? 'Build & make zip'
         : plan.method === 'git'
           ? 'Commit & push'
           : 'Upload';
   win(`${banner}${plan.target ? `<p>To: <code>${h(plan.target)}</code></p>` : ''}${plan.note ? `<p>${h(plan.note)}</p>` : ''}${first}
-    ${plan.method === 'nova' || plan.method === 'zip' ? '' : plan.nothing && plan.method !== 'git' ? '<p><b>Nothing to publish.</b> Everything on the server is already up to date.</p>' : `${list('New files', plan.added, 'add')}${list('Changed files', plan.changed, 'chg')}${list('Removed files', plan.removed, 'del')}`}
+    ${plan.method === 'netlify' || plan.method === 'zip' ? '' : plan.nothing && plan.method !== 'git' ? '<p><b>Nothing to publish.</b> Everything on the server is already up to date.</p>' : `${list('New files', plan.added, 'add')}${list('Changed files', plan.changed, 'chg')}${list('Removed files', plan.removed, 'del')}`}
     ${del}${msg}
-    <div class="sfoot"><button class="btn" data-a="close">Cancel</button>${plan.nothing && plan.method !== 'git' && plan.method !== 'zip' ? '<button class="btn" id="pforce">Re-send everything</button>' : `<button class="btn primary" id="pgo">${label}</button>`}</div>
+    <div class="sfoot"><button class="btn" data-a="close">Cancel</button>${plan.nothing && plan.method !== 'git' && plan.method !== 'zip' && plan.method !== 'netlify' ? '<button class="btn" id="pforce">Re-send everything</button>' : `<button class="btn primary" id="pgo">${label}</button>`}</div>
     <pre id="plog" class="plog" hidden></pre>`);
 
   const run = async (force) => {

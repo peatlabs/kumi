@@ -551,7 +551,8 @@ const server = http.createServer(async (req, res) => {
         const body = await json(req);
         const { publish, password } = body;
         fp = String(body.fp || '');
-        if (!publish || (publish.method !== 'ftp' && publish.method !== 'sftp')) throw new Error('Choose FTP or SFTP first.');
+        if (!publish || !['ftp', 'sftp', 's3', 'netlify'].includes(publish.method))
+          throw new Error('Choose FTP, SFTP, S3 or Netlify first.');
         const r = await publisher.testConnection(m[1], publish, password);
         remember(!!r.ok, r.note);
         return send(res, 200, r);
@@ -868,7 +869,9 @@ const server = http.createServer(async (req, res) => {
         try {
           job.log.push('Building the site…');
           await build();
-          job.message = (await publisher.publish(st, opts, (l) => job.log.push(l))).message;
+          const r = await publisher.publish(st, opts, (l) => job.log.push(l));
+          job.message = r.message;
+          if (r.update) updateSite(st.id, { publish: { ...st.publish, ...r.update } }); // e.g. the Netlify site that was just created
         } catch (e) {
           job.error = e.message;
         }
