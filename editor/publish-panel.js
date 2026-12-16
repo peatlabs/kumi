@@ -1,6 +1,6 @@
 // Publish: build, show exactly which files will change, and only send them after the user confirms.
 import { fetchPreflight, summaryText } from '/editor/preflight-panel.js';
-export async function openPublish({ api, h, toast, onPreflight }) {
+export async function openPublish({ api, h, toast, onPreflight, onSettings, zipNow = false }) {
   const ov = document.createElement('div');
   ov.id = 'sites-ov';
   document.body.appendChild(ov);
@@ -14,6 +14,14 @@ export async function openPublish({ api, h, toast, onPreflight }) {
   };
   ov.addEventListener('click', (e) => {
     if (e.target.closest('[data-a="close"]')) close();
+    if (e.target.closest('[data-a="gosettings"]')) {
+      close();
+      onSettings?.('publishing');
+    }
+    if (e.target.closest('[data-a="zipnow"]')) {
+      close();
+      openPublish({ api, h, toast, onPreflight, onSettings, zipNow: true });
+    }
     if (e.target.closest('#pfopen')) {
       close();
       onPreflight();
@@ -24,7 +32,10 @@ export async function openPublish({ api, h, toast, onPreflight }) {
   let plan, pf;
   try {
     await api('/api/build', { method: 'POST' });
-    [plan, pf] = await Promise.all([api('/api/publish/plan', { method: 'POST', body: '{}' }), fetchPreflight(api).catch(() => null)]);
+    [plan, pf] = await Promise.all([
+      api('/api/publish/plan', { method: 'POST', body: JSON.stringify({ zipNow }) }),
+      fetchPreflight(api).catch(() => null),
+    ]);
   } catch (e) {
     win(`<p class="err">${h(e.message)}</p>`);
     return;
@@ -43,7 +54,14 @@ export async function openPublish({ api, h, toast, onPreflight }) {
     ? `<div class="pf-note ${c.bad ? 'bad' : c.warn ? '' : 'ok'}"><span class="grow"><b>Preflight:</b> ${h(summaryText(c))}. ${c.bad || c.warn ? 'You can still publish.' : ''}</span>${onPreflight ? '<button class="btn small" id="pfopen">Review</button>' : ''}</div>`
     : '';
   if (!plan.ok) {
-    win(`${banner}<p>${h(plan.note)}</p><p class="hint">Set the method up under Site settings → Publishing.</p>`);
+    if (plan.method === 'none')
+      win(`${banner}<p><b>Publishing isn't set up for this site yet.</b></p>
+        <p>You can make a zip of the finished site now and upload it yourself, or set up where it should go.</p>
+        <div class="sfoot"><button class="btn" data-a="gosettings">Set up publishing</button><button class="btn primary" data-a="zipnow">Make a zip for now</button></div>`);
+    else
+      win(
+        `${banner}<p>${h(plan.note)}</p><p class="hint">Set the method up under Site settings → Publishing. <a href="#" data-a="gosettings">Go there now →</a></p>`,
+      );
     return;
   }
 
@@ -63,14 +81,17 @@ export async function openPublish({ api, h, toast, onPreflight }) {
         : plan.method === 'git'
           ? 'Commit & push'
           : 'Upload';
-  win(`${banner}${plan.target ? `<p>To: <code>${h(plan.target)}</code></p>` : ''}${plan.note ? `<p>${h(plan.note)}</p>` : ''}${first}
+  const zipNote = zipNow
+    ? '<p class="hint">No publishing method is set up, so this makes a zip you can upload yourself. <a href="#" data-a="gosettings">Set up publishing</a></p>'
+    : '';
+  win(`${banner}${zipNote}${plan.target ? `<p>To: <code>${h(plan.target)}</code></p>` : ''}${plan.note ? `<p>${h(plan.note)}</p>` : ''}${first}
     ${plan.method === 'netlify' || plan.method === 'zip' ? '' : plan.nothing && plan.method !== 'git' ? '<p><b>Nothing to publish.</b> Everything on the server is already up to date.</p>' : `${list('New files', plan.added, 'add')}${list('Changed files', plan.changed, 'chg')}${list('Removed files', plan.removed, 'del')}`}
     ${del}${msg}
     <div class="sfoot"><button class="btn" data-a="close">Cancel</button>${plan.nothing && plan.method !== 'git' && plan.method !== 'zip' && plan.method !== 'netlify' ? '<button class="btn" id="pforce">Re-send everything</button>' : `<button class="btn primary" id="pgo">${label}</button>`}</div>
     <pre id="plog" class="plog" hidden></pre>`);
 
   const run = async (force) => {
-    const opts = { force, deleteRemoved: !!ov.querySelector('#pdel')?.checked, message: ov.querySelector('#pmsg')?.value };
+    const opts = { zipNow, force, deleteRemoved: !!ov.querySelector('#pdel')?.checked, message: ov.querySelector('#pmsg')?.value };
     ov.querySelectorAll('button').forEach((b) => {
       if (b.id) b.disabled = true;
     });

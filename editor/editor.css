@@ -6767,3 +6767,15 @@ details.inner > summary {
   font-size: 11px;
   color: var(--muted);
 }
+
+/* "Go there now →": a message that points at a setting can take you to it */
+a.golink {
+  color: var(--accent, #1e87f0);
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+a.golink:hover {
+  text-decoration: underline;
+}

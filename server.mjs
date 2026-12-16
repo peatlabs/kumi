@@ -875,9 +875,10 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/publish/plan' && req.method === 'POST') {
       try {
         const cur = listSites().active;
-        const { force } = await json(req);
+        const { force, zipNow } = await json(req);
         {
-          const site = getSite(cur);
+          // "Make a zip for now": a zip for a site with no publishing method yet (the saved settings are not changed)
+          const site = zipNow ? { ...getSite(cur), publish: { method: 'zip' } } : getSite(cur);
           return send(res, 200, { ...(await publisher.plan(site, { force })), deleteRemoved: !!site.publish?.deleteRemoved });
         }
       } catch (e) {
@@ -886,8 +887,10 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/publish/run' && req.method === 'POST') {
       if (PUBLISH.running) return send(res, 409, { error: 'A publish is already running.' });
-      const st = getSite(listSites().active);
-      const opts = { deleteRemoved: !!st?.publish?.deleteRemoved, ...(await json(req)) }; // the Publishing setting is the default
+      const opts0 = await json(req);
+      const st0 = getSite(listSites().active);
+      const st = opts0.zipNow ? { ...st0, publish: { method: 'zip' } } : st0;
+      const opts = { deleteRemoved: !!st?.publish?.deleteRemoved, ...opts0 }; // the Publishing setting is the default
       PUBLISH = { running: true, log: [], done: false, error: null, message: '' };
       const job = PUBLISH;
       (async () => {

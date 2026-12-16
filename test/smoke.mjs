@@ -1857,5 +1857,20 @@ fs.rmSync(tmp, { recursive: true, force: true });
   ok('media usage: photo.jpg does not match media/photo.jpg.webp', mediaUsage(ms, 'photo.jpg').length === 0);
 }
 
+// "Go there now" links: which Site settings section a message points to
+{
+  const { settingsTarget } = await import(pathToFileURL(path.join(ROOT, 'editor/settings-links.js')).href);
+  ok('go links: section named in a message', settingsTarget('Add where the files go under Site settings → Publishing.') === 'publishing');
+  ok(
+    'go links: longer names win and & works',
+    settingsTarget('Use Site settings → Pages and addresses → Site address') === 'pages' &&
+      settingsTarget('See Site settings → Search & sharing).') === 'search',
+  );
+  ok(
+    'go links: no section, no link',
+    settingsTarget('Check your connection.') === '' && settingsTarget('Change it in Site settings.') === '',
+  );
+}
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

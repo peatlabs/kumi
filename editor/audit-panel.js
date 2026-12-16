@@ -2,6 +2,7 @@
 // while you work. After each save it checks again, and what you have fixed drops off the list.
 import { fetchPreflight, summaryText } from '/editor/preflight-panel.js';
 import { openA11y } from '/editor/a11y-panel.js';
+import { settingsTarget, withGoLink } from '/editor/settings-links.js';
 
 const DOT = { ok: '✓', warn: '!', bad: '✕' };
 const ORDER = 'bad warn ok';
@@ -67,9 +68,16 @@ export function mountAudit({ api, h, toast, getState, goto, onFix, onAccept, liv
     fixes.push(fix);
     return fixes.length - 1;
   };
+  // The button beside a finding. A finding that names a Site settings section goes to that section itself.
+  const fixBtn = (it) => {
+    const tab = settingsTarget(it.detail);
+    const fix = tab && (!it.fix || it.fix.type === 'sitesettings') ? { type: 'settings', tab } : it.fix;
+    if (!fix) return '';
+    return `<button class="btn small" data-fix="${reg(fix)}">${fix.type === 'page' ? 'Open page' : fix.type === 'settings' || fix.type === 'sitesettings' ? 'Go there now' : 'Fix'}</button>`;
+  };
   function itemHtml(it) {
     const words = (it.words || []).map((w) => `<button class="btn small" data-ign="${h(w)}">Accept “${h(w)}”</button>`).join('');
-    return `<div class="pf-item ${it.level}"><span class="pf-dot">${DOT[it.level]}</span><div class="pf-t"><b>${h(it.title)}</b>${it.detail ? `<div class="hint">${h(it.detail)}</div>` : ''}${words ? `<div class="pf-words">${words}</div>` : ''}</div>${it.fix ? `<button class="btn small" data-fix="${reg(it.fix)}">${it.fix.type === 'page' ? 'Open page' : 'Fix'}</button>` : ''}</div>`;
+    return `<div class="pf-item ${it.level}"><span class="pf-dot">${DOT[it.level]}</span><div class="pf-t"><b>${h(it.title)}</b>${it.detail ? `<div class="hint">${withGoLink(it.detail, h)}</div>` : ''}${words ? `<div class="pf-words">${words}</div>` : ''}</div>${fixBtn(it)}</div>`;
   }
   function preTab() {
     if (!st.pf) return `<p class="hint">${st.pfBusy ? 'Checking…' : 'Not checked yet.'}</p>`;
@@ -125,7 +133,7 @@ export function mountAudit({ api, h, toast, getState, goto, onFix, onAccept, liv
                 ? `<tr class="au-more"><td colspan="6">${r.suggestions
                     .map(
                       (s) =>
-                        `<div class="pf-item ${s.level}"><span class="pf-dot">${DOT[s.level]}</span><div class="pf-t"><b>${h(s.title)}</b><div class="hint">${h(s.detail)}</div></div>${s.fix ? `<button class="btn small" data-fix="${reg(s.fix)}">Fix</button>` : ''}</div>`,
+                        `<div class="pf-item ${s.level}"><span class="pf-dot">${DOT[s.level]}</span><div class="pf-t"><b>${h(s.title)}</b><div class="hint">${withGoLink(s.detail, h)}</div></div>${fixBtn(s)}</div>`,
                     )
                     .join('')}</td></tr>`
                 : ''
@@ -147,7 +155,7 @@ export function mountAudit({ api, h, toast, getState, goto, onFix, onAccept, liv
       return `${run}<p>${h(b.step || 'Working')}${b.total ? ` (${Math.min(b.done + 1, b.total)} of ${b.total})` : '…'}</p><progress max="${b.total || 1}" value="${b.done || 0}" style="width:100%"></progress><p class="hint">It asks your server for one thing at a time, so it won't look like an attack.</p>`;
     }
     const intro = `<p class="hint">Checks the published site at its own address: redirects, certificate, compression and cache settings, security headers, whether the files on the server match your build, any CDN in front, and whether sensitive files are reachable. It only ever contacts your own site.</p>`;
-    const msg = st.liveMsg ? `<p class="err">${h(st.liveMsg)}</p>` : '';
+    const msg = st.liveMsg ? `<p class="err">${withGoLink(st.liveMsg, h)}</p>` : '';
     if (!st.live) return `${run}${msg}${intro}`;
     const r = st.live;
     let blocked = '';

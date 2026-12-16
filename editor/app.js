@@ -1459,7 +1459,7 @@ function seoPreviewHtml() {
           `<button type="button" data-spv="${id}" title="${id === 'facebook' ? 'Facebook and LinkedIn' : id === 'x' ? 'X' : 'Messages'}" class="${pv === id ? 'on' : ''}">${l}</button>`,
       )
       .join('')}</div>
-    ${card}${img && !p.shareImage ? '<div class="cardnote">Using the site-wide share image (Site settings → Search & sharing). Choose one below to override it for this page.</div>' : ''}`;
+    ${card}${img && !p.shareImage ? '<div class="cardnote">Using the site-wide share image (Site settings → Search & sharing). Choose one below to override it for this page. <a href="#" class="golink" data-gosettings="search">Go there now →</a></div>' : ''}`;
 }
 // The address suggestions shown in link boxes. Thank-you pages come first, labelled, so a form can find them.
 const pageListHtml = () => {
@@ -4264,7 +4264,7 @@ async function boot() {
     else if (fix.type === 'newpage') newPageFlow();
     else if (fix.type === 'publish') {
       if (S.dirty) await save();
-      openPublish({ api, h, toast, onPreflight: () => openAudit('pre', true) });
+      openPublish({ api, h, toast, onPreflight: () => openAudit('pre', true), onSettings: openSettings });
     } else openSettings('publishing');
   };
   // "Accept this word": add it to the site's list of words the spell check allows, and save the settings
@@ -4313,7 +4313,7 @@ async function boot() {
         label: 'Publish site…',
         run: async () => {
           if (S.dirty) await save();
-          openPublish({ api, h, toast, onPreflight: () => openAudit('pre', true) });
+          openPublish({ api, h, toast, onPreflight: () => openAudit('pre', true), onSettings: openSettings });
         },
       },
     ]);
@@ -4323,6 +4323,13 @@ async function boot() {
   $('#revert').onclick = revertDoc;
   $('#openLive').onclick = () => window.open(`/live/${S.kind === 'page' ? S.slug : 'index'}.html`, 'pb-live');
   $('#openSettings').onclick = () => openSettings();
+  // any "Go there now" link in a message opens that section of Site settings
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-gosettings]');
+    if (!a) return;
+    e.preventDefault();
+    openSettings(a.dataset.gosettings);
+  });
   $('#devices').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
