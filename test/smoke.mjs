@@ -1492,6 +1492,18 @@ fs.rmSync(tmp, { recursive: true, force: true });
   fs.cpSync(path.join(tpl, 'northlight'), site, { recursive: true });
   ok('blocks: names become safe ids', B.blockSlug('Side bar!  Ünï') === 'side-bar-uni' && B.BLOCK_ID.test('side-bar'));
   B.writeBlock(site, { id: 'side', name: 'Sidebar', layout: [{ id: 'b1', type: 'text', props: { content: 'Same everywhere' } }] });
+  B.writeBlock(site, {
+    id: 'narrow',
+    name: 'Narrow',
+    layout: [
+      {
+        id: 'ns',
+        type: 'section',
+        props: {},
+        children: [{ id: 'nr', type: 'row', props: { width: 'small' }, children: [{ id: 'nc', type: 'column', props: {}, children: [] }] }],
+      },
+    ],
+  });
   B.writeBlock(site, { id: 'outer', name: 'Outer', layout: [{ id: 'g0', type: 'global', props: { block: 'side' } }] });
   B.writeBlock(site, { id: 'idle', name: 'Idle', layout: [] });
   const blocks = B.loadBlocks(site);
@@ -1519,6 +1531,33 @@ fs.rmSync(tmp, { recursive: true, force: true });
       'blocks: the block is written into the page (also when one block holds another)',
       html.includes('data-global="outer"') && html.includes('data-global="side"') && html.includes('Same everywhere'),
     );
+    {
+      const { renderPage, loadSite } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')));
+      const L = loadSite();
+      const pg = {
+        ...L.pages[0],
+        layout: [
+          {
+            id: 's',
+            type: 'section',
+            props: {},
+            children: [
+              {
+                id: 'r',
+                type: 'row',
+                props: {},
+                children: [{ id: 'c', type: 'column', props: {}, children: [{ id: 'g', type: 'global', props: { block: 'narrow' } }] }],
+              },
+            ],
+          },
+        ],
+      };
+      const out = renderPage(L, pg);
+      ok(
+        'blocks: a row inside a block keeps its Width setting even when the block sits in a column',
+        (typeof out === 'string' ? out : out.html).includes('uk-container uk-container-small'),
+      );
+    }
     ok('blocks: a missing block writes nothing', !html.includes('data-global="gone"'));
     const r = await analyze({ ...st, siteDir: site, publish: { method: 'none' } });
     const items = r.groups.flatMap((g) => g.items);
