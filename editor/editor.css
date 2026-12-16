@@ -6672,3 +6672,86 @@ details.inner > summary {
 .tcard img.thumb-shot.tall {
   aspect-ratio: 4 / 5;
 }
+
+/* Google Fonts picker */
+.gfbar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.gfbar input {
+  flex: 1;
+}
+.gfbar select {
+  width: auto;
+}
+.gfres {
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.gfrow {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 7px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+  cursor: pointer;
+  font: inherit;
+}
+.gfrow:last-child {
+  border-bottom: 0;
+}
+.gfrow:hover {
+  background: var(--accent-soft);
+}
+.gfrow.on {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.gfrow span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.gfsel {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fafbfc;
+}
+.gfsel h4 {
+  margin: 0 0 8px;
+}
+.gfsel .gfopts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-bottom: 8px;
+}
+.gfsel label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 400;
+  margin: 0;
+}
+.gfsel .gfgo {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.gfsel .hint {
+  margin-top: 4px;
+}
+.fsrc {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}

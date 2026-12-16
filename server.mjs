@@ -23,7 +23,18 @@ import {
   migratePresets,
 } from './lib/render.mjs';
 import { scanTokens } from './lib/tokens.mjs';
-import { findUrls, serviceOf, parseFaces } from './lib/fontservice.mjs';
+import {
+  findUrls,
+  serviceOf,
+  parseFaces,
+  parseCatalog,
+  googleCssUrl,
+  parseGoogleFaces,
+  keepSubset,
+  localName,
+  licenseCandidates,
+  FAMILY_NAME,
+} from './lib/fontservice.mjs';
 import { readPrefs, writePrefs } from './lib/prefs.mjs';
 import { listSites, addSite, updateSite, removeSite, activate, initActive, getSite, HOME } from './lib/sites.mjs';
 import * as publisher from './lib/publish.mjs';
@@ -274,6 +285,73 @@ const sameOrigin = (req) =>
 // The picture of a starter template (made by `npm run thumbs`), or '' when there is none yet.
 const templateThumb = (kind, id) =>
   fs.existsSync(path.join(ROOT, 'templates/thumbs', kind, `${id}.jpg`)) ? `/template-thumbs/${kind}/${id}.jpg` : '';
+
+// ---- Google Fonts picker: the family list, and a local copy of a family -----------------------------------------
+// A current browser's name: Google sends one file for a whole weight range to browsers that understand variable fonts.
+const FONT_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+const GF = { list: null, at: 0 };
+async function googleCatalog() {
+  if (GF.list && Date.now() - GF.at < 6 * 3600e3) return GF.list;
+  const cache = path.join(HOME, 'cache', 'googlefonts.json');
+  const fresh = () => fs.existsSync(cache) && Date.now() - fs.statSync(cache).mtimeMs < 14 * 86400e3;
+  if (!GF.list && fresh()) {
+    try {
+      GF.list = JSON.parse(fs.readFileSync(cache, 'utf8'));
+      GF.at = Date.now();
+      return GF.list;
+    } catch {
+      /* fetch it again */
+    }
+  }
+  try {
+    const r = await fetch('https://fonts.google.com/metadata/fonts', {
+      signal: AbortSignal.timeout(20000),
+      headers: { 'User-Agent': FONT_UA },
+    });
+    if (!r.ok) throw new Error(`Google answered ${r.status}`);
+    GF.list = parseCatalog(await r.text());
+    GF.at = Date.now();
+    fs.mkdirSync(path.dirname(cache), { recursive: true });
+    fs.writeFileSync(cache, JSON.stringify(GF.list));
+    return GF.list;
+  } catch (e) {
+    if (fs.existsSync(cache)) return (GF.list = JSON.parse(fs.readFileSync(cache, 'utf8'))); // out of date is better than nothing
+    throw e;
+  }
+}
+const fetchBytes = async (url, { max = 3e6, text = false } = {}) => {
+  const r = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(20000), headers: { 'User-Agent': FONT_UA } });
+  if (!r.ok) throw new Error(`${new URL(url).hostname} answered ${r.status}`);
+  const buf = Buffer.from(await r.arrayBuffer());
+  if (buf.length > max) throw new Error('A font file was larger than expected.');
+  return text ? buf.toString('utf8') : buf;
+};
+
+// Fetch each font service stylesheet and answer with its families and weights
+async function readFontServices(res, urls) {
+  const out = [];
+  for (const url of urls) {
+    try {
+      const r = await fetch(url, {
+        redirect: 'error',
+        signal: AbortSignal.timeout(10000),
+        headers: { 'User-Agent': FONT_UA, Accept: 'text/css,*/*' },
+      });
+      if (!r.ok) throw new Error(`${serviceOf(url).name} answered ${r.status}. Check the address or kit.`);
+      const families = parseFaces(await r.text());
+      if (!families.length) throw new Error('That stylesheet has no fonts in it. Check the kit has fonts added and is published.');
+      out.push({ url, name: serviceOf(url).name, families });
+    } catch (e) {
+      return send(res, 400, {
+        error:
+          e.cause?.code === 'ENOTFOUND' || e.name === 'TypeError'
+            ? 'Couldn’t reach the font service. Check your internet connection.'
+            : e.message,
+      });
+    }
+  }
+  return send(res, 200, { services: out });
+}
 
 const THUMB = { html: '' };
 // Draw the stashed page in a hidden window and return a small JPEG of its top, as a data: URL.
@@ -895,28 +973,98 @@ const server = http.createServer(async (req, res) => {
           error:
             'That doesn’t look like an Adobe Fonts, Google Fonts or Bunny Fonts link. Paste the <link> tag, the @import line or the address.',
         });
-      const out = [];
-      for (const url of urls) {
+      return readFontServices(res, urls);
+    }
+    // "Use from Google" in the picker: build the link for a choice, then read it like a pasted one
+    if (p === '/api/googlefont/link' && req.method === 'POST') {
+      const { family, weights, italic } = await json(req);
+      try {
+        let variable = null;
         try {
-          const r = await fetch(url, {
-            redirect: 'error',
-            signal: AbortSignal.timeout(10000),
-            headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh) AppleWebKit/537.36 Chrome/120 Safari/537.36', Accept: 'text/css,*/*' },
-          });
-          if (!r.ok) throw new Error(`${serviceOf(url).name} answered ${r.status}. Check the address or kit.`);
-          const families = parseFaces(await r.text());
-          if (!families.length) throw new Error('That stylesheet has no fonts in it. Check the kit has fonts added and is published.');
-          out.push({ url, name: serviceOf(url).name, families });
-        } catch (e) {
-          return send(res, 400, {
-            error:
-              e.cause?.code === 'ENOTFOUND' || e.name === 'TypeError'
-                ? 'Couldn’t reach the font service. Check your internet connection.'
-                : e.message,
-          });
+          variable = (await googleCatalog()).find((x) => x.family === family)?.v || null;
+        } catch {
+          /* no catalog: ask for the weights one by one */
         }
+        return readFontServices(res, [googleCssUrl({ family, weights: weights?.length ? weights : ['400'], italic: !!italic, variable })]);
+      } catch (e) {
+        return send(res, 400, { error: e.message });
       }
-      return send(res, 200, { services: out });
+    }
+    // The Google Fonts family list for the picker
+    if (p === '/api/googlefonts' && req.method === 'GET') {
+      try {
+        return send(res, 200, { fonts: await googleCatalog() });
+      } catch {
+        return send(res, 502, { error: 'Couldn’t reach Google Fonts. Check your internet connection, or paste a link instead.' });
+      }
+    }
+    // Download a family from Google Fonts into the site's fonts folder, with its license
+    if (p === '/api/googlefont/local' && req.method === 'POST') {
+      try {
+        const { family, weights, italic, all } = await json(req);
+        if (!FAMILY_NAME.test(family || '')) return send(res, 400, { error: 'That doesn’t look like a Google Fonts family name.' });
+        let variable = null;
+        try {
+          variable = (await googleCatalog()).find((x) => x.family === family)?.v || null;
+        } catch {
+          /* no catalog: ask for the weights one by one */
+        }
+        const css = await fetchBytes(googleCssUrl({ family, weights: weights?.length ? weights : ['400'], italic: !!italic, variable }), {
+          text: true,
+        });
+        const faces = parseGoogleFaces(css).filter((f) => keepSubset(f.subset, !!all));
+        if (!faces.length) throw new Error('Google Fonts sent no font files for that choice.');
+        fs.mkdirSync(path.join(SITE, 'fonts'), { recursive: true });
+        const warnings = [];
+        let license = null;
+        for (const c of licenseCandidates(family)) {
+          try {
+            const text = await fetchBytes(c.url, { max: 200000, text: true });
+            const file = `${family.replace(/[^A-Za-z0-9]+/g, '-')}-${c.file}`;
+            fs.writeFileSync(path.join(SITE, 'fonts', file), text);
+            license = { name: c.name, file };
+            break;
+          } catch {
+            /* try the next license folder */
+          }
+        }
+        if (!license)
+          warnings.push(
+            `Couldn’t fetch the license text for ${family}. Download it from fonts.google.com and keep it in the fonts folder.`,
+          );
+        const entries = [];
+        for (const f of faces) {
+          const file = localName(f);
+          if (!entries.some((e) => e.file === file)) {
+            fs.writeFileSync(path.join(SITE, 'fonts', file), await fetchBytes(f.url));
+            entries.push({
+              family: f.family,
+              weight: f.weight,
+              style: f.style,
+              file,
+              range: f.range,
+              source: 'Google Fonts',
+              license: license ? license.name : '',
+            });
+          }
+        }
+        // Remember the new files in the site's settings right away, so closing the settings window can't leave files without their rules
+        const sf = path.join(SITE, 'settings.json');
+        const saved = readJson(sf, {}) || {};
+        saved.fonts = [
+          ...(saved.fonts || []).filter((x) => !entries.some((e) => e.file === x.file)),
+          ...entries.map((e) => ({ ...e, preload: false })),
+        ];
+        writeJson(sf, saved);
+        return send(res, 200, { ok: true, entries, license, warnings, fonts: listDir('fonts', FONT_EXT) });
+      } catch (e) {
+        return send(res, 400, {
+          error:
+            e.cause?.code === 'ENOTFOUND' || e.name === 'TypeError'
+              ? 'Couldn’t reach Google Fonts. Check your internet connection.'
+              : e.message,
+        });
+      }
     }
     if (p === '/api/tokens' && req.method === 'GET') return send(res, 200, scanTokens(loadSite()));
     if (p === '/api/prefs' && req.method === 'GET') return send(res, 200, readPrefs());

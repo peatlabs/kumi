@@ -586,7 +586,7 @@ const SECTIONS = {
         (
           f,
           i,
-        ) => `<div class="frow"><div class="fnm"><span class="aa" style="font-family:'${h(f.family)}',system-ui;${f.style === 'italic' ? 'font-style:italic;' : ''}font-weight:${h(String(f.weight).split(' ')[0] || 400)}">Aa</span><span class="ff" title="${h(f.file)}">${h(f.file)}</span></div>
+        ) => `<div class="frow"><div class="fnm"><span class="aa" style="font-family:'${h(f.family)}',system-ui;${f.style === 'italic' ? 'font-style:italic;' : ''}font-weight:${h(String(f.weight).split(' ')[0] || 400)}">Aa</span><span class="ff" title="${h(f.file)}">${h(f.file)}</span>${f.source ? `<span class="fsrc" title="${h(f.license || 'License not found')}">${h(f.source)}${f.license ? ` · ${h(f.license)}` : ''}</span>` : ''}</div>
           <input data-fn="${i}:family" value="${h(f.family)}" placeholder="Family name">
           <input data-fn="${i}:weight" value="${h(f.weight)}" title="One weight (400) or a range for variable fonts (300 700)" placeholder="400">
           <select data-fn="${i}:style"><option ${f.style !== 'italic' ? 'selected' : ''}>normal</option><option ${f.style === 'italic' ? 'selected' : ''}>italic</option></select>
@@ -598,7 +598,7 @@ const SECTIONS = {
     const services = (s.fontServices || [])
       .map(
         (x, i) =>
-          `<div class="fsv"><div class="fsh"><b>${h(x.name || 'Web fonts')}</b><span class="fsurl" title="${h(x.url)}">${h(x.url.replace(/^https:\/\//, ''))}</span><button class="btn small danger" data-fsdel="${i}" title="Remove this service" type="button">✕</button></div>${(
+          `<div class="fsv"><div class="fsh"><b>${h(x.name || 'Web fonts')}</b><span class="fsurl" title="${h(x.url)}">${h(x.url.replace(/^https:\/\//, ''))}</span>${/googleapis\.com/.test(x.url) ? `<button class="btn small" data-fslocal="${i}" title="Download these fonts into your site and stop loading them from Google" type="button">Download and install locally</button>` : ''}<button class="btn small danger" data-fsdel="${i}" title="Remove this service" type="button">✕</button></div>${(
             x.families || []
           )
             .map(
@@ -610,6 +610,12 @@ const SECTIONS = {
       .join('');
     return `
     <h3 class="sh">Fonts</h3><p class="slead">Font files you upload load from your own site, so visitors never contact another company. Pick any font by name in the Style tab of the editor.</p>
+    ${card({
+      ic: 'type',
+      title: 'Google Fonts',
+      desc: 'Pick a font by name. Load it from Google, or download it and serve it from your own site.',
+      body: `<div id="gfp"><div class="gfbar"><input type="search" id="gfq" placeholder="Search Google Fonts" aria-label="Search Google Fonts"><select id="gfc" aria-label="Kind of font"><option value="">All kinds</option><option>Sans Serif</option><option>Serif</option><option>Display</option><option>Handwriting</option><option>Monospace</option></select></div><div id="gfres" class="gfres"></div><div id="gfsel" class="gfsel" hidden></div><div class="hint tkmsg" id="gfmsg"></div></div>`,
+    })}
     ${card({
       ic: 'type',
       title: 'Your fonts',

@@ -2532,7 +2532,136 @@ function openSettings(tab = 'site') {
     const el = body.querySelector('#tkMsg');
     if (el) el.textContent = msg;
   };
+  // Google Fonts picker: search the list, choose weights, then load from Google or keep a copy on the site
+  let gfs = { q: '', cat: '', pick: null, weights: [], italic: false, all: false, busy: false };
+  const wireGoogle = async () => {
+    const root = body.querySelector('#gfp');
+    if (!root) return;
+    const res = root.querySelector('#gfres'),
+      sel = root.querySelector('#gfsel'),
+      msg = root.querySelector('#gfmsg');
+    root.querySelector('#gfq').value = gfs.q;
+    root.querySelector('#gfc').value = gfs.cat;
+    if (!S.gfList) {
+      res.innerHTML = '<div class="hint" style="padding:8px">Loading the Google Fonts list…</div>';
+      try {
+        S.gfList = (await api('/api/googlefonts')).fonts;
+      } catch (e) {
+        res.innerHTML = `<div class="hint" style="padding:8px">${h(e.message)}</div>`;
+        return;
+      }
+    }
+    if (!root.isConnected) return;
+    const pick = () => S.gfList.find((f) => f.family === gfs.pick);
+    const paintList = () => {
+      const q = gfs.q.trim().toLowerCase();
+      const all = S.gfList.filter((f) => (!gfs.cat || f.c === gfs.cat) && (!q || f.family.toLowerCase().includes(q)));
+      res.innerHTML =
+        all
+          .slice(0, 30)
+          .map(
+            (f) =>
+              `<button type="button" class="gfrow ${f.family === gfs.pick ? 'on' : ''}" data-gf="${h(f.family)}"><b>${h(f.family)}</b><span>${h(f.c)} · ${f.v ? `${f.v[0]}–${f.v[1]}` : `${f.w.length} weight${f.w.length === 1 ? '' : 's'}`}${f.it ? ' · italic' : ''}</span></button>`,
+          )
+          .join('') || '<div class="hint" style="padding:8px">No font matches that. Try fewer letters.</div>';
+      if (all.length > 30)
+        res.insertAdjacentHTML(
+          'beforeend',
+          `<div class="hint" style="padding:6px 10px">Showing the 30 most popular of ${all.length}. Type to narrow the list.</div>`,
+        );
+    };
+    const paintSel = () => {
+      const f = pick();
+      sel.hidden = !f;
+      if (!f) return;
+      sel.innerHTML = `<h4>${h(f.family)}</h4>
+        <div class="hint">Weights</div><div class="gfopts">${f.w.map((w) => `<label><input type="checkbox" data-gfw="${w}" ${gfs.weights.includes(w) ? 'checked' : ''}> ${w}</label>`).join('')}</div>
+        ${f.it ? `<div class="gfopts"><label><input type="checkbox" id="gfit" ${gfs.italic ? 'checked' : ''}> Include italic</label></div>` : ''}
+        <div class="hint">Languages (for a downloaded copy)</div>
+        <div class="gfopts"><label><input type="radio" name="gflang" value="" ${gfs.all ? '' : 'checked'}> Latin and Latin Extended (English and most of Europe)</label><label><input type="radio" name="gflang" value="all" ${gfs.all ? 'checked' : ''}> All languages</label></div>
+        <div class="gfgo"><button class="btn primary small" type="button" data-gfuse>Use from Google</button><button class="btn small" type="button" data-gflocal>Download and install locally</button></div>
+        <div class="hint"><b>Use from Google</b> loads the font from Google’s servers, so each visitor’s address is shared with Google. <b>Download and install locally</b> saves the font files and the font’s license into your site’s fonts folder, and nothing is requested from Google when people visit.</div>`;
+    };
+    paintList();
+    paintSel();
+    root.querySelector('#gfq').oninput = (e) => {
+      gfs.q = e.target.value;
+      paintList();
+    };
+    root.querySelector('#gfq').onkeydown = (e) => {
+      if (e.key === 'Enter') e.preventDefault();
+    };
+    root.querySelector('#gfc').onchange = (e) => {
+      gfs.cat = e.target.value;
+      paintList();
+    };
+    const choice = () => ({ family: gfs.pick, weights: gfs.weights.length ? gfs.weights : ['400'], italic: gfs.italic, all: gfs.all });
+    root.onchange = (e) => {
+      if (e.target.dataset.gfw) {
+        gfs.weights = [...root.querySelectorAll('[data-gfw]:checked')].map((x) => x.dataset.gfw);
+      } else if (e.target.id === 'gfit') gfs.italic = e.target.checked;
+      else if (e.target.name === 'gflang') gfs.all = e.target.value === 'all';
+    };
+    root.onclick = async (e) => {
+      const row = e.target.closest('[data-gf]');
+      if (row) {
+        gfs.pick = row.dataset.gf;
+        const f = pick();
+        gfs.weights = ['400', '700'].filter((w) => f.w.includes(w));
+        if (!gfs.weights.length) gfs.weights = [f.w[0]];
+        gfs.italic = false;
+        msg.textContent = '';
+        paintList();
+        return paintSel();
+      }
+      const use = e.target.closest('[data-gfuse]'),
+        local = e.target.closest('[data-gflocal]');
+      if (!use && !local) return;
+      const btns = root.querySelectorAll('[data-gfuse],[data-gflocal]');
+      btns.forEach((b) => (b.disabled = true));
+      msg.textContent = local ? 'Downloading the font files…' : 'Reading the font from Google…';
+      try {
+        const c = choice();
+        if (use) {
+          const d = await api('/api/googlefont/link', { method: 'POST', body: JSON.stringify(c) });
+          const list = (work.settings.fontServices ||= []);
+          for (const x of d.services) {
+            const at = list.findIndex((y) => y.url === x.url);
+            if (at >= 0) list[at] = x;
+            else list.push(x);
+          }
+          gfs.pick = null;
+          draw();
+          toast(`${c.family} will load from Google. It is in the Style tab now.`);
+        } else {
+          const d = await api('/api/googlefont/local', { method: 'POST', body: JSON.stringify(c) });
+          addLocalFonts(d);
+          gfs.pick = null;
+          draw();
+          toast(
+            `${c.family} is saved in your site’s fonts folder${d.license ? ` with its ${d.license.name}` : ''}.${d.warnings.length ? ' ' + d.warnings[0] : ''}`,
+          );
+        }
+      } catch (err) {
+        msg.textContent = err.message;
+        btns.forEach((b) => (b.disabled = false));
+      }
+    };
+  };
+  // Files were downloaded and the server already noted them in the saved settings: do the same in this window and the open editor
+  const addLocalFonts = (d) => {
+    S.fontFiles = d.fonts;
+    for (const target of [work.settings, S.settings]) {
+      const fl = (target.fonts ||= []);
+      for (const e of d.entries) {
+        const at = fl.findIndex((x) => x.file === e.file);
+        if (at >= 0) fl[at] = { ...fl[at], ...e };
+        else fl.push({ ...e, preload: false });
+      }
+    }
+  };
   const wireFonts = () => {
+    wireGoogle();
     const up = async (files) => {
       for (const file of files) {
         const r = await fetch(`/api/fonts?name=${encodeURIComponent(file.name)}`, {
@@ -2572,6 +2701,31 @@ function openSettings(tab = 'site') {
     if (fsd) {
       work.settings.fontServices.splice(+fsd.dataset.fsdel, 1);
       return draw();
+    }
+    const fsl = e.target.closest('[data-fslocal]');
+    if (fsl) {
+      const svc = work.settings.fontServices[+fsl.dataset.fslocal];
+      fsl.disabled = true;
+      const msg = body.querySelector('#fsmsg');
+      try {
+        for (const f of svc.families) {
+          msg.textContent = `Downloading ${f.family}…`;
+          const weights = [...new Set(f.weights.flatMap((w) => String(w).split(' ')))];
+          addLocalFonts(
+            await api('/api/googlefont/local', {
+              method: 'POST',
+              body: JSON.stringify({ family: f.family, weights, italic: f.styles.includes('italic'), all: false }),
+            }),
+          );
+        }
+        work.settings.fontServices.splice(+fsl.dataset.fslocal, 1);
+        draw();
+        toast('Those fonts are now saved in your site’s fonts folder.');
+      } catch (err) {
+        msg.textContent = err.message;
+        fsl.disabled = false;
+      }
+      return;
     }
     if (e.target.closest('#fsadd')) {
       const msg = body.querySelector('#fsmsg');

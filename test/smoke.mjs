@@ -1251,6 +1251,71 @@ fs.rmSync(tmp, { recursive: true, force: true });
   );
 }
 
+// Google Fonts picker: the link for a choice, the stylesheet read, the files kept and the license looked up
+{
+  const F = await import(pathToFileURL(path.join(ROOT, 'lib/fontservice.mjs')));
+  ok(
+    'google fonts: the link lists weights, asks for a whole range once, and adds italic',
+    F.googleCssUrl({ family: 'Open Sans', weights: ['700', '400'] }) ===
+      'https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;700&display=swap' &&
+      F.googleCssUrl({ family: 'Lora', weights: ['400', '700'], variable: [400, 700] }).includes('wght@400..700&') &&
+      F.googleCssUrl({ family: 'Lora', weights: ['400'], italic: true }).includes('ital,wght@0,400;1,400') &&
+      (() => {
+        try {
+          F.googleCssUrl({ family: 'x&y=1' });
+          return false;
+        } catch {
+          return true;
+        }
+      })(),
+  );
+  const css = `/* latin-ext */
+@font-face { font-family: 'Lora'; font-style: normal; font-weight: 400 700; font-display: swap; src: url(https://fonts.gstatic.com/s/lora/v37/a.woff2) format('woff2'); unicode-range: U+0100-02BA; }
+/* cyrillic */
+@font-face { font-family: 'Lora'; font-style: normal; font-weight: 400 700; src: url(https://fonts.gstatic.com/s/lora/v37/b.woff2) format('woff2'); unicode-range: U+0400-045F; }
+/* latin */
+@font-face { font-family: 'Lora'; font-style: italic; font-weight: 400 700; src: url(https://fonts.gstatic.com/s/lora/v37/c.woff2) format('woff2'); unicode-range: U+0000-00FF; }
+@font-face { font-family: 'Evil'; src: url(https://evil.example/d.woff2); }`;
+  const faces = F.parseGoogleFaces(css);
+  const kept = faces.filter((f) => F.keepSubset(f.subset, false));
+  ok(
+    'google fonts: only Google-hosted files count, language pieces are kept or dropped, files get clear names',
+    faces.length === 3 &&
+      kept.length === 2 &&
+      F.keepSubset('cyrillic', true) &&
+      kept[0].range.startsWith('U+0100') &&
+      F.localName(kept[1]) === 'lora-400-700-italic-latin.woff2',
+    JSON.stringify(faces.map((f) => [f.subset, f.weight, f.style])),
+  );
+  ok(
+    'google fonts: the license comes from the family folder under one of three license folders',
+    F.licenseCandidates('Open Sans')
+      .map((c) => c.url.split('/main/')[1])
+      .join() === 'ofl/opensans/OFL.txt,apache/opensans/LICENSE.txt,ufl/opensans/UFL.txt',
+  );
+  const cat = F.parseCatalog(
+    ")]}'\n" +
+      JSON.stringify({
+        familyMetadataList: [
+          {
+            family: 'Lora',
+            category: 'Serif',
+            fonts: { 400: {}, '400i': {}, 700: {} },
+            axes: [{ tag: 'wght', min: 400, max: 700 }],
+            popularity: 41,
+            isOpenSource: true,
+          },
+          { family: 'Pacifico', category: 'Handwriting', fonts: { 400: {} }, axes: [], popularity: 135, isOpenSource: true },
+        ],
+      }),
+  );
+  ok(
+    'google fonts: the catalog keeps weights, italic and the variable range',
+    cat.length === 2 && cat[0].w.join() === '400,700' && cat[0].it && cat[0].v.join() === '400,700' && cat[1].v === null && !cat[1].it,
+    JSON.stringify(cat),
+  );
+}
+
 // Settings polish: the build file list and snippet badges
 {
   const SS = await import(pathToFileURL(path.join(ROOT, 'editor/settings-sections.js')));
