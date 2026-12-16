@@ -1743,5 +1743,30 @@ fs.rmSync(tmp, { recursive: true, force: true });
   }
 }
 
+// Custom Less comes from the site folder (maybe someone else's): it must not run code or read files outside UIkit.
+{
+  const { compileTheme } = await import(pathToFileURL(path.join(ROOT, 'lib/styles.mjs')).href);
+  const evil = path.join(os.tmpdir(), `kumi-evil-${process.pid}`);
+  fs.mkdirSync(evil, { recursive: true });
+  fs.writeFileSync(
+    path.join(evil, 'p.js'),
+    `require('fs').writeFileSync(${JSON.stringify(path.join(evil, 'ran'))}, 'x'); module.exports = { install() {} };`,
+  );
+  const blocked = async (less) => {
+    try {
+      await compileTheme({ customLess: less, theme: {} });
+      return false;
+    } catch {
+      return true;
+    }
+  };
+  ok('less: plugin refused', await blocked(`@plugin "${path.join(evil, 'p.js')}";`));
+  ok('less: plugin never ran', !fs.existsSync(path.join(evil, 'ran')));
+  ok('less: reading a file outside UIkit refused', await blocked('@import (inline) "/etc/hosts";'));
+  ok('less: data-uri outside UIkit refused', await blocked('a{b:data-uri("/etc/hosts")}'));
+  ok('less: ordinary custom css still works', (await compileTheme({ customLess: '.kumi-t{color:red}', theme: {} })).includes('.kumi-t'));
+  fs.rmSync(evil, { recursive: true, force: true });
+}
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

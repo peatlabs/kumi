@@ -81,6 +81,9 @@ const ask = (fn) => {
 };
 
 app.whenReady().then(async () => {
+  // Nothing in the editor or in a previewed site needs camera, location, notifications and the like: say no to all of it.
+  session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
+  session.defaultSession.setPermissionCheckHandler(() => false);
   await startEditor();
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([

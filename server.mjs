@@ -2,6 +2,7 @@
 import { exportSite, inspect as inspectKumisite, unpack as unpackKumisite } from './lib/kumisite.mjs';
 import { buildDataScripts, listTables, readTable, writeTable, deleteTable } from './lib/data.mjs';
 import http from 'node:http';
+import { pipeline } from 'node:stream';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -134,8 +135,12 @@ function listMedia() {
 
 function serveFile(res, file) {
   if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return send(res, 404, 'Not found', 'text/plain');
-  res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
-  fs.createReadStream(file).pipe(res);
+  res.writeHead(200, {
+    'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
+    'Cache-Control': 'no-store',
+  });
+  // stream.pipeline closes the file when the browser stops the download (a plain pipe left it open)
+  pipeline(fs.createReadStream(file), res, () => {});
 }
 const within = (base, rel) => {
   const f = path.join(base, decodeURIComponent(rel));
@@ -379,12 +384,13 @@ async function captureThumb() {
 
 const server = http.createServer(async (req, res) => {
   try {
+    const url = new URL(req.url, `http://${req.headers.host}`);
     if (previewHost(req)) {
       // The preview is served from its own address, so the browser keeps it apart from the editor. It gets the site's files, never the API.
-      if (!['GET', 'HEAD'].includes(req.method) || !PREVIEW_PATHS.test(req.url))
+      // (The cleaned-up path is tested, so "/media/../api/state" can't slip through.)
+      if (!['GET', 'HEAD'].includes(req.method) || !PREVIEW_PATHS.test(url.pathname) || req.url.includes('..'))
         return send(res, 403, { error: "The preview can only read the site's files." });
     } else if (!sameOrigin(req)) return send(res, 403, { error: 'Requests from other websites are not allowed.' });
-    const url = new URL(req.url, `http://${req.headers.host}`);
     let p = url.pathname;
     let m;
     if (!previewHost(req) && (p.startsWith('/api/') || p === '/kumi.mcpb') && !hasToken(req, url))
@@ -591,6 +597,7 @@ const server = http.createServer(async (req, res) => {
         if (req.method === 'PUT') return send(res, 200, { ok: true, site: updateSite(m[1], await json(req)), ...listSites() });
         if (req.method === 'DELETE') {
           removeSite(m[1]);
+          await publisher.deleteSecret(m[1]).catch(() => {}); // a new site with the same name must not inherit the old password
           return send(res, 200, { ok: true, ...listSites() });
         }
       } catch (e) {
@@ -732,7 +739,7 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { ok: true });
       }
       if (req.method === 'DELETE' && kind === 'page') {
-        if (safeSlug(slugRaw) === 'index') return send(res, 400, { error: 'The home page cannot be deleted.' });
+        if (file === pagePath('index')) return send(res, 400, { error: 'The home page cannot be deleted.' });
         fs.rmSync(file, { force: true });
         return send(res, 200, { ok: true });
       }
@@ -1252,6 +1259,12 @@ const server = http.createServer(async (req, res) => {
     if ((m = p.match(/^\/__preview\/([a-f0-9]+)$/)) && previewHost(req))
       return PREVIEWS.has(m[1]) ? send(res, 200, PREVIEWS.get(m[1]), 'text/html; charset=utf-8') : send(res, 404, 'Gone', 'text/plain');
     if (p === '/' || p === '/editor' || p === '/editor/') {
+      // The page holds the token, and pages of a site run on this same address. Browsers say how a request started: only a
+      // navigation made by the user or the app itself ("none") gets the page, never a script, a frame or a popup of a site.
+      const dest = req.headers['sec-fetch-dest'],
+        how = req.headers['sec-fetch-site'];
+      if ((dest && dest !== 'document') || (how && how !== 'none'))
+        return send(res, 403, { error: 'The editor page can only be opened as a page.' });
       const html = fs
         .readFileSync(path.join(ROOT, 'editor/index.html'), 'utf8')
         .replace('</head>', `<meta name="kumi-token" content="${TOKEN}">\n</head>`);
