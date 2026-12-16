@@ -17,7 +17,7 @@ export async function openPreflight({ api, h, toast, onFix, onAccept }) {
   document.body.appendChild(ov);
   const close = () => ov.remove();
   const win = (inner) => {
-    ov.innerHTML = `<div class="sites-win pf-win" role="dialog" aria-label="Preflight"><header><b>Preflight</b><span class="grow"></span><button class="btn small" data-a="close">✕</button></header><div class="sbody">${inner}</div></div>`;
+    ov.innerHTML = `<div class="sites-win pf-win" role="dialog" aria-modal="true" aria-label="Preflight"><header><b>Preflight</b><span class="grow"></span><button class="btn small" data-a="close">✕</button></header><div class="sbody">${inner}</div></div>`;
   };
   ov.addEventListener('mousedown', (e) => {
     if (e.target === ov) close();

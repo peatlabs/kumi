@@ -2,6 +2,13 @@
   "name": "kumi",
   "version": "0.1.0",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/brianpeat/kumi.git"
+  },
+  "bugs": {
+    "url": "https://github.com/brianpeat/kumi/issues"
+  },
   "type": "module",
   "description": "A visual page builder that compiles to a static site, using UIkit",
   "license": "Apache-2.0",

@@ -3,6 +3,7 @@ import { exportSite, inspect as inspectKumisite, unpack as unpackKumisite } from
 import { buildDataScripts, listTables, readTable, writeTable, deleteTable } from './lib/data.mjs';
 import http from 'node:http';
 import { pipeline } from 'node:stream';
+import { toTrash } from './lib/trash.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -50,7 +51,7 @@ import { siteBase } from './lib/seo.mjs';
 import { mediaUsage } from './lib/mediausage.mjs';
 import { analyze, MANUAL } from './lib/preflight.mjs';
 import { reveal } from './lib/reveal.mjs';
-import { applyChanges } from './lib/addresses.mjs';
+import { applyChanges, badNewAddress } from './lib/addresses.mjs';
 import { buildExtension } from './lib/mcpb.mjs';
 import { loadLibrary, status as library } from './lib/plugins.mjs';
 import { renderMenu } from './lib/menus.mjs';
@@ -577,13 +578,14 @@ const server = http.createServer(async (req, res) => {
     }
     if ((m = p.match(/^\/api\/sites\/([\w-]+)\/secret$/))) {
       try {
-        if (req.method === 'GET') return send(res, 200, { has: await publisher.hasSecret(m[1]) });
+        if (req.method === 'GET') return send(res, 200, { has: await publisher.hasSecret(m[1], url.searchParams.get('m') || '') });
         if (req.method === 'PUT') {
           const { password, account } = await json(req);
           if (!getSite(m[1])) throw new Error('No such site.');
-          if (password) await publisher.setSecret(m[1], account, password);
-          else await publisher.deleteSecret(m[1]);
-          return send(res, 200, { ok: true, has: await publisher.hasSecret(m[1]) });
+          const meth = url.searchParams.get('m') || '';
+          if (password) await publisher.setSecret(m[1], account, password, meth);
+          else await publisher.deleteSecret(m[1], meth);
+          return send(res, 200, { ok: true, has: await publisher.hasSecret(m[1], meth) });
         }
       } catch (e) {
         return send(res, 400, { error: e.message });
@@ -619,7 +621,8 @@ const server = http.createServer(async (req, res) => {
           'Content-Disposition': 'attachment; filename="kumi.mcpb"',
           'Cache-Control': 'no-store',
         });
-        return fs.createReadStream(f).pipe(res);
+        // send it, then remove its temporary folder
+        return pipeline(fs.createReadStream(f), res, () => fs.rmSync(path.dirname(f), { recursive: true, force: true }));
       } catch (e) {
         return send(res, 500, { error: `Could not build the extension: ${e.message}` });
       }
@@ -740,13 +743,18 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'GET') return send(res, 200, migrateDoc(readJson(file, { layout: [] })));
       if (req.method === 'PUT') {
         const doc = await json(req);
-        if (kind === 'page') doc.slug = safeSlug(doc.slug || slugRaw);
+        if (kind === 'page') {
+          const urlSlug = safeSlug(decodeURIComponent(slugRaw || ''));
+          // a page that doesn't exist yet gets the same address rules as "New page"
+          if (!fs.existsSync(file) && badNewAddress(urlSlug)) return send(res, 400, { error: badNewAddress(urlSlug) });
+          doc.slug = urlSlug; // the file name and the slug inside must agree; renaming goes through Manage page addresses
+        }
         writeJson(file, doc);
         return send(res, 200, { ok: true });
       }
       if (req.method === 'DELETE' && kind === 'page') {
         if (file === pagePath('index')) return send(res, 400, { error: 'The home page cannot be deleted.' });
-        fs.rmSync(file, { force: true });
+        toTrash(SITE, file);
         return send(res, 200, { ok: true });
       }
     }
@@ -762,6 +770,7 @@ const server = http.createServer(async (req, res) => {
       const s = safeSlug(slug || title);
       if (!s) return send(res, 400, { error: 'Slug required' });
       if (fs.existsSync(pagePath(s))) return send(res, 400, { error: 'A page with that slug exists.' });
+      if (badNewAddress(s)) return send(res, 400, { error: badNewAddress(s) });
       const doc = {
         title: title || s,
         slug: s,
@@ -830,7 +839,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true, fonts: listDir('fonts', FONT_EXT) });
     }
     if (p.startsWith('/api/fonts/') && req.method === 'DELETE') {
-      fs.rmSync(path.join(SITE, 'fonts', safeFile(decodeURIComponent(p.slice(11)))), { force: true });
+      toTrash(SITE, path.join(SITE, 'fonts', safeFile(decodeURIComponent(p.slice(11)))));
       return send(res, 200, { ok: true, fonts: listDir('fonts', FONT_EXT) });
     }
 
@@ -867,15 +876,18 @@ const server = http.createServer(async (req, res) => {
       try {
         const cur = listSites().active;
         const { force } = await json(req);
-        return send(res, 200, await publisher.plan(getSite(cur), { force }));
+        {
+          const site = getSite(cur);
+          return send(res, 200, { ...(await publisher.plan(site, { force })), deleteRemoved: !!site.publish?.deleteRemoved });
+        }
       } catch (e) {
         return send(res, 500, { error: e.message });
       }
     }
     if (p === '/api/publish/run' && req.method === 'POST') {
       if (PUBLISH.running) return send(res, 409, { error: 'A publish is already running.' });
-      const opts = await json(req);
       const st = getSite(listSites().active);
+      const opts = { deleteRemoved: !!st?.publish?.deleteRemoved, ...(await json(req)) }; // the Publishing setting is the default
       PUBLISH = { running: true, log: [], done: false, error: null, message: '' };
       const job = PUBLISH;
       (async () => {
@@ -1262,7 +1274,7 @@ const server = http.createServer(async (req, res) => {
     if (p.startsWith('/api/media-usage/') && req.method === 'GET')
       return send(res, 200, { used: mediaUsage(SITE, safeFile(decodeURIComponent(p.slice(17)))) });
     if (p.startsWith('/api/media/') && req.method === 'DELETE') {
-      fs.rmSync(path.join(SITE, 'media', safeFile(decodeURIComponent(p.slice(11)))), { force: true });
+      toTrash(SITE, path.join(SITE, 'media', safeFile(decodeURIComponent(p.slice(11)))));
       return send(res, 200, { ok: true, media: listMedia() });
     }
 

@@ -610,6 +610,7 @@ const TOOLS = [
 
 // minimal MCP (JSON-RPC 2.0 over stdio, one message per line)
 const send = (o) => process.stdout.write(JSON.stringify(o) + '\n');
+let toolQueue = Promise.resolve();
 async function handle(msg) {
   const { id, method, params } = msg;
   if (method === 'initialize')
@@ -635,7 +636,10 @@ async function handle(msg) {
     const t = TOOLS.find((x) => x.name === params?.name);
     if (!t) return send({ jsonrpc: '2.0', id, error: { code: -32602, message: `Unknown tool ${params?.name}` } });
     try {
-      return send({ jsonrpc: '2.0', id, result: await t.run(params.arguments || {}) });
+      // One tool at a time: two edits to the same page that run together would each read the old page and the second would erase the first.
+      const turn = toolQueue.then(() => t.run(params.arguments || {}));
+      toolQueue = turn.catch(() => {});
+      return send({ jsonrpc: '2.0', id, result: await turn });
     } catch (e) {
       return send({ jsonrpc: '2.0', id, result: { isError: true, content: [{ type: 'text', text: e.message }] } });
     }

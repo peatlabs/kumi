@@ -174,7 +174,7 @@ export function openTableEditor({ data, headerRows = 0, headerCols = 0, pickMedi
   const ov = document.createElement('div');
   ov.id = 'tbl-ov';
   document.body.appendChild(ov);
-  ov.innerHTML = `<div class="tb-win" role="dialog" aria-label="Table editor">
+  ov.innerHTML = `<div class="tb-win" role="dialog" aria-modal="true" aria-label="Table editor">
     <header>
       <b>Table</b>
       <div class="seg" id="tb-mode"><button data-mode="content" class="on">Content</button><button data-mode="style">Style</button></div>

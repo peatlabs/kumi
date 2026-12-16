@@ -12,6 +12,8 @@ Kumi builds on, and its output or packaged app includes, the following open-sour
 | [axe-core](https://github.com/dequelabs/axe-core) | MPL-2.0 | Accessibility checks. |
 | [ssh2-sftp-client](https://github.com/theophilusx/ssh2-sftp-client), [ssh2](https://github.com/mscdex/ssh2) | Apache-2.0, MIT | SFTP publishing. |
 | [basic-ftp](https://github.com/patrickjuchli/basic-ftp) | MIT | FTP and FTPS publishing. |
+| [yauzl](https://github.com/thejoshwolfe/yauzl), [yazl](https://github.com/thejoshwolfe/yazl) | MIT | Reading and writing zip files (site export and import, Netlify and zip publishing). |
+| [nspell](https://github.com/wooorm/nspell), [dictionary-en](https://github.com/wooorm/dictionaries), [dictionary-en-gb](https://github.com/wooorm/dictionaries) | MIT; dictionaries are MIT and BSD (derived from SCOWL and Hunspell word lists) | The spelling check. Each dictionary's own licence file ships with it. |
 | [Electron](https://www.electronjs.org) and [Chromium](https://www.chromium.org) | MIT and others | The desktop app. Chromium's licences are included in the packaged app. |
 
 "UIkit" and "YOOtheme" are names of YOOtheme GmbH. Kumi is independent and not affiliated with or endorsed by them. It contains no YOOtheme Pro code.

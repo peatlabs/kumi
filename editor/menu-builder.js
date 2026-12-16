@@ -97,7 +97,7 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved, sta
   };
   const label = (i) => i.label || (i.type === 'image' ? 'Image' : NICE[i.type]);
 
-  ov.innerHTML = `<div class="sites-win mb-win" role="dialog" aria-label="Manage menus"><header><b>Manage menus</b><span class="grow"></span><button class="btn small" data-a="close">✕</button></header><div class="sbody" id="mbody"></div><div class="sfoot mb-foot"><span class="hint" id="mhint"></span><span class="grow"></span><button class="btn" data-a="close">Cancel</button><button class="btn primary" data-a="save">Save menus</button></div></div>`;
+  ov.innerHTML = `<div class="sites-win mb-win" role="dialog" aria-modal="true" aria-label="Manage menus"><header><b>Manage menus</b><span class="grow"></span><button class="btn small" data-a="close">✕</button></header><div class="sbody" id="mbody"></div><div class="sfoot mb-foot"><span class="hint" id="mhint"></span><span class="grow"></span><button class="btn" data-a="close">Cancel</button><button class="btn primary" data-a="save">Save menus</button></div></div>`;
   const body = ov.querySelector('#mbody');
 
   const chip = (item, text, used) => {

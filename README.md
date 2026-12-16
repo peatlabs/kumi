@@ -6,7 +6,7 @@ Kumi (組み, "to put together") is a visual page builder for small, fast static
 
 **Build**
 - Drag-and-drop editor with undo, a live preview and tablet and phone views; edit text right on the page
-- Ready-made starting points, each with a picture: 5 site templates (including a company intranet), 36 page templates and 23 sections, filterable by page type and style
+- Ready-made starting points, each with a picture: site templates (including a company intranet), dozens of page templates and ready-made sections, filterable by page type and style
 - Global blocks: build a sidebar or any shared piece once, place it on as many pages as you like, and change it everywhere at once
 - Shared header and footer, menus with dropdowns, a Library for saved sections, pages and presets
 - Site-wide tokens (`{{variables}}`), a data tab for tables, and a Form element that sends answers to a form service or your own address, since a static site has no server of its own (see [Forms](docs/FORMS.md))

@@ -37,7 +37,7 @@ export function openAddresses({ api, h, toast, pages, menus, settings, onSaved }
         a.slug === 'index' ? -1 : b.slug === 'index' ? 1 : (a.fixed ? a.slug : clean(a.val)).localeCompare(b.fixed ? b.slug : clean(b.val)),
       );
     const bad = rows.some((r) => problem(r));
-    ov.innerHTML = `<div class="sites-win ad-win" role="dialog" aria-label="Page addresses"><header><b>Page addresses</b><span class="grow"></span><button class="btn small" data-a="close">✕</button></header>
+    ov.innerHTML = `<div class="sites-win ad-win" role="dialog" aria-modal="true" aria-label="Page addresses"><header><b>Page addresses</b><span class="grow"></span><button class="btn small" data-a="close">✕</button></header>
       <div class="sbody"><p class="hint" style="margin-top:0">Each page lives at an address. Type <code>services/branding</code> and the page sits inside a <b>services</b> folder. The menu and the addresses are separate: nesting in the menu never moves a page.</p>
       <div class="ad-top"><label class="chk"><input type="checkbox" id="adredir" ${redirect ? 'checked' : ''}> Leave a forwarding page at old addresses</label><span class="grow"></span><label>Files<select id="adstyle"><option value="folders" ${style === 'folders' ? 'selected' : ''}>Folders (about/index.html)</option><option value="flat" ${style === 'flat' ? 'selected' : ''}>Flat (about.html)</option></select></label><button class="btn small" data-a="menu" title="Put pages that sit in a menu dropdown inside their parent's folder">Match the menu</button></div>
       <div class="ad-list">${list

@@ -59,7 +59,7 @@ export async function openA11y({ api, h, getState, goto, headless = false, onPro
     only = '';
   const win = (inner) => {
     if (headless) return;
-    ov.innerHTML = `<div class="sites-win a11y-win" role="dialog" aria-label="Accessibility scan"><header><b>Accessibility scan</b><span class="grow"></span><button class="btn small" data-a="close">✕</button></header><div class="sbody">${inner}</div></div>`;
+    ov.innerHTML = `<div class="sites-win a11y-win" role="dialog" aria-modal="true" aria-label="Accessibility scan"><header><b>Accessibility scan</b><span class="grow"></span><button class="btn small" data-a="close">✕</button></header><div class="sbody">${inner}</div></div>`;
   };
   ov.addEventListener('click', (e) => {
     if (e.target.closest('[data-gostyle]')) {

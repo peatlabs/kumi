@@ -10,7 +10,7 @@ export async function openPublish({ api, h, toast, onPreflight }) {
   };
   let timer = null;
   const win = (inner) => {
-    ov.innerHTML = `<div class="sites-win" role="dialog" aria-label="Publish"><header><b>Publish</b><span class="grow"></span><button class="btn small" data-a="close">✕</button></header><div class="sbody">${inner}</div></div>`;
+    ov.innerHTML = `<div class="sites-win" role="dialog" aria-modal="true" aria-label="Publish"><header><b>Publish</b><span class="grow"></span><button class="btn small" data-a="close">✕</button></header><div class="sbody">${inner}</div></div>`;
   };
   ov.addEventListener('click', (e) => {
     if (e.target.closest('[data-a="close"]')) close();
@@ -52,7 +52,7 @@ export async function openPublish({ api, h, toast, onPreflight }) {
     : '';
   const del =
     (plan.method === 'sftp' || plan.method === 'ftp' || plan.method === 's3') && plan.removed.length
-      ? `<label class="chk"><input type="checkbox" id="pdel"> Also delete the ${plan.removed.length} removed file(s) from the server</label>`
+      ? `<label class="chk"><input type="checkbox" id="pdel" ${plan.deleteRemoved ? 'checked' : ''}> Also delete the ${plan.removed.length} removed file(s) from the server</label>`
       : '';
   const msg = plan.method === 'git' && !plan.nothing ? '<label>Commit message<input id="pmsg" placeholder="Publish"></label>' : '';
   const label =

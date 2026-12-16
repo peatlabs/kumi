@@ -36,7 +36,7 @@ export function openSites({ api, h, toast, dirty, forced = false, onSettings = (
         )
         .join('') || '<div class="empty">No sites yet. Create a new site or add a folder you already have.</div>';
     const form = mode === 'list' ? '' : formHtml();
-    ov.innerHTML = `<div class="sites-win${mode === 'new' ? ' tall' : ''}" role="dialog" aria-label="Sites">
+    ov.innerHTML = `<div class="sites-win${mode === 'new' ? ' tall' : ''}" role="dialog" aria-modal="true" aria-label="Sites">
       <header><b>Your sites</b><span class="grow"></span>${forced ? '' : '<button class="btn small" data-a="close">✕</button>'}</header>
       <div class="sbody">${
         mode === 'list'
@@ -90,7 +90,7 @@ export function openSites({ api, h, toast, dirty, forced = false, onSettings = (
       const p = await pick(f === 'source' ? "Choose the site's source folder" : 'Choose the output folder');
       if (p) {
         form.elements[f].value = p;
-        if (f === 'source' && !form.elements.name.value) form.elements.name.value = p.split('/').pop();
+        if (f === 'source' && !form.elements.name.value) form.elements.name.value = p.split(/[\\/]/).pop();
       } else toast('Type the folder path, or use the desktop app to choose it.', false);
       return;
     }
@@ -107,7 +107,7 @@ export function openSites({ api, h, toast, dirty, forced = false, onSettings = (
       try {
         const r = await api(`/api/sites/${id}/export`, { method: 'POST', body: JSON.stringify({ folder: dir }) });
         toast(
-          `Saved ${r.file.split('/').pop()} (${(r.bytes / 1048576).toFixed(1)} MB). It holds your pages, media and settings, not passwords.`,
+          `Saved ${r.file.split(/[\\/]/).pop()} (${(r.bytes / 1048576).toFixed(1)} MB). It holds your pages, media and settings, not passwords.`,
           true,
         );
       } catch (err) {

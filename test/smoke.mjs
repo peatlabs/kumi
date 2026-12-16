@@ -1810,5 +1810,52 @@ fs.rmSync(tmp, { recursive: true, force: true });
   ok('damaged settings: file not overwritten', fs.readFileSync(path.join(site, 'settings.json'), 'utf8') === '{"title":"Oops');
 }
 
+// Audit fixes: trash, page names, Netlify names, font slices, media matching
+{
+  const imp = (f) => import(pathToFileURL(path.join(ROOT, f)).href);
+  const { toTrash } = await imp('lib/trash.mjs');
+  const d = fs.mkdtempSync(path.join(tmp, 'trash-'));
+  fs.mkdirSync(path.join(d, 'pages'));
+  fs.writeFileSync(path.join(d, 'pages/x.json'), '{}');
+  toTrash(d, path.join(d, 'pages/x.json'));
+  const kept = fs.existsSync(path.join(d, '.kumi/trash')) ? fs.readdirSync(path.join(d, '.kumi/trash')) : [];
+  ok(
+    'trash: a deleted file is moved aside, not erased',
+    !fs.existsSync(path.join(d, 'pages/x.json')) && kept.length === 1 && /pages__x\.json$/.test(kept[0]),
+  );
+
+  const { badNewAddress } = await imp('lib/addresses.mjs');
+  ok(
+    'page names: reserved and Windows device names refused',
+    !!badNewAddress('media') && !!badNewAddress('api') && !!badNewAddress('con') && !!badNewAddress('docs/nul'),
+  );
+  ok('page names: ordinary and 404 allowed', !badNewAddress('about') && !badNewAddress('services/work') && !badNewAddress('404'));
+
+  const { cleanSite } = await imp('lib/netlify.mjs');
+  ok('netlify: bare name becomes its .netlify.app address', cleanSite('my-site') === 'my-site.netlify.app');
+  ok(
+    'netlify: full address, URL and id left alone',
+    cleanSite('https://a.netlify.app/') === 'a.netlify.app' &&
+      cleanSite('3f2c1a9e-1111-2222-3333-444455556666') === '3f2c1a9e-1111-2222-3333-444455556666',
+  );
+
+  const { parseGoogleFaces } = await imp('lib/fontservice.mjs');
+  const face = (n, c) =>
+    `${c}\n@font-face{font-family:'Noto Sans JP';font-weight:400;src:url(https://fonts.gstatic.com/s/x/${n}.woff2);unicode-range:U+0}`;
+  const subsets = parseGoogleFaces([face('a', '/* [0] */'), face('b', '/* [1] */'), face('c', '/* latin */')].join('\n')).map(
+    (f) => f.subset,
+  );
+  ok('fonts: numbered slices stay distinct', subsets.join() === '0,1,latin');
+
+  const { mediaUsage } = await imp('lib/mediausage.mjs');
+  const ms = path.join(d, 'ms');
+  fs.mkdirSync(path.join(ms, 'pages'), { recursive: true });
+  fs.writeFileSync(
+    path.join(ms, 'pages/a.json'),
+    JSON.stringify({ slug: 'a', layout: [{ id: 'x', type: 'image', props: { src: 'media/photo.jpg.webp' } }] }),
+  );
+  ok('media usage: photo.jpg does not match media/photo.jpg.webp', mediaUsage(ms, 'photo.jpg').length === 0);
+}
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

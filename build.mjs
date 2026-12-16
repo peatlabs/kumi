@@ -73,9 +73,17 @@ export function dropLinksTo(node, slugs) {
 const plainFile = (src) => !fs.lstatSync(src).isSymbolicLink() && !['.DS_Store', '.git'].includes(path.basename(src));
 
 // Build into a temporary folder. `quick` skips the slow steps (images, favicons, CSS trimming).
-export async function stage({ quick = false } = {}) {
+export async function stage(opts = {}) {
   if (!SITE) throw new Error('No site is open.');
   const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'kumi-build-'));
+  try {
+    return await stageInto(dist, opts);
+  } catch (e) {
+    fs.rmSync(dist, { recursive: true, force: true }); // a failed build must not leave a copy of the site in the temp folder
+    throw e;
+  }
+}
+async function stageInto(dist, { quick = false } = {}) {
   fs.mkdirSync(path.join(dist, 'css'), { recursive: true });
   fs.mkdirSync(path.join(dist, 'js'), { recursive: true });
 
@@ -85,6 +93,7 @@ export async function stage({ quick = false } = {}) {
   const drafts = site.pages.filter((p) => p.draft && p.slug !== 'index' && !isNotFound(p));
   if (drafts.length) {
     const gone = new Set(drafts.map((p) => p.slug));
+    site.draftPages = drafts;
     site.pages = site.pages.filter((p) => !gone.has(p.slug));
     site.menus = dropLinksTo(site.menus, gone);
   }
@@ -147,9 +156,16 @@ export async function stage({ quick = false } = {}) {
 
 export async function build() {
   const { dist, warnings, written, uikit, speed, images, fixes } = await stage();
+  try {
+    return await finish({ dist, warnings, written, uikit, speed, images, fixes });
+  } finally {
+    fs.rmSync(dist, { recursive: true, force: true });
+  }
+}
+async function finish({ dist, warnings, written, uikit, speed, images, fixes }) {
   const sites = loadSite();
   if (sites.settings.localRun) {
-    const deep = sites.pages.find((x) => x.slug.includes('/'));
+    const deep = sites.pages.find((x) => x.slug.includes('/') && !x.draft);
     if (deep)
       throw new Error(
         `Local run structure can't hold the page address “${deep.slug}” (it has a slash). Rename it in Manage page addresses.`,
@@ -159,7 +175,6 @@ export async function build() {
       written[i] = written[i] === `${sites.settings.homeFile}.html` ? written[i] : `content/${written[i]}`;
   }
   const files = syncOutput(dist, DIST);
-  fs.rmSync(dist, { recursive: true, force: true });
   return { dist: DIST, pages: written, files: files.length, speed, uikit, images, fixes, warnings: [...new Set(warnings)] };
 }
 

@@ -4,7 +4,7 @@ export function askText(title, label = '', value = '', { ok = 'OK' } = {}) {
   return new Promise((resolve) => {
     const wrap = document.createElement('div');
     wrap.className = 'ask-wrap';
-    wrap.innerHTML = `<form class="ask" role="dialog" aria-label="${esc(title)}"><b>${esc(title)}</b><label>${esc(label)}<input value="${esc(value)}" autocomplete="off" spellcheck="false"></label><div class="ask-row"><button type="button" class="btn" data-a="cancel">Cancel</button><button type="submit" class="btn primary">${esc(ok)}</button></div></form>`;
+    wrap.innerHTML = `<form class="ask" role="dialog" aria-modal="true" aria-label="${esc(title)}"><b>${esc(title)}</b><label>${esc(label)}<input value="${esc(value)}" autocomplete="off" spellcheck="false"></label><div class="ask-row"><button type="button" class="btn" data-a="cancel">Cancel</button><button type="submit" class="btn primary">${esc(ok)}</button></div></form>`;
     document.body.appendChild(wrap);
     const input = wrap.querySelector('input');
     const done = (v) => {

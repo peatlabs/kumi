@@ -178,7 +178,9 @@ export async function checkConnection(root, api, siteId, site) {
 
 export async function showPasswordState(root, api, siteId) {
   try {
-    const r = await api(`/api/sites/${siteId}/secret`);
+    // each kind of host keeps its own saved secret (server login, S3 key, Netlify token)
+    const method = q(root, 'pmethod')?.value || '';
+    const r = await api(`/api/sites/${siteId}/secret?m=${encodeURIComponent(method)}`);
     root.querySelectorAll('#pwstate, #pwstate2').forEach((el) => (el.textContent = r.has ? '(saved ✓)' : '(none saved)'));
   } catch {
     /* the note is a nicety */
@@ -187,7 +189,11 @@ export async function showPasswordState(root, api, siteId) {
 
 // Save the publishing details for a site: the password goes to the keychain, the rest to Kumi's site list.
 export async function savePublish(api, site, { publish, password, output, name }) {
-  if (password) await api(`/api/sites/${site.id}/secret`, { method: 'PUT', body: JSON.stringify({ password, account: publish.username }) });
+  if (password)
+    await api(`/api/sites/${site.id}/secret?m=${encodeURIComponent(publish.method || '')}`, {
+      method: 'PUT',
+      body: JSON.stringify({ password, account: publish.username }),
+    });
   const body = { publish };
   if (output) body.output = output;
   if (name) body.name = name;

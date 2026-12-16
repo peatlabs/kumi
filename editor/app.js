@@ -462,7 +462,7 @@ function renderTree() {
           <button data-act="dup" title="Duplicate">⧉</button>
           ${canReplace(n.type, S.schema) ? '<button data-act="replace" title="Replace with another element">' + REFRESH_SVG + '</button>' : ''}
           <button data-act="preset" title="Save to library">☆</button>
-          <button data-act="del" title="Delete">✕</button>
+          <button data-act="del" title="Delete" aria-label="Delete">✕</button>
         </span>${a11y.has(n.id) ? `<span class="a11y-chip" title="${h(a11y.get(n.id).join('\n'))}">!</span>` : ''}<button class="eye ${hid ? 'on' : ''}" data-act="hide" title="${hid ? 'Hidden: click to show' : 'Hide'}">◉</button></div>`);
       if (open && (kids.length || d.item)) {
         rows.push(`<div class="kids d${depth % 4}">`);
@@ -2045,7 +2045,7 @@ function setupPanel() {
 function modal(title, bodyHtml, { wide = false, buttons = [['Close', 'close']] } = {}) {
   const m = $('#modal');
   m.hidden = false;
-  m.innerHTML = `<div class="dlg ${wide ? 'wide' : ''}" role="dialog" aria-label="${h(title)}"><header><span class="grow">${h(title)}</span><button class="btn small" data-close>✕</button></header><div class="body">${bodyHtml}</div>${buttons.length ? `<footer>${buttons.map(([l, a, cls]) => `<button class="btn ${cls || ''}" data-a="${a}">${h(l)}</button>`).join('')}</footer>` : ''}</div>`;
+  m.innerHTML = `<div class="dlg ${wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-label="${h(title)}"><header><span class="grow">${h(title)}</span><button class="btn small" data-close aria-label="Close">✕</button></header><div class="body">${bodyHtml}</div>${buttons.length ? `<footer>${buttons.map(([l, a, cls]) => `<button class="btn ${cls || ''}" data-a="${a}">${h(l)}</button>`).join('')}</footer>` : ''}</div>`;
   m.onclick = (e) => {
     if (e.target === m || e.target.closest('[data-close]')) closeModal();
   };
@@ -2290,7 +2290,7 @@ function pickIcon(current) {
   return new Promise((res) => {
     const m = document.createElement('div');
     m.id = 'modal2';
-    m.innerHTML = `<div class="dlg wide ipick" role="dialog" aria-label="Choose an icon"><header><span class="grow">Choose an icon</span><button class="btn small" data-close aria-label="Close">✕</button></header><div class="body"><div class="ipick-bar"><input type="search" placeholder="Search ${ICONS?.length || ''} icons" aria-label="Search icons" autocomplete="off" spellcheck="false"><button class="btn small" type="button" data-none>No icon</button><span class="ipick-name" aria-live="polite"></span></div><div class="ipick-grid"></div></div></div>`;
+    m.innerHTML = `<div class="dlg wide ipick" role="dialog" aria-modal="true" aria-label="Choose an icon"><header><span class="grow">Choose an icon</span><button class="btn small" data-close aria-label="Close">✕</button></header><div class="body"><div class="ipick-bar"><input type="search" placeholder="Search ${ICONS?.length || ''} icons" aria-label="Search icons" autocomplete="off" spellcheck="false"><button class="btn small" type="button" data-none>No icon</button><span class="ipick-name" aria-live="polite"></span></div><div class="ipick-grid"></div></div></div>`;
     document.body.appendChild(m);
     const grid = m.querySelector('.ipick-grid'),
       input = m.querySelector('input'),
@@ -2355,7 +2355,7 @@ function pickMedia() {
 function pickMediaOver() {
   const m = document.createElement('div');
   m.id = 'modal2';
-  m.innerHTML = `<div class="dlg wide" role="dialog" aria-label="Choose media"><header><span class="grow">Choose media</span><button class="btn small" data-close>✕</button></header><div class="body"><div class="mg-wrap">${mediaGrid(true)}</div></div></div>`;
+  m.innerHTML = `<div class="dlg wide" role="dialog" aria-modal="true" aria-label="Choose media"><header><span class="grow">Choose media</span><button class="btn small" data-close aria-label="Close">✕</button></header><div class="body"><div class="mg-wrap">${mediaGrid(true)}</div></div></div>`;
   document.body.appendChild(m);
   return new Promise((res) => {
     const done = (v) => {
@@ -2806,7 +2806,11 @@ function openSettings(tab = 'site') {
       return;
     }
     const pm = e.target.closest('[data-pm]');
-    if (pm) return pickMethod(body, pm);
+    if (pm) {
+      pickMethod(body, pm);
+      if (pub.site) showPasswordState(body, api, pub.site.id);
+      return;
+    }
     if (e.target.closest('[data-a="testconn"]') && pub.site) return checkConnection(body, api, pub.site.id, pub.site);
     if (e.target.closest('[data-pickout]')) {
       const r = await api('/api/pick-folder', { method: 'POST', body: JSON.stringify({ prompt: 'Choose the output folder' }) });
@@ -3652,6 +3656,11 @@ function save() {
 }
 async function doSave() {
   let editsAtSave;
+  if ($('#claudebar')) {
+    // Claude changed this page while there were unsaved edits: saving now would silently replace Claude's version
+    toast('Claude changed this page while you were editing. Choose “Load Claude’s version” or “Keep mine” in the bar first.', true);
+    return;
+  }
   try {
     if (S.kind === 'page' && S.doc.review) {
       if (JSON.stringify(S.doc.layout) === S.reviewSig) {

@@ -17,7 +17,7 @@ export async function openAbout({ api, h }) {
         `<tr><td>${p.homepage ? `<a href="${h(p.homepage)}" target="_blank" rel="noopener noreferrer">${h(p.name)}</a>` : h(p.name)}</td><td>${h(p.version)}</td><td>${h(p.license)}</td><td><button class="btn small" data-lic="${h(p.name)}">Licence</button></td></tr>`,
     )
     .join('');
-  ov.innerHTML = `<div class="sites-win about-win" role="dialog" aria-label="About Kumi"><header><b>About Kumi</b><span class="grow"></span><button class="btn small" data-a="close">✕</button></header>
+  ov.innerHTML = `<div class="sites-win about-win" role="dialog" aria-modal="true" aria-label="About Kumi"><header><b>About Kumi</b><span class="grow"></span><button class="btn small" data-a="close">✕</button></header>
     <div class="sbody">
       <p><b>Kumi ${h(info.version)}</b>, a visual page builder that compiles to a static site. Released under the ${h(info.license)} licence.</p>
       <p>Kumi is built with open-source software. Thank you to everyone who makes and maintains it.</p>

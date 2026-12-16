@@ -321,6 +321,14 @@ export function mountRich(root, { pickMedia, mdTools = null, vars = () => [], pi
   root.querySelectorAll('.rte').forEach((box) => {
     if (box._rte) return;
     box._rte = true;
+    // A listener on the whole document outlives the panel that made it, so each removes itself once its box has left the page.
+    const onDoc = (type, fn) => {
+      const l = (e) => {
+        if (!box.isConnected) return document.removeEventListener(type, l);
+        fn(e);
+      };
+      document.addEventListener(type, l);
+    };
     const area = box.querySelector('.rte-area'),
       code = box.querySelector('.rte-code'),
       blockSel = box.querySelector('.rte-block') || document.createElement('select');
@@ -461,7 +469,7 @@ export function mountRich(root, { pickMedia, mdTools = null, vars = () => [], pi
         drawBar();
       }, 2200);
     };
-    document.addEventListener('selectionchange', () => {
+    onDoc('selectionchange', () => {
       if (box.dataset.mode === 'visual' && area.contains(getSelection().anchorNode)) syncBar();
     });
     const unwrap = (el) => el.replaceWith(...el.childNodes);
@@ -800,7 +808,7 @@ export function mountRich(root, { pickMedia, mdTools = null, vars = () => [], pi
       const c = caretNode();
       if (pillify(area, vars(), c)) push();
     };
-    document.addEventListener('selectionchange', () => {
+    onDoc('selectionchange', () => {
       if (area.contains(getSelection().anchorNode)) settle();
     });
     area.addEventListener('blur', () => {
@@ -851,7 +859,7 @@ export function mountRich(root, { pickMedia, mdTools = null, vars = () => [], pi
         } else if (a) closeVar();
       });
     });
-    document.addEventListener('mousedown', (e) => {
+    onDoc('mousedown', (e) => {
       if (vpop && !vpop.contains(e.target) && !e.target.closest('.pb-var')) closeVar();
     });
     area.addEventListener('input', () => {

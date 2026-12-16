@@ -16,7 +16,7 @@ export function cropImage(src, current = '', elementRatio = 0) {
     const wrap = document.createElement('div');
     wrap.className = 'ask-wrap';
     const opts = [...ASPECTS, ...(elementRatio ? [['Element shape', elementRatio]] : [])];
-    wrap.innerHTML = `<div class="ask crop" role="dialog" aria-label="Crop image"><b>Crop image</b>
+    wrap.innerHTML = `<div class="ask crop" role="dialog" aria-modal="true" aria-label="Crop image"><b>Crop image</b>
       <div class="crop-bar"><span>Shape</span>${opts.map(([l, r], i) => `<button type="button" class="btn small${i ? '' : ' primary'}" data-r="${r}">${esc(l)}</button>`).join('')}</div>
       <div class="crop-stage"><img src="/${esc(String(src).replace(/^\//, ''))}" alt="" draggable="false"><div class="crop-sel" hidden><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div>
       <div class="hint crop-info">Drag on the picture to choose the part to keep. Your original file isn't changed.</div>
