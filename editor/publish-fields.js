@@ -35,7 +35,7 @@ export function publishFieldsHtml(p, h) {
       ic: 'file',
       title: 'Zip file',
       body:
-        `<div class="field"><label class="lbl">Save the zip in</label><input name="pzip" value="${h(p.zipFolder || '')}" placeholder="~/Downloads"></div>` +
+        `<div class="field"><label class="lbl">Save the zip in</label><input name="pzip" value="${h(p.zipFolder || '')}" placeholder="${/win/i.test(navigator.platform) ? 'C:\\Users\\you\\Downloads' : '~/Downloads'}"></div>` +
         opt(
           'Leave out _headers',
           'Only Netlify and Cloudflare Pages use it.',
@@ -61,7 +61,7 @@ export function publishFieldsHtml(p, h) {
       <div class="scols"><div class="field"><label class="lbl"><span class="pl-std">User name</span><span class="pl-s3">Access key ID</span></label><input name="puser" value="${h(p.username || '')}"></div>
       <div class="field"><label class="lbl"><span class="pl-std">Password</span><span class="pl-s3">Secret access key</span> <small id="pwstate"></small></label><input name="ppass" type="password" placeholder="Leave blank to keep the saved one" autocomplete="new-password"></div></div>
       <div class="hint" style="margin:-4px 0 10px">Kept in the macOS Keychain, or encrypted by Windows for your account. Never saved as plain text.<span class="pl-std"> For SFTP you can use a key file instead, and the password then unlocks it.</span></div>
-      <div class="field pub-sftp"><label class="lbl">Key file (optional)</label><input name="pkey" value="${h(p.keyFile || '')}" placeholder="~/.ssh/id_ed25519"></div>
+      <div class="field pub-sftp"><label class="lbl">Key file (optional)</label><input name="pkey" value="${h(p.keyFile || '')}" placeholder="${/win/i.test(navigator.platform) ? 'C:\\Users\\you\\.ssh\\id_ed25519' : '~/.ssh/id_ed25519'}"></div>
       <div class="field pub-ftp"><label class="lbl">Security</label><select name="psecure"><option value="" ${!p.secure ? 'selected' : ''}>Plain FTP</option><option value="explicit" ${p.secure === 'explicit' ? 'selected' : ''}>FTPS (explicit, usual)</option><option value="implicit" ${p.secure === 'implicit' ? 'selected' : ''}>FTPS (implicit)</option></select></div>
       <div class="field" style="margin:0"><label class="lbl"><span class="pl-std">Folder on the server</span><span class="pl-s3">Folder in the bucket (optional)</span></label><input name="ppath" value="${h(p.remotePath || '')}" placeholder="/public_html (S3: a folder name, or empty)"></div>`,
     })}

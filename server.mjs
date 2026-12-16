@@ -1282,11 +1282,19 @@ const server = http.createServer(async (req, res) => {
     if ((m = p.match(/^\/__preview\/([a-f0-9]+)$/)) && previewHost(req))
       return PREVIEWS.has(m[1]) ? send(res, 200, PREVIEWS.get(m[1]), 'text/html; charset=utf-8') : send(res, 404, 'Gone', 'text/plain');
     if (p === '/' || p === '/editor' || p === '/editor/') {
-      // The page holds the token, and pages of a site run on this same address. Browsers say how a request started: only a
-      // navigation made by the user or the app itself ("none") gets the page, never a script, a frame or a popup of a site.
+      // The page holds the token, and pages of a site run on this same address. Browsers say how a request started: it is
+      // handed out to a navigation the user or the app made, or to the editor reloading or reopening itself (its own address
+      // is the referrer), never to a script, a frame or a popup of a site.
       const dest = req.headers['sec-fetch-dest'],
         how = req.headers['sec-fetch-site'];
-      if ((dest && dest !== 'document') || (how && how !== 'none'))
+      let fromEditor = false;
+      try {
+        const ref = new URL(req.headers.referer || '');
+        fromEditor = ref.host === req.headers.host && ['/', '/editor', '/editor/'].includes(ref.pathname);
+      } catch {
+        /* no referrer */
+      }
+      if ((dest && dest !== 'document') || (how && how !== 'none' && !(how === 'same-origin' && fromEditor)))
         return send(res, 403, { error: 'The editor page can only be opened as a page.' });
       const html = fs
         .readFileSync(path.join(ROOT, 'editor/index.html'), 'utf8')

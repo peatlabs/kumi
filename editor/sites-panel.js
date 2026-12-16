@@ -57,7 +57,7 @@ export function openSites({ api, h, toast, dirty, forced = false, onSettings = (
       <h3>${title}</h3>
       <label>Name<input name="name" value="${h(s.name || '')}" placeholder="My site" required></label>
       <label>Source folder <small>(where Kumi keeps this site's pages, media and settings)</small>
-        <span class="row2"><input name="source" value="${h(s.source || '')}" placeholder="/Users/you/Sites/my-site" required><button class="btn small" type="button" data-pick="source">Choose…</button></span></label>
+        <span class="row2"><input name="source" value="${h(s.source || '')}" placeholder="${/win/i.test(navigator.platform) ? 'C:\\Users\\you\\Sites\\my-site' : '/Users/you/Sites/my-site'}" required><button class="btn small" type="button" data-pick="source">Choose…</button></span></label>
       <label>Output folder <small>(where the finished site is built, ready to upload or push)</small>
         <span class="row2"><input name="output" value="${h(s.output || '')}" placeholder="Leave empty to use “dist” inside the source folder"><button class="btn small" type="button" data-pick="output">Choose…</button></span></label>
       </div>
