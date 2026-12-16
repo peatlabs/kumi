@@ -195,9 +195,6 @@ textarea.mono {
   color: var(--muted);
   flex: none;
 }
-.trow.notw.el .tw {
-  display: none;
-}
 .trow .ti {
   width: 18px;
   text-align: center;
@@ -236,8 +233,17 @@ textarea.mono {
   border: 1px solid var(--line);
   background: #fff;
   font-size: 12.5px;
-  padding: 8px 8px 8px 0;
+  padding: 8px 8px 8px 8px;
   margin-top: -1px;
+}
+/* the open/close arrow of an element sits in the margin beside the card, so it takes no room inside it */
+.trow.el .tw {
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  width: 14px;
+  transform: translateY(-50%);
+  font-size: 11px;
 }
 .trow.el.item .tt {
   font-weight: 400;

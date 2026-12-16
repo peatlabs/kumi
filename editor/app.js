@@ -386,8 +386,6 @@ function renderTree() {
   const flat = (n) => n.type === 'row' && (n.children || []).length === 1 && plainCol(n.children[0]);
   const walk = (list, depth, parentType, parentId) => {
     if (parentType === 'root') rows.push(gap(null, 0, 'root'));
-    // The little ▸ slot before the icon is only kept when something in this list can open; otherwise it is wasted space
-    const anyTw = list.some((x) => shown(x.children || []) || (def(x.type).item && isContainer(x.type)));
     list.forEach((n, i) => {
       const d = def(n.type);
       const kids = n.children || [];
@@ -401,6 +399,7 @@ function renderTree() {
           walk(col.children, depth, 'column', col.id);
         }
         rows.push('</div>');
+        rows.push(gap(parentId, i + 1, parentType)); // so another row can be added after this one
         return;
       }
       if (n.type === 'row') {
@@ -452,7 +451,7 @@ function renderTree() {
       const hid = !!n.props?.hidden;
       const boxed = n.type !== 'section' && open && (kids.length || d.item) && isContainer(n.type);
       if (boxed) rows.push(`<div class="cbox ${S.sel === n.id ? 'sel' : ''}">`);
-      rows.push(`<div class="trow ${kind} ${anyTw ? '' : 'notw'} ${d.item ? 'item' : ''} ${S.sel === n.id ? 'sel' : ''} ${S.multi.has(n.id) ? 'multi' : ''} ${hid ? 'hid' : ''}" data-id="${n.id}" title="${h(label)}" draggable="true">
+      rows.push(`<div class="trow ${kind} ${d.item ? 'item' : ''} ${S.sel === n.id ? 'sel' : ''} ${S.multi.has(n.id) ? 'multi' : ''} ${hid ? 'hid' : ''}" data-id="${n.id}" title="${h(label)}" draggable="true">
         <span class="tw" data-act="toggle">${shown(kids) || (d.item && isContainer(n.type)) ? (open ? '▾' : '▸') : ''}</span>
         <span class="ti ${kind === 'sec' ? '' : 'tg-' + (d.item ? 'purple' : tone(n))}" ${d.item && isContainer(n.type) ? 'title="This item\'s content is elements"' : ''}>${kind === 'sec' ? '' : d.item && isContainer(n.type) ? '⊞' : icon(n.type)}</span>
         <span class="tb"><b class="tt">${h(label)}</b>${meta ? `<span class="tm">${h(meta)}</span>` : ''}</span>
@@ -467,6 +466,7 @@ function renderTree() {
       if (open && (kids.length || d.item)) {
         rows.push(`<div class="kids d${depth % 4}">`);
         if (d.item && !kids.length) rows.push(gap(n.id, 0, n.type));
+        if (n.type === 'section' && kids.length) rows.push(gap(n.id, 0, 'section')); // a row can also go before the first one
         walk(kids, depth + 1, n.type, n.id);
         rows.push('</div>');
       }
