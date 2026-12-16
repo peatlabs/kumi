@@ -47,6 +47,7 @@ const S = {
   schema: {},
   settings: {},
   menus: {},
+  blocks: [],
   pages: [],
   media: [],
   fontFiles: [],
@@ -102,6 +103,9 @@ function toast(msg, bad = false, ms = 3500, html = false) {
 
 // document helpers
 const root = () => S.doc.layout;
+// The open document as the document picker names it: page:slug, block:id, header or footer
+const docKey = () => (S.kind === 'page' || S.kind === 'block' ? `${S.kind}:${S.slug}` : S.kind);
+const docWord = () => (S.kind === 'block' ? 'block' : S.kind);
 function find(id, list = root(), parent = null) {
   for (let i = 0; i < list.length; i++) {
     if (list[i].id === id) return { node: list[i], parent, list, index: i };
@@ -198,7 +202,7 @@ function setDirty(v) {
 // Throw away unsaved changes to the open page / header / footer and load it again from disk.
 async function revertDoc() {
   if (!S.dirty) return;
-  const m = modal('Discard changes?', `<p>Throw away the unsaved changes to this ${S.kind} and go back to the last saved version?</p>`, {
+  const m = modal('Discard changes?', `<p>Throw away the unsaved changes to this ${docWord()} and go back to the last saved version?</p>`, {
     buttons: [
       ['Keep editing', 'cancel'],
       ['Discard changes', 'discard', 'primary'],
@@ -212,7 +216,7 @@ async function revertDoc() {
     };
   });
   closeModal();
-  if (a === 'discard') await openDoc(S.kind === 'page' ? `page:${S.slug}` : S.kind);
+  if (a === 'discard') await openDoc(docKey());
 }
 
 // tree
@@ -359,7 +363,7 @@ const sendFollow = () => $('#preview').contentWindow?.postMessage({ pb: 'follow'
 function renderTree() {
   if (S.left === 'style') return renderStyle();
   const el = $('#tree');
-  const title = S.kind === 'page' ? 'Layout' : S.kind === 'header' ? 'Header' : 'Footer';
+  const title = S.kind === 'page' ? 'Layout' : S.kind === 'block' ? 'Block' : S.kind === 'header' ? 'Header' : 'Footer';
   const rows = [];
   const a11y = checkTree(root(), S.kind);
   const gap = (parentId, index, parentType, empty = false) =>
@@ -1334,6 +1338,12 @@ function fieldHtml(node, k, f) {
           .map((m) => `<option ${v === m ? 'selected' : ''}>${h(m)}</option>`)
           .join('')}</select>`,
       );
+    case 'block': {
+      const list = S.blocks.filter((b) => !(S.kind === 'block' && b.id === S.slug));
+      return row(
+        `<div class="row2"><select id="${id}" data-k="${k}"><option value="">Choose a block…</option>${list.map((b) => `<option value="${h(b.id)}" ${v === b.id ? 'selected' : ''}>${h(b.name)}</option>`).join('')}${v && !list.some((b) => b.id === v) ? `<option value="${h(v)}" selected>${h(v)} (missing)</option>` : ''}</select><button class="btn small" type="button" data-newblock="${k}">New…</button></div>`,
+      );
+    }
     case 'textarea':
       if (f.rich) {
         const isMd = node.type === 'text' && k === 'content';
@@ -1633,6 +1643,11 @@ function renderPanel() {
   }
   if (!info) {
     if (S.kind !== 'page') {
+      if (S.kind === 'block') {
+        const uses = (S.blocks.find((b) => b.id === S.slug) || {}).uses || [];
+        el.innerHTML = `<div class="pane-head">Block: ${h(S.doc.name || S.slug)}</div><div class="empty">This is a <b>global block</b>. What you build here appears wherever a <b>Global block</b> element uses it${uses.length ? `: ${h(uses.join(', '))}` : ', but nothing uses it yet'}. Select an element in the layout or preview to edit it.</div><div class="field"><button class="btn small" type="button" id="blkRename">Rename this block…</button> <button class="btn small" type="button" id="blkDelete">Delete this block…</button></div>`;
+        return;
+      }
       el.innerHTML = `<div class="pane-head">${S.kind === 'header' ? 'Header' : 'Footer'}</div><div class="empty">This is the shared ${S.kind}. It is included on every page. Select an element in the layout or preview to edit it. Put a <b>Navbar</b> element in the header for your menu.</div>`;
       return;
     }
@@ -1647,7 +1662,7 @@ function renderPanel() {
   const tabs = [...new Set(entries.map(([, f]) => f.tab || 'content'))];
   if (!tabs.includes(S.tab)) S.tab = tabs[0] || 'content';
   const par = d.item && info.parent;
-  el.innerHTML = `<div class="pane-crumb"><button type="button" id="toPage" title="Deselect and show the ${S.kind === 'page' ? 'page settings' : S.kind} (Esc)">‹ ${S.kind === 'page' ? 'Page' : S.kind === 'header' ? 'Header' : 'Footer'} settings</button></div><div class="pane-head">${par ? `<button class="btn small" id="backParent" title="Back to ${h(def(par.type).title)}">← ${h(def(par.type).title)}</button>` : ''}${
+  el.innerHTML = `<div class="pane-crumb"><button type="button" id="toPage" title="Deselect and show the ${S.kind === 'page' ? 'page settings' : S.kind} (Esc)">‹ ${S.kind === 'page' ? 'Page' : S.kind === 'block' ? 'Block' : S.kind === 'header' ? 'Header' : 'Footer'} settings</button></div><div class="pane-head">${par ? `<button class="btn small" id="backParent" title="Back to ${h(def(par.type).title)}">← ${h(def(par.type).title)}</button>` : ''}${
     par
       ? `<span class="grow">${h(itemLabel(node, info.index))}</span>`
       : `<span class="grow namebox"><input class="elname" data-k="name" value="${h(node.props?.name || '')}" placeholder="${h(d.title)}" aria-label="Element name" title="Name this element (shown in the layout tree)">${node.props?.name ? `<small>${h(d.title)}</small>` : ''}</span>`
@@ -1946,6 +1961,13 @@ function setupPanel() {
       return select(info.node.id);
     }
     if (e.target.closest('[data-action="table"]')) return editTable(S.sel);
+    if (e.target.closest('[data-action="block"]')) {
+      const id = find(S.sel)?.node.props?.block;
+      return id ? openBlock(id) : toast('Choose a block first.', true);
+    }
+    if (e.target.closest('[data-newblock]')) return newBlockFlow(e.target.closest('[data-newblock]').dataset.newblock);
+    if (e.target.id === 'blkRename') return renameBlock();
+    if (e.target.id === 'blkDelete') return deleteBlockFlow();
     if (e.target.id === 'changeLayout') return changeLayout(S.sel);
     if (e.target.id === 'presetBtn') return savePreset(find(S.sel).node);
     if (e.target.closest('[data-imgcrop]') || e.target.closest('[data-imgcrop-clear]')) {
@@ -3452,7 +3474,7 @@ async function refreshPreview() {
   try {
     const r = await api(`/api/render?y=${Math.round(S.pvY || 0)}`, {
       method: 'POST',
-      body: JSON.stringify({ kind: S.kind, doc: S.kind === 'page' ? S.doc : { layout: S.doc.layout } }),
+      body: JSON.stringify({ kind: S.kind, doc: S.kind === 'page' || S.kind === 'block' ? S.doc : { layout: S.doc.layout } }),
     });
     // Update in place when only the page body changed (no reload, so no flash and no scroll jump while typing).
     // Anything else (styles, scripts, first load) reloads the frame. The preview is sandboxed, so it does the swap itself, on request.
@@ -3485,11 +3507,59 @@ async function refreshPreview() {
 
 // documents
 function refreshDocSelect() {
-  const cur = S.kind === 'page' ? `page:${S.slug}` : S.kind;
+  const cur = docKey();
   const canDel = S.kind === 'page' && S.slug !== 'index';
   $('#docSelect').innerHTML =
-    `<option value="__new">+ New page…</option><optgroup label="Pages">${S.pages.map((p) => `<option value="page:${h(p.slug)}">${h(S.kind === 'page' && p.slug === S.slug ? S.doc.title || p.title : p.title)}${p.slug === 'index' ? ' (home)' : ''}</option>`).join('')}</optgroup><optgroup label="Shared"><option value="header">Header</option><option value="footer">Footer</option></optgroup><option value="__menus">Manage menus…</option><option value="__addr">Manage page addresses…</option>${canDel ? '<option value="__del">Delete this page…</option>' : ''}`;
+    `<option value="__new">+ New page…</option><optgroup label="Pages">${S.pages.map((p) => `<option value="page:${h(p.slug)}">${h(S.kind === 'page' && p.slug === S.slug ? S.doc.title || p.title : p.title)}${p.slug === 'index' ? ' (home)' : ''}</option>`).join('')}</optgroup><optgroup label="Shared"><option value="header">Header</option><option value="footer">Footer</option></optgroup><optgroup label="Global blocks">${S.blocks.map((b) => `<option value="block:${h(b.id)}">${h(S.kind === 'block' && b.id === S.slug ? S.doc.name || b.name : b.name)}</option>`).join('')}<option value="__newblock">+ New block…</option></optgroup><option value="__menus">Manage menus…</option><option value="__addr">Manage page addresses…</option>${canDel ? '<option value="__del">Delete this page…</option>' : ''}`;
   $('#docSelect').value = cur;
+}
+
+// ---- Global blocks ----
+// Open a block for editing (asks about unsaved changes first, like the header and footer).
+async function openBlock(id) {
+  if (S.kind === 'block' && S.slug === id) return;
+  if (S.dirty && !confirm('You have unsaved changes. Switch anyway?')) return;
+  await openDoc(`block:${id}`);
+}
+// Ask for a name, create the block, and either put it in the selected Global block element (key given) or open it.
+async function newBlockFlow(key) {
+  const name = await askText('New block', 'Name (for example Sidebar or Newsletter signup)', '');
+  if (!name || !name.trim()) return;
+  try {
+    const r = await api('/api/blocks', { method: 'POST', body: JSON.stringify({ name: name.trim() }) });
+    S.blocks = r.blocks;
+    const info = key && S.sel ? find(S.sel) : null;
+    if (info) {
+      change(() => (info.node.props[key] = r.id));
+      renderPanel();
+      toast('Block created. Use “Edit this block…” to fill it.');
+    } else {
+      if (S.dirty && !confirm('You have unsaved changes. Switch anyway?')) return refreshDocSelect();
+      await openDoc(`block:${r.id}`);
+    }
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+async function renameBlock() {
+  const name = await askText('Rename block', 'Name', S.doc.name || '');
+  if (!name || !name.trim()) return;
+  S.doc.name = name.trim();
+  setDirty(true);
+  refreshDocSelect();
+  renderPanel();
+}
+async function deleteBlockFlow() {
+  if (!confirm(`Delete the block “${S.doc.name || S.slug}”? This can’t be undone.`)) return;
+  try {
+    const r = await api(`/api/doc/block/${encodeURIComponent(S.slug)}`, { method: 'DELETE' });
+    S.blocks = r.blocks;
+    setDirty(false);
+    await openDoc('page:index');
+    toast('Block deleted.');
+  } catch (e) {
+    toast(e.message, true); // still used: the message says where
+  }
 }
 
 // Menu / link clicked in the preview: go to that page (asking about unsaved changes first).
@@ -3529,7 +3599,7 @@ async function openDoc(value) {
   const [kind, slug] = value.split(':');
   S.kind = kind;
   S.slug = slug || kind;
-  S.doc = await api(`/api/doc/${kind}${kind === 'page' ? '/' + encodeURIComponent(slug) : ''}`);
+  S.doc = await api(`/api/doc/${kind}${kind === 'page' || kind === 'block' ? '/' + encodeURIComponent(slug) : ''}`);
   S.doc.layout ||= [];
   S.reviewSig = S.doc.review ? JSON.stringify(S.doc.layout) : null; // a starter template page: unchanged means not reviewed yet
   S.sel = null;
@@ -3589,6 +3659,10 @@ async function save() {
       const st = await api('/api/state');
       S.pages = st.pages;
       S.menus = st.menus;
+      S.blocks = st.blocks || S.blocks;
+    } else if (S.kind === 'block') {
+      const r = await put(`/api/doc/block/${encodeURIComponent(S.slug)}`, S.doc);
+      if (r.blocks) S.blocks = r.blocks;
     } else await put(`/api/doc/${S.kind}`, S.doc);
     setDirty(false);
     refreshDocSelect();
@@ -3637,7 +3711,7 @@ const showAddresses = async () => {
     onSaved: async (map) => {
       const st = await api('/api/state');
       Object.assign(S, { pages: st.pages, menus: st.menus, settings: st.settings });
-      const cur = S.kind === 'page' ? `page:${map[S.slug] || S.slug}` : S.kind;
+      const cur = S.kind === 'page' ? `page:${map[S.slug] || S.slug}` : docKey();
       await openDoc(cur);
     },
   });
@@ -3872,6 +3946,7 @@ async function applyClaude() {
     const st = await api('/api/state');
     S.pages = st.pages;
     S.menus = st.menus;
+    S.blocks = st.blocks || S.blocks;
     S.media = st.media;
     if (!S.styleDraft && JSON.stringify(st.settings) !== JSON.stringify(S.settings)) {
       S.settings = st.settings;
@@ -3942,6 +4017,7 @@ async function boot() {
     schema: st.schema,
     settings: st.settings,
     menus: st.menus,
+    blocks: st.blocks || [],
     pages: st.pages,
     media: st.media,
     fontFiles: st.fonts,
@@ -4043,6 +4119,10 @@ async function boot() {
     if (v === '__new') {
       refreshDocSelect();
       return newPageFlow();
+    }
+    if (v === '__newblock') {
+      refreshDocSelect();
+      return newBlockFlow();
     }
     if (v === '__menus') {
       refreshDocSelect();
@@ -4234,7 +4314,9 @@ async function boot() {
       openDoc(e.data.kind);
     }
     if (e.data?.pb === 'dblclick' && e.data.ie) inlineEditItem(e.data.ie);
-    if (e.data?.pb === 'dblclick' && find(e.data.id)) inlineEdit(e.data.id);
+    if (e.data?.pb === 'dblclick' && find(e.data.id)?.node.type === 'global' && find(e.data.id).node.props?.block)
+      openBlock(find(e.data.id).node.props.block);
+    else if (e.data?.pb === 'dblclick' && find(e.data.id)) inlineEdit(e.data.id);
     if (e.data?.pb === 'edited' && e.data.id.includes(':')) {
       if (e.data.html != null) inlineSaveItem(e.data.id, e.data.html);
       refreshPreview();

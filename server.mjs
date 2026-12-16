@@ -36,6 +36,7 @@ import {
   FAMILY_NAME,
 } from './lib/fontservice.mjs';
 import { readPrefs, writePrefs } from './lib/prefs.mjs';
+import { BLOCK_ID, blockSlug, blockUsage, deleteBlock, loopsIn, readBlock, writeBlock } from './lib/blocks.mjs';
 import { listSites, addSite, updateSite, removeSite, activate, initActive, getSite, HOME } from './lib/sites.mjs';
 import * as publisher from './lib/publish.mjs';
 import { schemaForClient } from './lib/elements.mjs';
@@ -353,6 +354,14 @@ async function readFontServices(res, urls) {
   return send(res, 200, { services: out });
 }
 
+// The blocks for the editor's lists: id, name and how many places use each
+const blockList = (site) => {
+  const { uses } = blockUsage(site);
+  return Object.values(site.blocks || {})
+    .map((b) => ({ id: b.id, name: b.name, uses: uses.get(b.id) || [] }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+};
+
 const THUMB = { html: '' };
 // Draw the stashed page in a hidden window and return a small JPEG of its top, as a data: URL.
 async function captureThumb() {
@@ -654,6 +663,7 @@ const server = http.createServer(async (req, res) => {
         settings: site.settings,
         menus: site.menus,
         pages: site.pages.map((x) => ({ slug: x.slug, title: x.title, pageType: x.pageType })),
+        blocks: blockList(site),
         media: listMedia(),
         fonts: listDir('fonts', FONT_EXT),
         presets: {
@@ -667,6 +677,43 @@ const server = http.createServer(async (req, res) => {
         sites: listSites(),
         themeGroups: THEME_GROUPS,
       });
+    }
+
+    // Global blocks: named layouts placed on pages with the Global element
+    if (p === '/api/blocks' && req.method === 'POST') {
+      const { name } = await json(req);
+      const nm = String(name || '').trim();
+      let id = blockSlug(nm);
+      if (!nm || !id) return send(res, 400, { error: 'Give the block a name.' });
+      const taken = loadSite().blocks;
+      for (let n = 2; taken[id]; n++) id = `${blockSlug(nm).slice(0, 44)}-${n}`;
+      writeBlock(SITE, { id, name: nm, layout: [] });
+      return send(res, 200, { ok: true, id, blocks: blockList(loadSite()) });
+    }
+    if ((m = p.match(/^\/api\/doc\/block\/([a-z0-9-]+)$/)) && BLOCK_ID.test(m[1])) {
+      const id = m[1];
+      if (req.method === 'GET') {
+        const b = readBlock(SITE, id);
+        return b ? send(res, 200, migrateDoc(b)) : send(res, 404, { error: 'That block does not exist.' });
+      }
+      if (req.method === 'PUT') {
+        const doc = await json(req);
+        const old = readBlock(SITE, id);
+        if (loopsIn(loadSite().blocks, id, doc.layout).length)
+          return send(res, 400, { error: 'A block can’t contain itself, directly or through another block.' });
+        writeBlock(SITE, { ...(old || {}), id, name: String(doc.name || old?.name || id).slice(0, 80), layout: doc.layout || [] });
+        return send(res, 200, { ok: true, blocks: blockList(loadSite()) });
+      }
+      if (req.method === 'DELETE') {
+        const used = blockList(loadSite()).find((b) => b.id === id)?.uses || [];
+        if (used.length && url.searchParams.get('force') !== '1')
+          return send(res, 409, {
+            error: `This block is still used by ${used.slice(0, 3).join(', ')}${used.length > 3 ? ` and ${used.length - 3} more` : ''}.`,
+            uses: used,
+          });
+        deleteBlock(SITE, id);
+        return send(res, 200, { ok: true, blocks: blockList(loadSite()) });
+      }
     }
 
     if ((m = p.match(/^\/api\/doc\/(page|header|footer)(?:\/(.+))?$/))) {
@@ -784,6 +831,10 @@ const server = http.createServer(async (req, res) => {
       } else if (kind === 'footer') {
         site.footer = doc;
         page = { title: 'Footer', slug: '__footer', layout: [] };
+      } else if (kind === 'block') {
+        // a block opened on its own: its content is the page body, inside the site's header and footer
+        if (doc.id) site.blocks[doc.id] = doc;
+        page = { title: doc.name || 'Block', slug: '__block', layout: doc.layout || [] };
       }
       const out = renderPage(site, page, { editor: true });
       const scroll = Number(url.searchParams.get('y')) || 0;

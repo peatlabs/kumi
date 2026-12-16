@@ -1480,5 +1480,55 @@ fs.rmSync(tmp, { recursive: true, force: true });
   ok('settings window: no setting was lost in the move', lost.length === 0, lost.join(', '));
 }
 
+// global blocks
+{
+  const B = await import(pathToFileURL(path.join(ROOT, 'lib/blocks.mjs')));
+  const { setSite } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')));
+  const { stage } = await import(pathToFileURL(path.join(ROOT, 'build.mjs')));
+  const { analyze } = await import(pathToFileURL(path.join(ROOT, 'lib/preflight.mjs')));
+  const site = path.join(tmp, 'site-blocks');
+  fs.cpSync(path.join(tpl, 'northlight'), site, { recursive: true });
+  ok('blocks: names become safe ids', B.blockSlug('Side bar!  Ünï') === 'side-bar-uni' && B.BLOCK_ID.test('side-bar'));
+  B.writeBlock(site, { id: 'side', name: 'Sidebar', layout: [{ id: 'b1', type: 'text', props: { content: 'Same everywhere' } }] });
+  B.writeBlock(site, { id: 'outer', name: 'Outer', layout: [{ id: 'g0', type: 'global', props: { block: 'side' } }] });
+  B.writeBlock(site, { id: 'idle', name: 'Idle', layout: [] });
+  const blocks = B.loadBlocks(site);
+  ok(
+    'blocks: a block cannot hold itself or loop through another',
+    B.loopsIn(blocks, 'side', [{ type: 'global', props: { block: 'side' } }]).length === 1 &&
+      B.loopsIn(blocks, 'side', [{ type: 'global', props: { block: 'outer' } }]).length === 1 &&
+      B.loopsIn(blocks, 'outer', [{ type: 'global', props: { block: 'side' } }]).length === 0,
+  );
+  for (const f of ['index', 'about']) {
+    const pj = path.join(site, 'pages', `${f}.json`);
+    if (!fs.existsSync(pj)) continue;
+    const d = JSON.parse(fs.readFileSync(pj, 'utf8'));
+    d.layout[0].children[0].children[0].children = [
+      { id: `ga-${f}`, type: 'global', props: { block: 'outer' } },
+      { id: `gm-${f}`, type: 'global', props: { block: 'gone' } },
+    ];
+    fs.writeFileSync(pj, JSON.stringify(d));
+  }
+  try {
+    setSite(site, path.join(tmp, 'bl-out'));
+    const st = await stage({ quick: true });
+    const html = fs.readFileSync(path.join(st.dist, 'index.html'), 'utf8');
+    ok(
+      'blocks: the block is written into the page (also when one block holds another)',
+      html.includes('data-global="outer"') && html.includes('data-global="side"') && html.includes('Same everywhere'),
+    );
+    ok('blocks: a missing block writes nothing', !html.includes('data-global="gone"'));
+    const r = await analyze({ ...st, siteDir: site, publish: { method: 'none' } });
+    const items = r.groups.flatMap((g) => g.items);
+    ok(
+      'blocks: Preflight notices a missing block and an unused one',
+      items.some((i) => i.id === 'blocks-missing' && i.detail.includes('gone')) &&
+        items.some((i) => i.id === 'blocks-unused' && i.detail.includes('Idle')),
+    );
+  } catch (e) {
+    ok('blocks: build', false, e.message);
+  }
+}
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);
