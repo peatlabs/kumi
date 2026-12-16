@@ -56,10 +56,21 @@ async function state() {
 const schema = async () => schemaCache || (await state()).schema;
 
 // documents
+const blockId = (target) => (String(target).startsWith('block:') ? String(target).slice(6) : '');
 const docUrl = (target) =>
-  target === 'header' || target === 'footer' ? `/api/doc/${target}` : `/api/doc/page/${encodeURIComponent(target)}`;
+  target === 'header' || target === 'footer'
+    ? `/api/doc/${target}`
+    : blockId(target)
+      ? `/api/doc/block/${encodeURIComponent(blockId(target))}`
+      : `/api/doc/page/${encodeURIComponent(target)}`;
 const getDoc = async (target) => {
-  if (target !== 'header' && target !== 'footer') {
+  if (blockId(target)) {
+    const st = await state();
+    if (!(st.blocks || []).some((b) => b.id === blockId(target)))
+      throw new Error(
+        `There is no block "${blockId(target)}". Blocks: ${(st.blocks || []).map((b) => b.id).join(', ') || 'none yet'}. Use kumi_create_block to make one.`,
+      );
+  } else if (target !== 'header' && target !== 'footer') {
     const st = await state();
     if (!st.pages.some((p) => p.slug === target))
       throw new Error(`There is no page "${target}". Pages: ${st.pages.map((p) => p.slug).join(', ')}. Use kumi_create_page to make one.`);
@@ -137,7 +148,11 @@ async function checkProps(type, props) {
 
 // tools
 const J = (x) => ({ content: [{ type: 'text', text: typeof x === 'string' ? x : JSON.stringify(x, null, 1) }] });
-const TARGET = { type: 'string', description: 'Which document: a page slug (e.g. "index", "about") or "header" or "footer".' };
+const TARGET = {
+  type: 'string',
+  description:
+    'Which document: a page slug (e.g. "index", "about"), "header", "footer", or "block:<id>" for a global block (see kumi_list_blocks).',
+};
 
 const TOOLS = [
   {
@@ -151,6 +166,7 @@ const TOOLS = [
         path: st.sitePath,
         title: st.settings?.title,
         pages: st.pages,
+        blocks: st.blocks,
         menus: st.menus,
         media: st.media,
         theme: st.settings?.theme || {},
@@ -216,6 +232,7 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { target: TARGET }, required: ['target'] },
     async run({ target }) {
       const d = await getDoc(target);
+      if (blockId(target)) return J({ block: blockId(target), name: d.name, layout: d.layout.map((n) => compact(n)) });
       return J({
         title: d.title,
         slug: d.slug,
@@ -410,7 +427,7 @@ const TOOLS = [
       required: ['target'],
     },
     async run({ target, ...rest }) {
-      if (target === 'header' || target === 'footer') throw new Error('Pick a page.');
+      if (target === 'header' || target === 'footer' || blockId(target)) throw new Error('Pick a page.');
       const doc = await getDoc(target);
       for (const k of [
         'title',
@@ -531,6 +548,39 @@ const TOOLS = [
   },
 
   {
+    name: 'kumi_list_blocks',
+    description:
+      'List the global blocks: named pieces of layout (a sidebar, a newsletter signup) that are stored once and shown on every page that has a Global block element pointing at them. Shows where each is used. Read or edit one with target "block:<id>" in the page tools.',
+    inputSchema: { type: 'object', properties: {} },
+    async run() {
+      const st = await state();
+      return J(st.blocks || []);
+    },
+  },
+
+  {
+    name: 'kumi_create_block',
+    description:
+      'Create an empty global block with a name (for example "Sidebar"). Fill it with kumi_add_section / kumi_add_element using target "block:<id>", then put it on pages by adding a "global" element with its block setting set to the id. Changing the block changes every page that uses it.',
+    inputSchema: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] },
+    async run({ name }) {
+      const r = await post('/api/blocks', { name });
+      return J({ id: r.id, target: `block:${r.id}` });
+    },
+  },
+
+  {
+    name: 'kumi_delete_block',
+    description:
+      'Delete a global block. Refused while any page, the header, the footer or another block still uses it (the message says where). Ask the user first.',
+    inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
+    async run({ id }) {
+      await api(`/api/doc/block/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      return J({ deleted: id });
+    },
+  },
+
+  {
     name: 'kumi_check_page',
     description:
       'Quick accessibility checks on a page tree: missing alt text, skipped or empty headings, vague or empty buttons, unlabelled icon links. (The full contrast scan is the Accessibility button in Kumi.)',
@@ -571,7 +621,7 @@ async function handle(msg) {
         capabilities: { tools: {} },
         serverInfo: { name: 'kumi', version: '0.1.0' },
         instructions:
-          "You are editing a website open in the Kumi page builder. Call kumi_status first, kumi_list_elements to learn element types, and kumi_get_page to read a page. Page structure is section > row > column > elements. Make changes with the other kumi_ tools: they appear in the user's open editor right away. You cannot publish; the user does that. Prefer accessible choices (alt text on images, one H1 per page, no skipped heading levels, good contrast).",
+          'You are editing a website open in the Kumi page builder. Call kumi_status first, kumi_list_elements to learn element types, and kumi_get_page to read a page. Page structure is section > row > column > elements. Content shared by many pages (a sidebar) lives in a global block: target "block:<id>". Make changes with the other kumi_ tools: they appear in the user\'s open editor right away. You cannot publish; the user does that. Prefer accessible choices (alt text on images, one H1 per page, no skipped heading levels, good contrast).',
       },
     });
   if (method === 'ping') return send({ jsonrpc: '2.0', id, result: {} });
