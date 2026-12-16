@@ -66,6 +66,7 @@ let REV = { n: 0, by: '', what: '' };
 let AUDIT = { running: false, done: false, error: null, progress: { done: 0, total: 0, current: '' }, result: null };
 let LIVE = { running: false, done: false, error: null, progress: { step: '', done: 0, total: 0 }, result: null };
 let LIVE_ABORT = null;
+let BUILDING = 0; // builds started from the editor that haven't finished
 const AUDIT_SITES = new Map(); // token → folder holding the build being measured (served at /audit-site/<token>/)
 let PUBLISH = { running: false, log: [], done: false, error: null, message: '' };
 const MIME = {
@@ -590,6 +591,11 @@ const server = http.createServer(async (req, res) => {
     }
     if ((m = p.match(/^\/api\/sites\/([\w-]+)(\/activate)?$/))) {
       try {
+        // A build, publish or audit reads "the open site" as it goes: switching, removing or re-pointing a site underneath it
+        // would write its results into the wrong site's folder.
+        const busy = PUBLISH.running ? 'a publish' : AUDIT.running || LIVE.running ? 'an audit' : BUILDING ? 'a build' : '';
+        if (busy && (m[2] || ['PUT', 'DELETE'].includes(req.method)))
+          return send(res, 409, { error: `Wait until ${busy} finishes before switching or changing sites.` });
         if (m[2] && req.method === 'POST') {
           activate(m[1]);
           return send(res, 200, { ok: true });
@@ -1165,10 +1171,15 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p === '/api/build' && req.method === 'POST') {
+      if (PUBLISH.running || BUILDING)
+        return send(res, 409, { error: 'A build or publish is already running. Try again when it finishes.' });
+      BUILDING++;
       try {
         return send(res, 200, { ok: true, ...(await build()) });
       } catch (e) {
         return send(res, 500, { error: e.message });
+      } finally {
+        BUILDING--;
       }
     }
 

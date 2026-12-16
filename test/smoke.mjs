@@ -1768,5 +1768,47 @@ fs.rmSync(tmp, { recursive: true, force: true });
   fs.rmSync(evil, { recursive: true, force: true });
 }
 
+// Data safety: atomic writes, a damaged file can't take the site down or be saved back as empty
+{
+  const { writeFileAtomic } = await import(pathToFileURL(path.join(ROOT, 'lib/atomic.mjs')).href);
+  const { setSite, loadSite } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')).href);
+  const { applyChanges } = await import(pathToFileURL(path.join(ROOT, 'lib/addresses.mjs')).href);
+  const d = fs.mkdtempSync(path.join(tmp, 'safe-'));
+  const f = path.join(d, 'a.json');
+  writeFileAtomic(f, '{"a":1}');
+  writeFileAtomic(f, '{"a":2}');
+  ok('atomic: file replaced whole, no side files left', fs.readFileSync(f, 'utf8') === '{"a":2}' && fs.readdirSync(d).join() === 'a.json');
+  let threw = false;
+  try {
+    writeFileAtomic(path.join(d, 'no-such-folder', 'x.json'), 'x');
+  } catch {
+    threw = true;
+  }
+  ok('atomic: a failed write throws and leaves nothing behind', threw && fs.readdirSync(d).join() === 'a.json');
+
+  const site = path.join(d, 'site');
+  fs.cpSync(path.join(ROOT, 'templates/sites/northlight'), site, { recursive: true });
+  setSite(site, path.join(d, 'out'));
+  fs.writeFileSync(path.join(site, 'pages/work.json'), '{"title":"Wo'); // cut short, as after a crash
+  const loaded = loadSite();
+  ok('damaged page: site still loads without it', loaded.pages.length > 0 && !loaded.pages.some((p) => p.slug === 'work'));
+  ok('damaged page: named in site.damaged', loaded.damaged.join() === 'pages/work.json');
+
+  fs.writeFileSync(path.join(site, 'pages/work.json'), fs.readFileSync(path.join(ROOT, 'templates/sites/northlight/pages/work.json')));
+  fs.writeFileSync(path.join(site, 'settings.json'), '{"title":"Oops'); // damaged settings
+  let msg = '';
+  try {
+    applyChanges(site, [{ from: 'about', to: 'about-us' }]);
+  } catch (e) {
+    msg = e.message;
+  }
+  ok('damaged settings: address change refused', /settings\.json is damaged/.test(msg));
+  ok(
+    'damaged settings: nothing was touched',
+    fs.existsSync(path.join(site, 'pages/about.json')) && !fs.existsSync(path.join(site, 'pages/about-us.json')),
+  );
+  ok('damaged settings: file not overwritten', fs.readFileSync(path.join(site, 'settings.json'), 'utf8') === '{"title":"Oops');
+}
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

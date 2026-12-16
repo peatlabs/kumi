@@ -191,6 +191,7 @@ function afterHistory() {
 }
 function setDirty(v) {
   S.dirty = v;
+  if (v) S.editN = (S.editN || 0) + 1; // counts edits, so a save can tell whether anything changed while it was running
   const el = $('#status'),
     sd = !!S.styleDraft; // Style changes have their own Save (left sidebar) and also count
   el.textContent = v ? '● Unsaved' : sd ? '● Unsaved style' : 'Saved';
@@ -2165,7 +2166,11 @@ async function upload(files) {
       !confirm(`“${old.name}” is already in your media. Replace it with this file?\n\nEvery place that uses it will show the new image.`)
     )
       continue;
-    const r = await fetch(`/api/media?name=${encodeURIComponent(f.name)}`, { method: 'POST', body: f, headers: { 'X-Kumi-Token': TOKEN } });
+    const r = await fetch(`/api/media?name=${encodeURIComponent(f.name)}`, {
+      method: 'POST',
+      body: f,
+      headers: { 'X-Kumi-Token': TOKEN, ...(S.siteId ? { 'X-Kumi-Site': S.siteId } : {}) },
+    });
     const d = await r.json();
     if (!r.ok) toast(d.error || 'Upload failed', true);
     else S.media = d.media;
@@ -2702,7 +2707,7 @@ function openSettings(tab = 'site') {
         const r = await fetch(`/api/fonts?name=${encodeURIComponent(file.name)}`, {
           method: 'POST',
           body: file,
-          headers: { 'X-Kumi-Token': TOKEN },
+          headers: { 'X-Kumi-Token': TOKEN, ...(S.siteId ? { 'X-Kumi-Site': S.siteId } : {}) },
         });
         const d = await r.json();
         if (!r.ok) toast(d.error || 'Upload failed', true);
@@ -3638,7 +3643,15 @@ async function reviewNotice() {
   closeModal();
 }
 
-async function save() {
+// Saves run one at a time: a second Save (or Build) while one is in flight waits its turn, and sees the page address the first one set.
+let saveChain = Promise.resolve();
+function save() {
+  const run = saveChain.then(doSave);
+  saveChain = run.catch(() => {});
+  return run;
+}
+async function doSave() {
+  let editsAtSave;
   try {
     if (S.kind === 'page' && S.doc.review) {
       if (JSON.stringify(S.doc.layout) === S.reviewSig) {
@@ -3653,6 +3666,7 @@ async function save() {
       S.doc.slug = S.doc.slug || oldSlug;
       const wanted = S.doc.slug;
       S.doc.slug = oldSlug;
+      editsAtSave = S.editN;
       await put(`/api/doc/page/${encodeURIComponent(oldSlug)}`, S.doc);
       if (wanted !== oldSlug) {
         // renaming goes through the addresses logic so links and menus follow and the old address forwards
@@ -3673,10 +3687,15 @@ async function save() {
       S.menus = st.menus;
       S.blocks = st.blocks || S.blocks;
     } else if (S.kind === 'block') {
+      editsAtSave = S.editN;
       const r = await put(`/api/doc/block/${encodeURIComponent(S.slug)}`, S.doc);
       if (r.blocks) S.blocks = r.blocks;
-    } else await put(`/api/doc/${S.kind}`, S.doc);
-    setDirty(false);
+    } else {
+      editsAtSave = S.editN;
+      await put(`/api/doc/${S.kind}`, S.doc);
+    }
+    // anything typed while the save was running is not saved yet, so it stays marked as unsaved
+    if (S.editN === editsAtSave) setDirty(false);
     refreshDocSelect();
     toast('Saved');
     auditPanel?.touch();
@@ -3971,7 +3990,11 @@ async function applyClaude() {
       refreshDocSelect();
       return openDoc('page:index');
     }
-    const fresh = await api(`/api/doc/${S.kind}${S.kind === 'page' ? '/' + encodeURIComponent(S.slug) : ''}`);
+    if (S.kind === 'block' && !(st.blocks || []).some((b) => b.id === S.slug)) {
+      refreshDocSelect();
+      return openDoc('page:index'); // Claude deleted the block that was open
+    }
+    const fresh = await api(`/api/doc/${S.kind}${S.kind === 'page' || S.kind === 'block' ? '/' + encodeURIComponent(S.slug) : ''}`);
     fresh.layout ||= [];
     if (JSON.stringify(fresh) !== JSON.stringify(S.doc)) {
       S.hist.push(JSON.stringify(S.doc));
@@ -4367,6 +4390,8 @@ async function boot() {
       !!document.activeElement?.isContentEditable ||
       !!document.activeElement?.closest?.('[contenteditable="true"]');
     const mod = e.metaKey || e.ctrlKey;
+    // With a dialog open, Undo, Copy, Paste, Duplicate and Delete must not act on the page behind it
+    if ((!$('#modal').hidden || $('#modal2')?.hidden === false) && e.key !== 'Escape' && !(mod && e.key === 's')) return;
     if (mod && e.key === 's') {
       e.preventDefault();
       save();
