@@ -186,6 +186,7 @@ const PREVIEW_SCRIPT = `<style id="pb-style">[data-start-hidden]{outline:1px das
   document.addEventListener('click',function(ev){
     if(inUi(ev.target))return;
     if(ev.target.closest('[contenteditable]'))return;
+    var ae=ev.target.closest('[data-pb-addinto]');if(ae){parent.postMessage({pb:'addinto',id:ae.getAttribute('data-pb-addinto')},'*');ev.preventDefault();ev.stopPropagation();return;}
     var t=ev.target.closest('[data-pb-id]'), it=ev.target.closest('[data-pb-item]');
     if(it)parent.postMessage({pb:'select',id:it.getAttribute('data-pb-item')},'*');   // a switcher tab / accordion title selects its item
     else if(t)parent.postMessage({pb:'select',id:t.getAttribute('data-pb-id')},'*');

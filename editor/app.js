@@ -4462,6 +4462,7 @@ async function boot() {
       if (e.data.html != null) inlineSave(e.data.id, e.data.html);
       refreshPreview();
     } // redraw either way, so pills and locks go back to the real page
+    if (e.data?.pb === 'addinto' && find(e.data.id)) addInto(e.data.id); // the empty-section / empty-column box
     if (e.data?.pb === 'add' && find(e.data.id)) {
       // the plus under an element: pick something to put right after it
       const at = find(e.data.id);
