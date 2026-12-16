@@ -6806,3 +6806,70 @@ a.golink:hover {
 #panel {
   overflow-x: hidden;
 }
+
+/* ---- Layout tree: sections have no frame. A grip and a larger title make the header; a faint wash shows hover and selection ---- */
+.secbox {
+  --sw: transparent;
+  position: relative;
+  border: 0;
+  border-radius: 4px;
+  margin: 0 6px 0 4px;
+  padding: 0 0 8px;
+  background: var(--sw);
+  overflow: visible;
+}
+.secbox ~ .secbox {
+  margin-top: 22px;
+}
+.secbox ~ .secbox::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -12px;
+  border-top: 1px solid var(--line);
+}
+.secbox:hover {
+  --sw: #f1f3f6;
+}
+.secbox:has(> .trow.sec.sel) {
+  --sw: color-mix(in srgb, var(--accent) 4%, #fff);
+  border: 0;
+}
+.secbox:has(> .trow.sec.sel):hover {
+  --sw: color-mix(in srgb, var(--accent) 7%, #f1f3f6);
+}
+.trow.sec,
+.trow.sec:hover,
+.trow.sec.sel {
+  --rb: var(--sw);
+  background: transparent;
+  border: 0;
+  padding: 10px 8px 8px 2px;
+  gap: 6px;
+  border-radius: 4px;
+}
+.trow.sec .tw {
+  display: none;
+}
+.trow.sec .ti,
+.trow.sec .ti:empty {
+  display: block;
+  width: 18px;
+  color: #9aa1ad;
+  cursor: grab;
+}
+.trow.sec .tt {
+  font-size: 13px;
+  letter-spacing: 0.6px;
+}
+.trow.sec.sel .tt,
+.trow.sec.sel .ti {
+  color: var(--accent);
+}
+.secbox .kids {
+  margin-left: 4px;
+}
+.secbox .rowgrid {
+  background: #fff;
+}

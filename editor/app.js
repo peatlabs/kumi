@@ -401,7 +401,7 @@ function renderTree() {
     list.forEach((n, i) => {
       const d = def(n.type);
       const kids = n.children || [];
-      const open = d.item ? S.expanded.has(n.id) : !S.collapsed.has(n.id);
+      const open = d.item ? S.expanded.has(n.id) : n.type === 'section' || !S.collapsed.has(n.id); // sections always show what is inside
       if (flat(n)) {
         const col = kids[0];
         rows.push(`<div class="rowbox ${S.sel === n.id ? 'sel' : ''}">`, rowBar(n, kids));
@@ -464,8 +464,8 @@ function renderTree() {
       const boxed = n.type !== 'section' && open && (kids.length || d.item) && isContainer(n.type);
       if (boxed) rows.push(`<div class="cbox ${S.sel === n.id ? 'sel' : ''}">`);
       rows.push(`<div class="trow ${kind} ${d.item ? 'item' : ''} ${S.sel === n.id ? 'sel' : ''} ${S.multi.has(n.id) ? 'multi' : ''} ${hid ? 'hid' : ''}" data-id="${n.id}" title="${h(label)}" draggable="true">
-        <span class="tw" data-act="toggle">${shown(kids) || (d.item && isContainer(n.type)) ? (open ? '▾' : '▸') : ''}</span>
-        <span class="ti ${kind === 'sec' ? '' : 'tg-' + (d.item ? 'purple' : tone(n))}" ${d.item && isContainer(n.type) ? 'title="This item\'s content is elements"' : ''}>${kind === 'sec' ? '' : d.item && isContainer(n.type) ? '⊞' : icon(n.type)}</span>
+        <span class="tw" data-act="toggle">${kind === 'sec' ? '' : shown(kids) || (d.item && isContainer(n.type)) ? (open ? '▾' : '▸') : ''}</span>
+        <span class="ti ${kind === 'sec' ? 'grip' : 'tg-' + (d.item ? 'purple' : tone(n))}" ${kind === 'sec' ? 'title="Drag to move this section"' : d.item && isContainer(n.type) ? 'title="This item\'s content is elements"' : ''}>${kind === 'sec' ? GRIP_SVG : d.item && isContainer(n.type) ? '⊞' : icon(n.type)}</span>
         <span class="tb"><b class="tt">${h(label)}</b>${meta ? `<span class="tm">${h(meta)}</span>` : ''}</span>
         <span class="acts">
           <button data-act="edit" title="Edit">✎</button>
@@ -654,6 +654,9 @@ async function addInto(parentId, index) {
   S.collapsed.delete(parentId);
   select(node.id, { scroll: true });
 }
+
+const GRIP_SVG =
+  '<svg viewBox="0 0 12 16" width="12" height="16" style="display:block;margin:auto" fill="currentColor"><circle cx="3.5" cy="3" r="1.3"/><circle cx="8.5" cy="3" r="1.3"/><circle cx="3.5" cy="8" r="1.3"/><circle cx="8.5" cy="8" r="1.3"/><circle cx="3.5" cy="13" r="1.3"/><circle cx="8.5" cy="13" r="1.3"/></svg>';
 
 const REFRESH_SVG =
   '<svg viewBox="0 0 20 20" width="13" height="13" style="display:block;margin:auto" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M17.08,11.15C17.09,11.31 17.1,11.47 17.1,11.64C17.1,15.53 13.94,18.69 10.05,18.69C6.16,18.68 3,15.53 3,11.63C3,7.74 6.16,4.58 10.05,4.58C10.9,4.58 11.71,4.73 12.46,5"/><polyline points="9.9 2 12.79 4.89 9.79 7.9"/></svg>';
