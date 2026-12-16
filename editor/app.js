@@ -386,6 +386,8 @@ function renderTree() {
   const flat = (n) => n.type === 'row' && (n.children || []).length === 1 && plainCol(n.children[0]);
   const walk = (list, depth, parentType, parentId) => {
     if (parentType === 'root') rows.push(gap(null, 0, 'root'));
+    // The little ▸ slot before the icon is only kept when something in this list can open; otherwise it is wasted space
+    const anyTw = list.some((x) => shown(x.children || []) || (def(x.type).item && isContainer(x.type)));
     list.forEach((n, i) => {
       const d = def(n.type);
       const kids = n.children || [];
@@ -450,7 +452,7 @@ function renderTree() {
       const hid = !!n.props?.hidden;
       const boxed = n.type !== 'section' && open && (kids.length || d.item) && isContainer(n.type);
       if (boxed) rows.push(`<div class="cbox ${S.sel === n.id ? 'sel' : ''}">`);
-      rows.push(`<div class="trow ${kind} ${d.item ? 'item' : ''} ${S.sel === n.id ? 'sel' : ''} ${S.multi.has(n.id) ? 'multi' : ''} ${hid ? 'hid' : ''}" data-id="${n.id}" title="${h(label)}" draggable="true">
+      rows.push(`<div class="trow ${kind} ${anyTw ? '' : 'notw'} ${d.item ? 'item' : ''} ${S.sel === n.id ? 'sel' : ''} ${S.multi.has(n.id) ? 'multi' : ''} ${hid ? 'hid' : ''}" data-id="${n.id}" title="${h(label)}" draggable="true">
         <span class="tw" data-act="toggle">${shown(kids) || (d.item && isContainer(n.type)) ? (open ? '▾' : '▸') : ''}</span>
         <span class="ti ${kind === 'sec' ? '' : 'tg-' + (d.item ? 'purple' : tone(n))}" ${d.item && isContainer(n.type) ? 'title="This item\'s content is elements"' : ''}>${kind === 'sec' ? '' : d.item && isContainer(n.type) ? '⊞' : icon(n.type)}</span>
         <span class="tb"><b class="tt">${h(label)}</b>${meta ? `<span class="tm">${h(meta)}</span>` : ''}</span>
@@ -1628,6 +1630,13 @@ function pagePanelHtml() {
   } else {
     body =
       pageField('scripts', 'Page scripts', { area: true, rows: 3, mono: true, hint: 'One path per line, e.g. js/table.js.' }) +
+      (pageTypeOf(p.slug, p.pageType) === 'home' || pageTypeOf(p.slug, p.pageType) === 'notfound'
+        ? ''
+        : pageSwitch(
+            'draft',
+            'Draft: don’t publish this page',
+            'The page stays in Kumi and in the preview, but is left out of the built site, the sitemap and the menus, so it never goes online until you turn this off. Links to it from text on other pages will show up as broken links in the build.',
+          )) +
       pageSwitch('showHeader', 'Show shared header') +
       pageSwitch('showFooter', 'Show shared footer');
   }
@@ -1842,7 +1851,11 @@ function setupPanel() {
       if (sp) sp.innerHTML = seoPreviewHtml();
       return;
     }
-    if (t.dataset.pageChk) return change(() => (S.doc[t.dataset.pageChk] = t.checked));
+    if (t.dataset.pageChk) {
+      change(() => (S.doc[t.dataset.pageChk] = t.checked));
+      if (t.dataset.pageChk === 'draft') refreshDocSelect(); // the page list shows “(draft)”
+      return;
+    }
     if (t.dataset.rng) {
       const box = el.querySelector(`input[data-k="${t.dataset.rng}"]`);
       box.value = `${t.value}px`;
@@ -3509,7 +3522,7 @@ function refreshDocSelect() {
   const cur = docKey();
   const canDel = S.kind === 'page' && S.slug !== 'index';
   $('#docSelect').innerHTML =
-    `<option value="__new">+ New page…</option><optgroup label="Pages">${S.pages.map((p) => `<option value="page:${h(p.slug)}">${h(S.kind === 'page' && p.slug === S.slug ? S.doc.title || p.title : p.title)}${p.slug === 'index' ? ' (home)' : ''}</option>`).join('')}</optgroup><optgroup label="Shared"><option value="header">Header</option><option value="footer">Footer</option></optgroup><optgroup label="Global blocks">${S.blocks.map((b) => `<option value="block:${h(b.id)}">${h(S.kind === 'block' && b.id === S.slug ? S.doc.name || b.name : b.name)}</option>`).join('')}<option value="__newblock">+ New block…</option></optgroup><option value="__menus">Manage menus…</option><option value="__addr">Manage page addresses…</option>${canDel ? '<option value="__del">Delete this page…</option>' : ''}`;
+    `<option value="__new">+ New page…</option><optgroup label="Pages">${S.pages.map((p) => `<option value="page:${h(p.slug)}">${h(S.kind === 'page' && p.slug === S.slug ? S.doc.title || p.title : p.title)}${p.slug === 'index' ? ' (home)' : ''}${(S.kind === 'page' && p.slug === S.slug ? S.doc.draft : p.draft) ? ' (draft)' : ''}</option>`).join('')}</optgroup><optgroup label="Shared"><option value="header">Header</option><option value="footer">Footer</option></optgroup><optgroup label="Global blocks">${S.blocks.map((b) => `<option value="block:${h(b.id)}">${h(S.kind === 'block' && b.id === S.slug ? S.doc.name || b.name : b.name)}</option>`).join('')}<option value="__newblock">+ New block…</option></optgroup><option value="__menus">Manage menus…</option><option value="__addr">Manage page addresses…</option>${canDel ? '<option value="__del">Delete this page…</option>' : ''}`;
   $('#docSelect').value = cur;
 }
 

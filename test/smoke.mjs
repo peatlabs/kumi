@@ -1684,5 +1684,64 @@ fs.rmSync(tmp, { recursive: true, force: true });
   );
 }
 
+// draft pages are left out of the build
+{
+  const { setSite } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')));
+  const { stage, dropLinksTo } = await import(pathToFileURL(path.join(ROOT, 'build.mjs')));
+  const { analyze } = await import(pathToFileURL(path.join(ROOT, 'lib/preflight.mjs')));
+  const site = path.join(tmp, 'site-draft');
+  fs.cpSync(path.join(tpl, 'northlight'), site, { recursive: true });
+  const wj = path.join(site, 'pages', 'work.json');
+  const d = JSON.parse(fs.readFileSync(wj, 'utf8'));
+  d.draft = true;
+  fs.writeFileSync(wj, JSON.stringify(d));
+  const sj = path.join(site, 'settings.json');
+  const st0 = JSON.parse(fs.readFileSync(sj, 'utf8'));
+  st0.siteUrl = 'https://example.com';
+  fs.writeFileSync(sj, JSON.stringify(st0));
+  const kept = dropLinksTo(
+    {
+      main: [
+        { href: '/' },
+        { href: '/work#x' },
+        { href: 'https://a.com/work' },
+        { dropdown: { cells: [[{ href: 'work/' }, { href: '/about' }]] } },
+      ],
+    },
+    new Set(['work']),
+  );
+  ok(
+    'draft: links to a draft page leave the menus, whatever the depth',
+    JSON.stringify(kept) ===
+      JSON.stringify({ main: [{ href: '/' }, { href: 'https://a.com/work' }, { dropdown: { cells: [[{ href: '/about' }]] } }] }),
+    JSON.stringify(kept),
+  );
+  try {
+    setSite(site, path.join(tmp, 'dr-out'));
+    const st = await stage({ quick: true });
+    const home = fs.readFileSync(path.join(st.dist, 'index.html'), 'utf8');
+    const map = fs.existsSync(path.join(st.dist, 'sitemap.xml')) ? fs.readFileSync(path.join(st.dist, 'sitemap.xml'), 'utf8') : '';
+    ok(
+      'draft: the page is not written and not in the menu or sitemap',
+      !fs.existsSync(path.join(st.dist, 'work/index.html')) &&
+        !fs.existsSync(path.join(st.dist, 'work.html')) &&
+        !/href="[^"]*work\/?"/.test(home) &&
+        !map.includes('/work'),
+      `${map.includes('/work')}`,
+    );
+    ok(
+      'draft: the other pages are still built',
+      fs.existsSync(path.join(st.dist, 'about/index.html')) || fs.existsSync(path.join(st.dist, 'about.html')),
+    );
+    const r = await analyze({ ...st, siteDir: site, publish: { method: 'none' } });
+    ok(
+      'draft: Preflight says one page is held back',
+      r.groups.flatMap((g) => g.items).some((i) => i.id === 'drafts'),
+    );
+  } catch (e) {
+    ok('draft: build', false, e.message);
+  }
+}
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

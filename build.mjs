@@ -51,6 +51,24 @@ function syncOutput(stage, out) {
   return files;
 }
 
+// Menus without the items that point at pages in `slugs` (works through dropdowns, whatever their depth).
+export function dropLinksTo(node, slugs) {
+  if (Array.isArray(node))
+    return node
+      .filter((i) => {
+        if (!i || typeof i.href !== 'string' || /^(https?:|mailto:|tel:|\/\/)/.test(i.href)) return true;
+        return !slugs.has(
+          i.href
+            .split(/[#?]/)[0]
+            .replace(/^\/+|\/+$/g, '')
+            .replace(/\.html$/, ''),
+        );
+      })
+      .map((i) => dropLinksTo(i, slugs));
+  if (node && typeof node === 'object') return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, dropLinksTo(v, slugs)]));
+  return node;
+}
+
 // Symlinks, .DS_Store and .git are never copied into a build.
 const plainFile = (src) => !fs.lstatSync(src).isSymbolicLink() && !['.DS_Store', '.git'].includes(path.basename(src));
 
@@ -63,6 +81,13 @@ export async function stage({ quick = false } = {}) {
 
   const site = loadSite();
   const warnings = [];
+  // Draft pages ("Don't publish this page") are left out of the build, and out of the menus, so nothing half-finished goes online.
+  const drafts = site.pages.filter((p) => p.draft && p.slug !== 'index' && !isNotFound(p));
+  if (drafts.length) {
+    const gone = new Set(drafts.map((p) => p.slug));
+    site.pages = site.pages.filter((p) => !gone.has(p.slug));
+    site.menus = dropLinksTo(site.menus, gone);
+  }
 
   fs.writeFileSync(path.join(dist, 'css/theme.css'), await compileTheme(site.settings));
   for (const f of ['uikit.min.js', 'uikit-icons.min.js'])
@@ -110,14 +135,14 @@ export async function stage({ quick = false } = {}) {
     if (file.endsWith('.html')) written.push(file);
   }
   checkLinks(dist, warnings);
-  if (quick) return { dist, site, warnings, written, rendered };
+  if (quick) return { dist, site, warnings, written, rendered, drafts };
   await generateFavicons(SITE, site.settings, dist, warnings);
   const uikit = await trimUikit(dist, site.settings, warnings);
   const images = await processImages(dist, SITE, site.settings, warnings);
   const fixes = await speedFixes(dist, site.settings);
   fixes.css = purgeUikitCss(dist, site.settings);
   const speed = await optimize(dist, site.settings, warnings);
-  return { dist, site, warnings, written, rendered, uikit, speed, images, fixes };
+  return { dist, site, warnings, written, rendered, uikit, speed, images, fixes, drafts };
 }
 
 export async function build() {

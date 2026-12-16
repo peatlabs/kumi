@@ -195,6 +195,9 @@ textarea.mono {
   color: var(--muted);
   flex: none;
 }
+.trow.notw.el .tw {
+  display: none;
+}
 .trow .ti {
   width: 18px;
   text-align: center;
