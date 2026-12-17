@@ -1292,6 +1292,48 @@ function imageToolsHtml(node) {
   if (!p.src || !/^media\//.test(p.src) || !/\.(jpe?g|png|webp)$/i.test(p.src)) return '';
   return `<div class="field imgtools"><div class="row2"><button type="button" class="btn small" data-imgcrop>${p.crop ? 'Change crop…' : 'Crop…'}</button>${p.crop ? '<button type="button" class="btn small" data-imgcrop-clear>Remove crop</button>' : ''}<span class="hint" style="margin:0">${p.crop ? 'Cropped when you build.' : 'Trims the picture itself.'}</span></div><div class="imgest" data-imgest>Estimating…</div></div>`;
 }
+// The pixel size of a picture in media/ (null for SVG and anything the build can't read)
+async function pictureSize(src) {
+  if (!/^media\/.+\.(jpe?g|png|webp)$/i.test(src || '')) return null;
+  try {
+    const r = await api('/api/image-estimate', { method: 'POST', body: JSON.stringify({ src, settings: S.settings }) });
+    return r.ok && r.origW && r.origH ? { w: r.origW, h: r.origH } : null;
+  } catch {
+    return null;
+  }
+}
+// A new picture makes the old Width/Height (the shape of the old picture) and the old crop wrong: they would trim the new one.
+// Keep the width, give it the new picture's own height, and drop the crop.
+async function fitSizeToPicture(node) {
+  const p = node.props || {};
+  if (node.type !== 'image' || !p.src || !(p.width || p.height || p.crop)) return;
+  const sz = await pictureSize(p.src);
+  const then = find(node.id)?.node; // the picture may have changed again while we waited
+  if (!then || then.props?.src !== p.src) return;
+  let said = '';
+  change(() => {
+    if (then.props.crop) {
+      delete then.props.crop;
+      said = 'The old crop was removed.';
+    }
+    if (then.props.width && then.props.height) {
+      if (sz) {
+        const want = Math.round((Number(then.props.width) * sz.h) / sz.w);
+        if (Math.abs(want - Number(then.props.height)) > 1) {
+          then.props.height = want;
+          said = `Height is now ${want} to match the new picture.` + (said ? ' ' + said : '');
+        }
+      } else {
+        delete then.props.height;
+        said = 'Height was cleared so the new picture keeps its own proportions.' + (said ? ' ' + said : '');
+      }
+    }
+  }, `${node.id}.fit`);
+  if (said && S.sel === node.id) {
+    renderPanel();
+    toast(said);
+  }
+}
 async function loadImageEstimate() {
   const box = document.querySelector('[data-imgest]');
   const info = S.sel && find(S.sel);
@@ -1352,6 +1394,14 @@ function fieldHtmlInner(node, k, f) {
   if (node.type === 'image' && k === 'src' && !f._plain) {
     setTimeout(loadImageEstimate, 0);
     return fieldHtml(node, k, { ...f, _plain: true }) + imageToolsHtml(node);
+  }
+  if (node.type === 'image' && k === 'height' && !f._plain) {
+    const p = node.props || {};
+    const tools =
+      p.src && (p.width || p.height)
+        ? `<div class="field"><div class="row2"><button type="button" class="btn small" data-matchpic title="Set the Height that matches the picture's own proportions, keeping the Width">Match picture</button><button type="button" class="btn small" data-clearsize title="Empty both boxes so the picture keeps its own size and proportions">Clear size</button></div></div>`
+        : '';
+    return fieldHtml(node, k, { ...f, _plain: true }) + tools;
   }
   if (node.type === 'text' && k === 'format') return ''; // chosen with the Visual / HTML / Markdown tabs of the editor
   const v = effective(node, k);
@@ -2081,6 +2131,29 @@ function setupPanel() {
     if (e.target.id === 'blkDelete') return deleteBlockFlow();
     if (e.target.id === 'changeLayout') return changeLayout(S.sel);
     if (e.target.id === 'presetBtn') return savePreset(find(S.sel).node);
+    if (e.target.closest('[data-clearsize]')) {
+      const node = find(S.sel).node;
+      change(() => {
+        delete node.props.width;
+        delete node.props.height;
+      }, `${node.id}.size`);
+      renderPanel();
+      toast('Width and Height cleared. The picture keeps its own proportions.');
+      return;
+    }
+    if (e.target.closest('[data-matchpic]')) {
+      const node = find(S.sel).node;
+      const sz = await pictureSize(node.props?.src);
+      if (!sz) return toast("Can't read this picture's size (SVG and other formats). Use Clear size instead.", true);
+      const width = Number(node.props.width) || Math.min(sz.w, 2000);
+      change(() => {
+        node.props.width = width;
+        node.props.height = Math.round((width * sz.h) / sz.w);
+      }, `${node.id}.size`);
+      renderPanel();
+      toast(`Now ${width} × ${node.props.height}, the picture's own proportions.`);
+      return;
+    }
     if (e.target.closest('[data-imgcrop]') || e.target.closest('[data-imgcrop-clear]')) {
       const node = find(S.sel).node,
         p = node.props || {};
@@ -2120,6 +2193,7 @@ function setupPanel() {
         const title = S.credits?.[v.replace(/^media\//, '')]?.title;
         if (node.type === 'image' && pick.dataset.pick === 'src' && title && !node.props?.alt) setProp(node, 'alt', title);
         renderPanel();
+        if (node.type === 'image' && pick.dataset.pick === 'src') fitSizeToPicture(node);
       }
       return;
     }

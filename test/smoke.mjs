@@ -1451,6 +1451,48 @@ fs.rmSync(tmp, { recursive: true, force: true });
   if (st) fs.rmSync(st.dist, { recursive: true, force: true });
 }
 
+// Preflight: an image whose Width and Height make a different shape than the picture is trimmed, so say so
+{
+  const { setSite } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')));
+  const { stage } = await import(pathToFileURL(path.join(ROOT, 'build.mjs')));
+  const { analyze } = await import(pathToFileURL(path.join(ROOT, 'lib/preflight.mjs')));
+  const sharp = (await import('sharp')).default;
+  const site = path.join(tmp, 'site-shape');
+  fs.cpSync(path.join(tpl, 'northlight'), site, { recursive: true });
+  await sharp({ create: { width: 400, height: 200, channels: 3, background: '#336699' } })
+    .png()
+    .toFile(path.join(site, 'media', 'wide.png'));
+  const pj = path.join(site, 'pages', 'index.json');
+  const d = JSON.parse(fs.readFileSync(pj, 'utf8'));
+  d.layout[0].children[0].children[0].children = [
+    { id: 'i1', type: 'image', props: { src: 'media/wide.png', alt: 'a', width: 200, height: 127 } },
+  ];
+  fs.writeFileSync(pj, JSON.stringify(d));
+  let st;
+  try {
+    setSite(site, path.join(tmp, 'shape-out'));
+    st = await stage({ quick: true });
+    let r = await analyze({ ...st, siteDir: site, publish: { method: 'none' } });
+    let item = r.groups.flatMap((g) => g.items).find((i) => i.id === 'img-shape');
+    ok(
+      'preflight: a picture trimmed by a Width and Height of another shape is flagged',
+      !!item && item.detail.includes('wide.png'),
+      JSON.stringify(item),
+    );
+    d.layout[0].children[0].children[0].children[0].props.height = 100;
+    fs.writeFileSync(pj, JSON.stringify(d));
+    fs.rmSync(st.dist, { recursive: true, force: true });
+    setSite(site, path.join(tmp, 'shape-out'));
+    st = await stage({ quick: true });
+    r = await analyze({ ...st, siteDir: site, publish: { method: 'none' } });
+    item = r.groups.flatMap((g) => g.items).find((i) => i.id === 'img-shape');
+    ok('preflight: a Width and Height that match the picture are not flagged', !item, JSON.stringify(item));
+  } catch (e) {
+    ok('preflight: image shape', false, e.message);
+  }
+  if (st) fs.rmSync(st.dist, { recursive: true, force: true });
+}
+
 // Site settings window: old tab names still land in the right section, and every section draws from a bare settings object
 {
   const SS = await import(pathToFileURL(path.join(ROOT, 'editor/settings-sections.js')));
