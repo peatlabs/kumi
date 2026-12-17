@@ -691,7 +691,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/looks/preview' && req.method === 'POST') {
       // every navigation style and Look for one kind of element, drawn with the site's own styles, for the Look picker
       const { group, style, look } = await json(req);
-      const g = group === 'menu' ? 'menu' : 'switcher';
+      const g = PLAIN[group] ? group : 'switcher';
       const site = loadSite();
       const root = `http://${PREVIEW_HOST}:${PORT}/`;
       const css = ['css/theme.css', ...listDir('css', /\.css$/i).map((f) => `css/${f}`)];

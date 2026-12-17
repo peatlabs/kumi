@@ -7,7 +7,7 @@
 // `c` holds the colors to use (light and dark pages are written from the same rules) and R is the site's corner radius.
 //   id      lowercase letters, numbers and hyphens
 //   base    the plain style it builds on: tab, subnav, subnav-pill, subnav-divider (switcher or menu)
-//   groups  which elements offer it: 'switcher' and/or 'menu'
+//   groups  which elements offer it: 'switcher', 'menu', 'filter' (grid filter bar) and/or 'subnav'
 
 const R = '@button-border-radius';
 
@@ -17,7 +17,7 @@ export const LOOKS = [
     name: 'Soft pills',
     note: 'Tinted pills; the active one is filled like a primary button.',
     base: 'subnav-pill',
-    groups: ['switcher', 'menu'],
+    groups: ['switcher', 'menu', 'filter', 'subnav'],
     css: (c) => `
       > * > a { text-decoration: none; padding: 8px 18px; border-radius: ${R}; background: ${c.tint}; color: ${c.text}; font-weight: 500; }
       > * > a:hover { text-decoration: none; background: ${c.tint2}; color: ${c.hover}; }
@@ -28,7 +28,7 @@ export const LOOKS = [
     name: 'Round pills',
     note: 'Always fully rounded, whatever the site’s corners.',
     base: 'subnav-pill',
-    groups: ['switcher', 'menu'],
+    groups: ['switcher', 'menu', 'filter', 'subnav'],
     css: (c) => `
       > * > a { text-decoration: none; padding: 8px 20px; border-radius: 999px; background: ${c.tint}; color: ${c.text}; font-weight: 500; }
       > * > a:hover { text-decoration: none; background: ${c.tint2}; color: ${c.hover}; }
@@ -39,7 +39,7 @@ export const LOOKS = [
     name: 'Outline pills',
     note: 'A thin outline; the active one is filled.',
     base: 'subnav-pill',
-    groups: ['switcher', 'menu'],
+    groups: ['switcher', 'menu', 'filter', 'subnav'],
     css: (c) => `
       > * > a { text-decoration: none; padding: 7px 17px; border: 1px solid ${c.line}; border-radius: ${R}; background: transparent; color: ${c.text}; }
       > * > a:hover { text-decoration: none; border-color: ${c.hover}; background: transparent; color: ${c.hover}; }
@@ -50,7 +50,7 @@ export const LOOKS = [
     name: 'Underline tabs',
     note: 'Roomy text tabs with a bold line under the active one.',
     base: 'tab',
-    groups: ['switcher'],
+    groups: ['switcher', 'filter'],
     css: (c) => `
       > * > a { text-decoration: none; padding: 12px 4px; border-bottom-width: 3px; color: ${c.text}; font-weight: 500; text-transform: none; }
       > * > a:hover { text-decoration: none; color: ${c.hover}; }
@@ -61,7 +61,7 @@ export const LOOKS = [
     name: 'Boxed tabs',
     note: 'Classic folder tabs that join the panel below.',
     base: 'tab',
-    groups: ['switcher'],
+    groups: ['switcher', 'filter'],
     css: (c) => `
       margin-left: -6px;
       > * { padding-left: 6px; }
@@ -74,7 +74,7 @@ export const LOOKS = [
     name: 'Underlined links',
     note: 'Plain links; a line marks the active one.',
     base: 'subnav',
-    groups: ['switcher', 'menu'],
+    groups: ['switcher', 'menu', 'filter', 'subnav'],
     css: (c) => `
       > * > a { text-decoration: none; padding: 6px 0; border-bottom: 2px solid transparent; color: ${c.text}; text-transform: none; }
       > * > a:hover { text-decoration: none; color: ${c.hover}; text-decoration: none; }
@@ -85,7 +85,7 @@ export const LOOKS = [
     name: 'Segmented bar',
     note: 'Joined buttons in one bar, like a toggle.',
     base: 'subnav',
-    groups: ['switcher', 'menu'],
+    groups: ['switcher', 'menu', 'filter', 'subnav'],
     css: (c) => `
       display: inline-flex; margin-left: 0; border: 1px solid ${c.line}; border-radius: ${R}; overflow: hidden;
       > * { padding-left: 0; }
@@ -105,6 +105,17 @@ export const PLAIN = {
     ['subnav-divider', 'Subnav divider'],
     ['selector', 'Selector list (vertical, highlighted)'],
     ['nav', 'Vertical nav list'],
+  ],
+  filter: [
+    ['tab', 'Tabs'],
+    ['subnav', 'Subnav'],
+    ['subnav-divider', 'Subnav divider'],
+    ['subnav-pill', 'Subnav pill'],
+  ],
+  subnav: [
+    ['subnav', 'Subnav'],
+    ['subnav-divider', 'Subnav divider'],
+    ['subnav-pill', 'Subnav pill'],
   ],
   menu: [
     ['subnav', 'Subnav'],
@@ -184,3 +195,20 @@ export const sampleHtml = (base, lookId = '') => {
   const cls = `${LISTS[base] || 'uk-subnav'}${lookClass(lookId, base) ? ` ${lookClass(lookId, base)}` : ''}`;
   return `<ul class="${cls}">${SAMPLE_ITEMS.map((t, i) => `<li${i === 0 ? ' class="uk-active"' : ''}><a href="#" tabindex="-1">${t}</a></li>`).join('')}</ul>`;
 };
+
+// Where the picker replaces a drop-down: which element and setting, which group of choices, and where the Look is kept.
+// `fromBase` / `toBase` convert between the setting's own value and the base style (the Subnav element stores '', 'divider', 'pill').
+const SUBNAV = { '': 'subnav', divider: 'subnav-divider', pill: 'subnav-pill' };
+export function pickerFor(type, key) {
+  if (key === 'style' && (type === 'switcher' || type === 'menu'))
+    return { group: type, look: 'look', toBase: (v) => v, fromBase: (b) => b };
+  if (key === 'filter_style') return { group: 'filter', look: 'filter_look', toBase: (v) => v || 'tab', fromBase: (b) => b };
+  if (key === 'style' && type === 'subnav')
+    return {
+      group: 'subnav',
+      look: 'look',
+      toBase: (v) => SUBNAV[v || ''] || 'subnav',
+      fromBase: (b) => Object.keys(SUBNAV).find((k) => SUBNAV[k] === b) ?? '',
+    };
+  return null;
+}

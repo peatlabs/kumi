@@ -1660,6 +1660,18 @@ fs.rmSync(tmp, { recursive: true, force: true });
       'looks: the theme CSS holds each Look, for light and dark areas',
       /\.kl-pill-soft\.kl-pill-soft > \* > a/.test(css) && /\.uk-light \.kl-pill-soft\.kl-pill-soft/.test(css),
     );
+    ok(
+      'looks: the picker covers the switcher, menu, filter bar and Subnav',
+      ['switcher', 'menu', 'subnav'].every((t) => L.pickerFor(t, 'style')) &&
+        L.pickerFor('grid', 'filter_style').group === 'filter' &&
+        !L.pickerFor('text', 'style'),
+    );
+    ok(
+      'looks: the Subnav element maps its own values to base styles',
+      L.pickerFor('subnav', 'style').toBase('pill') === 'subnav-pill' &&
+        L.pickerFor('subnav', 'style').fromBase('subnav') === '' &&
+        L.pickerFor('subnav', 'style').fromBase('subnav-divider') === 'divider',
+    );
     ok("looks: a plain pill follows the site's corner setting", /\.uk-subnav-pill > \* > :first-child\s*\{\s*border-radius:/.test(css));
   } catch (e) {
     ok('looks: render', false, e.message);

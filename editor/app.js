@@ -38,7 +38,7 @@ import { askText } from '/editor/ask.js';
 import { cropImage } from '/editor/crop.js';
 import { openAbout } from '/editor/about-panel.js';
 import { bindFilters, cardsHtml, filterAttrs, filterBar, savedCardsHtml, wire } from '/editor/templates-ui.js';
-import { lookById, lookClass } from '/editor/looks.js';
+import { lookById, lookClass, pickerFor } from '/editor/looks.js';
 import { styleHtml, settingsFor, paintWells, markRef, parseColor } from '/editor/style-panel.js';
 const $ = (s, el = document) => el.querySelector(s);
 const h = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -1354,12 +1354,14 @@ async function pictureSize(src) {
   }
 }
 // The navigation style picker: every plain style and Look for this element, drawn with the site's own colors and corners.
-async function openLookPicker(node) {
+async function openLookPicker(node, key) {
+  const pk = pickerFor(node.type, key);
+  if (!pk) return;
   let url;
   try {
     ({ url } = await api('/api/looks/preview', {
       method: 'POST',
-      body: JSON.stringify({ group: node.type, style: effective(node, 'style'), look: effective(node, 'look') }),
+      body: JSON.stringify({ group: pk.group, style: pk.toBase(effective(node, key)), look: effective(node, pk.look) }),
     }));
   } catch (e) {
     return toast(e.message, true);
@@ -1383,9 +1385,9 @@ async function openLookPicker(node) {
     closeModal();
     change(() => {
       node.props ||= {};
-      node.props.style = style;
-      if (look) node.props.look = look;
-      else delete node.props.look;
+      node.props[key] = pk.fromBase(style);
+      if (look) node.props[pk.look] = look;
+      else delete node.props[pk.look];
     });
     renderPanel();
   };
@@ -1492,13 +1494,14 @@ function fieldHtmlInner(node, k, f) {
       : '';
     return fieldHtml(node, k, { ...f, _plain: true }) + tools;
   }
-  if ((node.type === 'switcher' || node.type === 'menu') && k === 'style') {
+  const pk = pickerFor(node.type, k);
+  if (pk) {
     // the navigation style is chosen in a picture picker (plain styles and Looks), not a drop-down
-    const cur = effective(node, 'style'),
-      lk = effective(node, 'look');
+    const cur = pk.toBase(effective(node, k)),
+      lk = effective(node, pk.look);
     const l = lk && lookClass(lk, cur) ? lookById(lk) : null;
-    const name = l ? l.name : f.options.find(([, v]) => v === cur)?.[0] || cur;
-    return `<div class="field"><label class="lbl"><span>${h(f.label)}</span></label><div class="lookbtn"><span class="grow"><b>${h(name)}</b>${l ? '<small>Look</small>' : ''}</span><button type="button" class="btn small" data-chooselook>Change…</button></div></div>`;
+    const name = l ? l.name : f.options.find(([, v]) => pk.toBase(v) === cur)?.[0] || cur;
+    return `<div class="field"><label class="lbl"><span>${h(f.label)}</span></label><div class="lookbtn"><span class="grow"><b>${h(name)}</b>${l ? '<small>Look</small>' : ''}</span><button type="button" class="btn small" data-chooselook="${k}">Change…</button></div></div>`;
   }
   if (node.type === 'text' && k === 'format') return ''; // chosen with the Visual / HTML / Markdown tabs of the editor
   const v = effective(node, k);
@@ -2230,7 +2233,7 @@ function setupPanel() {
     if (e.target.id === 'presetBtn') return savePreset(find(S.sel).node);
     if (e.target.closest('[data-chooselook]')) {
       const node = find(S.sel)?.node;
-      if (node) openLookPicker(node);
+      if (node) openLookPicker(node, e.target.closest('[data-chooselook]').dataset.chooselook);
       return;
     }
     if (e.target.closest('[data-clearsize]')) {
