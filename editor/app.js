@@ -1309,7 +1309,10 @@ function select(id, { scroll = false } = {}) {
   renderTree();
   renderPanel();
   postSelect(scroll);
-  $('#tree .trow.sel')?.scrollIntoView({ block: 'nearest' });
+  // Bring the selected row to the top of the tree; the list stops at its end when it can't go further.
+  const tree = $('#tree'),
+    row = $('#tree .trow.sel');
+  if (tree && row) tree.scrollTop += row.getBoundingClientRect().top - tree.getBoundingClientRect().top - 4;
 }
 function postSelect(scroll) {
   $('#preview').contentWindow?.postMessage({ pb: 'select', id: S.sel, scroll }, '*');
