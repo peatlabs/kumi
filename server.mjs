@@ -215,7 +215,7 @@ const PREVIEW_SCRIPT = `<style id="pb-style">[data-start-hidden]{outline:1px das
   function edit(id,html,ul,line){var e=document.querySelector(id.indexOf(':')>0?'[data-pb-ie="'+id+'"]':'[data-pb-id="'+id+'"]');if(!e)return;bar.style.display='none';if(html!=null)e.innerHTML=html;var init=e.innerHTML;e.addEventListener('keydown',function(k){if((k.metaKey||k.ctrlKey)&&!k.shiftKey&&!k.altKey){var c=k.key.toLowerCase();if(c==='b'||c==='i'||c==='u'){k.preventDefault();if(c!=='u'||ul)document.execCommand(c==='b'?'bold':c==='i'?'italic':'underline');}}});e.setAttribute('contenteditable','true');e.style.outline='2px solid #1e87f0';e.style.cursor='text';e.focus();var r=document.createRange();r.selectNodeContents(e);r.collapse(false);var s=getSelection();s.removeAllRanges();s.addRange(r);
     var done=false;function fin(save){if(done)return;done=true;e.removeAttribute('contenteditable');e.style.outline='';e.style.cursor='';parent.postMessage({pb:'edited',id:id,html:save&&e.innerHTML!==init?e.innerHTML:null},'*');}
     e.addEventListener('blur',function(){fin(true)});
-    e.addEventListener('keydown',function(k){if(k.key==='Escape'){e.blur();}else if(k.key==='Enter'&&(line||e.tagName==='H1'||/^H[1-6]$/.test(e.tagName)||k.metaKey)){k.preventDefault();e.blur();}});
+    e.addEventListener('keydown',function(k){if(k.key==='Escape'){e.blur();}else if(k.key==='Enter'&&k.shiftKey&&!k.metaKey&&!k.ctrlKey){k.preventDefault();document.execCommand('insertLineBreak');}else if(k.key==='Enter'&&(line||e.tagName==='H1'||/^H[1-6]$/.test(e.tagName)||k.metaKey)){k.preventDefault();e.blur();}});
     e.addEventListener('paste',function(p){p.preventDefault();document.execCommand('insertText',false,(p.clipboardData||window.clipboardData).getData('text/plain'));});
     e.addEventListener('keydown',function(k){if((k.metaKey||k.ctrlKey)&&k.key==='k'){k.preventDefault();var sel=getSelection(),sr=sel.rangeCount?sel.getRangeAt(0).cloneRange():null,an=sr&&(sr.startContainer.nodeType===3?sr.startContainer.parentNode:sr.startContainer).closest('a');parent.postMessage({pb:'linkask',cur:an?an.getAttribute('href'):''},'*');var onset=function(m){if(!m.data||m.data.pb!=='linkset')return;window.removeEventListener('message',onset);if(m.data.url===null)return;e.focus();if(sr){var s2=getSelection();s2.removeAllRanges();s2.addRange(sr);}document.execCommand(m.data.url?'createLink':'unlink',false,m.data.url);};window.addEventListener('message',onset);}});
   }
@@ -1200,6 +1200,14 @@ const server = http.createServer(async (req, res) => {
       } finally {
         BUILDING--;
       }
+    }
+
+    // Show the built site's folder in Finder or Explorer (an index.html inside it, so the folder itself opens)
+    if (p === '/api/reveal-output' && req.method === 'POST') {
+      if (!fs.existsSync(DIST)) return send(res, 404, { error: 'Nothing has been built yet.' });
+      const first = ['index.html'].map((f) => path.join(DIST, f)).find((f) => fs.existsSync(f));
+      reveal(first || DIST);
+      return send(res, 200, { ok: true, folder: DIST });
     }
 
     if (p === '/api/media' && req.method === 'POST') {

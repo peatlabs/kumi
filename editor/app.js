@@ -94,6 +94,15 @@ async function api(path, opts = {}) {
 }
 const put = (path, body) => api(path, { method: 'PUT', body: JSON.stringify(body) });
 
+document.addEventListener('click', async (e) => {
+  if (!e.target.closest('[data-showbuild]')) return;
+  e.preventDefault();
+  try {
+    await api('/api/reveal-output', { method: 'POST' });
+  } catch (err) {
+    toast(err.message, true);
+  }
+});
 function toast(msg, bad = false, ms = 3500, html = false) {
   const t = $('#toast');
   if (html) t.innerHTML = msg;
@@ -3949,9 +3958,9 @@ async function buildSite() {
     const r = await api('/api/build', { method: 'POST' });
     const w = r.warnings?.length ? `<br><small>${r.warnings.map(h).join('<br>')}</small>` : '';
     toast(
-      `Built ${r.pages.length} page(s) → <code>dist/</code> · <a href="/dist/" target="_blank">Open built site</a>${w}`,
+      `Built ${r.pages.length} page(s) → <code>dist/</code> · <a href="/dist/" target="_blank">Open built site</a> · <a href="#" data-showbuild>Show build folder</a>${w}`,
       false,
-      9000,
+      12000,
       true,
     );
   } catch (e) {
