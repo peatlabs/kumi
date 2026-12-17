@@ -1761,6 +1761,9 @@ function renderPanel() {
   const nestedRow = node.type === 'row' && find(node.id)?.parent?.type === 'column';
   const entries = Object.entries(d.fields).filter(([k, f]) => visible(node, f) && !(nestedRow && (k === 'width' || k === 'block_align')));
   const tabs = [...new Set(entries.map(([, f]) => f.tab || 'content'))].sort((a, b) => (a === 'advanced') - (b === 'advanced')); // Advanced is always last
+  // Elements made of items (list, accordion, buttons...) get a Content tab that holds the items
+  const hasItems = !!d.accepts?.some((t) => def(t).item) && !(node.type === 'breadcrumb' && effective(node, 'auto'));
+  if (hasItems && !tabs.includes('content')) tabs.unshift('content');
   if (!tabs.includes(S.tab)) S.tab = tabs[0] || 'content';
   const par = d.item && info.parent;
   el.innerHTML = `<div class="pane-crumb"><button type="button" id="toPage" title="Deselect and show the ${S.kind === 'page' ? 'page settings' : S.kind} (Esc)">‹ ${S.kind === 'page' ? 'Page' : S.kind === 'block' ? 'Block' : S.kind === 'header' ? 'Header' : 'Footer'} settings</button></div><div class="pane-head">${par ? `<button class="btn small" id="backParent" title="Back to ${h(def(par.type).title)}">← ${h(def(par.type).title)}</button>` : ''}${
@@ -1773,9 +1776,9 @@ function renderPanel() {
       sectionsHtml(
         node,
         entries.filter(([, f]) => (f.tab || 'content') === S.tab),
-      ) || '<div class="hint">No settings.</div>'
+      ) || (hasItems && S.tab === 'content' ? '' : '<div class="hint">No settings.</div>')
     }
-    ${d.accepts?.some((t) => def(t).item) && !(node.type === 'breadcrumb' && effective(node, 'auto')) ? itemsHtml(node, d) : ''}
+    ${hasItems && S.tab === 'content' ? `<div class="sec"><div class="secbody">${itemsHtml(node, d)}</div></div>` : ''}
     ${S.tab === 'settings' && !d.item ? styleLinksHtml(node, info) : ''}
     ${d.item && isContainer(node.type) && S.tab === 'content' ? contentHtml(node) : ''}</div>
     ${pageListHtml()}`;
