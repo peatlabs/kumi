@@ -977,6 +977,51 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
     'replace: icon becomes a list with one item that keeps the icon and link',
     r.node.children.length === 1 && r.node.children[0].props.icon === 'mail' && r.node.children[0].props.link === 'mailto:a@b.c',
   );
+  const txt = (content, format) => ({ id: 'tx', type: 'text', props: { content, format, margin_top: 'large' }, children: [] });
+  r = run(txt('- **One.** First [link](a.html) & more\n- Two\n  wrapped\n- Three', 'markdown'), 'list');
+  ok(
+    'replace: a markdown bullet list in a Text becomes a List with one item per bullet, bold and links kept',
+    r.node.type === 'list' &&
+      r.node.children.length === 3 &&
+      r.node.children[0].props.content === '<strong>One.</strong> First <a href="a.html">link</a> &amp; more' &&
+      r.node.children[1].props.content === 'Two wrapped' &&
+      r.node.props.margin_top === 'large' &&
+      r.node.props.style !== 'decimal' &&
+      r.dropped === 0,
+  );
+  r = run(txt('1. First\n2. Second', 'markdown'), 'list');
+  ok(
+    'replace: a numbered markdown list becomes a List with decimal markers',
+    r.node.children.length === 2 && r.node.props.style === 'decimal',
+  );
+  r = run(txt('<ul><li>A</li>\n<li><p>B &amp; C</p></li></ul>', 'html'), 'list');
+  ok('replace: an HTML list in a Text becomes a List', r.node.children.length === 2 && r.node.children[1].props.content === 'B &amp; C');
+  r = run(txt('Intro line\n\n- one\n- two', 'markdown'), 'list');
+  ok('replace: a Text with a paragraph around its bullets is not split: it stays one item, as before', r.node.children.length === 1);
+  r = run(txt('<ul><li>A<ul><li>nested</li></ul></li></ul>', 'html'), 'list');
+  ok('replace: a nested list is not guessed at', r.node.children.length === 1);
+  const lst = {
+    id: 'l',
+    type: 'list',
+    props: { style: 'decimal', margin_top: 'small' },
+    children: [
+      { id: 'a', type: 'list_item', props: { content: '<strong>A</strong> one' }, children: [] },
+      { id: 'b', type: 'list_item', props: { content: 'B', link: '/b?x=1&y="2"', icon: 'mail' }, children: [] },
+    ],
+  };
+  r = run(lst, 'text');
+  ok(
+    'replace: a List becomes list HTML in a Text: every item comes along, links are kept, the numbered style makes an <ol>',
+    r.dropped === 0 &&
+      r.node.props.content === '<ol>\n<li><strong>A</strong> one</li>\n<li><a href="/b?x=1&amp;y=&quot;2&quot;">B</a></li>\n</ol>' &&
+      r.node.props.margin_top === 'small' &&
+      r.lost.includes('item icons'),
+  );
+  r = run({ ...lst, props: { style: 'square' } }, 'text');
+  ok(
+    'replace: a List with another marker style becomes <ul> and says the marker did not come along',
+    r.node.props.content.startsWith('<ul>') && r.lost.includes('list marker style'),
+  );
   const grid = {
     id: 'g',
     type: 'grid',

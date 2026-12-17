@@ -99,6 +99,8 @@ const LABEL = {
   alt: 'alt text',
   link: 'link',
   link_text: 'link text',
+  marker: 'list marker style',
+  itemicon: 'item icons',
 };
 
 const ENT = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' };
@@ -122,6 +124,62 @@ function convertValue(v, from, to) {
 }
 
 export const slotsOf = (type) => S[type] || null;
+
+// ---- text <-> list: a Text that is only a bulleted or numbered list becomes a List, and a List becomes list HTML in a Text ----
+const ampEsc = (t) => String(t).replace(/&(?!#?\w+;)/g, '&amp;');
+const mdInline = (t) =>
+  ampEsc(t)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*|__([^_]+)__/g, (m, a, b) => `<strong>${a ?? b}</strong>`)
+    .replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, '$1<em>$2</em>')
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, txt, url) => `<a href="${url.replace(/"/g, '%22')}">${txt}</a>`);
+
+// → { items: [inline html], ordered } when the whole content is one flat list, else null
+export function parseListContent(content, format) {
+  const src = String(content ?? '').trim();
+  if (!src) return null;
+  if (format === 'markdown') {
+    const items = [];
+    let ordered = null;
+    for (const line of src.split(/\r?\n/)) {
+      if (!line.trim()) continue;
+      const m = line.match(/^([-*+]|\d+[.)])\s+(.*)$/);
+      if (m) {
+        const isOrd = /\d/.test(m[1]);
+        if (ordered === null) ordered = isOrd;
+        else if (ordered !== isOrd) return null; // mixed kinds
+        items.push(m[2].trim());
+      } else if (/^\s+\S/.test(line) && items.length && !/^\s+([-*+]|\d+[.)])\s/.test(line)) {
+        items[items.length - 1] += ' ' + line.trim(); // a wrapped line continues the item above
+      } else return null; // a paragraph, a heading, a nested bullet...
+    }
+    return items.length ? { items: items.map(mdInline), ordered: !!ordered } : null;
+  }
+  const m = src.match(/^<(ul|ol)\b[^>]*>([\s\S]*)<\/\1>$/i);
+  if (!m || /<(ul|ol)\b/i.test(m[2])) return null; // not one list, or it has a nested list
+  const items = [];
+  const rest = m[2].replace(/<li\b[^>]*>([\s\S]*?)<\/li>/gi, (x, inner) => {
+    items.push(inner.replace(/^\s*<p>([\s\S]*)<\/p>\s*$/i, '$1').trim());
+    return '';
+  });
+  return items.length && !rest.trim() ? { items, ordered: m[1].toLowerCase() === 'ol' } : null;
+}
+
+const attrEsc = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+// a List's items as <ul>/<ol> HTML, plus what that HTML cannot hold
+function listToHtml(node) {
+  const lost = new Set();
+  const style = node.props?.style;
+  const tagName = style === 'decimal' ? 'ol' : 'ul';
+  if (style && !['disc', 'decimal'].includes(style)) lost.add('marker');
+  const lis = (node.children || []).map((it) => {
+    let c = it.props?.content ?? '';
+    if (it.props?.link) c = `<a href="${attrEsc(it.props.link)}">${c}</a>`;
+    if (it.props?.icon) lost.add('itemicon');
+    return `<li>${c}</li>`;
+  });
+  return { html: `<${tagName}>\n${lis.join('\n')}\n</${tagName}>`, lost };
+}
 
 // what an element's props say, by role
 function extract(type, props) {
@@ -165,6 +223,19 @@ export function convertNode(node, toType, { schema, makeNode }) {
   const toItem = itemTypeOf(toType, schema);
   const lost = new Set();
   let dropped = 0;
+
+  if (from === 'text' && toType === 'list') {
+    const parsed = parseListContent(node.props?.content, node.props?.format);
+    if (parsed) {
+      const out = makeNode('list', parsed.ordered ? { ...props, style: 'decimal' } : props);
+      out.children = parsed.items.map((c) => makeNode('list_item', { content: c }));
+      return { node: out, lost: [], dropped: 0 };
+    }
+  }
+  if (from === 'list' && toType === 'text') {
+    const { html, lost: l } = listToHtml(node);
+    return { node: makeNode('text', { ...props, content: html }), lost: [...l].map((r) => LABEL[r]), dropped: 0 };
+  }
 
   const rolesOfSource = [];
   if (fromItem) {

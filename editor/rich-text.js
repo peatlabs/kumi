@@ -374,6 +374,10 @@ export function mountRich(root, { pickMedia, mdTools = null, vars = () => [], pi
       if (s.rangeCount && area.contains(s.anchorNode)) range = s.getRangeAt(0).cloneRange();
     };
     const restore = () => {
+      // A button press leaves the text focused with its selection intact: use that. The saved range can be stale,
+      // because a format change splits the text and the old range collapses (that made the second button press fail).
+      const cur = getSelection();
+      if (document.activeElement === area && cur.rangeCount && area.contains(cur.anchorNode) && area.contains(cur.focusNode)) return;
       area.focus();
       if (range) {
         const s = getSelection();
@@ -385,6 +389,7 @@ export function mountRich(root, { pickMedia, mdTools = null, vars = () => [], pi
       restore();
       document.execCommand(c, false, v);
       push();
+      save(); // keep the selection that the command left, so the next press works on it too
       syncBlock();
     };
     // Indent moves whole paragraphs by the Text element's "Indent distance": a tm-indent-N class, up to six steps.
@@ -875,6 +880,7 @@ export function mountRich(root, { pickMedia, mdTools = null, vars = () => [], pi
       syncBlock();
     });
     area.addEventListener('blur', save);
+    area.addEventListener('input', save);
     if (inline)
       area.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
@@ -886,13 +892,16 @@ export function mountRich(root, { pickMedia, mdTools = null, vars = () => [], pi
       e.preventDefault();
       if (inline) {
         document.execCommand('insertText', false, e.clipboardData.getData('text/plain').replace(/\s*\n+\s*/g, ' '));
+        save();
         return;
       }
       const html = e.clipboardData.getData('text/html'),
         text = e.clipboardData.getData('text/plain');
       document.execCommand(html ? 'insertHTML' : 'insertText', false, html ? cleanPaste(html) : text);
+      save();
       setTimeout(() => {
         if (pillify(area, vars())) push();
+        save();
       }, 0);
     });
     box.addEventListener('mousedown', (e) => {
