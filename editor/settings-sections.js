@@ -138,6 +138,12 @@ const opt = (title, desc, control, dep = '') =>
   `<div class="sopt" ${dep ? `data-dep="${dep}"` : ''}><div class="st"><b>${title}</b>${desc ? `<small>${desc}</small>` : ''}</div>${control}</div>`;
 const field = (label, control, hint = '') =>
   `<div class="field"><label class="lbl">${label}</label>${control}${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
+// A color field: a color well beside the text box (the text can still hold any CSS color; blank means none)
+const colorField = (key, value, placeholder, h) => {
+  const v = String(value || '');
+  const hex = /^#[0-9a-f]{6}$/i.test(v) ? v : /^#[0-9a-f]{3}$/i.test(v) ? '#' + [...v.slice(1)].map((c) => c + c).join('') : '#000000';
+  return `<div class="row2"><span class="cwell"><input type="color" data-cwell="${key}" value="${hex}" style="opacity:${v ? 1 : 0.15}" aria-label="Pick a color"></span><input data-s="${key}" value="${h(v)}" placeholder="${h(placeholder)}"></div>`;
+};
 const cols = (...x) => `<div class="scols">${x.join('')}</div>`;
 const sel = (key, options, cur, h) =>
   `<select data-s="${key}">${options.map(([v, l]) => `<option value="${h(v)}" ${v === cur ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
@@ -252,21 +258,14 @@ const SECTIONS = {
           'Point this at one square PNG (512×512 or larger) in <code>media/</code> and the build makes the .ico, 32/192/512 px and Apple touch icons and adds the tags. Any other file (svg, ico) is linked as-is.',
         ),
         `<details class="inner"><summary>Favicon options</summary>${cols(
-          field(
-            'Background',
-            `<input data-s="faviconBg" value="${h(s.faviconBg || '')}" placeholder="#20202b (blank keeps transparency)">`,
-          ),
+          field('Background', colorField('faviconBg', s.faviconBg, '#20202b (blank keeps transparency)', h)),
           field(
             'Padding (%)',
             `<input data-s="faviconPad" type="number" min="0" max="30" value="${h(s.faviconPad || '')}" placeholder="0">`,
             'Margin around the artwork. The Apple touch icon is always opaque (white if no background is set).',
           ),
         )}</details>`,
-        field(
-          'Browser theme color',
-          `<input data-s="themeColor" value="${h(s.themeColor || '')}" placeholder="#8c2f3a">`,
-          'Colors the address bar on phones. Optional.',
-        ),
+        field('Browser theme color', colorField('themeColor', s.themeColor, '#8c2f3a', h), 'Colors the address bar on phones. Optional.'),
       ].join(''),
     })}
     ${card({

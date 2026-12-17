@@ -38,7 +38,7 @@ import { askText } from '/editor/ask.js';
 import { cropImage } from '/editor/crop.js';
 import { openAbout } from '/editor/about-panel.js';
 import { bindFilters, cardsHtml, filterAttrs, filterBar, savedCardsHtml, wire } from '/editor/templates-ui.js';
-import { styleHtml, settingsFor, paintWells, markRef } from '/editor/style-panel.js';
+import { styleHtml, settingsFor, paintWells, markRef, parseColor } from '/editor/style-panel.js';
 const $ = (s, el = document) => el.querySelector(s);
 const h = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
@@ -3086,7 +3086,25 @@ function openSettings(tab = 'site') {
       const o = m.querySelector('#imgqv');
       if (o) o.textContent = t.value;
     }
-    if (t.dataset.s) s[t.dataset.s] = t.value;
+    if (t.dataset.cwell) {
+      // the color well was used: copy its color into the text box
+      const x = m.querySelector(`[data-s="${CSS.escape(t.dataset.cwell)}"]`);
+      if (x) x.value = t.value;
+      s[t.dataset.cwell] = t.value;
+      t.style.opacity = 1;
+    }
+    if (t.dataset.s) {
+      s[t.dataset.s] = t.value;
+      const cw = m.querySelector(`[data-cwell="${CSS.escape(t.dataset.s)}"]`); // and the other way round
+      if (cw) {
+        const v = t.value.trim();
+        if (v) {
+          const { hex, a } = parseColor(v);
+          cw.value = hex;
+          cw.style.opacity = a || 1;
+        } else cw.style.opacity = 0.15;
+      }
+    }
     if (['phost', 'pport', 'puser', 'psecure', 'pbucket', 'pregion', 'pnsite'].includes(t.name)) {
       body.querySelectorAll('#testout, #testout2').forEach((o) => delete o.dataset.live); // typing changes the server, so the remembered check no longer applies
       showSavedConnection(body, pub.site);
