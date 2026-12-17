@@ -7109,3 +7109,45 @@ a.golink:hover {
   box-shadow: none;
   cursor: default;
 }
+
+/* ---- Add bubbles: they hang a little past the left edge, wait a moment before showing (so skimming down the column doesn't trigger them), and the top one is tight ---- */
+.gap:not(.empty) button,
+.colcell .gap:not(.empty) button {
+  display: inline-flex;
+  left: -6px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.12s ease 0s,
+    visibility 0s linear 0s;
+}
+.gap:not(.empty):hover button,
+.colcell .gap:not(.empty):hover button {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    opacity 0.12s ease 0.4s,
+    visibility 0s linear 0.4s;
+}
+.gap.top {
+  height: 28px;
+}
+.gap.top button {
+  top: 50%;
+  z-index: 8;
+}
+/* where each bubble starts, measured from its own gap: a few pixels past the left edge of the box it sits in */
+.gap:not(.empty) button {
+  left: -6px;
+}
+.colcell .gap:not(.empty) button {
+  left: -8px;
+}
+.colcell .cbox .gap:not(.empty) button {
+  left: -15px;
+}
+.gap[data-gap='']:not(.empty) button {
+  left: 4px;
+}
