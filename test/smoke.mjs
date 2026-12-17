@@ -1451,6 +1451,32 @@ fs.rmSync(tmp, { recursive: true, force: true });
   if (st) fs.rmSync(st.dist, { recursive: true, force: true });
 }
 
+// Build: an image with no Width and Height gets the shape of the file it ships; one with a size set is left alone
+{
+  const { processImages } = await import(pathToFileURL(path.join(ROOT, 'lib/images.mjs')));
+  const sharp = (await import('sharp')).default;
+  const dist = path.join(tmp, 'img-size-dist');
+  fs.rmSync(dist, { recursive: true, force: true });
+  fs.mkdirSync(path.join(dist, 'media'), { recursive: true });
+  await sharp({ create: { width: 600, height: 300, channels: 3, background: '#336699' } })
+    .png()
+    .toFile(path.join(dist, 'media', 'a.png'));
+  fs.writeFileSync(
+    path.join(dist, 'index.html'),
+    '<img src="media/a.png" alt="a"><img src="media/a.png" alt="b" width="300" height="150"><img src="media/a.png" alt="c" width="300">',
+  );
+  await processImages(dist, null, { imgCompress: true }, []);
+  const out = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+  const tags = out.match(/<img\b[^>]*>/g);
+  ok(
+    'images: with no size set, the built image gets the width and height of the file it ships',
+    /width="600"/.test(tags[0]) && /height="300"/.test(tags[0]),
+    tags[0],
+  );
+  ok('images: a size you set is kept as it is', /width="300"/.test(tags[1]) && /height="150"/.test(tags[1]), tags[1]);
+  ok('images: with only a Width set, no Height is invented', /width="300"/.test(tags[2]) && !/height=/.test(tags[2]), tags[2]);
+}
+
 // Preflight: an image whose Width and Height make a different shape than the picture is trimmed, so say so
 {
   const { setSite } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')));

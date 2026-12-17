@@ -1397,10 +1397,9 @@ function fieldHtmlInner(node, k, f) {
   }
   if (node.type === 'image' && k === 'height' && !f._plain) {
     const p = node.props || {};
-    const tools =
-      p.src && (p.width || p.height)
-        ? `<div class="field"><div class="row2"><button type="button" class="btn small" data-matchpic title="Set the Height that matches the picture's own proportions, keeping the Width">Match picture</button><button type="button" class="btn small" data-clearsize title="Empty both boxes so the picture keeps its own size and proportions">Clear size</button></div></div>`
-        : '';
+    const tools = /^media\/.+\.(jpe?g|png|webp)$/i.test(p.src || '')
+      ? `<div class="field"><div class="row2"><button type="button" class="btn small" data-matchpic title="Set the Height that matches the picture's own proportions, keeping the Width">Match picture</button>${p.width || p.height ? '<button type="button" class="btn small" data-clearsize title="Empty both boxes so the picture keeps its own size and proportions">Clear size</button>' : ''}</div></div>`
+      : '';
     return fieldHtml(node, k, { ...f, _plain: true }) + tools;
   }
   if (node.type === 'text' && k === 'format') return ''; // chosen with the Visual / HTML / Markdown tabs of the editor
