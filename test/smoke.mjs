@@ -1520,6 +1520,86 @@ fs.rmSync(tmp, { recursive: true, force: true });
   );
 }
 
+// Template packs: install from a .kumipack into the library, with a tab of their own; refuse anything unsafe
+{
+  const P = await import(pathToFileURL(path.join(ROOT, 'lib/packs.mjs')));
+  const { zipFolder } = await import(pathToFileURL(path.join(ROOT, 'lib/zip.mjs')));
+  const mk = async (name, files) => {
+    const dir = path.join(tmp, `pack-src-${name}`);
+    fs.rmSync(dir, { recursive: true, force: true });
+    for (const [f, data] of Object.entries(files)) {
+      fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+      fs.writeFileSync(path.join(dir, f), typeof data === 'string' ? data : JSON.stringify(data));
+    }
+    const out = path.join(tmp, `${name}.kumipack`);
+    await zipFolder(out, dir);
+    return out;
+  };
+  const good = await mk('good', {
+    'kumipack.json': { format: 1, name: 'Cafe set', author: 'A. Person', version: '1.0', tab: 'Cafe', license: 'CC0' },
+    'templates/sites/cafe-one/template.json': { id: 'cafe-one', name: 'Cafe', description: 'A cafe' },
+    'templates/sites/cafe-one/settings.json': { title: 'Cafe', headCode: '<script>x()</script>' },
+    'templates/sites/cafe-one/pages/index.json': { title: 'Home', slug: 'index', layout: [] },
+    'templates/pages/menu-page.json': { name: 'Menu', layout: [] },
+    'elements/fancy.mjs': 'export default {}',
+  });
+  try {
+    const info = await P.inspectPack(good);
+    ok(
+      'packs: a pack is read without unpacking it',
+      info.name === 'Cafe set' && info.tab === 'Cafe' && info.templates.length === 2,
+      JSON.stringify(info),
+    );
+    ok(
+      'packs: code in a template is flagged, and add-ons are noted as not installed',
+      info.notes.length === 2 && info.elements.length === 1,
+      JSON.stringify(info.notes),
+    );
+    const r = await P.installPack(good);
+    const mine = P.userTemplates();
+    ok(
+      "packs: installing puts templates in the library with the pack's tab",
+      r.installed === 2 && mine.sites[0]?.id === 'cafe-one' && mine.sites[0].tab === 'Cafe' && mine.pages[0]?.tab === 'Cafe',
+      JSON.stringify(mine.sites.map((s) => [s.id, s.tab])),
+    );
+    ok(
+      'packs: tabs are listed, and an installed site template can be found to start a site from',
+      P.tabsOf(mine.sites, mine.pages).join() === 'Cafe' && !!P.siteTemplateDir('cafe-one') && !!P.pageTemplate('menu-page'),
+    );
+    await P.installPack(good);
+    ok('packs: installing again replaces rather than duplicates', P.userTemplates().sites.length === 1);
+    P.removeTemplate('sites', 'cafe-one');
+    P.removeTemplate('pages', 'menu-page');
+    ok('packs: a template can be removed', P.userTemplates().sites.length === 0 && !P.siteTemplateDir('cafe-one'));
+  } catch (e) {
+    ok('packs: install', false, e.message);
+  }
+  const refuses = async (name, files, why) => {
+    try {
+      await P.installPack(await mk(name, files));
+      ok(`packs: ${why}`, false, 'was accepted');
+    } catch (e) {
+      ok(`packs: ${why}`, true, e.message);
+    }
+  };
+  await refuses('nomanifest', { 'templates/pages/a.json': { name: 'A' } }, 'a file without kumipack.json is refused');
+  await refuses(
+    'reserved',
+    { 'kumipack.json': { name: 'x', tab: 'Kumi' }, 'templates/pages/a.json': { name: 'A' } },
+    "a tab named like Kumi's own is refused",
+  );
+  await refuses(
+    'builtin',
+    { 'kumipack.json': { name: 'x' }, 'templates/sites/northlight/template.json': { name: 'Fake' } },
+    'a template that reuses a built-in name is refused',
+  );
+  await refuses('empty', { 'kumipack.json': { name: 'x' } }, 'a pack with nothing to install is refused');
+  ok(
+    'packs: nothing was left half-installed after the refusals',
+    P.userTemplates().sites.length === 0 && P.userTemplates().pages.length === 0,
+  );
+}
+
 // Header and footer: a Section inside them can't be a second banner or footer, and the header opens on its own
 {
   const { renderPage } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')));

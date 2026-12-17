@@ -26,7 +26,7 @@ async function startEditor() {
     const r = await dialog.showOpenDialog(win, {
       title: prompt,
       properties: ['openFile'],
-      filters: [{ name: 'Kumi site', extensions: ['kumisite', 'zip'] }],
+      filters: [{ name: 'Kumi site or template pack', extensions: ['kumisite', 'kumipack', 'zip'] }],
     });
     return r.canceled ? null : r.filePaths[0];
   };

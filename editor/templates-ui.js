@@ -22,11 +22,11 @@ const pic = (t, layout, accent) =>
 
 // data-* the filter bar reads: page type, style tags and the words to search.
 export const filterAttrs = (t, h) =>
-  `data-type="${h(t.type || '')}" data-tags="${h((t.tags || []).join('|'))}" data-text="${h(`${t.name} ${t.description || ''} ${t.type || ''} ${(t.tags || []).join(' ')}`.toLowerCase())}"`;
+  `data-tab="${h(t.tab || '')}" data-type="${h(t.type || '')}" data-tags="${h((t.tags || []).join('|'))}" data-text="${h(`${t.name} ${t.description || ''} ${t.type || ''} ${(t.tags || []).join(' ')}`.toLowerCase())}"`;
 
-const chips = (title, key, values) =>
+const chips = (title, key, values, cls = '') =>
   values.length > 1
-    ? `<div class="tchips" data-key="${key}"><span>${title}</span><button type="button" class="on" data-v="">All</button>${values.map(([v, n]) => `<button type="button" data-v="${v.replace(/"/g, '&quot;')}">${v} <small>${n}</small></button>`).join('')}</div>`
+    ? `<div class="tchips ${cls}" data-key="${key}"><span>${title}</span><button type="button" class="on" data-v="">All</button>${values.map(([v, n]) => `<button type="button" data-v="${v.replace(/"/g, '&quot;')}">${v} <small>${n}</small></button>`).join('')}</div>`
     : '';
 const count = (arr) => {
   const m = new Map();
@@ -38,8 +38,10 @@ const count = (arr) => {
 export function filterBar(list) {
   const types = count(list.map((t) => t.type).filter(Boolean)).sort((a, b) => a[0].localeCompare(b[0]));
   const tags = count(list.flatMap((t) => t.tags || [])).sort((a, b) => a[0].localeCompare(b[0]));
-  if (list.length < 4) return '';
-  return `<div class="tfilter">${list.length > 8 ? '<input type="search" class="tq" placeholder="Search templates" aria-label="Search templates">' : ''}${chips('Page type', 'type', types)}${chips('Style', 'tag', tags)}<div class="tnone" hidden>Nothing matches. Try another chip or clear the search.</div></div>`;
+  // templates installed from a pack can name their own tab; Kumi's own then sit on "Built in"
+  const tabs = count(list.map((t) => t.tab || (list.some((x) => x.tab) ? 'Built in' : '')).filter(Boolean));
+  if (list.length < 4 && tabs.length < 2) return '';
+  return `<div class="tfilter">${chips('', 'tab', tabs, 'ttabs')}${list.length > 8 ? '<input type="search" class="tq" placeholder="Search templates" aria-label="Search templates">' : ''}${chips('Page type', 'type', types)}${chips('Style', 'tag', tags)}<div class="tnone" hidden>Nothing matches. Try another chip or clear the search.</div></div>`;
 }
 
 // Hide the cards that do not match the chips or the search (hiding, so a chosen card stays chosen).
@@ -47,16 +49,17 @@ export function bindFilters(root) {
   for (const bar of root.querySelectorAll('.tfilter:not([data-bound])')) {
     bar.dataset.bound = '1';
     const grid = bar.nextElementSibling;
-    const state = { type: '', tag: '', q: '' };
+    const state = { tab: '', type: '', tag: '', q: '' };
     const apply = () => {
       let shown = 0;
       for (const c of grid.querySelectorAll('.tcard')) {
         if (c.dataset.blank !== undefined) {
-          c.hidden = !!(state.type || state.tag || state.q);
+          c.hidden = !!(state.tab || state.type || state.tag || state.q);
           continue;
         }
         const tags = (c.dataset.tags || '').split('|').filter(Boolean);
         const ok =
+          (!state.tab || (c.dataset.tab || 'Built in') === state.tab) &&
           (!state.type || c.dataset.type === state.type) &&
           (!state.tag || tags.includes(state.tag) || !tags.length) &&
           (!state.q || (c.dataset.text || '').includes(state.q));

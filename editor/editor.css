@@ -7180,3 +7180,19 @@ a.golink:hover {
 .hrow:last-child {
   border-bottom: 0;
 }
+
+.tchips.ttabs {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0;
+  gap: 2px;
+}
+.tchips.ttabs button {
+  border: 0;
+  border-radius: 5px 5px 0 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+}
+.tchips.ttabs button.on {
+  border-bottom-color: var(--accent, #1e87f0);
+  font-weight: 600;
+}

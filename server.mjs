@@ -5,6 +5,7 @@ import http from 'node:http';
 import { pipeline } from 'node:stream';
 import { toTrash } from './lib/trash.mjs';
 import * as history from './lib/history.mjs';
+import * as packs from './lib/packs.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -268,7 +269,7 @@ async function pickFile(prompt = 'Choose a file') {
         '-e',
         'on run argv',
         '-e',
-        'POSIX path of (choose file with prompt (item 1 of argv) of type {"kumisite", "zip"})',
+        'POSIX path of (choose file with prompt (item 1 of argv) of type {"kumisite", "kumipack", "zip"})',
         '-e',
         'end run',
         String(prompt).slice(0, 120),
@@ -499,7 +500,37 @@ const server = http.createServer(async (req, res) => {
         ...x,
         thumb: templateThumb('sections', x.id),
       }));
-      return send(res, 200, { sites, pages, sections });
+      // templates installed from packs (library folder) join the built-in ones; `tabs` are the extra tabs for the chooser
+      const mine = packs.userTemplates();
+      const builtinTab = (t) => ({ ...t, tab: t.tab || '' });
+      const all = {
+        sites: [...sites.map(builtinTab), ...mine.sites],
+        pages: [...pages.map(builtinTab), ...mine.pages],
+        sections: [...sections.map(builtinTab), ...mine.sections],
+      };
+      return send(res, 200, { ...all, tabs: packs.tabsOf(all.sites, all.pages, all.sections) });
+    }
+    if (p === '/api/packs/inspect' && req.method === 'POST') {
+      try {
+        return send(res, 200, await packs.inspectPack((await json(req)).file));
+      } catch (e) {
+        return send(res, 400, { error: e.message });
+      }
+    }
+    if (p === '/api/packs/install' && req.method === 'POST') {
+      try {
+        return send(res, 200, { ok: true, ...(await packs.installPack((await json(req)).file)) });
+      } catch (e) {
+        return send(res, 400, { error: e.message });
+      }
+    }
+    if ((m = p.match(/^\/api\/packs\/(sites|pages|sections)\/([\w-]+)$/)) && req.method === 'DELETE') {
+      try {
+        packs.removeTemplate(m[1], m[2]);
+        return send(res, 200, { ok: true });
+      } catch (e) {
+        return send(res, 400, { error: e.message });
+      }
     }
     if (p === '/api/sites' && req.method === 'GET') return send(res, 200, { ...listSites(), current: SITE });
     if (p === '/api/sites' && req.method === 'POST') {
@@ -809,7 +840,7 @@ const server = http.createServer(async (req, res) => {
       let tpl = null;
       if (template) {
         if (!/^[\w-]+$/.test(template)) return send(res, 400, { error: 'Unknown template.' });
-        tpl = readJson(path.join(ROOT, 'templates/pages', `${template}.json`), null);
+        tpl = packs.pageTemplate(template);
         if (!tpl) return send(res, 400, { error: 'Unknown template.' });
       }
       const s = safeSlug(slug || title);
@@ -1368,6 +1399,8 @@ const server = http.createServer(async (req, res) => {
       return res.end(html);
     }
     if (p === '/vendor/axe.js') return serveFile(res, path.join(ROOT, 'node_modules/axe-core/axe.min.js'));
+    if ((m = p.match(/^\/template-thumbs\/user\/(sites|pages|sections)\/([\w-]+)\.jpg$/)))
+      return serveFile(res, path.join(packs.TEMPLATES_DIR, 'thumbs', m[1], `${m[2]}.jpg`));
     if ((m = p.match(/^\/template-thumbs\/(sites|pages|sections)\/([\w-]+)\.jpg$/)))
       return serveFile(res, path.join(ROOT, 'templates/thumbs', m[1], `${m[2]}.jpg`));
     if (p.startsWith('/editor/')) return serveFile(res, within(path.join(ROOT, 'editor'), p.slice(8)) || '');

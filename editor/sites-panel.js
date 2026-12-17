@@ -40,7 +40,7 @@ export function openSites({ api, h, toast, dirty, forced = false, onSettings = (
       <header><b>Your sites</b><span class="grow"></span>${forced ? '' : '<button class="btn small" data-a="close">✕</button>'}</header>
       <div class="sbody">${
         mode === 'list'
-          ? `<div class="slist">${rows}</div><div class="sfoot"><button class="btn primary" data-a="new">+ New site</button><button class="btn" data-a="existing">Add existing folder</button><button class="btn" data-a="openshared" title="Open a .kumisite file someone (or you) shared">Open shared site…</button></div>
+          ? `<div class="slist">${rows}</div><div class="sfoot"><button class="btn primary" data-a="new">+ New site</button><button class="btn" data-a="existing">Add existing folder</button><button class="btn" data-a="openshared" title="Open a .kumisite file someone (or you) shared">Open shared site…</button><button class="btn" data-a="installpack" title="Add the templates from a .kumipack file to the New site and New page choosers">Install template pack…</button></div>
       <p class="hint">Removing a site only takes it off this list. Your files are never deleted.</p>`
           : form
       }</div></div>`;
@@ -131,6 +131,35 @@ export function openSites({ api, h, toast, dirty, forced = false, onSettings = (
         const r = await api('/api/kumisite/import', { method: 'POST', body: JSON.stringify({ file, folder: dir, name: info.name }) });
         await api(`/api/sites/${r.site.id}/activate`, { method: 'POST' });
         return location.reload();
+      } catch (err) {
+        toast(h(err.message), false);
+      }
+      return;
+    }
+    if (a === 'installpack') {
+      const file = (await api('/api/pick-file', { method: 'POST', body: JSON.stringify({ prompt: 'Choose a .kumipack file' }) })).path;
+      if (!file) return;
+      try {
+        const info = await api('/api/packs/inspect', { method: 'POST', body: JSON.stringify({ file }) });
+        const list = info.templates
+          .map((t) => `• ${t.name} (${t.kind === 'sites' ? 'site' : t.kind === 'pages' ? 'page' : 'section'})`)
+          .join('\n');
+        const who = [
+          info.author && `by ${info.author}`,
+          info.version && `version ${info.version}`,
+          info.license && `license ${info.license}`,
+        ]
+          .filter(Boolean)
+          .join(', ');
+        const notes = info.notes.length ? `\n\nWorth knowing:\n${info.notes.map((n) => `• ${n}`).join('\n')}` : '';
+        if (
+          !confirm(
+            `Install “${info.name}”${who ? ` (${who})` : ''}?\n\n${list}\n\nThey will appear${info.tab ? ` on a “${info.tab}” tab` : ''} when you start a new site or page.${notes}`,
+          )
+        )
+          return;
+        const r = await api('/api/packs/install', { method: 'POST', body: JSON.stringify({ file }) });
+        toast(`Installed ${r.installed} template${r.installed === 1 ? '' : 's'} from “${info.name}”.`, false);
       } catch (err) {
         toast(h(err.message), false);
       }
