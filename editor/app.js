@@ -132,14 +132,17 @@ const accepts = (type, id) => {
 };
 const canContain = (parentType, childType, id) => accepts(parentType, id).includes(childType);
 const isContainer = (type) => accepts(type).length > 0;
-// What an Add button adds, in words: sections at the top, "List Item" / "Accordion Item" inside things made of items, otherwise an element (rows count as elements)
+// What an Add button adds, in words: sections at the top, rows or elements inside a section, an element (or a nested row) inside a column, "Item" inside things made of items
 function addLabel(parentType) {
   if (parentType === 'root') return 'Add Section';
+  if (parentType === 'section') return 'Add Row or Element';
   const kinds = accepts(parentType);
-  if (kinds.length && kinds.every((t) => def(t).item))
-    return `Add ${kinds.length === 1 ? def(kinds[0]).title.replace(/\b[a-z]/g, (c) => c.toUpperCase()) : 'Item'}`;
+  if (kinds.length && kinds.every((t) => def(t).item)) return 'Add Item';
+  if (parentType === 'column') return 'Add Element or Nested Row';
   return 'Add Element';
 }
+// The same, for a bubble too narrow for the long wording
+const addLabelShort = (parentType) => (addLabel(parentType).includes(' or ') ? 'Add Element' : addLabel(parentType));
 
 function makeNode(type, props = {}) {
   const d = def(type);
@@ -349,7 +352,7 @@ const tone = (n) => {
 };
 
 const leftTabs = () =>
-  `<div class="ltabs"><button data-ltab="layout" class="${S.left === 'layout' ? 'on' : ''}">Layout</button><button data-ltab="style" class="${S.left === 'style' ? 'on' : ''}">Style${S.styleDraft ? ' •' : ''}</button></div>`;
+  `<div class="lhead"><div class="ltabs"><button data-ltab="layout" class="${S.left === 'layout' ? 'on' : ''}">Layout</button><button data-ltab="style" class="${S.left === 'style' ? 'on' : ''}">Style${S.styleDraft ? ' •' : ''}</button></div><button type="button" class="btn small" id="libBtn" title="Library: saved pages, sections and presets">Library</button></div>`;
 function renderStyle() {
   const el = $('#tree');
   const keep = el.scrollTop;
@@ -382,12 +385,12 @@ function renderTree() {
     !accepts(parentType).length
       ? ''
       : empty
-        ? `<div class="gap empty" data-gap="${parentId || ''}" data-index="${index}"><button type="button"><i>+</i><span>Empty: click to ${addLabel(parentType).toLowerCase()}</span></button></div>`
-        : `<div class="gap" data-gap="${parentId || ''}" data-index="${index}"><button tabindex="-1" aria-label="${addLabel(parentType)}" title="${addLabel(parentType)}"><i>+</i><span>${addLabel(parentType)}</span></button></div>`;
+        ? `<div class="gap empty" data-gap="${parentId || ''}" data-index="${index}"><button type="button"><i>+</i><span>Empty: click to ${(parentType === 'column' ? addLabelShort(parentType) : addLabel(parentType)).toLowerCase()}</span></button></div>`
+        : `<div class="gap${parentType === 'root' && index === 0 ? ' top' : ''}" data-gap="${parentId || ''}" data-index="${index}"><button tabindex="-1" aria-label="${addLabel(parentType)}"><i>+</i><span class="long">${addLabel(parentType)}</span><span class="short">${addLabelShort(parentType)}</span></button></div>`;
   // A row with a single column is just a wrapper: hide it and show the column's elements directly.
   // Small header above every row: its layout, a way to pick the row (settings), change the layout, or delete it.
   const rowBar = (n, kids) =>
-    `<div class="rowbar ${S.sel === n.id ? 'sel' : ''}" data-rowbar="${n.id}"><button type="button" class="rb-main" data-rowsel="${n.id}" title="Select this row (its settings open on the right)">${layoutBars(kids.map((c) => c.props?.width_medium || '1-1'))}<span>Row · ${h(layoutName(kids))}</span></button><button type="button" class="rb-btn" data-relayout="${n.id}" title="Change the columns of this row">Layout</button><button type="button" class="rb-btn rb-del" data-rowdel="${n.id}" title="Delete this row" aria-label="Delete this row">✕</button></div>`;
+    `<div class="rowbar ${S.sel === n.id ? 'sel' : ''}" data-rowbar="${n.id}"><button type="button" class="rb-main" data-rowsel="${n.id}"><span><b>Row</b> · ${h(layoutName(kids))}</span></button><button type="button" class="rb-btn" data-relayout="${n.id}" title="Change the columns of this row">Layout</button><button type="button" class="rb-btn rb-del" data-rowdel="${n.id}" title="Delete this row" aria-label="Delete this row">✕</button></div>`;
   // Children that are items of this element (buttons in a Button, items in an accordion...) live in the right-hand panel, not in the tree, so they don't earn a disclosure triangle.
   const shown = (kids) => kids.length > 0;
   // A column with no settings of its own is just a wrapper: it is hidden and the row holds the elements directly.
@@ -397,7 +400,7 @@ function renderTree() {
     Object.entries(c.props || {}).every(([k, v]) => v === '' || v == null || v === false || (k.startsWith('width') && v === '1-1'));
   const flat = (n) => n.type === 'row' && (n.children || []).length === 1 && plainCol(n.children[0]);
   const walk = (list, depth, parentType, parentId) => {
-    if (parentType === 'root') rows.push(gap(null, 0, 'root'));
+    if (parentType === 'root') rows.push(gap(null, 0, 'root', !list.length));
     list.forEach((n, i) => {
       const d = def(n.type);
       const kids = n.children || [];
@@ -463,7 +466,7 @@ function renderTree() {
       const hid = !!n.props?.hidden;
       const boxed = n.type !== 'section' && open && (kids.length || d.item) && isContainer(n.type);
       if (boxed) rows.push(`<div class="cbox ${S.sel === n.id ? 'sel' : ''}">`);
-      rows.push(`<div class="trow ${kind} ${d.item ? 'item' : ''} ${S.sel === n.id ? 'sel' : ''} ${S.multi.has(n.id) ? 'multi' : ''} ${hid ? 'hid' : ''}" data-id="${n.id}" title="${h(label)}" draggable="true">
+      rows.push(`<div class="trow ${kind} ${d.item ? 'item' : ''} ${S.sel === n.id ? 'sel' : ''} ${S.multi.has(n.id) ? 'multi' : ''} ${hid ? 'hid' : ''}" data-id="${n.id}" ${kind === 'sec' ? '' : `title="${h(label)}"`} draggable="true">
         <span class="tw" data-act="toggle">${kind === 'sec' ? '' : shown(kids) || (d.item && isContainer(n.type)) ? (open ? '▾' : '▸') : ''}</span>
         <span class="ti ${kind === 'sec' ? 'grip' : 'tg-' + (d.item ? 'purple' : tone(n))}" ${kind === 'sec' ? 'title="Drag to move this section"' : d.item && isContainer(n.type) ? 'title="This item\'s content is elements"' : ''}>${kind === 'sec' ? GRIP_SVG : d.item && isContainer(n.type) ? '⊞' : icon(n.type)}</span>
         <span class="tb"><b class="tt">${h(label)}</b>${meta ? `<span class="tm">${h(meta)}</span>` : ''}</span>
@@ -489,8 +492,11 @@ function renderTree() {
   };
   walk(root(), 0, 'root', null);
   el.classList.toggle('noprev', localStorage.getItem('pb-treeprev') === '0');
-  el.innerHTML = `${leftTabs()}<div class="treebar">${title && title !== 'Layout' ? `<span class="grow tbtitle">${title}</span>` : '<span class="grow"></span>'}<button class="ibtn ${following() ? 'on' : ''}" id="linkBtn" title="${following() ? 'Links are active: clicking a link takes you to it. Click to turn off.' : 'Links are off: clicking a link only selects it. Click to turn on.'}" aria-label="Follow links" aria-pressed="${following()}"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5a2.5 2.5 0 003.5 0l2.5-2.5a2.5 2.5 0 00-3.5-3.5l-.8.8M9.5 6.5a2.5 2.5 0 00-3.5 0L3.5 9a2.5 2.5 0 003.5 3.5l.8-.8"/>${following() ? '' : '<path d="M2 14L14 2" stroke-width="1.6"/>'}</svg></button><button class="ibtn" id="prevBtn" title="Show or hide the text preview on each card" aria-label="Show or hide the text preview"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h10M3 8h10M3 12h6"/></svg></button><button class="ibtn" id="libBtn" title="Library: saved pages, sections and presets" aria-label="Library"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/></svg></button><button class="btn small primary" id="addRoot">+ Section</button></div>
-    ${rows.join('') || '<div class="empty">Nothing here yet. Add a section to start.</div>'}`;
+  const live = following();
+  const showText = localStorage.getItem('pb-treeprev') !== '0';
+  el.innerHTML = `${leftTabs()}${title && title !== 'Layout' ? `<div class="treebar"><span class="grow tbtitle">${title}</span></div>` : ''}
+    ${rows.join('') || '<div class="empty">Nothing here yet. Add a section to start.</div>'}
+    <div class="treefoot"><button type="button" class="btn small ${live ? 'on' : ''}" id="linkBtn" aria-pressed="${live}" title="${live ? 'Links are active: clicking a link takes you to it.' : 'Links are off: clicking a link only selects it.'}">${live ? 'Disable Live Links' : 'Make Links Live'}</button><button type="button" class="btn small" id="prevBtn" title="Show or hide the text preview on each card">${showText ? 'Hide Text on Elements' : 'Show Text on Elements'}</button></div>`;
 }
 
 function nodeActions(e) {
@@ -703,7 +709,7 @@ async function pickSaved(saved) {
 }
 
 const LAYOUTS = [
-  ['Whole', ['1-1']],
+  ['Full', ['1-1']],
   ['Halves', ['1-2', '1-2']],
   ['Thirds', ['1-3', '1-3', '1-3']],
   ['Quarters', ['1-4', '1-4', '1-4', '1-4']],
@@ -728,7 +734,7 @@ const LAYOUTS = [
   ['Sixths 1-5', ['1-6', '5-6']],
   ['Sixths 5-1', ['5-6', '1-6']],
 ];
-const COMMON_LAYOUTS = [0, 1, 2, 3, 6, 7, 10, 12]; // Whole, Halves, Thirds, Quarters, 2/3+1/3, 1/3+2/3, 1/2+1/4+1/4, 1/4+1/2+1/4
+const COMMON_LAYOUTS = [0, 1, 2, 3, 6, 7, 10, 12]; // Full, Halves, Thirds, Quarters, 2/3+1/3, 1/3+2/3, 1/2+1/4+1/4, 1/4+1/2+1/4
 const layoutBars = (ws) =>
   `<div class="bars">${ws
     .map((w) => {
@@ -738,7 +744,7 @@ const layoutBars = (ws) =>
     .join('')}</div>`;
 const layoutName = (cols) => {
   const ws = cols.map((c) => c.props?.width_medium || '1-1').join(',');
-  return (LAYOUTS.find(([, w]) => w.join(',') === ws) || [cols.length === 1 ? 'Whole' : 'Custom'])[0];
+  return (LAYOUTS.find(([, w]) => w.join(',') === ws) || [cols.length === 1 ? 'Full' : 'Custom'])[0];
 };
 const BACK = Symbol('back');
 // With back: true the window offers "Back" to the add window, and answers BACK for it
@@ -1430,19 +1436,20 @@ function groupFields(entries) {
   const RANK = { Identity: 1, Attributes: 2, 'Custom CSS': 3, Behavior: 7, Layout: 8, Position: 9, 'More link options': 11 };
   return [...groups.values()].sort((a, b) => (RANK[a.name] || 0) - (RANK[b.name] || 0));
 }
-function sectionsHtml(node, entries, tab) {
+function sectionsHtml(node, entries) {
   const groups = groupFields(entries);
+  // Every group is a card with its title on top; none of them collapse
   if (groups.length < 2 && !entries.some(([, f]) => f.keepHeader))
-    return groups.map((g) => g.items.map(([k, f]) => fieldHtml(node, k, f)).join('')).join('');
+    return groups.length
+      ? `<div class="sec"><div class="secbody">${groups.map((g) => g.items.map(([k, f]) => fieldHtml(node, k, f)).join('')).join('')}</div></div>`
+      : '';
   return groups
     .map((g) => {
-      const key = `${node.type}:${tab}:${g.name}`;
-      const open = S.sec.has(key) ? S.sec.get(key) : !g.rare;
       const changed = g.items.some(([k, f]) => {
         const v = node.props?.[k];
         return v !== undefined && v !== '' && v !== false && JSON.stringify(v) !== JSON.stringify(f.default ?? '');
       });
-      return `<details class="sec" data-sec="${h(key)}" ${open ? 'open' : ''}><summary>${h(g.name)}${changed ? '<span class="dot" title="Changed from the default"></span>' : ''}</summary><div class="secbody">${g.items.map(([k, f]) => fieldHtml(node, k, g.items.length === 1 && f.label === g.name ? { ...f, label: '' } : f)).join('')}</div></details>`;
+      return `<div class="sec"><div class="sectitle">${h(g.name)}${changed ? '<span class="dot" title="Changed from the default"></span>' : ''}</div><div class="secbody">${g.items.map(([k, f]) => fieldHtml(node, k, g.items.length === 1 && f.label === g.name ? { ...f, label: '' } : f)).join('')}</div></div>`;
     })
     .join('');
 }
@@ -1755,7 +1762,7 @@ function renderPanel() {
   // A row nested in a column fills that column, so it has no container width or alignment of its own
   const nestedRow = node.type === 'row' && find(node.id)?.parent?.type === 'column';
   const entries = Object.entries(d.fields).filter(([k, f]) => visible(node, f) && !(nestedRow && (k === 'width' || k === 'block_align')));
-  const tabs = [...new Set(entries.map(([, f]) => f.tab || 'content'))];
+  const tabs = [...new Set(entries.map(([, f]) => f.tab || 'content'))].sort((a, b) => (a === 'advanced') - (b === 'advanced')); // Advanced is always last
   if (!tabs.includes(S.tab)) S.tab = tabs[0] || 'content';
   const par = d.item && info.parent;
   el.innerHTML = `<div class="pane-crumb"><button type="button" id="toPage" title="Deselect and show the ${S.kind === 'page' ? 'page settings' : S.kind} (Esc)">‹ ${S.kind === 'page' ? 'Page' : S.kind === 'block' ? 'Block' : S.kind === 'header' ? 'Header' : 'Footer'} settings</button></div><div class="pane-head">${par ? `<button class="btn small" id="backParent" title="Back to ${h(def(par.type).title)}">← ${h(def(par.type).title)}</button>` : ''}${
@@ -1764,11 +1771,10 @@ function renderPanel() {
       : `<span class="grow namebox"><input class="elname" data-k="name" value="${h(node.props?.name || '')}" placeholder="${h(d.title)}" aria-label="Element name" title="Name this element (shown in the layout tree)">${node.props?.name ? `<small>${h(d.title)}</small>` : ''}</span>`
   }<button class="eye big ${node.props?.hidden ? 'on' : ''}" data-hide title="${node.props?.hidden ? 'Hidden: click to show' : 'Hide'}">◉</button><button class="btn small" id="presetBtn" title="Save this and everything inside it as a preset">☆ Preset</button></div>
     ${tabs.length > 1 ? tabsHtml(tabs, S.tab, 'data-tab') : ''}
-    <div class="fields">${node.type === 'row' && S.tab === 'settings' ? `<div class="layoutbox">${layoutBars((node.children || []).map((c) => c.props?.width_medium || '1-1'))}<small>${layoutName(node.children || [])}</small><button class="btn small" id="changeLayout">Change layout</button></div>` : ''}${
+    <div class="fields">${node.type === 'row' && S.tab === 'settings' ? `<div class="layoutbox">${layoutBars((node.children || []).map((c) => c.props?.width_medium || '1-1'))}<small>${layoutName(node.children || [])}</small><button class="btn small" id="changeLayout">CHANGE</button></div>` : ''}${
       sectionsHtml(
         node,
         entries.filter(([, f]) => (f.tab || 'content') === S.tab),
-        S.tab,
       ) || '<div class="hint">No settings.</div>'
     }
     ${d.accepts?.some((t) => def(t).item) && !(node.type === 'breadcrumb' && effective(node, 'auto')) ? itemsHtml(node, d) : ''}
@@ -1801,7 +1807,7 @@ function styleLinksHtml(node) {
   if (!list.length) return '';
   const byGroup = new Map();
   for (const x of list) (byGroup.get(x.group) || byGroup.set(x.group, []).get(x.group)).push(x);
-  return `<details class="sec stylelinks" data-sec="${h(`${node.type}:stylelinks`)}" ${S.sec.get(`${node.type}:stylelinks`) ? 'open' : ''}><summary>Set in the Style tab</summary><div class="secbody"><p class="hint">These settings change how this element looks, site-wide. Click one to go to it.${light ? ' This element sits on a <b>light-text</b> background, so it uses the “inverse” (light) colors.' : ''}</p>${[...byGroup].map(([g, xs]) => `<div class="slgroup"><b>${h(g.replace(/ \(.*/, ''))}</b>${xs.map((x) => `<a href="#" data-gostyle="${h(x.name)}">${h(x.label)}</a>`).join('')}</div>`).join('')}</div></details>`;
+  return `<div class="sec stylelinks"><div class="sectitle">Set in the Style tab</div><div class="secbody"><p class="hint">These settings change how this element looks, site-wide. Click one to go to it.${light ? ' This element sits on a <b>light-text</b> background, so it uses the “inverse” (light) colors.' : ''}</p>${[...byGroup].map(([g, xs]) => `<div class="slgroup"><b>${h(g.replace(/ \(.*/, ''))}</b>${xs.map((x) => `<a href="#" data-gostyle="${h(x.name)}">${h(x.label)}</a>`).join('')}</div>`).join('')}</div></div>`;
 }
 // Is this element on a section that shows light text (so it uses the "inverse" colors)?
 function lightAround(node) {
