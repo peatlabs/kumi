@@ -264,8 +264,7 @@ textarea.mono {
   gap: 2px;
   flex: none;
 }
-.trow:hover .acts,
-.trow.sel .acts {
+.trow:hover .acts {
   display: flex;
 }
 .trow .acts button {
@@ -7095,4 +7094,18 @@ a.golink:hover {
   .colcell .gap:not(.empty) button .short {
     display: none;
   }
+}
+
+/* ---- Element hover buttons live inside the card, top right: no border, half-transparent white, rounded bottom-left ---- */
+.trow:not(.sec) .acts,
+.cbox > .trow:not(.sec) .acts {
+  top: 0;
+  right: 0;
+  height: auto;
+  padding: 3px 4px 3px 6px;
+  border: 0;
+  border-radius: 0 3px 0 8px;
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: none;
+  cursor: default;
 }

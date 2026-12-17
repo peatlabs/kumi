@@ -429,9 +429,7 @@ function renderTree() {
         );
         kids.forEach((col) => {
           const wm = String(col.props?.width_medium || '').replace('-', '/');
-          rows.push(
-            `<div class="colcell ${S.sel === col.id ? 'sel' : ''}" data-colid="${col.id}" title="${h(col.props?.name || 'Column')}">`,
-          );
+          rows.push(`<div class="colcell ${S.sel === col.id ? 'sel' : ''}" data-colid="${col.id}">`);
           rows.push(
             `<div class="colh"><span class="cn">${h(col.props?.name || `Column ${kids.indexOf(col) + 1}`)}</span>${wm ? `<span class="cw">${h(wm)}</span>` : ''}</div>`,
           );
@@ -466,7 +464,7 @@ function renderTree() {
       const hid = !!n.props?.hidden;
       const boxed = n.type !== 'section' && open && (kids.length || d.item) && isContainer(n.type);
       if (boxed) rows.push(`<div class="cbox ${S.sel === n.id ? 'sel' : ''}">`);
-      rows.push(`<div class="trow ${kind} ${d.item ? 'item' : ''} ${S.sel === n.id ? 'sel' : ''} ${S.multi.has(n.id) ? 'multi' : ''} ${hid ? 'hid' : ''}" data-id="${n.id}" ${kind === 'sec' ? '' : `title="${h(label)}"`} draggable="true">
+      rows.push(`<div class="trow ${kind} ${d.item ? 'item' : ''} ${S.sel === n.id ? 'sel' : ''} ${S.multi.has(n.id) ? 'multi' : ''} ${hid ? 'hid' : ''}" data-id="${n.id}" draggable="true">
         <span class="tw" data-act="toggle">${kind === 'sec' ? '' : shown(kids) || (d.item && isContainer(n.type)) ? (open ? '▾' : '▸') : ''}</span>
         <span class="ti ${kind === 'sec' ? 'grip' : 'tg-' + (d.item ? 'purple' : tone(n))}" ${kind === 'sec' ? 'title="Drag to move this section"' : d.item && isContainer(n.type) ? 'title="This item\'s content is elements"' : ''}>${kind === 'sec' ? GRIP_SVG : d.item && isContainer(n.type) ? '⊞' : icon(n.type)}</span>
         <span class="tb"><b class="tt">${h(label)}</b>${meta ? `<span class="tm">${h(meta)}</span>` : ''}</span>
