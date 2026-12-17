@@ -6,6 +6,8 @@ import { pipeline } from 'node:stream';
 import { toTrash } from './lib/trash.mjs';
 import * as history from './lib/history.mjs';
 import * as packs from './lib/packs.mjs';
+import { esc } from './lib/h.mjs';
+import { LOOKS, PLAIN, looksFor, sampleHtml } from './editor/looks.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -685,6 +687,27 @@ const server = http.createServer(async (req, res) => {
       PREVIEWS.set(id, html);
       while (PREVIEWS.size > 12) PREVIEWS.delete(PREVIEWS.keys().next().value);
       return send(res, 200, { url: `${root}__preview/${id}` });
+    }
+    if (p === '/api/looks/preview' && req.method === 'POST') {
+      // every navigation style and Look for one kind of element, drawn with the site's own styles, for the Look picker
+      const { group, style, look } = await json(req);
+      const g = group === 'menu' ? 'menu' : 'switcher';
+      const site = loadSite();
+      const root = `http://${PREVIEW_HOST}:${PORT}/`;
+      const css = ['css/theme.css', ...listDir('css', /\.css$/i).map((f) => `css/${f}`)];
+      const card = (base, id, name, note) =>
+        `<div class="kk${(look || '') === id && style === base ? ' on' : ''}" role="button" tabindex="0" data-style="${base}" data-look="${id}"><div class="kh"><b>${esc(name)}</b>${note ? `<small>${esc(note)}</small>` : ''}</div><div class="ks">${sampleHtml(base, id)}</div></div>`;
+      const plain = PLAIN[g].map(([base, name]) => card(base, '', name, '')).join('');
+      const looks = looksFor(g)
+        .map((l) => card(l.base, l.id, l.name, l.note))
+        .join('');
+      const chrome = `html,body{margin:0}body{padding:16px}a{pointer-events:none}h3.kt{margin:18px 0 8px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;opacity:.65}h3.kt:first-child{margin-top:0}.kg{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}.kk{box-sizing:border-box;padding:12px 14px 14px;border:2px solid rgba(128,128,128,.28);border-radius:8px;cursor:pointer;background:rgba(128,128,128,.05)}.kk:hover{border-color:rgba(128,128,128,.6)}.kk:focus-visible{outline:3px solid #1e87f0;outline-offset:2px}.kk.on{border-color:#1e87f0;box-shadow:0 0 0 1px #1e87f0}.kh{margin-bottom:10px;font:13px/1.3 system-ui,sans-serif}.kh small{display:block;margin-top:2px;opacity:.7;font-size:11px}.ks{pointer-events:none;overflow:hidden}.ks .uk-subnav,.ks .uk-tab{flex-wrap:nowrap}`;
+      const script = `<script>document.addEventListener('click',function(e){var c=e.target.closest('[data-look]');if(c){e.preventDefault();parent.postMessage({kumiLook:{style:c.dataset.style,look:c.dataset.look}},'*')}});document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-look]')){e.preventDefault();e.target.click()}});</script>`;
+      const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><base href="${root}">${css.map((c) => `<link rel="stylesheet" href="${c}">`).join('')}<style>${chrome}</style></head><body${site.settings.mode === 'dark' ? ' class="uk-light"' : ''}><h3 class="kt">Plain styles</h3><div class="kg">${plain}</div>${looks ? `<h3 class="kt">Looks (follow your site’s colors and corners)</h3><div class="kg">${looks}</div>` : ''}<script src="js/uikit.min.js"></script>${script}</body></html>`;
+      const id = crypto.randomBytes(8).toString('hex');
+      PREVIEWS.set(id, html);
+      while (PREVIEWS.size > 12) PREVIEWS.delete(PREVIEWS.keys().next().value);
+      return send(res, 200, { url: `${root}__preview/${id}`, count: LOOKS.length });
     }
     if (p === '/api/library' && req.method === 'GET') return send(res, 200, library);
     if (p === '/api/library/reload' && req.method === 'POST')

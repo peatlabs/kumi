@@ -7196,3 +7196,24 @@ a.golink:hover {
   border-bottom-color: var(--accent, #1e87f0);
   font-weight: 600;
 }
+
+.lookframe {
+  width: 100%;
+  height: 62vh;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+}
+.lookbtn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lookbtn small {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: #e8f1fd;
+  color: #1a5fb4;
+  font-size: 11px;
+}

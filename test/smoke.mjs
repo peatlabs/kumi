@@ -1600,6 +1600,72 @@ fs.rmSync(tmp, { recursive: true, force: true });
   );
 }
 
+// Looks: navigation designs that follow the site's settings, stored by name only
+{
+  const L = await import(pathToFileURL(path.join(ROOT, 'editor/looks.js')));
+  const { renderPage, setSite } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')));
+  const { compileTheme } = await import(pathToFileURL(path.join(ROOT, 'lib/styles.mjs')));
+  ok(
+    'looks: a Look class is only used when it exists and fits the style',
+    L.lookClass('pill-soft', 'subnav-pill') === 'kl-pill-soft' &&
+      L.lookClass('pill-soft', 'tab') === '' &&
+      L.lookClass('gone', 'tab') === '',
+  );
+  ok(
+    'looks: the class goes on the first list',
+    L.withLook('<nav><ul class="uk-subnav uk-subnav-pill"><li>x</li></ul></nav>', 'pill-soft', 'subnav-pill').includes(
+      'uk-subnav-pill kl-pill-soft"',
+    ),
+  );
+  ok('looks: a missing Look leaves the markup alone', L.withLook('<ul class="uk-tab"></ul>', 'gone', 'tab') === '<ul class="uk-tab"></ul>');
+  ok(
+    'looks: every Look names a style the picker knows',
+    L.LOOKS.every((l) => [...L.PLAIN.switcher, ...L.PLAIN.menu].some(([b]) => b === l.base) && /^[a-z0-9-]+$/.test(l.id)),
+  );
+  const site = path.join(tmp, 'site-looks');
+  fs.cpSync(path.join(tpl, 'northlight'), site, { recursive: true });
+  const pj = path.join(site, 'pages', 'index.json');
+  const d = JSON.parse(fs.readFileSync(pj, 'utf8'));
+  d.layout[0].children[0].children[0].children = [
+    {
+      id: 'w1',
+      type: 'switcher',
+      props: { style: 'subnav-pill', look: 'pill-soft' },
+      children: [{ id: 'w1a', type: 'switcher_item', props: { title: 'A' }, children: [] }],
+    },
+    {
+      id: 'w2',
+      type: 'switcher',
+      props: { style: 'tab', look: 'pill-soft' },
+      children: [{ id: 'w2a', type: 'switcher_item', props: { title: 'B' }, children: [] }],
+    },
+    { id: 'm1', type: 'menu', props: { menu: 'main', style: 'subnav-pill', look: 'pill-outline' } },
+  ];
+  fs.writeFileSync(pj, JSON.stringify(d));
+  try {
+    setSite(site, path.join(tmp, 'looks-out'));
+    const siteObj = (await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')))).loadSite();
+    const html = renderPage(
+      siteObj,
+      siteObj.pages.find((p) => p.slug === 'index'),
+      {},
+    ).html;
+    ok(
+      'looks: a switcher and a menu carry their Look class',
+      /uk-subnav-pill[^"]*kl-pill-soft/.test(html) && /uk-subnav-pill[^"]*kl-pill-outline/.test(html),
+    );
+    ok('looks: a Look that does not fit the style is ignored', !/uk-tab[^"]*kl-pill-soft/.test(html));
+    const css = await compileTheme(siteObj.settings);
+    ok(
+      'looks: the theme CSS holds each Look, for light and dark areas',
+      /\.kl-pill-soft\.kl-pill-soft > \* > a/.test(css) && /\.uk-light \.kl-pill-soft\.kl-pill-soft/.test(css),
+    );
+    ok("looks: a plain pill follows the site's corner setting", /\.uk-subnav-pill > \* > :first-child\s*\{\s*border-radius:/.test(css));
+  } catch (e) {
+    ok('looks: render', false, e.message);
+  }
+}
+
 // Header and footer: a Section inside them can't be a second banner or footer, and the header opens on its own
 {
   const { renderPage } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')));

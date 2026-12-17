@@ -38,6 +38,7 @@ import { askText } from '/editor/ask.js';
 import { cropImage } from '/editor/crop.js';
 import { openAbout } from '/editor/about-panel.js';
 import { bindFilters, cardsHtml, filterAttrs, filterBar, savedCardsHtml, wire } from '/editor/templates-ui.js';
+import { lookById, lookClass } from '/editor/looks.js';
 import { styleHtml, settingsFor, paintWells, markRef, parseColor } from '/editor/style-panel.js';
 const $ = (s, el = document) => el.querySelector(s);
 const h = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -1316,6 +1317,7 @@ function postSelect(scroll) {
 
 const effective = (node, k) => (k in (node.props || {}) ? node.props[k] : (def(node.type).defaults?.[k] ?? ''));
 function visible(node, f) {
+  if (f.hidden) return false; // stored but not shown (such as a Look, which has its own picker)
   if (f.hasCredit && !S.media.find((m) => m.path === effective(node, 'src'))?.credit) return false;
   if (f.srcExt && !new RegExp(`\\.${f.srcExt}$`, 'i').test(String(effective(node, 'src') || ''))) return false;
   if (!f.showIf) return true;
@@ -1348,6 +1350,45 @@ async function pictureSize(src) {
     return null;
   }
 }
+// The navigation style picker: every plain style and Look for this element, drawn with the site's own colors and corners.
+async function openLookPicker(node) {
+  let url;
+  try {
+    ({ url } = await api('/api/looks/preview', {
+      method: 'POST',
+      body: JSON.stringify({ group: node.type, style: effective(node, 'style'), look: effective(node, 'look') }),
+    }));
+  } catch (e) {
+    return toast(e.message, true);
+  }
+  const m = modal(
+    'Navigation style',
+    `<iframe class="lookframe" title="Navigation styles" sandbox="allow-scripts allow-same-origin" src="${h(url)}"></iframe>`,
+    {
+      wide: true,
+      buttons: [['Cancel', 'close']],
+    },
+  );
+  const frame = m.querySelector('iframe');
+  const on = (e) => {
+    if (m.hidden || e.source !== frame.contentWindow || !e.data?.kumiLook) {
+      if (m.hidden) removeEventListener('message', on);
+      return;
+    }
+    removeEventListener('message', on);
+    const { style, look } = e.data.kumiLook;
+    closeModal();
+    change(() => {
+      node.props ||= {};
+      node.props.style = style;
+      if (look) node.props.look = look;
+      else delete node.props.look;
+    });
+    renderPanel();
+  };
+  addEventListener('message', on);
+}
+
 // A new picture makes the old Width/Height (the shape of the old picture) and the old crop wrong: they would trim the new one.
 // Keep the width, give it the new picture's own height, and drop the crop.
 async function fitSizeToPicture(node) {
@@ -1447,6 +1488,14 @@ function fieldHtmlInner(node, k, f) {
       ? `<div class="field"><div class="row2"><button type="button" class="btn small" data-matchpic title="Set the Height that matches the picture's own proportions, keeping the Width">Match picture</button>${p.width || p.height ? '<button type="button" class="btn small" data-clearsize title="Empty both boxes so the picture keeps its own size and proportions">Clear size</button>' : ''}</div></div>`
       : '';
     return fieldHtml(node, k, { ...f, _plain: true }) + tools;
+  }
+  if ((node.type === 'switcher' || node.type === 'menu') && k === 'style') {
+    // the navigation style is chosen in a picture picker (plain styles and Looks), not a drop-down
+    const cur = effective(node, 'style'),
+      lk = effective(node, 'look');
+    const l = lk && lookClass(lk, cur) ? lookById(lk) : null;
+    const name = l ? l.name : f.options.find(([, v]) => v === cur)?.[0] || cur;
+    return `<div class="field"><label class="lbl"><span>${h(f.label)}</span></label><div class="lookbtn"><span class="grow"><b>${h(name)}</b>${l ? '<small>Look</small>' : ''}</span><button type="button" class="btn small" data-chooselook>Change…</button></div></div>`;
   }
   if (node.type === 'text' && k === 'format') return ''; // chosen with the Visual / HTML / Markdown tabs of the editor
   const v = effective(node, k);
@@ -2176,6 +2225,11 @@ function setupPanel() {
     if (e.target.id === 'blkDelete') return deleteBlockFlow();
     if (e.target.id === 'changeLayout') return changeLayout(S.sel);
     if (e.target.id === 'presetBtn') return savePreset(find(S.sel).node);
+    if (e.target.closest('[data-chooselook]')) {
+      const node = find(S.sel)?.node;
+      if (node) openLookPicker(node);
+      return;
+    }
     if (e.target.closest('[data-clearsize]')) {
       const node = find(S.sel).node;
       change(() => {
