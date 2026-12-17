@@ -2323,7 +2323,7 @@ function modal(title, bodyHtml, { wide = false, buttons = [['Close', 'close']] }
   m.hidden = false;
   m.innerHTML = `<div class="dlg ${wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-label="${h(title)}"><header><span class="grow">${h(title)}</span><button class="btn small" data-close aria-label="Close">✕</button></header><div class="body">${bodyHtml}</div>${buttons.length ? `<footer>${buttons.map(([l, a, cls]) => `<button class="btn ${cls || ''}" data-a="${a}">${h(l)}</button>`).join('')}</footer>` : ''}</div>`;
   m.onclick = (e) => {
-    if (e.target === m || e.target.closest('[data-close]')) closeModal();
+    if (e.target === m || e.target.closest('[data-close], [data-a="close"]')) closeModal();
   };
   return m;
 }
