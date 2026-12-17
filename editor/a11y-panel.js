@@ -1,6 +1,7 @@
 // Accessibility scan: renders every page the way the editor shows it, runs axe-core on each in a hidden frame,
 // and lists the problems grouped by page, each with a button that jumps to the element in the layout.
 import { parseColor } from '/editor/style-panel.js';
+import { plainFor } from '/editor/a11y-plain.js';
 // contrast helpers: find the closest color to the text color that passes against its background
 const lin = (c) => {
   c /= 255;
@@ -131,7 +132,7 @@ export async function openA11y({ api, h, getState, goto, headless = false, onPro
                   (r) => `<div class="a11y-it ${r.impact} ${ignored.has(r.sig) ? 'ign' : ''}">
           <div class="a11y-hd"><span class="a11y-badge ${r.impact}">${WHAT[r.impact]}</span><b>${h(r.help)}</b>${r.count > 1 ? `<span class="a11y-ct">${r.count} elements</span>` : ''}</div>
           <div class="a11y-where">${h(r.where)}</div>
-          ${r.contrast ? contrastHtml(r.contrast) : ''}<details><summary>What to do</summary><div class="a11y-fix">${h(r.fix)}<br><a href="${h(r.url)}" target="_blank" rel="noopener">More about this rule ↗</a></div><pre>${h(r.snippet)}</pre></details>
+          ${r.contrast ? contrastHtml(r.contrast) : ''}${plainFor(r.rule) ? `<div class="a11y-fix">${h(plainFor(r.rule).what)}<br><b>What to do:</b> ${h(plainFor(r.rule).fix)}</div>` : ''}<details><summary>Technical details</summary><div class="a11y-fix">${h(r.fix)}<br><a href="${h(r.url)}" target="_blank" rel="noopener">More about this rule ↗</a></div><pre>${h(r.snippet)}</pre></details>
           <div class="a11y-act">${r.id || r.shared ? `<button class="btn small" data-a="show" data-i="${r.i}">Show in layout</button>` : ''}${ignored.has(r.sig) ? `<button class="btn small" data-a="unign" data-i="${r.i}">Stop ignoring</button>` : `<button class="btn small" data-a="ign" data-i="${r.i}" title="Hide this one. It is remembered for this site.">Ignore</button>`}</div></div>`,
                 )
                 .join('')}`,

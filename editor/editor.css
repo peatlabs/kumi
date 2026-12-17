@@ -7151,3 +7151,13 @@ a.golink:hover {
 .gap[data-gap='']:not(.empty) button {
   left: 4px;
 }
+
+.stylesearch {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 8px;
+}
+.stylepane details.sg[hidden],
+.stylepane .srow2[hidden] {
+  display: none;
+}

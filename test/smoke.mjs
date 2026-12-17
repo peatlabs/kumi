@@ -1451,6 +1451,38 @@ fs.rmSync(tmp, { recursive: true, force: true });
   if (st) fs.rmSync(st.dist, { recursive: true, force: true });
 }
 
+// Header and footer: a Section inside them can't be a second banner or footer, and the header opens on its own
+{
+  const { renderPage } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')));
+  const site = {
+    settings: {},
+    pages: [],
+    blocks: {},
+    header: { layout: [{ id: 's1', type: 'section', props: { html_element: 'header' }, children: [] }] },
+    footer: { layout: [{ id: 's2', type: 'section', props: { html_element: 'footer' }, children: [] }] },
+  };
+  try {
+    const live = renderPage(site, { title: 'Home', slug: 'index', layout: [] }, {}).html;
+    ok(
+      'header: a Section set to "header" inside the site header is built as a plain div',
+      (live.match(/<header\b/g) || []).length === 1 && (live.match(/<footer\b/g) || []).length === 1,
+      live.match(/<(header|footer)\b/g)?.join(),
+    );
+    const inHeader = renderPage(site, { title: 'Header', slug: '__header', layout: [] }, { editor: true }).html;
+    ok(
+      'header: opened for editing, the preview shows only the header',
+      /<header\b/.test(inHeader) && !/<footer\b/.test(inHeader) && !/<main\b/.test(inHeader),
+    );
+    const inFooter = renderPage(site, { title: 'Footer', slug: '__footer', layout: [] }, { editor: true }).html;
+    ok(
+      'footer: opened for editing, the preview shows only the footer',
+      /<footer\b/.test(inFooter) && !/<header\b/.test(inFooter) && !/<main\b/.test(inFooter),
+    );
+  } catch (e) {
+    ok('header: render', false, e.message);
+  }
+}
+
 // Build: an image with no Width and Height gets the shape of the file it ships; one with a size set is left alone
 {
   const { processImages } = await import(pathToFileURL(path.join(ROOT, 'lib/images.mjs')));

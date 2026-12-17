@@ -2,6 +2,7 @@
 // while you work. After each save it checks again, and what you have fixed drops off the list.
 import { fetchPreflight, summaryText } from '/editor/preflight-panel.js';
 import { openA11y } from '/editor/a11y-panel.js';
+import { plainFor } from '/editor/a11y-plain.js';
 import { settingsTarget, withGoLink } from '/editor/settings-links.js';
 
 const DOT = { ok: '✓', warn: '!', bad: '✕' };
@@ -111,7 +112,14 @@ export function mountAudit({ api, h, toast, getState, goto, onFix, onAccept, liv
       .slice(0, 40)
       .map((r, i) => {
         const lv = r.impact === 'minor' || r.impact === 'moderate' ? 'warn' : 'bad';
-        return `<div class="pf-item ${lv}"><span class="pf-dot">${DOT[lv]}</span><div class="pf-t"><b>${h(r.help)}</b><div class="hint">${h(r.pageTitle)}${r.where ? ` · ${h(r.where)}` : ''}${r.count > 1 ? ` · ${r.count} elements` : ''}</div></div>${r.id || r.shared ? `<button class="btn small" data-show="${i}">Show</button>` : ''}</div>`;
+        return `<div class="pf-item ${lv}"><span class="pf-dot">${DOT[lv]}</span><div class="pf-t"><b>${h(r.help)}</b><div class="hint">${h(r.pageTitle)}${r.where ? ` · ${h(r.where)}` : ''}${r.count > 1 ? ` · ${r.count} elements` : ''}</div>${(() => {
+          const pl = plainFor(r.rule);
+          return pl
+            ? `<div class="hint">${h(pl.what)}</div><div class="hint"><b>What to do:</b> ${h(pl.fix)}</div>`
+            : r.fix
+              ? `<div class="hint">${h(r.fix.slice(0, 220))}</div>`
+              : '';
+        })()}</div>${r.id || r.shared ? `<button class="btn small" data-show="${i}">Show</button>` : ''}</div>`;
       })
       .join('')}${list.length > 40 ? `<p class="hint">${list.length - 40} more in the full scan.</p>` : ''}`;
   }

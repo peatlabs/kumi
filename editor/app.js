@@ -359,7 +359,41 @@ function renderStyle() {
   el.innerHTML = leftTabs() + styleHtml(S, h, S.styleDraft, S.openGroups);
   el.scrollTop = keep;
   paintWells(el, S.themeVals);
+  applyStyleSearch();
   if (!S.themeVals) loadThemeVals();
+}
+// Style search: hide the groups with nothing that matches; inside a matching group, hide the rows that don't (unless the group's own name matched).
+function applyStyleSearch() {
+  const pane = $('#tree .stylepane');
+  if (!pane) return;
+  const words = String(S.styleQ || '')
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
+  const has = (txt) => words.every((w) => txt.includes(w));
+  let shown = 0;
+  pane.querySelectorAll('details.sg').forEach((d) => {
+    const rows = [...d.querySelectorAll('.srow2')];
+    rows.forEach((r) => (r.hidden = false));
+    if (!words.length) return void (d.hidden = false);
+    const title = (d.querySelector('summary')?.textContent || '').toLowerCase();
+    const free = [...d.querySelectorAll('textarea')].map((t) => t.value.toLowerCase()).join(' ');
+    let hit = has(title);
+    if (!hit && rows.length) {
+      let n = 0;
+      rows.forEach((r) => {
+        const ok = has(`${title} ${r.textContent} ${r.dataset.var || ''}`.toLowerCase());
+        r.hidden = !ok;
+        if (ok) n++;
+      });
+      hit = n > 0;
+    } else if (!hit) hit = has(free);
+    d.hidden = !hit;
+    if (hit) shown++;
+  });
+  pane.querySelector('#styleNone')?.remove();
+  if (words.length && !shown)
+    pane.querySelector('#styleSearch').insertAdjacentHTML('afterend', '<div class="stylehint" id="styleNone">Nothing matches that.</div>');
 }
 // Resolved value of every style variable, for the color wells and placeholders.
 async function loadThemeVals() {
@@ -3564,6 +3598,11 @@ function setupStyle() {
   tree.addEventListener('input', (e) => {
     const t = e.target;
     if (!t.closest('.stylepane')) return;
+    if (t.id === 'styleSearch') {
+      S.styleQ = t.value;
+      applyStyleSearch();
+      return;
+    }
     const d = ensureDraft(),
       th = d.theme;
     if (t.dataset.sv) {

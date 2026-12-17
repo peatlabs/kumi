@@ -63,6 +63,7 @@ export function styleHtml(S, h, draft, openGroups) {
     .join('\n');
   return `<datalist id="fontstacks">${families.map((f) => `<option value="&quot;${h(f)}&quot;, sans-serif">${h(f)}</option>`).join('')}<option value="Georgia, 'Times New Roman', serif">Georgia (system serif)</option><option value="ui-monospace, Menlo, Consolas, monospace">System monospace</option><option value="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">System sans-serif</option></datalist>
     <div class="stylepane">
+    <input type="search" id="styleSearch" class="stylesearch" placeholder="Search style settings…" value="${h(S.styleQ || '')}" autocomplete="off" aria-label="Search style settings">
     <div class="stylehint">Changes show in the preview as you type.</div>
     <label class="styleopt"><span>Show which settings affect an element when I hover it in the preview</span><input type="checkbox" class="switch" id="styleTipsOpt" ${localStorage.getItem('kumi.styleTips') === '1' ? 'checked' : ''}></label>
     ${S.themeGroups.map((g) => `<details class="sg" data-g="${h(g.group)}" ${openGroups.has(g.group) ? 'open' : ''}><summary>${h(g.group.replace(/ \(.*/, ''))}${/ \(/.test(g.group) ? `<small>${h(g.group.replace(/^[^(]*\(|\)$/g, ''))}</small>` : ''}<span class="n">${g.vars.length}</span></summary>${g.vars.map((v) => row(h, th, v, S.themeVals || {}, g.group !== 'Colors', mains)).join('')}</details>`).join('')}
