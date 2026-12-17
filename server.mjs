@@ -4,6 +4,7 @@ import { buildDataScripts, listTables, readTable, writeTable, deleteTable } from
 import http from 'node:http';
 import { pipeline } from 'node:stream';
 import { toTrash } from './lib/trash.mjs';
+import * as history from './lib/history.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -112,6 +113,7 @@ const readBody = (req) =>
     req.on('end', () => ok(Buffer.concat(chunks)));
     req.on('error', fail);
   });
+const byOf = (req) => (req.headers['x-kumi-source'] === 'mcp' ? 'claude' : 'you'); // edits made through the Claude connector are marked in History
 const json = async (req) => JSON.parse((await readBody(req)).toString() || '{}');
 
 // Only allow simple file names / slugs — keeps all writes inside site/.
@@ -726,7 +728,15 @@ const server = http.createServer(async (req, res) => {
         const old = readBlock(SITE, id);
         if (loopsIn(loadSite().blocks, id, doc.layout).length)
           return send(res, 400, { error: 'A block can’t contain itself, directly or through another block.' });
-        writeBlock(SITE, { ...(old || {}), id, name: String(doc.name || old?.name || id).slice(0, 80), layout: doc.layout || [] });
+        const next = { ...(old || {}), id, name: String(doc.name || old?.name || id).slice(0, 80), layout: doc.layout || [] };
+        history.snapshot(
+          SITE,
+          history.keyFor('block', id),
+          path.join(SITE, 'blocks', `${id}.json`),
+          byOf(req),
+          JSON.stringify(next, null, 2) + '\n',
+        );
+        writeBlock(SITE, next);
         return send(res, 200, { ok: true, blocks: blockList(loadSite()) });
       }
       if (req.method === 'DELETE') {
@@ -738,6 +748,35 @@ const server = http.createServer(async (req, res) => {
           });
         deleteBlock(SITE, id);
         return send(res, 200, { ok: true, blocks: blockList(loadSite()) });
+      }
+    }
+
+    // Page history and unsaved-work recovery (see lib/history.mjs)
+    if (p === '/api/history' || p === '/api/history/doc' || p === '/api/draft') {
+      let key;
+      try {
+        key = history.keyFor(url.searchParams.get('kind'), url.searchParams.get('id') || '');
+      } catch (e) {
+        return send(res, 400, { error: e.message });
+      }
+      if (p === '/api/history' && req.method === 'GET') return send(res, 200, { items: history.list(SITE, key) });
+      if (p === '/api/history/doc' && req.method === 'GET') {
+        try {
+          return send(res, 200, migrateDoc(history.read(SITE, key, url.searchParams.get('v'))));
+        } catch {
+          return send(res, 404, { error: 'That version could not be read.' });
+        }
+      }
+      if (p === '/api/draft') {
+        if (req.method === 'GET') return send(res, 200, history.readDraft(SITE, key) || {});
+        if (req.method === 'PUT') {
+          history.saveDraft(SITE, key, await json(req));
+          return send(res, 200, { ok: true });
+        }
+        if (req.method === 'DELETE') {
+          history.clearDraft(SITE, key);
+          return send(res, 200, { ok: true });
+        }
       }
     }
 
@@ -753,6 +792,8 @@ const server = http.createServer(async (req, res) => {
           if (!fs.existsSync(file) && badNewAddress(urlSlug)) return send(res, 400, { error: badNewAddress(urlSlug) });
           doc.slug = urlSlug; // the file name and the slug inside must agree; renaming goes through Manage page addresses
         }
+        history.snapshot(SITE, history.keyFor(kind, kind === 'page' ? doc.slug : ''), file, byOf(req), JSON.stringify(doc, null, 2) + '\n');
+        history.clearDraft(SITE, history.keyFor(kind, kind === 'page' ? doc.slug : ''));
         writeJson(file, doc);
         return send(res, 200, { ok: true });
       }

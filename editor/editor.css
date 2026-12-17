@@ -7161,3 +7161,22 @@ a.golink:hover {
 .stylepane .srow2[hidden] {
   display: none;
 }
+
+.hlist {
+  display: flex;
+  flex-direction: column;
+  max-height: 55vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.hrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.hrow:last-child {
+  border-bottom: 0;
+}

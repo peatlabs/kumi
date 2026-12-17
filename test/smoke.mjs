@@ -1451,6 +1451,75 @@ fs.rmSync(tmp, { recursive: true, force: true });
   if (st) fs.rmSync(st.dist, { recursive: true, force: true });
 }
 
+// History: a copy of what a save replaces, newest first, capped, with drafts kept apart
+{
+  const H = await import(pathToFileURL(path.join(ROOT, 'lib/history.mjs')));
+  const site = path.join(tmp, 'site-history');
+  fs.rmSync(site, { recursive: true, force: true });
+  fs.mkdirSync(path.join(site, 'pages'), { recursive: true });
+  const file = path.join(site, 'pages', 'about.json');
+  const key = H.keyFor('page', 'about');
+  const write = (doc) => fs.writeFileSync(file, JSON.stringify(doc, null, 2) + '\n');
+  ok(
+    'history: keys are safe names, folders become __',
+    key === 'page-about' && H.keyFor('page', 'a/b') === 'page-a__b' && H.keyFor('header') === 'header',
+  );
+  ok(
+    'history: a key that could escape the folder is refused',
+    (() => {
+      try {
+        H.keyFor('page', '../x');
+        return false;
+      } catch {
+        return true;
+      }
+    })(),
+  );
+  write({ title: 'v1', layout: [{ id: 'a', type: 'text', children: [] }] });
+  H.snapshot(site, key, file, 'you', JSON.stringify({ title: 'v2', layout: [] }, null, 2) + '\n');
+  write({ title: 'v2', layout: [] });
+  H.snapshot(site, key, file, 'claude', JSON.stringify({ title: 'v3', layout: [] }, null, 2) + '\n');
+  H.snapshot(site, key, file, 'you', JSON.stringify({ title: 'v2', layout: [] }, null, 2) + '\n'); // saving what is already there keeps nothing
+  const l = H.list(site, key);
+  ok(
+    'history: one version per real change, newest first, with who replaced it',
+    l.length === 2 && l[0].title === 'v2' && l[0].by === 'claude' && l[1].title === 'v1' && l[1].by === 'you' && l[1].elements === 1,
+    JSON.stringify(l),
+  );
+  ok('history: a version reads back whole', H.read(site, key, l[1].v).layout.length === 1);
+  ok(
+    'history: a made-up version name is refused',
+    (() => {
+      try {
+        H.read(site, key, '../../settings.json');
+        return false;
+      } catch {
+        return true;
+      }
+    })(),
+  );
+  for (let i = 0; i < H.KEEP + 5; i++) {
+    write({ title: `n${i}`, layout: [] });
+    H.snapshot(site, key, file, 'you', `different ${i}`);
+    await new Promise((r) => setTimeout(r, 2));
+  }
+  ok('history: only the newest versions are kept', H.list(site, key).length === H.KEEP);
+  H.rename(site, 'about', 'about-us');
+  ok(
+    'history: a renamed page keeps its history',
+    H.list(site, H.keyFor('page', 'about-us')).length === H.KEEP && !H.list(site, key).length,
+  );
+  H.saveDraft(site, 'header', { layout: [{ id: 'z' }] });
+  ok(
+    'history: a draft is kept and can be cleared',
+    H.readDraft(site, 'header')?.doc.layout[0].id === 'z' && (H.clearDraft(site, 'header'), H.readDraft(site, 'header') === null),
+  );
+  ok(
+    'history: git is told to ignore history and drafts',
+    /history\//.test(fs.readFileSync(path.join(site, '.kumi', '.gitignore'), 'utf8')),
+  );
+}
+
 // Header and footer: a Section inside them can't be a second banner or footer, and the header opens on its own
 {
   const { renderPage } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')));

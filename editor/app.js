@@ -240,7 +240,10 @@ async function revertDoc() {
     };
   });
   closeModal();
-  if (a === 'discard') await openDoc(docKey());
+  if (a === 'discard') {
+    await api(`/api/draft?${docRef()}`, { method: 'DELETE' }).catch(() => {});
+    await openDoc(docKey());
+  }
 }
 
 // tree
@@ -3852,6 +3855,108 @@ async function navigateTo(href) {
   if (hash) setTimeout(() => $('#preview').contentWindow.postMessage({ pb: 'goto', hash }, '*'), 500);
 }
 
+// ---- History and recovery ----
+const docRef = () => `kind=${S.kind}&id=${encodeURIComponent(S.kind === 'page' || S.kind === 'block' ? S.slug : '')}`;
+const when = (iso) => {
+  const d = new Date(iso),
+    day =
+      new Date().toDateString() === d.toDateString()
+        ? 'Today'
+        : d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+  return `${day}, ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+};
+async function openHistory() {
+  let items = [];
+  try {
+    items = (await api(`/api/history?${docRef()}`)).items;
+  } catch (e) {
+    return toast(e.message, true);
+  }
+  const rows = items.length
+    ? items
+        .map(
+          (v, i) =>
+            `<div class="hrow"><div class="grow"><b>${h(when(v.t))}</b><div class="hint">${v.by === 'claude' ? 'Before a change by Claude' : 'Before your save'} · ${v.elements} element${v.elements === 1 ? '' : 's'}</div></div><button class="btn small" data-restore="${i}">Restore</button></div>`,
+        )
+        .join('')
+    : '<p>No earlier versions yet. Each time you press Save, Kumi keeps the version it replaces here.</p>';
+  const m = modal(
+    `History: ${docWord()}`,
+    `<p class="hint">Restoring puts that version in the editor as an unsaved change. Undo brings back what you had, and nothing is replaced until you Save. Kumi keeps the last ${40} versions.</p><div class="hlist">${rows}</div>`,
+    { wide: true },
+  );
+  m.querySelectorAll('[data-restore]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      const v = items[+b.dataset.restore];
+      try {
+        const old = await api(`/api/history/doc?${docRef()}&v=${encodeURIComponent(v.v)}`);
+        closeModal();
+        change(() => {
+          const slug = S.doc.slug;
+          S.doc = old;
+          if (S.kind === 'page') S.doc.slug = slug;
+          S.doc.layout ||= [];
+        });
+        S.sel = null;
+        renderAll();
+        toast(`Restored the version from ${when(v.t)}. Save to keep it, or Undo.`);
+      } catch (e) {
+        toast(e.message, true);
+      }
+    }),
+  );
+}
+// Unsaved edits are copied to the site's .kumi folder every few seconds, so a crash or power cut doesn't lose them.
+let draftAt = -1;
+async function autosaveDraft() {
+  if (!S.dirty || !S.doc || draftAt === S.editN || $('#claudebar')) return;
+  const at = S.editN;
+  try {
+    await api(`/api/draft?${docRef()}`, { method: 'PUT', body: JSON.stringify(S.doc) });
+    draftAt = at;
+  } catch {
+    /* try again next time */
+  }
+}
+setInterval(autosaveDraft, 10000);
+async function offerDraft() {
+  let d;
+  try {
+    d = await api(`/api/draft?${docRef()}`);
+  } catch {
+    return;
+  }
+  if (!d?.doc) return;
+  if (JSON.stringify(d.doc.layout) === JSON.stringify(S.doc.layout))
+    return void api(`/api/draft?${docRef()}`, { method: 'DELETE' }).catch(() => {});
+  const m = modal(
+    'Unsaved changes found',
+    `<p>This ${docWord()} had unsaved changes from <b>${h(when(d.t))}</b>. Kumi was closed before they were saved.</p><p>Restore them to carry on where you left off, or discard them and keep the saved version.</p>`,
+    {
+      buttons: [
+        ['Discard them', 'discard'],
+        ['Restore them', 'restore', 'primary'],
+      ],
+    },
+  );
+  m.onclick = async (e) => {
+    const a = e.target.closest('[data-a]')?.dataset.a;
+    if (!a && e.target !== m && !e.target.closest('[data-close]')) return;
+    closeModal();
+    if (a === 'restore') {
+      change(() => {
+        const slug = S.doc.slug;
+        S.doc = d.doc;
+        if (S.kind === 'page') S.doc.slug = slug;
+        S.doc.layout ||= [];
+      });
+      S.sel = null;
+      renderAll();
+      toast('Restored your unsaved changes. Save to keep them.');
+    } else if (a === 'discard') api(`/api/draft?${docRef()}`, { method: 'DELETE' }).catch(() => {});
+  };
+}
+
 async function openDoc(value) {
   const [kind, slug] = value.split(':');
   S.kind = kind;
@@ -3863,9 +3968,11 @@ async function openDoc(value) {
   S.hist = [];
   S.fut = [];
   setDirty(false);
+  draftAt = -1;
   refreshDocSelect();
   renderAll();
   refreshPreview();
+  offerDraft();
 }
 
 // A starter template page (such as the privacy policy) can't be saved until it has been edited at least a little.
@@ -4268,6 +4375,7 @@ function claudeBar() {
     const a = e.target.dataset.a;
     if (a === 'load') {
       setDirty(false);
+      api(`/api/draft?${docRef()}`, { method: 'DELETE' }).catch(() => {});
       applyClaude();
     } else if (a === 'keep') b.remove();
   };
@@ -4557,6 +4665,7 @@ async function boot() {
   $('#redo').onclick = redo;
   $('#save').onclick = save;
   $('#revert').onclick = revertDoc;
+  $('#history').onclick = openHistory;
   $('#openLive').onclick = () => window.open(`/live/${S.kind === 'page' ? S.slug : 'index'}.html`, 'pb-live');
   $('#openSettings').onclick = () => openSettings();
   // any "Go there now" link in a message opens that section of Site settings
