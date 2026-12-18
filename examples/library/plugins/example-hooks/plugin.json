@@ -1,0 +1,7 @@
+{
+  "id": "example-hooks",
+  "name": "Example: hooks",
+  "version": "1.0.0",
+  "description": "Shows each kind of hook in a few lines. Does nothing to a site unless its settings contain exampleHooks: true.",
+  "api": 1
+}

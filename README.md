@@ -58,6 +58,7 @@ npm run thumbs                    # retake the template and section pictures
 - [Publishing](docs/PUBLISHING.md): git, SFTP/FTP, Netlify, S3 and zip
 - [Forms](docs/FORMS.md): contact forms on a static site
 - [Add-ons](docs/ADD-ONS.md): custom elements and data sources
+- [Plugins](docs/PLUGINS.md): hooks that change what Kumi builds (a plugin can also bring elements and sources)
 - [Security](SECURITY.md) and [third-party software](THIRD-PARTY.md)
 
 ## Contributing

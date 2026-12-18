@@ -100,6 +100,110 @@ const status = await loadLibrary();
 const names = JSON.stringify(status);
 ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.slice(0, 160));
 
+// Plugins and hooks
+{
+  const { loadLibrary, status: st, PLUGIN_API } = await import(pathToFileURL(path.join(ROOT, 'lib/plugins.mjs')).href);
+  const hooks = await import(pathToFileURL(path.join(ROOT, 'lib/hooks.mjs')).href);
+  const { renderPage } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')).href);
+  const pdir = path.join(home, 'library', 'plugins');
+  fs.rmSync(pdir, { recursive: true, force: true });
+  fs.cpSync(path.join(ROOT, 'examples/library/plugins/example-hooks'), path.join(pdir, 'example-hooks'), { recursive: true });
+  const mkPlugin = (id, manifest, code, extra = {}) => {
+    fs.mkdirSync(path.join(pdir, id), { recursive: true });
+    fs.writeFileSync(path.join(pdir, id, 'plugin.json'), JSON.stringify(manifest));
+    if (code) fs.writeFileSync(path.join(pdir, id, 'index.mjs'), code);
+    for (const [f, text] of Object.entries(extra)) {
+      fs.mkdirSync(path.dirname(path.join(pdir, id, f)), { recursive: true });
+      fs.writeFileSync(path.join(pdir, id, f), text);
+    }
+  };
+  mkPlugin('too-new', { id: 'too-new', api: PLUGIN_API + 1 }, 'export default () => {}');
+  mkPlugin('no-such-hook', { id: 'no-such-hook' }, "export default (k) => k.on('page.nonsense', () => {})");
+  mkPlugin('wrong-folder', { id: 'something-else' }, 'export default () => {}');
+  mkPlugin('crashy', { id: 'crashy' }, "export default (k) => k.on('page.head', () => { throw new Error('boom'); })");
+  mkPlugin('async-hook', { id: 'async-hook' }, "export default (k) => k.on('page.html', async (h) => h + 'x')");
+  mkPlugin('off', { id: 'off', enabled: false }, "export default (k) => k.on('page.head', () => 'SHOULD-NOT-APPEAR')");
+  mkPlugin(
+    'with-parts',
+    { id: 'with-parts', name: 'With parts' },
+    "export default (k) => k.on('page.lang', (l, { page }) => page.slug === 'fr' ? 'fr' : l)",
+    {
+      'elements/hello_part.mjs': "export default (kit) => ({ id: 'hello_part', title: 'Hello', render: () => '<p>hi</p>' })",
+      'sources/part_src.mjs': "export default () => ({ id: 'part_src', title: 'Src', tokens: () => ({ 'part_src.x': 'y' }) })",
+    },
+  );
+  await loadLibrary();
+  const byId = Object.fromEntries(st.plugins.map((p) => [p.id, p]));
+  ok(
+    'plugins: a good plugin loads and lists its hooks',
+    byId['example-hooks']?.hooks.includes('page.head') && byId['example-hooks'].version === '1.0.0',
+  );
+  ok(
+    'plugins: a plugin can bring its own elements and sources',
+    byId['with-parts']?.elements.includes('hello_part') && byId['with-parts'].sources.includes('part_src'),
+  );
+  ok('plugins: a disabled plugin is listed but not run', byId.off?.enabled === false && byId.off.hooks.length === 0);
+  ok(
+    'plugins: bad plugins are skipped with a reason',
+    ['too-new', 'no-such-hook', 'wrong-folder'].every((id) => !byId[id]) &&
+      st.errors.some((e) => /too-new.*newer Kumi/.test(e)) &&
+      st.errors.some((e) => /no-such-hook.*no hook called/.test(e)) &&
+      st.errors.some((e) => /wrong-folder.*folder name/.test(e)),
+    st.errors.join(' | '),
+  );
+
+  const site = (extra = {}) => ({
+    settings: { title: 'S', siteUrl: 'https://s.test', ...extra },
+    pages: [
+      { slug: 'index', title: 'Home', layout: [] },
+      { slug: 'fr', title: 'Accueil', layout: [] },
+    ],
+    blocks: {},
+    menus: {},
+    header: { layout: [] },
+    footer: { layout: [] },
+  });
+  const off = site();
+  const on = site({ exampleHooks: true });
+  const htmlOff = renderPage(off, off.pages[0], {}).html;
+  const htmlOn = renderPage(on, on.pages[0], {}).html;
+  ok(
+    'plugins: page.head adds tags only when the site switches the plugin on',
+    !/example-hooks/.test(htmlOff) && /generator" content="Kumi \+ example-hooks"/.test(htmlOn),
+  );
+  ok('plugins: a disabled plugin adds nothing', !/SHOULD-NOT-APPEAR/.test(htmlOn));
+  on.pages[0].layout = [{ id: 'h', type: 'headline', props: { title: 'Pages: {{example.pages}}' }, children: [] }];
+  ok('plugins: page.vars gives a new token', />Pages: 2</.test(renderPage(on, on.pages[0], {}).html));
+  ok(
+    'plugins: page.lang sets the language of one page',
+    /<html lang="fr">/.test(renderPage(on, on.pages[1], {}).html) && /<html lang="en">/.test(htmlOn),
+  );
+  ok('plugins: files.extra adds a file', hooks.run('files.extra', {}, { site: on, warnings: [] })['humans.txt']?.includes('Pages: 2'));
+  const errs = hooks.takeErrors();
+  ok(
+    'plugins: a crashing or async hook is reported and the page still builds',
+    errs.some((e) => /crashy.*boom/.test(e)) && errs.some((e) => /async-hook.*straight away/.test(e)) && /<\/html>/.test(htmlOn),
+    errs.join(' | '),
+  );
+  ok('plugins: errors are reported once and then cleared', hooks.takeErrors().length === 0);
+  ok(
+    'plugins: asking for an unknown hook is refused',
+    (() => {
+      try {
+        hooks.register('x', 'nope', () => {});
+        return false;
+      } catch {
+        return true;
+      }
+    })(),
+  );
+
+  // clean up so later tests run without these plugins
+  fs.rmSync(pdir, { recursive: true, force: true });
+  await loadLibrary();
+  ok('plugins: removing the folder removes the hooks', !hooks.hasHooks('page.head') && st.plugins.length === 0);
+}
+
 // Spell check: finds real mistakes, skips acronyms, camelCase, code and accepted words.
 {
   const { speller, visibleText, misspelt, parseIgnore } = await import(pathToFileURL(path.join(ROOT, 'lib/spell.mjs')));

@@ -15,6 +15,7 @@ import { generateFavicons } from './lib/favicon.mjs';
 import { generateShareCards } from './lib/sharecard.mjs';
 import { trimUikit } from './lib/uikit-trim.mjs';
 import { loadLibrary } from './lib/plugins.mjs';
+import * as hooks from './lib/hooks.mjs';
 import { extraFiles, isNotFound } from './lib/seo.mjs';
 import { checkLinks } from './lib/linkcheck.mjs';
 import { processImages } from './lib/images.mjs';
@@ -99,6 +100,8 @@ async function stageInto(dist, { quick = false } = {}) {
     site.menus = dropLinksTo(site.menus, gone);
   }
 
+  site.pages = hooks.run('build.pages', site.pages, { site }); // a plugin may add or drop pages (language versions, for one)
+
   fs.writeFileSync(path.join(dist, 'css/theme.css'), await compileTheme(site.settings));
   for (const f of ['uikit.min.js', 'uikit-icons.min.js'])
     fs.copyFileSync(path.join(ROOT, 'node_modules/uikit/dist/js', f), path.join(dist, 'js', f));
@@ -141,7 +144,8 @@ async function stageInto(dist, { quick = false } = {}) {
     fs.writeFileSync(path.join(dist, out), html);
     written.push(out);
   }
-  for (const [file, text] of Object.entries(site.settings.localRun ? {} : extraFiles(site, warnings))) {
+  const extra = site.settings.localRun ? {} : hooks.run('files.extra', extraFiles(site, warnings), { site, warnings });
+  for (const [file, text] of Object.entries(extra)) {
     // sitemap, robots, redirects, security headers
     if (written.includes(file)) continue;
     fs.mkdirSync(path.dirname(path.join(dist, file)), { recursive: true });
@@ -149,6 +153,7 @@ async function stageInto(dist, { quick = false } = {}) {
     if (file.endsWith('.html')) written.push(file);
   }
   checkLinks(dist, warnings);
+  warnings.push(...hooks.takeErrors());
   if (quick) return { dist, site, warnings, written, rendered, drafts };
   await generateFavicons(SITE, site.settings, dist, warnings);
   await generateShareCards(SITE, site, dist, warnings);
