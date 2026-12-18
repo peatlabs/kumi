@@ -3065,5 +3065,50 @@
         }
       ]
     }
+  },
+  {
+    "id": "s24",
+    "group": "Footer",
+    "name": "Trademark notice",
+    "description": "A small line for the footer: other companies’ names belong to them. Edit the wording to suit.",
+    "node": {
+      "id": "t4",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "small"
+      },
+      "children": [
+        {
+          "id": "t3",
+          "type": "row",
+          "props": {
+            "width": "large"
+          },
+          "children": [
+            {
+              "id": "t2",
+              "type": "column",
+              "props": {
+                "width_default": "1-1",
+                "text_align": "center"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "text",
+                  "props": {
+                    "content": "All product names, logos and brands are property of their respective owners. Use of these names does not imply endorsement or affiliation.",
+                    "text_size": "meta",
+                    "color": "muted"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
   }
 ]

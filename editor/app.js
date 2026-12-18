@@ -2050,6 +2050,18 @@ function setProp(node, k, value, coalesce) {
   );
 }
 
+// Choose a picture for a field of an element, from the panel's Choose button or from an empty picture box in the preview
+async function chooseImageFor(node, key) {
+  const v = await pickMedia();
+  if (!v) return;
+  setProp(node, key, v);
+  // a free image brings its title: offer it as the starting alt text, to be edited
+  const title = S.credits?.[v.replace(/^media\//, '')]?.title;
+  if (node.type === 'image' && key === 'src' && title && !node.props?.alt) setProp(node, 'alt', title);
+  renderPanel();
+  if (node.type === 'image' && key === 'src') fitSizeToPicture(node);
+}
+
 function setupPanel() {
   const el = $('#panel');
   bindTagEvents(el);
@@ -2302,19 +2314,7 @@ function setupPanel() {
       return;
     }
     const pick = e.target.closest('[data-pick]');
-    if (pick) {
-      const v = await pickMedia();
-      if (v) {
-        const node = find(S.sel).node;
-        setProp(node, pick.dataset.pick, v);
-        // a free image brings its title: offer it as the starting alt text, to be edited
-        const title = S.credits?.[v.replace(/^media\//, '')]?.title;
-        if (node.type === 'image' && pick.dataset.pick === 'src' && title && !node.props?.alt) setProp(node, 'alt', title);
-        renderPanel();
-        if (node.type === 'image' && pick.dataset.pick === 'src') fitSizeToPicture(node);
-      }
-      return;
-    }
+    if (pick) return chooseImageFor(find(S.sel).node, pick.dataset.pick);
     const vb = e.target.closest('[data-var]');
     if (vb) {
       const inp = el.querySelector(`[data-k="${vb.dataset.var}"]`);
@@ -4811,6 +4811,7 @@ async function boot() {
       refreshPreview();
     } // redraw either way, so pills and locks go back to the real page
     if (e.data?.pb === 'addinto' && find(e.data.id)) addInto(e.data.id); // the empty-section / empty-column box
+    if (e.data?.pb === 'pick' && find(e.data.id) && /^[a-z_]+$/.test(e.data.key || '')) chooseImageFor(find(e.data.id).node, e.data.key); // the empty picture box
     if (e.data?.pb === 'add' && find(e.data.id)) {
       // the plus under an element: pick something to put right after it
       const at = find(e.data.id);

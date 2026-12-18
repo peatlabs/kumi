@@ -1775,6 +1775,22 @@ const SECTION_DEFS = [
     () =>
       cta('Have a project in mind?', 'We would love to hear about it.', [['Start a conversation', '#', 'default']], { style: 'secondary' }),
   ],
+  [
+    'Footer',
+    'Trademark notice',
+    'A small line for the footer: other companies’ names belong to them. Edit the wording to suit.',
+    () =>
+      centered(
+        [
+          T(
+            'All product names, logos and brands are property of their respective owners. Use of these names does not imply endorsement or affiliation.',
+            { text_size: 'meta', color: 'muted' },
+          ),
+        ],
+        { padding: 'small' },
+        'large',
+      ),
+  ],
 ];
 const sections = SECTION_DEFS.map(([group, name, description, build], i) => {
   reset();
