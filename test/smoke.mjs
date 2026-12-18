@@ -1678,6 +1678,182 @@ fs.rmSync(tmp, { recursive: true, force: true });
   }
 }
 
+// Tags: the site's tag list, the {{tags}} token, and renaming or deleting a tag everywhere
+{
+  const T = await import(pathToFileURL(path.join(ROOT, 'editor/tags.js')).href);
+  const { renderPage } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')));
+  const { tagUsage, tagsWithUsed, rewriteTag, writeTags, readTags } = await import(pathToFileURL(path.join(ROOT, 'lib/tagsite.mjs')).href);
+  const { compileTheme } = await import(pathToFileURL(path.join(ROOT, 'lib/styles.mjs')).href);
+  try {
+    const lum = (hex) => {
+      const c = [1, 3, 5]
+        .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    };
+    const ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+    ok(
+      'tags: every palette color is readable (4.5 : 1)',
+      T.TAG_COLORS.every((c) => ratio(c.bg, c.fg) >= 4.5),
+    );
+    ok(
+      'tags: "Print, web ,Print" is two tags and the first spelling wins',
+      T.parseTags('Print, web ,Print').length === 2 && T.parseTags('Print, web ,Print')[0].label === 'Print',
+    );
+    const reg = T.normalizeTags({
+      tags: { x: { name: 'Print', color: 'blue' }, y: { name: '', color: 'red' }, z: { name: 'Odd', color: 'nope' } },
+    });
+    ok(
+      'tags: a damaged list is repaired',
+      reg.tags.print?.color === 'blue' && reg.tags.odd?.color === 'gray' && !reg.tags.y && reg.options.look === 'colored',
+    );
+
+    const page = (props, tags, ctxOpts = {}, item = {}) => {
+      const site = {
+        settings: {},
+        pages: [],
+        blocks: {},
+        tags: T.normalizeTags(tags),
+        header: { layout: [] },
+        footer: { layout: [] },
+      };
+      const doc = {
+        title: 'T',
+        slug: 'index',
+        layout: [
+          {
+            id: 's1',
+            type: 'section',
+            props: {},
+            children: [
+              {
+                id: 'r1',
+                type: 'row',
+                props: {},
+                children: [
+                  {
+                    id: 'c1',
+                    type: 'column',
+                    props: {},
+                    children: [
+                      {
+                        id: 'g1',
+                        type: 'grid',
+                        props,
+                        children: [
+                          {
+                            id: 'i1',
+                            type: 'grid_item',
+                            props: { title: 'A', meta: 'Tags: {{tags}}', tags: 'Print, Web', ...item },
+                            children: [],
+                          },
+                          { id: 'i2', type: 'grid_item', props: { title: 'B', meta: '{{tags}}' }, children: [] },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      };
+      return renderPage(site, doc, ctxOpts).html;
+    };
+    const listed = { tags: { print: { name: 'Print', color: 'blue' } } };
+    const colored = page({}, listed);
+    ok(
+      'tags: {{tags}} in the meta line draws colored pills, from the list',
+      /<span class="kt kt-blue">Print<\/span> <span class="kt kt-gray">Web<\/span>/.test(colored),
+      colored.match(/uk-text-meta[^<]*<[^>]*>[^<]*/g)?.join(' | '),
+    );
+    ok('tags: an item without tags shows nothing and raises no warning', !/Unknown token/.test(page({}, listed)));
+    const plain = page({}, { ...listed, options: { look: 'plain', sep: ' / ' } });
+    ok('tags: plain text uses the separator', />Tags: Print \/ Web</.test(plain));
+    const one = page({}, { ...listed, options: { look: 'one', color: 'teal' } });
+    ok('tags: one color uses it for every tag', (one.match(/kt kt-teal/g) || []).length === 2);
+    const inAttr = page({}, listed, {}, { alt: 'Shot {{tags}}', image: 'media/a.jpg' });
+    ok(
+      'tags: inside an attribute the token is plain words, never markup',
+      /alt="Shot Print, Web"/.test(inAttr) && !/alt="[^"]*kt/.test(inAttr),
+    );
+    ok('tags: the site CSS holds the pill colors', /\.kt-blue/.test(T.tagsLess()));
+    const ed = page({}, listed, { editor: true });
+    ok(
+      'tags: in the editor each grid item says which item it is, so a click selects it',
+      /data-pb-item="i1"/.test(ed) && /data-pb-item="i2"/.test(ed),
+    );
+    ok('tags: the built page has no editor marks', !/data-pb-item/.test(page({}, listed)));
+    const filt = page({ filter: true }, { tags: { print: { name: 'PRINT', color: 'blue' } } });
+    ok('tags: the filter bar uses the list’s spelling', /<a href="#">PRINT<\/a>/.test(filt) && /data-tag="print web"/.test(filt));
+
+    // the files
+    const dir = path.join(tmp, 'tags-site');
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.mkdirSync(path.join(dir, 'pages'), { recursive: true });
+    fs.mkdirSync(path.join(dir, 'partials'), { recursive: true });
+    const doc = (tags2) => ({
+      slug: 'a',
+      title: 'A',
+      layout: [
+        {
+          id: 'g',
+          type: 'grid',
+          props: {},
+          children: [
+            { id: 'i1', type: 'grid_item', props: { tags: 'Print, Web' } },
+            { id: 'i2', type: 'grid_item', props: { tags: tags2 } },
+          ],
+        },
+      ],
+    });
+    fs.writeFileSync(path.join(dir, 'pages/a.json'), JSON.stringify(doc('web, Video')));
+    fs.writeFileSync(path.join(dir, 'pages/b.json'), JSON.stringify({ ...doc('Print'), slug: 'b' }));
+    fs.writeFileSync(
+      path.join(dir, 'partials/footer.json'),
+      JSON.stringify({ layout: [{ id: 'f', type: 'grid_item', props: { tags: 'Web' } }] }),
+    );
+    writeTags(dir, { tags: { print: { name: 'Print', color: 'red' }, web: { name: 'Web', color: 'green' } } });
+    const use = tagUsage(dir);
+    ok('tags: usage counts items across pages and the footer', use.web === 4 && use.print === 3 && use.video === 1, JSON.stringify(use));
+    const r = rewriteTag(dir, 'web', 'Website');
+    const a = JSON.parse(fs.readFileSync(path.join(dir, 'pages/a.json'), 'utf8'));
+    ok(
+      'tags: renaming changes every item and keeps the color',
+      r.items === 4 &&
+        a.layout[0].children[0].props.tags === 'Print, Website' &&
+        r.tags.tags.website?.color === 'green' &&
+        !r.tags.tags.web,
+      JSON.stringify(r),
+    );
+    const d = rewriteTag(dir, 'print', null);
+    const b = JSON.parse(fs.readFileSync(path.join(dir, 'pages/b.json'), 'utf8'));
+    ok(
+      'tags: deleting removes it from every item, and an item left with none loses the field',
+      d.items === 3 &&
+        a.layout[0].children[0].props.tags !== undefined &&
+        !('tags' in b.layout[0].children[1].props) &&
+        !readTags(dir).tags.print,
+      JSON.stringify(b.layout[0].children[1].props),
+    );
+    const withUsed = tagsWithUsed(dir);
+    ok(
+      'tags: tags written only on items still show in the list, gray',
+      withUsed.tags.video?.color === 'gray' && withUsed.tags.website?.color === 'green',
+    );
+    const merged = rewriteTag(dir, 'video', 'Website');
+    const a2 = JSON.parse(fs.readFileSync(path.join(dir, 'pages/a.json'), 'utf8'));
+    ok(
+      'tags: renaming into a name an item already has does not repeat it',
+      merged.items === 1 && a2.layout[0].children[1].props.tags === 'Website',
+    );
+    const css = await compileTheme({ title: 'x', theme: {} });
+    ok('tags: the compiled theme includes the pills', /\.kt-purple/.test(css.css || css));
+  } catch (e) {
+    ok('tags: render', false, e.stack);
+  }
+}
+
 // Header and footer: a Section inside them can't be a second banner or footer, and the header opens on its own
 {
   const { renderPage } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')));

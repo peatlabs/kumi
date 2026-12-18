@@ -7217,3 +7217,110 @@ a.golink:hover {
   color: #1a5fb4;
   font-size: 11px;
 }
+.tagbox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+}
+.tagbox:focus-within {
+  border-color: var(--accent);
+}
+.tagchip {
+  display: inline-flex;
+  align-items: center;
+}
+.tagname {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.tagname .kt {
+  cursor: pointer;
+}
+.tagx {
+  margin-left: -2px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.tagx:hover {
+  color: var(--danger);
+}
+.taginput {
+  flex: 1;
+  min-width: 90px;
+  border: 0 !important;
+  outline: 0;
+  background: none !important;
+  box-shadow: none !important;
+}
+.tagsug {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.tagsug button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.tagtools {
+  margin-top: 6px;
+}
+.tagsws {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tagsw {
+  min-width: 38px;
+  padding: 5px 8px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tagsw.on {
+  border-color: var(--text);
+}
+.tagh {
+  margin: 14px 0 6px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.taglist {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tagrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+.tagrow:hover {
+  background: var(--accent-soft);
+}
+.tagrow small {
+  color: var(--muted);
+}

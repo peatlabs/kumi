@@ -29,6 +29,7 @@ import { pageTitleText, fillTokens, plainTitle } from '/editor/title-format.js';
 import { openPublish } from '/editor/publish-panel.js';
 import { mountAudit } from '/editor/audit-panel.js';
 import { openMenus } from '/editor/menu-builder.js';
+import { initTags, bindTagEvents, tagFieldHtml } from '/editor/tags-ui.js';
 import { openAddresses } from '/editor/addresses-panel.js';
 import { openConnect } from '/editor/connect-panel.js';
 import { checkTree } from '/editor/a11y-checks.js';
@@ -1494,6 +1495,7 @@ function fieldHtmlInner(node, k, f) {
       : '';
     return fieldHtml(node, k, { ...f, _plain: true }) + tools;
   }
+  if (f.tagfield) return tagFieldHtml(node, k, f, effective(node, k));
   const pk = pickerFor(node.type, k);
   if (pk) {
     // the navigation style is chosen in a picture picker (plain styles and Looks), not a drop-down
@@ -2040,6 +2042,7 @@ function setProp(node, k, value, coalesce) {
 
 function setupPanel() {
   const el = $('#panel');
+  bindTagEvents(el);
   let dragId = null;
   el.addEventListener('dragstart', (e) => {
     const r = e.target.closest('[data-iid]');
@@ -2335,7 +2338,7 @@ const closeModal = () => {
 };
 
 function variablesList() {
-  const builtins = ['year', 'site.title', 'page.title'];
+  const builtins = ['year', 'site.title', 'page.title', ...(def(find(S.sel)?.node.type).fields?.tags ? ['tags'] : [])];
   return [...Object.keys(S.settings.variables || {}), ...builtins];
 }
 function pickVariable() {
@@ -4465,6 +4468,7 @@ async function boot() {
     schema: st.schema,
     settings: st.settings,
     menus: st.menus,
+    tags: st.tags,
     blocks: st.blocks || [],
     pages: st.pages,
     media: st.media,
@@ -4475,6 +4479,21 @@ async function boot() {
     themeGroups: st.themeGroups,
   });
   $('#siteBtn').title = `Site folder: ${st.sitePath}\nBuilds to: ${st.output}`;
+  initTags({
+    S,
+    h,
+    api,
+    toast,
+    modal,
+    closeModal,
+    find,
+    select,
+    setProp,
+    renderPanel,
+    refreshPreview,
+    save,
+    reopen: () => openDoc(docKey()),
+  });
   setupDnd();
   setupPanel();
   setupStyle();
