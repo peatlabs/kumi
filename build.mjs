@@ -12,6 +12,7 @@ import { optimize } from './lib/optimize.mjs';
 import { speedFixes } from './lib/speed.mjs';
 import { purgeUikitCss } from './lib/csspurge.mjs';
 import { generateFavicons } from './lib/favicon.mjs';
+import { generateShareCards } from './lib/sharecard.mjs';
 import { trimUikit } from './lib/uikit-trim.mjs';
 import { loadLibrary } from './lib/plugins.mjs';
 import { extraFiles, isNotFound } from './lib/seo.mjs';
@@ -150,6 +151,7 @@ async function stageInto(dist, { quick = false } = {}) {
   checkLinks(dist, warnings);
   if (quick) return { dist, site, warnings, written, rendered, drafts };
   await generateFavicons(SITE, site.settings, dist, warnings);
+  await generateShareCards(SITE, site, dist, warnings);
   const uikit = await trimUikit(dist, site.settings, warnings);
   const images = await processImages(dist, SITE, site.settings, warnings);
   const fixes = await speedFixes(dist, site.settings);

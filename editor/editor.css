@@ -7324,3 +7324,47 @@ a.golink:hover {
 .tagrow small {
   color: var(--muted);
 }
+.cardtiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 12px 0;
+}
+.cardtile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+.cardtile:hover {
+  border-color: #b9d5f7;
+}
+.cardtile.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.cardtile img {
+  width: 100%;
+  aspect-ratio: 1200 / 630;
+  border-radius: 4px;
+  background: #e8eaee;
+  object-fit: cover;
+}
+.cardtile small {
+  color: var(--muted);
+  line-height: 1.3;
+}
+.cardpv {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  aspect-ratio: 1200 / 630;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #e8eaee;
+}

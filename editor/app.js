@@ -30,6 +30,7 @@ import { openPublish } from '/editor/publish-panel.js';
 import { mountAudit } from '/editor/audit-panel.js';
 import { openMenus } from '/editor/menu-builder.js';
 import { initTags, bindTagEvents, tagFieldHtml } from '/editor/tags-ui.js';
+import { wireShareCard, pageCardSrc } from '/editor/sharecard-ui.js';
 import { openAddresses } from '/editor/addresses-panel.js';
 import { openConnect } from '/editor/connect-panel.js';
 import { checkTree } from '/editor/a11y-checks.js';
@@ -1676,7 +1677,16 @@ function seoPreviewHtml() {
   const sDesc = fill(p.shareDescription) || desc;
   const img = p.shareImage || S.settings.shareImage || ''; // the same rule the build uses for og:image
   const pv = S.sharePv || 'facebook';
-  const image = img ? `<img src="/${h(img)}" alt="">` : '<div class="noimg">No image</div>';
+  const hidden = p.noindex || S.settings.noindexSite || p.slug === '404' || p.pageType === 'thanks';
+  const made = !img && S.settings.shareCardOn && !hidden && !S.settings.localRun;
+  const madeSrc = made ? pageCardSrc(S, p, api, () => $('#seoPrev') && ($('#seoPrev').innerHTML = seoPreviewHtml())) : '';
+  const image = img
+    ? `<img src="/${h(img)}" alt="">`
+    : made
+      ? madeSrc
+        ? `<img src="${madeSrc}" alt="">`
+        : '<div class="noimg">Drawing the card…</div>'
+      : '<div class="noimg">No image</div>';
   const card =
     pv === 'x'
       ? `<div class="card x">${image}<div class="cap">${h(sTitle)}</div></div><div class="cardnote">X shows the image with the title over it.</div>`
@@ -1697,7 +1707,7 @@ function seoPreviewHtml() {
           `<button type="button" data-spv="${id}" title="${id === 'facebook' ? 'Facebook and LinkedIn' : id === 'x' ? 'X' : 'Messages'}" class="${pv === id ? 'on' : ''}">${l}</button>`,
       )
       .join('')}</div>
-    ${card}${img && !p.shareImage ? '<div class="cardnote">Using the site-wide share image (Site settings → Search & sharing). Choose one below to override it for this page. <a href="#" class="golink" data-gosettings="search">Go there now →</a></div>' : ''}`;
+    ${card}${made ? '<div class="cardnote">No share image is set, so Kumi draws this card when you build the site (Site settings → Search & sharing → Share card). Choose an image below to use your own. <a href="#" class="golink" data-gosettings="search">Go there now →</a></div>' : ''}${img && !p.shareImage ? '<div class="cardnote">Using the site-wide share image (Site settings → Search & sharing). Choose one below to override it for this page. <a href="#" class="golink" data-gosettings="search">Go there now →</a></div>' : ''}`;
 }
 // The address suggestions shown in link boxes. Thank-you pages come first, labelled, so a form can find them.
 const pageListHtml = () => {
@@ -2786,6 +2796,7 @@ function openSettings(tab = 'site') {
     if (tab === 'media') wireMedia(body, null);
     if (tab === 'fonts') wireFonts();
     if (tab === 'tokens') loadTokenInfo();
+    if (tab === 'search') wireShareCard(body, work.settings, api);
     syncDeps();
     body.scrollTop = 0;
   };

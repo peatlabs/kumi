@@ -3,6 +3,7 @@
 
 import { SERVICES } from './services.js';
 import { titleFormats, pageTitleText, TITLE_LIMIT, SEPARATORS } from './title-format.js';
+import { CARD_LAYOUTS, CARD_LOGO } from './sharecard-info.js';
 
 const I = {
   sliders: '<path d="M2 4.5h7M12 4.5h2M2 11.5h2M7 11.5h7"/><circle cx="10.5" cy="4.5" r="1.5"/><circle cx="5.5" cy="11.5" r="1.5"/>',
@@ -149,6 +150,42 @@ const sel = (key, options, cur, h) =>
   `<select data-s="${key}">${options.map(([v, l]) => `<option value="${h(v)}" ${v === cur ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
 const pick = (key, s, ph, h) =>
   `<div class="row2">${s[key] ? `<img class="thumb" src="/${h(String(s[key]).replace(/^\//, ''))}" alt="">` : ''}<input data-s="${key}" value="${h(s[key] || '')}" placeholder="${ph}"><button class="btn small" type="button" data-spick="${key}">Choose…</button></div>`;
+
+// The generated share card: a switch, three layouts drawn for real, colors, logo and tagline, and how another page's card looks
+const shareCardBody = (s, h) => {
+  const lay = CARD_LAYOUTS.some(([id]) => id === s.shareCardLayout) ? s.shareCardLayout : 'left';
+  const addressOk = /^https?:\/\/[^\s/?#]+(\/[^\s?#]*)?$/i.test(String(s.siteUrl || '').trim());
+  return (
+    opt(
+      'Make a share card for pages without an image',
+      'Drawn when you build the site, from your logo, title, tagline, brand color and heading font. Saved in the built site as share/….png.',
+      sw('shareCardOn', !!s.shareCardOn),
+    ) +
+    (addressOk
+      ? ''
+      : '<div class="hint" data-dep="shareCardOn">Share images need the site address (Pages and addresses), so cards are only made once it is set.</div>') +
+    `<div class="cardtiles" data-dep="shareCardOn" role="radiogroup" aria-label="Card layout">${CARD_LAYOUTS.map(
+      ([id, name, note]) =>
+        `<button type="button" class="cardtile ${id === lay ? 'on' : ''}" role="radio" aria-checked="${id === lay}" data-cardlayout="${id}"><img alt="" data-cardimg="${id}"><b>${name}</b><small>${note}</small></button>`,
+    ).join('')}</div>` +
+    `<div class="cardcols" data-dep="shareCardOn">${cols(
+      field('Background color', colorField('shareCardBg', s.shareCardBg, 'Your primary color', h)),
+      field('Text color', colorField('shareCardFg', s.shareCardFg, 'Automatic', h)),
+    )}${cols(
+      field(
+        'Logo',
+        sel('shareCardLogo', CARD_LOGO, s.shareCardLogo || 'show', h),
+        'Uses the site logo from General. A dark logo on a dark color reads better on a white badge.',
+      ),
+      field(
+        'Tagline',
+        `<input data-s="shareCardTagline" value="${h(s.shareCardTagline || '')}" placeholder="${h(s.variables?.tagline || 'A few words about the site')}">`,
+        'Shown on the home page’s card.',
+      ),
+    )}</div>` +
+    `<div class="field" data-dep="shareCardOn"><label class="lbl">A page’s card</label><img class="cardpv" id="cardPv" alt="Preview of the card made for a page that is not the home page"><div class="hint">Inner pages show their own title. The text stays in the middle of the picture, where every site and app shows it. Fonts: the heading font when its file is in your Fonts list, otherwise the closest font on this computer.</div></div>`
+  );
+};
 
 // The extra files a build writes, for the Server section (same rules as lib/seo.mjs and lib/optimize.mjs)
 export function buildListHtml(s, h) {
@@ -426,6 +463,12 @@ const SECTIONS = {
         pick('shareImage', s, 'media/share.jpg', h),
         'Shown when any page is shared and has no image of its own. About 1200 × 630 px, in <code>media/</code>.',
       ),
+    })}
+    ${card({
+      ic: 'image',
+      title: 'Share card',
+      desc: 'A picture Kumi draws for every page that has no share image. A page’s own image, or the default share image above, always wins.',
+      body: shareCardBody(s, h),
     })}
     ${card({
       ic: 'search',

@@ -1854,6 +1854,84 @@ fs.rmSync(tmp, { recursive: true, force: true });
   }
 }
 
+// Generated share cards
+{
+  const { generatedCard, headTags } = await import(pathToFileURL(path.join(ROOT, 'lib/seo.mjs')).href);
+  const C = await import(pathToFileURL(path.join(ROOT, 'lib/sharecard.mjs')).href);
+  const sharp = (await import('sharp')).default;
+  try {
+    const mk = (settings, pages = []) => ({
+      settings: { title: 'Acme', siteUrl: 'https://acme.test', shareCardOn: true, ...settings },
+      pages,
+    });
+    const home = { slug: 'index', title: 'Home' };
+    const inner = { slug: 'about/our team', title: 'About' };
+    ok('share card: off by default', generatedCard(mk({ shareCardOn: false }), home) === '');
+    ok(
+      'share card: the home page and others get a named file',
+      generatedCard(mk({}), home) === 'share/home.png' && generatedCard(mk({}), inner) === 'share/about-our-team.png',
+    );
+    ok('share card: a page’s own image wins', generatedCard(mk({}), { ...home, shareImage: 'media/a.jpg' }) === '');
+    ok('share card: the site-wide image wins', generatedCard(mk({ shareImage: 'media/s.jpg' }), home) === '');
+    ok(
+      'share card: hidden pages get none',
+      generatedCard(mk({}), { ...inner, noindex: true }) === '' && generatedCard(mk({}), { slug: '404', title: 'x' }) === '',
+    );
+    const tags = headTags(mk({}), inner, 'About');
+    ok(
+      'share card: og:image points at the built card',
+      /og:image" content="https:\/\/acme\.test\/share\/about-our-team\.png"/.test(tags) && /summary_large_image/.test(tags),
+    );
+    ok(
+      'share card: a chosen image is used instead',
+      /og:image" content="https:\/\/acme\.test\/media\/a\.jpg"/.test(headTags(mk({}), { ...inner, shareImage: 'media/a.jpg' }, 'About')),
+    );
+
+    ok(
+      'share card: text color follows the background',
+      C.cardColors({ shareCardBg: '#102030' }).fg === '#ffffff' && C.cardColors({ shareCardBg: '#f5f5dc' }).fg === '#111111',
+    );
+    ok(
+      'share card: the background defaults to the theme primary color',
+      C.cardColors({ theme: { '@global-primary-background': '#c23d17' } }).bg === '#c23d17',
+    );
+    const site = mk({ logo: 'media/logo.svg', variables: { tagline: 'We make things' } });
+    const dir = path.join(ROOT, 'templates/sites/northlight');
+    for (const lay of ['left', 'center', 'band']) {
+      const buf = await C.renderCard(dir, site, inner, { layout: lay });
+      const m = await sharp(buf).metadata();
+      ok(`share card: the ${lay} layout is 1200 × 630`, m.width === 1200 && m.height === 630, `${m.width}x${m.height}`);
+    }
+    const long = await C.renderCard(dir, site, { slug: 'x', title: 'A very long title '.repeat(20) }, { layout: 'left' });
+    ok('share card: a very long title still fits the card', (await sharp(long).metadata()).height === 630);
+    const nologo = await C.renderCard(dir, mk({ logo: 'media/missing.png' }), home);
+    ok('share card: a missing logo is just left out', (await sharp(nologo).metadata()).width === 1200);
+
+    const dist = path.join(tmp, 'card-dist');
+    fs.rmSync(dist, { recursive: true, force: true });
+    fs.mkdirSync(dist, { recursive: true });
+    const w = [];
+    const n = await C.generateShareCards(
+      dir,
+      mk({ logo: 'media/logo.svg' }, [home, inner, { slug: 'p', title: 'P', shareImage: 'media/a.jpg' }]),
+      dist,
+      w,
+    );
+    ok(
+      'share card: the build writes one card per page that needs one',
+      n === 2 &&
+        fs.existsSync(path.join(dist, 'share/home.png')) &&
+        fs.existsSync(path.join(dist, 'share/about-our-team.png')) &&
+        !fs.existsSync(path.join(dist, 'share/p.png')),
+    );
+    const w2 = [];
+    const none = await C.generateShareCards(dir, mk({ siteUrl: '' }, [home]), dist, w2);
+    ok('share card: without a site address nothing is made and the build says why', none === 0 && w2.some((x) => /site address/.test(x)));
+  } catch (e) {
+    ok('share card: render', false, e.stack);
+  }
+}
+
 // Header and footer: a Section inside them can't be a second banner or footer, and the header opens on its own
 {
   const { renderPage } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')));

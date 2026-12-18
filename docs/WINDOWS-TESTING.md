@@ -17,6 +17,7 @@ Windows has not been run yet, so this is the list to work through (Parallels Win
 7. Pick a folder and a picture with the file dialogs; use Page addresses to rename a page into a folder (`services/work`).
 8. `npm run package:win` — makes `release\Kumi-win32-x64`. Run `Kumi.exe` from there (expect a SmartScreen warning: it is unsigned).
 9. Install the Claude connector (Connect Claude) and ask Claude to list the pages.
+10. Site settings → Search and sharing → Share card: switch it on (set the site address first). The three layouts should show text in a real font, not boxes or blanks. Build, and check `share\home.png` exists. Text is drawn from the site's own font file when one is in the Fonts list, otherwise from a font Windows has (Georgia, Arial ...).
 
 ## Known limits
 - The Windows build must be packaged on Windows (the image and build tools are native).

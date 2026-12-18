@@ -44,6 +44,7 @@ import {
 import { readPrefs, writePrefs } from './lib/prefs.mjs';
 import { BLOCK_ID, blockSlug, blockUsage, deleteBlock, loopsIn, readBlock, writeBlock } from './lib/blocks.mjs';
 import { writeTags, tagUsage, tagsWithUsed, rewriteTag } from './lib/tagsite.mjs';
+import { renderCard, CARD_LAYOUTS } from './lib/sharecard.mjs';
 import { listSites, addSite, updateSite, removeSite, activate, initActive, getSite, HOME } from './lib/sites.mjs';
 import * as publisher from './lib/publish.mjs';
 import { schemaForClient } from './lib/elements.mjs';
@@ -942,6 +943,25 @@ const server = http.createServer(async (req, res) => {
     if (p.startsWith('/api/fonts/') && req.method === 'DELETE') {
       toTrash(SITE, path.join(SITE, 'fonts', safeFile(decodeURIComponent(p.slice(11)))));
       return send(res, 200, { ok: true, fonts: listDir('fonts', FONT_EXT) });
+    }
+
+    // Share card previews: the card for the home page and for another page, in each layout asked for, from the settings in the open window
+    if (p === '/api/sharecard' && req.method === 'POST') {
+      const body = await json(req);
+      const site = loadSite();
+      site.settings = { ...site.settings, ...(body.settings && typeof body.settings === 'object' ? body.settings : {}) };
+      const want = (Array.isArray(body.layouts) ? body.layouts : [site.settings.shareCardLayout || 'left'])
+        .filter((l) => CARD_LAYOUTS.some(([id]) => id === l))
+        .slice(0, 3);
+      const other = site.pages.find((x) => x.slug !== 'index' && x.slug !== '404' && !x.pageType);
+      const page = body.pageSlug
+        ? { slug: String(body.pageSlug), title: String(body.pageTitle || ''), shareTitle: String(body.pageShareTitle || '') }
+        : body.page === 'inner'
+          ? { slug: other?.slug || 'about', title: other?.title || 'About us' }
+          : { slug: 'index', title: 'Home' };
+      const cards = {};
+      for (const l of want) cards[l] = 'data:image/png;base64,' + (await renderCard(SITE, site, page, { layout: l })).toString('base64');
+      return send(res, 200, { cards });
     }
 
     // The site's tag list (name + color), and tags on items (see lib/tagsite.mjs)
