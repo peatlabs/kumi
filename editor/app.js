@@ -1328,7 +1328,12 @@ function select(id, { scroll = false } = {}) {
   // Bring the selected row to the top of the tree; the list stops at its end when it can't go further.
   const tree = $('#tree'),
     row = $('#tree .trow.sel');
-  if (tree && row) tree.scrollTop += row.getBoundingClientRect().top - tree.getBoundingClientRect().top - 4;
+  if (tree && row) {
+    // the Layout / Style bar (and the tree's own title bar) stick to the top of this list: stop just below them, not under them
+    const top = tree.getBoundingClientRect().top;
+    const stuck = Math.max(0, ...[...tree.querySelectorAll('.ltabs, .treebar')].map((e) => e.getBoundingClientRect().bottom - top));
+    tree.scrollTop += row.getBoundingClientRect().top - top - stuck - 4;
+  }
 }
 // Hotspots: while "Edit positions" is on, the markers in the preview can be dragged
 function setHotspotEdit(on) {
