@@ -81,6 +81,21 @@ export const LOOKS = [
       > .uk-active > a { border-bottom-color: ${c.accent}; color: ${c.hover}; }`,
   },
   {
+    id: 'pill-switch',
+    name: 'Pill switch',
+    note: 'A rounded track with a raised pill under the active choice, like Apple’s product pages.',
+    base: 'subnav-pill',
+    groups: ['switcher', 'menu', 'filter', 'subnav'],
+    css: (c) => `
+      display: flex; flex-wrap: nowrap; width: fit-content; max-width: 100%; overflow-x: auto; margin-left: 0; padding: 4px; border-radius: 999px; background: ${c.track};
+      &.uk-flex-center { margin-left: auto; margin-right: auto; }
+      &.uk-flex-right { margin-left: auto; }
+      > * { padding-left: 0; flex: none; }
+      > * > a { text-decoration: none; padding: 9px 22px; border-radius: 999px; background: transparent; color: ${c.text}; font-weight: 500; text-transform: none; white-space: nowrap; transition: background .2s, color .2s; }
+      > * > a:hover { text-decoration: none; background: transparent; color: ${c.hover}; }
+      > .uk-active > a { background: ${c.raised}; color: ${c.raisedText}; box-shadow: 0 1px 3px fade(#000, 22%); }`,
+  },
+  {
     id: 'segmented',
     name: 'Segmented bar',
     note: 'Joined buttons in one bar, like a toggle.',
@@ -137,6 +152,9 @@ const COLORS = {
     onText: '@button-primary-color',
     accent: '@global-primary-background',
     bg: '@global-background',
+    track: 'fade(@global-emphasis-color, 9%)',
+    raised: '#fff',
+    raisedText: '@global-emphasis-color',
   },
   dark: {
     text: '@inverse-global-muted-color',
@@ -148,6 +166,9 @@ const COLORS = {
     onText: '#1a1a1a',
     accent: '#fff',
     bg: 'transparent',
+    track: 'fade(#fff, 14%)',
+    raised: '#fff',
+    raisedText: '#1a1a1a',
   },
 };
 const DARK_SCOPES = [
@@ -158,10 +179,10 @@ const DARK_SCOPES = [
   '.uk-card-secondary:not(.uk-preserve-color)',
 ];
 
-// Less for every Look. The class is doubled so it beats UIkit's own rules whatever order they come in.
+// Less for every Look. The class is tripled so it beats UIkit's own rules and the site's plain-link rules whatever order they come in.
 export function looksLess() {
   return LOOKS.map((l) => {
-    const sel = `.kl-${l.id}.kl-${l.id}`;
+    const sel = `.kl-${l.id}.kl-${l.id}.kl-${l.id}`;
     return `${sel} {${l.css(COLORS.light)}\n}\n${DARK_SCOPES.map((s) => `${s} ${sel}`).join(', ')} {${l.css(COLORS.dark)}\n}`;
   }).join('\n');
 }

@@ -2029,11 +2029,55 @@ fs.rmSync(tmp, { recursive: true, force: true });
       'looks: a switcher and a menu carry their Look class',
       /uk-subnav-pill[^"]*kl-pill-soft/.test(html) && /uk-subnav-pill[^"]*kl-pill-outline/.test(html),
     );
+    {
+      const { EXTRA } = await import(pathToFileURL(path.join(ROOT, 'lib/elements-extra.mjs')).href);
+      const item = (t) => ({ title: t, _node: null });
+      const ctx = { editor: false, items: () => [item('A'), item('B')], itemChildren: () => 'x' };
+      const out = EXTRA.switcher.render({ style: 'subnav-pill', look: 'pill-switch', nav_position: 'bottom' }, ctx, { id: 'n1' });
+      ok(
+        'looks: the Pill switch Look is offered for switchers',
+        L.looksFor('switcher').some((l) => l.id === 'pill-switch'),
+      );
+      ok(
+        'switcher: with the navigation at the bottom the panels come first',
+        out.indexOf('uk-switcher') < out.indexOf('uk-subnav') && /kl-pill-switch/.test(out),
+      );
+    }
+    {
+      const { EXTRA } = await import(pathToFileURL(path.join(ROOT, 'lib/elements-extra.mjs')).href);
+      const mctx = { editor: false, children: () => '<p>in</p>', items: () => [] };
+      const m = EXTRA.modal.render(
+        { trigger_text: 'Go', trigger_style: 'pill-plus', size: 'large', look: 'panel-dark', close: true, close_size: 'large' },
+        mctx,
+        { id: 'm1' },
+      );
+      ok('modal: the opener can be a pill with a round plus', /class="tm-pill-plus"/.test(m) && /tm-pill-plus-icon/.test(m));
+      ok(
+        'modal: a rounded panel has no padding, and a large box is 900px',
+        /tm-modal-panel tm-modal-dark uk-light/.test(m) && /tm-modal-large/.test(m) && /uk-modal-body tm-modal-flush/.test(m),
+      );
+      ok(
+        'modal: the close button is pinned (sticky) and can be large',
+        /tm-modal-pin/.test(m) && /uk-modal-close tm-modal-x tm-modal-x-large/.test(m),
+      );
+      ok('modal: no close button when it is switched off', !/tm-modal-x/.test(EXTRA.modal.render({ close: false }, mctx, { id: 'm2' })));
+      const c = (await import(pathToFileURL(path.join(ROOT, 'lib/elements.mjs')).href)).ELEMENTS.column;
+      const col = c.render({ style: 'card-default', corner: 'xlarge' }, { children: () => 'x', editor: false }, { id: 'c1', children: [] });
+      ok(
+        'corner radius: a column, panel or image takes its own corner class',
+        /tm-corner-xlarge/.test(col) &&
+          !/tm-corner-/.test(
+            c.render({ corner: 'bogus', style: 'card-default' }, { children: () => 'x', editor: false }, { id: 'c2', children: [] }),
+          ),
+      );
+    }
     ok('looks: a Look that does not fit the style is ignored', !/uk-tab[^"]*kl-pill-soft/.test(html));
     const css = await compileTheme(siteObj.settings);
     ok(
       'looks: the theme CSS holds each Look, for light and dark areas',
-      /\.kl-pill-soft\.kl-pill-soft > \* > a/.test(css) && /\.uk-light \.kl-pill-soft\.kl-pill-soft/.test(css),
+      /\.kl-pill-soft\.kl-pill-soft\.kl-pill-soft > \* > a/.test(css) &&
+        /\.uk-light \.kl-pill-soft\.kl-pill-soft/.test(css) &&
+        /\.kl-pill-switch\.kl-pill-switch\.kl-pill-switch/.test(css),
     );
     ok(
       'looks: the picker covers the switcher, menu, filter bar and Subnav',
