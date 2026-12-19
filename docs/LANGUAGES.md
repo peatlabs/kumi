@@ -39,6 +39,26 @@ Each can have a version per language. Open the header (or footer, or a global bl
 
 The shared header's pencil, and a Global block opened from a page, open the version for that page's language. Each version keeps its own History and recovery of unsaved work.
 
+## Translating with Claude
+
+With the Kumi connector, Claude can write the translations. Ask it to translate a page; it will:
+
+1. `kumi_get_languages`: see what is missing, and your _don't translate_ list (Site settings → Languages → Translations by AI).
+2. `kumi_set_languages`: add a language, only if you ask (it replaces the list).
+3. `kumi_start_translation`: create the translated page as a copy, then rewrite its texts with the usual tools (`kumi_update_element`, `kumi_set_page`, and `kumi_set_menu` on a menu named like `main.fr`).
+4. Translate the header, footer and blocks with the targets `header@fr`, `footer@fr` and `block:<id>@fr`.
+5. `kumi_translation_done` when a translation matches the default version as it is now.
+
+Everything Claude writes in a language other than the default is marked **Written by AI**:
+
+- the language tab shows a small **AI** mark, the page settings show a note with **Mark as reviewed**, and Preflight warns until a person presses it;
+- only a person can clear the mark: a save from the connector sets it again, so any later edit by Claude needs a new review;
+- if the default version changes after a translation was written, the tab shows ⚠ and Preflight says the translation is older than its source; **Mark as up to date** clears that.
+
+### Translation notice (optional)
+
+Turn on **Show a “translated by AI” notice** for a language, write the wording in that language, and add a **Translation notice** element to the footer. It shows only on pages marked as written by AI, and goes away after review unless you switch on **Keep the notice after review**.
+
 ## Not yet
 
-A visitor banner that offers another language, and the "machine translated" and "reviewed" flags for translations written by Claude.
+A visitor banner that offers another language, and menus that carry the AI mark.

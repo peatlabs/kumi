@@ -6,6 +6,16 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { checkTree } from '../editor/a11y-checks.js';
+import {
+  CODE,
+  COMMON,
+  languagesOf,
+  isMulti,
+  pageLang,
+  defaultCode,
+  translationSlug,
+  translationsOf,
+} from '../bundled-plugins/multilingual/editor/shared.js';
 
 const HOME =
   process.env.KUMI_HOME ||
@@ -56,13 +66,27 @@ async function state() {
 const schema = async () => schemaCache || (await state()).schema;
 
 // documents
-const blockId = (target) => (String(target).startsWith('block:') ? String(target).slice(6) : '');
-const docUrl = (target) =>
-  target === 'header' || target === 'footer'
-    ? `/api/doc/${target}`
-    : blockId(target)
-      ? `/api/doc/block/${encodeURIComponent(blockId(target))}`
-      : `/api/doc/page/${encodeURIComponent(target)}`;
+// A target may end in @<language code> (header@fr, block:sidebar@fr): the version of the header, footer or block for that language.
+const LANGCODE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
+const splitTarget = (t) => {
+  const s = String(t);
+  const i = s.lastIndexOf('@');
+  return i > 0 && LANGCODE.test(s.slice(i + 1)) ? [s.slice(0, i), s.slice(i + 1)] : [s, ''];
+};
+const baseTarget = (t) => splitTarget(t)[0];
+const isShared = (t) => baseTarget(t) === 'header' || baseTarget(t) === 'footer';
+const blockId = (target) => (baseTarget(target).startsWith('block:') ? baseTarget(target).slice(6) : '');
+const docUrl = (target) => {
+  const [base, lang] = splitTarget(target);
+  const q = lang ? `?lang=${encodeURIComponent(lang)}` : '';
+  if (base === 'header' || base === 'footer') return `/api/doc/${base}${q}`;
+  if (blockId(target)) return `/api/doc/block/${encodeURIComponent(blockId(target))}${q}`;
+  if (lang)
+    throw new Error(
+      'Language versions with @ are for the header, footer and blocks. A page in another language is a page of its own: use its address (see kumi_get_languages).',
+    );
+  return `/api/doc/page/${encodeURIComponent(target)}`;
+};
 const getDoc = async (target) => {
   if (blockId(target)) {
     const st = await state();
@@ -70,7 +94,7 @@ const getDoc = async (target) => {
       throw new Error(
         `There is no block "${blockId(target)}". Blocks: ${(st.blocks || []).map((b) => b.id).join(', ') || 'none yet'}. Use kumi_create_block to make one.`,
       );
-  } else if (target !== 'header' && target !== 'footer') {
+  } else if (!isShared(target)) {
     const st = await state();
     if (!st.pages.some((p) => p.slug === target))
       throw new Error(`There is no page "${target}". Pages: ${st.pages.map((p) => p.slug).join(', ')}. Use kumi_create_page to make one.`);
@@ -151,7 +175,7 @@ const J = (x) => ({ content: [{ type: 'text', text: typeof x === 'string' ? x : 
 const TARGET = {
   type: 'string',
   description:
-    'Which document: a page slug (e.g. "index", "about"), "header", "footer", or "block:<id>" for a global block (see kumi_list_blocks).',
+    'Which document: a page slug (e.g. "index", "about"), "header", "footer", or "block:<id>" for a global block (see kumi_list_blocks). On a site with several languages, add @<code> to the header, footer or a block for that language\'s version (header@fr, block:sidebar@fr); a page in another language is a page of its own, with its own slug.',
 };
 
 const TOOLS = [
@@ -239,6 +263,12 @@ const TOOLS = [
         description: d.description,
         showHeader: d.showHeader,
         showFooter: d.showFooter,
+        ...(d.lang ? { lang: d.lang } : {}),
+        ...(d.group ? { translationGroup: d.group } : {}),
+        ...(d.machineTranslated ? { machineTranslated: true } : {}),
+        ...(isShared(target) && splitTarget(target)[1]
+          ? { language: splitTarget(target)[1], hasOwnVersion: !!d.translated, machineTranslated: !!d.machineTranslated }
+          : {}),
         layout: d.layout.map((n) => compact(n)),
       });
     },
@@ -428,7 +458,7 @@ const TOOLS = [
       required: ['target'],
     },
     async run({ target, ...rest }) {
-      if (target === 'header' || target === 'footer' || blockId(target)) throw new Error('Pick a page.');
+      if (isShared(target) || blockId(target)) throw new Error('Pick a page.');
       const doc = await getDoc(target);
       for (const k of [
         'title',
@@ -582,6 +612,167 @@ const TOOLS = [
     },
   },
 
+  // ---- Several languages ----
+  {
+    name: 'kumi_get_languages',
+    description:
+      'Show how the site handles languages: the default language, the other languages, the words that must not be translated, and what is missing. Pages in the default language list the languages they have no translation in. The header, footer and each global block show, per language, whether they have their own version, whether it was written by AI and not reviewed yet, and whether it is older than the default version. Call this before translating.',
+    inputSchema: { type: 'object', properties: {} },
+    async run() {
+      const st = await state();
+      const s = st.settings || {};
+      const langs = languagesOf(s);
+      if (langs.length < 2)
+        return J({ default: langs[0], languages: [], note: 'This site has one language. Use kumi_set_languages to add more.' });
+      const docs = await Promise.all(st.pages.map(async (p) => ({ ...p, ...(await api(`/api/doc/page/${encodeURIComponent(p.slug)}`)) })));
+      const d = defaultCode(s);
+      const pages = docs
+        .filter((p) => !p.draft && pageLang(p, s) === d && p.slug !== '404')
+        .map((p) => {
+          const tr = translationsOf(docs, p, s);
+          return {
+            slug: p.slug,
+            title: p.title,
+            translations: Object.fromEntries(
+              Object.entries(tr)
+                .filter(([c]) => c !== d)
+                .map(([c, x]) => [
+                  c,
+                  {
+                    slug: x.slug,
+                    machineTranslated: !!x.machineTranslated,
+                    olderThanDefault: !!st.pages.find((q) => q.slug === x.slug)?.stale,
+                  },
+                ]),
+            ),
+            missing: langs.filter((l) => !l.isDefault && !tr[l.code]).map((l) => l.code),
+          };
+        });
+      const shared = {};
+      const targets = ['header', 'footer', ...(st.blocks || []).map((b) => `block:${b.id}`)];
+      for (const t of targets)
+        shared[t] = Object.fromEntries(
+          await Promise.all(
+            langs
+              .filter((l) => !l.isDefault)
+              .map(async (l) => {
+                const v = await api(docUrl(`${t}@${l.code}`));
+                return [l.code, { ownVersion: !!v.translated, machineTranslated: !!v.machineTranslated, olderThanDefault: !!v.stale }];
+              }),
+          ),
+        );
+      return J({
+        default: langs[0],
+        languages: langs.slice(1),
+        doNotTranslate: String(s.doNotTranslate || '')
+          .split('\n')
+          .map((x) => x.trim())
+          .filter(Boolean),
+        pages,
+        headerFooterBlocks: shared,
+        menus: 'A menu named main.fr is used instead of main on French pages (kumi_set_menu).',
+      });
+    },
+  },
+
+  {
+    name: 'kumi_set_languages',
+    description:
+      'Set the other languages of the site (the default language is changed by the user in Site settings). languages: [{code, name}] with a short code such as "fr" or "pt-BR" and the name as visitors should see it ("Français"). doNotTranslate: brand and product names to leave as they are. This replaces the list, so include the languages already set. Ask the user before adding a language.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        languages: {
+          type: 'array',
+          items: { type: 'object', properties: { code: { type: 'string' }, name: { type: 'string' } }, required: ['code'] },
+        },
+        doNotTranslate: { type: 'array', items: { type: 'string' } },
+      },
+      required: ['languages'],
+    },
+    async run({ languages, doNotTranslate }) {
+      const st = await state();
+      const s = { ...st.settings };
+      const d = defaultCode(s);
+      const old = new Map((s.languages || []).map((l) => [l.code, l]));
+      const seen = new Set([d]);
+      const next = [];
+      for (const l of languages) {
+        const code = String(l.code || '').trim();
+        if (!CODE.test(code)) throw new Error(`"${code}" is not a language code. Use something like fr, de or pt-BR.`);
+        if (code === d) throw new Error(`"${code}" is the default language already.`);
+        if (seen.has(code)) continue;
+        seen.add(code);
+        next.push({ ...(old.get(code) || {}), code, name: String(l.name || old.get(code)?.name || COMMON[code] || code) });
+      }
+      s.languages = next;
+      if (Array.isArray(doNotTranslate))
+        s.doNotTranslate = doNotTranslate
+          .map((x) => String(x).trim())
+          .filter(Boolean)
+          .join('\n');
+      await put('/api/settings', s);
+      return J({ ok: true, default: d, languages: next });
+    },
+  },
+
+  {
+    name: 'kumi_start_translation',
+    description:
+      'Begin the translation of a page: creates the page for the other language as a copy of the source (its address is in the language folder, such as fr/about; the home page becomes fr), ties the two together and returns the new page. Then translate it with the usual tools on the new slug: kumi_get_page, kumi_update_element for every visible text (headlines, text, buttons, link labels, image alt text, form labels), kumi_set_page for the title, description and share texts. Keep the structure and element ids. Point internal links at the translated pages (/fr/about instead of /about) where they exist. Leave the words from doNotTranslate (kumi_get_languages) as they are. Translate menu labels with kumi_set_menu on a menu named like main.fr. When the page is finished, call kumi_translation_done. Everything you write in another language is marked "written by AI" until the user reviews it; you cannot clear that mark.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        source: { type: 'string', description: 'Slug of the page in the default language.' },
+        lang: { type: 'string', description: 'Language code, set up with kumi_set_languages.' },
+      },
+      required: ['source', 'lang'],
+    },
+    async run({ source, lang }) {
+      const st = await state();
+      const s = st.settings || {};
+      if (!isMulti(s) || !languagesOf(s).some((l) => l.code === lang && !l.isDefault))
+        throw new Error(`"${lang}" is not one of the site's other languages. Use kumi_set_languages first (ask the user).`);
+      const src = await getDoc(source);
+      if (isShared(source) || blockId(source))
+        throw new Error('Pick a page. The header, footer and blocks are translated with header@fr, footer@fr and block:<id>@fr.');
+      const from = pageLang(src, s);
+      const slug = translationSlug(source, from, lang, s);
+      const group = src.group || `g${uid()}`;
+      const twin = st.pages.find((p) => p.slug !== source && p.lang === lang && (p.group || '') === group);
+      if (twin)
+        throw new Error(`"${source}" already has a ${lang} version: "${twin.slug}". Edit that page, then call kumi_translation_done.`);
+      if (st.pages.some((p) => p.slug === slug)) throw new Error(`There is already a page at "${slug}" that is not tied to "${source}".`);
+      if (!src.group) await saveDoc(source, { ...src, group });
+      const copy = { ...JSON.parse(JSON.stringify(src)), slug, lang, group };
+      delete copy.review;
+      delete copy.machineTranslated;
+      await put(`/api/doc/page/${encodeURIComponent(slug)}`, copy);
+      return J({
+        created: slug,
+        target: slug,
+        lang,
+        sourcePage: source,
+        next: `Translate ${slug} (it is a copy of ${source} for now), then call kumi_translation_done.`,
+      });
+    },
+  },
+
+  {
+    name: 'kumi_translation_done',
+    description:
+      'Say that a translation is finished and matches the default version as it is now. Use it on a translated page (its slug), or header@fr, footer@fr or block:<id>@fr. It stays marked "written by AI" until the user reviews it. If the default version changes later, the translation is shown as older than its source.',
+    inputSchema: { type: 'object', properties: { target: TARGET }, required: ['target'] },
+    async run({ target }) {
+      const doc = await getDoc(target);
+      const isPage = !isShared(target) && !blockId(target);
+      if (isPage && !doc.lang) throw new Error('That page is in the default language. Pass the translated page.');
+      if (!isPage && !splitTarget(target)[1]) throw new Error('Add the language to the target, such as header@fr.');
+      await saveDoc(target, { ...doc, sourceHash: '@now' });
+      return J({ ok: true, note: 'Marked as matching the current default version. The user still has to review it.' });
+    },
+  },
+
   {
     name: 'kumi_check_page',
     description:
@@ -589,7 +780,7 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { target: TARGET }, required: ['target'] },
     async run({ target }) {
       const d = await getDoc(target);
-      const r = checkTree(d.layout, target === 'header' || target === 'footer' ? target : 'page');
+      const r = checkTree(d.layout, isShared(target) ? baseTarget(target) : 'page');
       return J(
         r.size
           ? [...r].map(([id, msgs]) => ({ id, type: find(d.layout, id)?.node.type, problems: msgs }))
@@ -624,7 +815,7 @@ async function handle(msg) {
         capabilities: { tools: {} },
         serverInfo: { name: 'kumi', version: '0.1.0' },
         instructions:
-          'You are editing a website open in the Kumi page builder. Call kumi_status first, kumi_list_elements to learn element types, and kumi_get_page to read a page. Page structure is section > row > column > elements. Content shared by many pages (a sidebar) lives in a global block: target "block:<id>". Make changes with the other kumi_ tools: they appear in the user\'s open editor right away. You cannot publish; the user does that. Prefer accessible choices (alt text on images, one H1 per page, no skipped heading levels, good contrast).',
+          'You are editing a website open in the Kumi page builder. Call kumi_status first, kumi_list_elements to learn element types, and kumi_get_page to read a page. Page structure is section > row > column > elements. Content shared by many pages (a sidebar) lives in a global block: target "block:<id>". Make changes with the other kumi_ tools: they appear in the user\'s open editor right away. You cannot publish; the user does that. Prefer accessible choices (alt text on images, one H1 per page, no skipped heading levels, good contrast). To translate, call kumi_get_languages first, never translate without the user asking, and remember that everything you write in another language is marked as written by AI until the user reviews it.',
       },
     });
   if (method === 'ping') return send({ jsonrpc: '2.0', id, result: {} });

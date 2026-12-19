@@ -144,7 +144,73 @@ export default (kumi) => {
           `Pages in that language show the default ${what}.`,
         );
     }
+    const mt = live.filter((p) => p.machineTranslated);
+    for (const [what, doc] of [
+      ['header', site.header],
+      ['footer', site.footer],
+      ...Object.entries(site.blocks || {}).map(([id, b]) => [`block “${b.name || id}”`, b]),
+    ])
+      for (const [code, v] of Object.entries(doc?.i18n || {}))
+        if (v.machineTranslated) mt.push({ title: `${what} (${nameOf(code, s)})`, slug: '' });
+    if (mt.length)
+      add(
+        'warn',
+        'ml-ai',
+        `${mt.length} translation${mt.length > 1 ? 's were' : ' was'} written by AI and not reviewed yet`,
+        `${list(mt.map((p) => (p.slug ? label(p) : p.title)))}. Have a fluent speaker check ${mt.length > 1 ? 'them' : 'it'}, then press Reviewed.`,
+        mt[0].slug ? { type: 'page', slug: mt[0].slug } : undefined,
+      );
+    const old = live.filter((p) => p.lang && p.sourceHash && sourceOf(live, p, s) && p.sourceHash !== contentHash(sourceOf(live, p, s)));
+    const oldDocs = [
+      ['header', site.header],
+      ['footer', site.footer],
+    ].flatMap(([what, doc]) =>
+      Object.entries(doc?.i18n || {})
+        .filter(([, v]) => v.sourceHash && v.sourceHash !== hashOf(doc.layout || []))
+        .map(([code]) => `${what} (${nameOf(code, s)})`),
+    );
+    if (old.length || oldDocs.length)
+      add(
+        'warn',
+        'ml-stale',
+        `${old.length + oldDocs.length} translation${old.length + oldDocs.length > 1 ? 's are' : ' is'} older than the page it came from`,
+        `${list([...old.map(label), ...oldDocs])}. The default version changed after they were written.`,
+        old[0] ? { type: 'page', slug: old[0].slug } : undefined,
+      );
     if (!items.length) add('ok', 'ml-ok', 'Every page has a version in each language');
     return [...groups, { id: 'languages', title: 'Languages', items }];
+  });
+
+  // ---- Translations written by Claude ----
+  // Anything the connector saves in a language other than the default is marked "machine translated". Only a person, in the editor,
+  // can clear the mark (the Reviewed button), so a save from the connector always sets it again.
+  const contentHash = (p) => hashOf([p.title || '', p.description || '', p.layout || []]);
+  const { hashOf } = kumi.kit;
+  const sourceOf = (pages, p, s) =>
+    pages.find((x) => x.group && x.group === p.group && x.slug !== p.slug && pageLang(x, s) === defaultCode(s));
+
+  kumi.on('doc.save', (doc, { kind, lang, by, slug, pages }) => {
+    const translation = kind === 'page' ? !!doc.lang : !!lang;
+    if (!translation) return doc;
+    if (by === 'claude') doc.machineTranslated = true;
+    if (kind === 'page' && doc.sourceHash === '@now') {
+      // "written from the default page as it is now"
+      const src = doc.group ? pages().find((x) => x.group === doc.group && x.slug !== slug && !x.lang) : null;
+      if (src) doc.sourceHash = contentHash(src);
+      else delete doc.sourceHash;
+    }
+    return doc;
+  });
+
+  // The editor's page list learns which translations are unreviewed or older than their source
+  kumi.on('state.pages', (list, { site }) => {
+    if (!isMulti(site.settings)) return list;
+    const bySlug = new Map(site.pages.map((p) => [p.slug, p]));
+    return list.map((e) => {
+      const p = bySlug.get(e.slug);
+      if (!p?.lang) return e;
+      const src = sourceOf(site.pages, p, site.settings);
+      return { ...e, machineTranslated: !!p.machineTranslated, stale: !!(p.sourceHash && src && p.sourceHash !== contentHash(src)) };
+    });
   });
 };

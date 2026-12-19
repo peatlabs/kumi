@@ -351,6 +351,91 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
     );
   }
   {
+    // Translations written by Claude
+    const pages = () => site.pages;
+    const claude = hooks.run(
+      'doc.save',
+      { slug: 'fr/x', lang: 'fr', group: 'g2', layout: [], machineTranslated: false },
+      { kind: 'page', slug: 'fr/x', lang: '', by: 'claude', pages },
+    );
+    ok(
+      'languages: a translation saved by the connector is marked written by AI, even if it says otherwise',
+      claude.machineTranslated === true,
+    );
+    const you = hooks.run(
+      'doc.save',
+      { slug: 'fr/x', lang: 'fr', group: 'g2', layout: [], machineTranslated: false },
+      { kind: 'page', slug: 'fr/x', lang: '', by: 'you', pages },
+    );
+    ok('languages: a person can clear the mark', you.machineTranslated === false);
+    ok(
+      'languages: a default-language page saved by the connector is not marked',
+      !hooks.run('doc.save', { slug: 'about', layout: [] }, { kind: 'page', slug: 'about', lang: '', by: 'claude', pages })
+        .machineTranslated,
+    );
+    ok(
+      'languages: a header version saved by the connector is marked',
+      hooks.run('doc.save', { layout: [] }, { kind: 'header', slug: '', lang: 'fr', by: 'claude', pages }).machineTranslated === true,
+    );
+    const done = hooks.run(
+      'doc.save',
+      { slug: 'fr/about', lang: 'fr', group: 'g2', layout: [], sourceHash: '@now' },
+      { kind: 'page', slug: 'fr/about', lang: '', by: 'you', pages },
+    );
+    ok('languages: "up to date" records the source page as it is now', /^[0-9a-z]+$/.test(done.sourceHash || ''), done.sourceHash);
+    const V2 = await import(pathToFileURL(path.join(ROOT, 'lib/variants.mjs')).href);
+    const hv = V2.withVariant({ layout: [{ id: 'a' }] }, 'fr', { layout: [], machineTranslated: true, sourceHash: '@now' });
+    ok(
+      'languages: a header version keeps its AI mark and source fingerprint, and notices when the default changes',
+      hv.i18n.fr.machineTranslated &&
+        V2.variantDoc(hv, 'fr').stale === false &&
+        V2.variantDoc({ ...hv, layout: [{ id: 'b' }] }, 'fr').stale === true,
+    );
+    const tsite = ml();
+    tsite.pages[1].machineTranslated = true;
+    tsite.pages[4].machineTranslated = true;
+    tsite.pages[4].sourceHash = 'old';
+    const list = hooks.run(
+      'state.pages',
+      tsite.pages.map((p) => ({ slug: p.slug })),
+      { site: tsite },
+    );
+    ok(
+      'languages: the editor’s page list says which translations are unreviewed or older than their source',
+      list.find((p) => p.slug === 'fr').machineTranslated === true &&
+        list.find((p) => p.slug === 'fr/about').stale === true &&
+        list.find((p) => p.slug === 'fr').stale === false,
+    );
+    const pf = hooks.run('preflight.checks', [], { site: tsite, pages: tsite.pages }).find((g) => g.id === 'languages').items;
+    ok(
+      'languages: Preflight warns about unreviewed AI translations and translations older than their source',
+      pf.some((i) => i.id === 'ml-ai' && /2 translations/.test(i.title)) && pf.some((i) => i.id === 'ml-stale'),
+      JSON.stringify(pf.map((i) => i.title)),
+    );
+    const note = (settings, page) =>
+      renderPage({ ...ml(settings), footer: { layout: [{ id: 'n', type: 'translation_notice', props: {}, children: [] }] } }, page, {})
+        .html;
+    const withNotice = ml({ languages: [{ code: 'fr', name: 'Français', notice: true, noticeText: 'Traduit par IA.' }] });
+    withNotice.footer = { layout: [{ id: 'n', type: 'translation_notice', props: {}, children: [] }] };
+    const fp = { ...withNotice.pages[1], machineTranslated: true };
+    ok(
+      'languages: the notice shows on an unreviewed translation, in the page’s own words',
+      />Traduit par IA\.</.test(renderPage(withNotice, fp, {}).html),
+    );
+    ok(
+      'languages: the notice goes once the page is reviewed, unless kept',
+      !/Traduit/.test(renderPage(withNotice, { ...fp, machineTranslated: false }, {}).html) &&
+        /Traduit/.test(
+          renderPage({ ...withNotice, settings: { ...withNotice.settings, aiNoticeKeep: true } }, { ...fp, machineTranslated: false }, {})
+            .html,
+        ),
+    );
+    ok(
+      'languages: no notice on the default language',
+      !/translated by AI/.test(renderPage(withNotice, withNotice.pages[0], {}).html) && typeof note === 'function',
+    );
+  }
+  {
     const V = await import(pathToFileURL(path.join(ROOT, 'lib/variants.mjs')).href);
     const base = {
       layout: [{ id: 'a', type: 'headline', props: { title: 'Hello' }, children: [] }],

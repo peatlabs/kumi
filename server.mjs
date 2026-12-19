@@ -59,6 +59,7 @@ import { analyze, MANUAL } from './lib/preflight.mjs';
 import { reveal } from './lib/reveal.mjs';
 import { applyChanges, badNewAddress } from './lib/addresses.mjs';
 import { buildExtension } from './lib/mcpb.mjs';
+import * as hooks from './lib/hooks.mjs';
 import { LANG, langOf, variantDoc, withVariant, withoutVariant, keepVariants } from './lib/variants.mjs';
 import { loadLibrary, status as library, pluginDir } from './lib/plugins.mjs';
 import { renderMenu } from './lib/menus.mjs';
@@ -119,6 +120,8 @@ const readBody = (req) =>
     req.on('end', () => ok(Buffer.concat(chunks)));
     req.on('error', fail);
   });
+// What the doc.save hook is told about a save
+const saveCtx = (req, kind, slug, lang) => ({ kind, slug, lang, by: byOf(req), pages: () => loadSite().pages });
 const byOf = (req) => (req.headers['x-kumi-source'] === 'mcp' ? 'claude' : 'you'); // edits made through the Claude connector are marked in History
 const json = async (req) => JSON.parse((await readBody(req)).toString() || '{}');
 
@@ -749,14 +752,18 @@ const server = http.createServer(async (req, res) => {
         settings: site.settings,
         menus: site.menus,
         tags: tagsWithUsed(SITE),
-        pages: site.pages.map((x) => ({
-          slug: x.slug,
-          title: x.title,
-          pageType: x.pageType,
-          draft: !!x.draft,
-          lang: x.lang || '',
-          group: x.group || '',
-        })),
+        pages: hooks.run(
+          'state.pages',
+          site.pages.map((x) => ({
+            slug: x.slug,
+            title: x.title,
+            pageType: x.pageType,
+            draft: !!x.draft,
+            lang: x.lang || '',
+            group: x.group || '',
+          })),
+          { site },
+        ),
         blocks: blockList(site),
         media: listMedia(),
         fonts: listDir('fonts', FONT_EXT),
@@ -800,10 +807,11 @@ const server = http.createServer(async (req, res) => {
         const doc = await json(req);
         const old = readBlock(SITE, id);
         const lang = langOf(url);
+        const saved = hooks.run('doc.save', doc, saveCtx(req, 'block', id, lang));
         if (loopsIn(loadSite().blocks, id, doc.layout).length)
           return send(res, 400, { error: 'A block can’t contain itself, directly or through another block.' });
         const next = lang
-          ? withVariant(old || { id, name: id, layout: [] }, lang, doc)
+          ? withVariant(old || { id, name: id, layout: [] }, lang, saved)
           : { ...(old || {}), id, name: String(doc.name || old?.name || id).slice(0, 80), layout: doc.layout || [] };
         history.snapshot(
           SITE,
@@ -872,6 +880,7 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'PUT') {
         let doc = await json(req);
         if (lang) {
+          doc = hooks.run('doc.save', doc, saveCtx(req, kind, '', lang));
           const was = readJson(file, { layout: [] });
           const stored = withVariant(was, lang, doc);
           if (was.i18n?.[lang])
@@ -894,6 +903,7 @@ const server = http.createServer(async (req, res) => {
           if (!fs.existsSync(file) && badNewAddress(urlSlug)) return send(res, 400, { error: badNewAddress(urlSlug) });
           doc.slug = urlSlug; // the file name and the slug inside must agree; renaming goes through Manage page addresses
         }
+        doc = hooks.run('doc.save', doc, saveCtx(req, kind, kind === 'page' ? doc.slug : '', ''));
         history.snapshot(SITE, history.keyFor(kind, kind === 'page' ? doc.slug : ''), file, byOf(req), JSON.stringify(doc, null, 2) + '\n');
         history.clearDraft(SITE, history.keyFor(kind, kind === 'page' ? doc.slug : ''));
         writeJson(file, doc);

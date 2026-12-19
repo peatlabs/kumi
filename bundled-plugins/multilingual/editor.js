@@ -17,10 +17,12 @@ export default (kumi) => {
       const used = new Set([d, ...extra.map((l) => l.code)]);
       const rows = extra
         .map(
-          (l, i) => `<div data-ml-row="${i}" style="display:flex;gap:8px;margin-bottom:6px;align-items:center">
+          (l, i) => `<div data-ml-row="${i}" style="margin-bottom:12px"><div style="display:flex;gap:8px;align-items:center">
             <input data-ml="code" value="${h(l.code)}" aria-label="Language code" style="max-width:90px" placeholder="fr">
             <input data-ml="name" value="${h(l.name || '')}" aria-label="Name as visitors see it" style="flex:1;min-width:0" placeholder="${h(COMMON[l.code] || 'Name')}">
-            <button type="button" class="btn" style="flex:none" data-ml-del="${i}" title="Remove this language">Remove</button></div>`,
+            <button type="button" class="btn" style="flex:none" data-ml-del="${i}" title="Remove this language">Remove</button></div>
+            <label style="display:flex;gap:8px;align-items:center;margin:6px 0 0;font-size:12.5px"><input type="checkbox" data-ml="notice" ${l.notice ? 'checked' : ''}> Show a “translated by AI” notice on pages in this language</label>
+            <input data-ml="noticeText" value="${h(l.noticeText || '')}" aria-label="Wording of the notice" placeholder="This page was translated by AI and may contain mistakes. (write it in this language)" style="width:100%;margin-top:4px;${l.notice ? '' : 'display:none'}"></div>`,
         )
         .join('');
       const options = Object.entries(COMMON)
@@ -42,6 +44,13 @@ export default (kumi) => {
           body: `${rows || '<p class="hint">No other languages yet.</p>'}
             <div class="field" style="margin-top:10px"><span class="row2"><select id="mlAdd"><option value="">Add a language…</option>${options}</select></span><span class="row2" style="margin-top:6px"><input id="mlOther" placeholder="Other code, such as pt-BR" style="max-width:220px"><button type="button" class="btn" id="mlOtherAdd">Add</button></span></div>
             <p class="hint">Translation pages for the default language start from a copy: open a page, then use <b>Translations</b> in its page settings. Also add the sitemap address under Pages and addresses so hreflang tags can be written.</p>`,
+        })}
+        ${card({
+          ic: 'id',
+          title: 'Translations by AI',
+          desc: 'Claude can write translations through the connector. Everything it writes is marked “written by AI” until a person presses Reviewed on the page.',
+          body: `<label class="lbl">Don’t translate these words (brand and product names, one per line)</label><textarea data-s="doNotTranslate" rows="3" style="width:100%">${h(s.doNotTranslate || '')}</textarea>
+            <div class="field" style="margin-top:10px"><label class="lbl"><span>Keep the notice after review</span></label><div class="ctl"><input type="checkbox" class="switch" data-sc="aiNoticeKeep" ${s.aiNoticeKeep ? 'checked' : ''}></div><div class="hint">Off: the notice disappears from a page once it is marked reviewed. Add a <b>Translation notice</b> element to the footer to show it.</div></div>`,
         })}`;
     },
     bind(root, { s, redraw }) {
@@ -60,7 +69,10 @@ export default (kumi) => {
         const row = t.closest?.('[data-ml-row]');
         if (row && t.dataset.ml) {
           const l = s.languages[+row.dataset.mlRow];
-          l[t.dataset.ml] = t.value.trim();
+          if (t.type === 'checkbox') {
+            l[t.dataset.ml] = t.checked;
+            redraw();
+          } else l[t.dataset.ml] = t.value.trim();
         }
       });
       root.addEventListener('click', (e) => {
@@ -75,6 +87,20 @@ export default (kumi) => {
 
   // ---- Page settings: language and translations ----
   const stamp = () => Math.random().toString(36).slice(2, 8);
+  // Written by AI and not reviewed yet / older than its source: what to do about it
+  const reviewBox = (doc, stale) =>
+    `${
+      doc.machineTranslated
+        ? `<div class="mlnote"><b>Written by AI.</b> Have a fluent speaker check it before you publish.<br><button type="button" class="btn small" data-ml-reviewed>Mark as reviewed</button></div>`
+        : ''
+    }${
+      stale
+        ? `<div class="mlnote"><b>The default version changed</b> after this one was written. Update it, then:<br><button type="button" class="btn small" data-ml-uptodate>Mark as up to date</button></div>`
+        : ''
+    }`;
+  const noteCss =
+    '<style>.mlnote{background:#fff6e0;border:1px solid #f0d58a;border-radius:6px;padding:8px 10px;margin:6px 0;font-size:12.5px;line-height:1.45}.mlnote .btn{margin-top:6px}</style>';
+
   kumi.pageFields({
     render({ doc, S: st, slug }) {
       const s = st.settings;
@@ -93,7 +119,8 @@ export default (kumi) => {
           }</div>`;
         })
         .join('');
-      return `<div class="field"><label class="lbl"><span>Language</span></label><select data-page="lang"><option value="">${h(nameOf(defaultCode(s), s))} (default)</option>${langs
+      const stale = !!st.pages.find((p) => p.slug === slug)?.stale;
+      return `${noteCss}${doc.lang ? reviewBox(doc, stale) : ''}<div class="field"><label class="lbl"><span>Language</span></label><select data-page="lang"><option value="">${h(nameOf(defaultCode(s), s))} (default)</option>${langs
         .filter((l) => !l.isDefault)
         .map((l) => `<option value="${h(l.code)}" ${doc.lang === l.code ? 'selected' : ''}>${h(l.name)}</option>`)
         .join('')}</select></div>
@@ -120,7 +147,7 @@ export default (kumi) => {
         : doc.translated
           ? `The ${h(name)} version. Pages in ${h(name)} use it.`
           : `No ${h(name)} version yet: this is a copy of the default. Change it and save to create the version. Until then ${h(name)} pages use the default.`;
-      return `<div class="field"><label class="lbl"><span>Language version</span></label><select data-ml-doclang>${opts}</select><div class="hint">${note}</div>${
+      return `${noteCss}${lang ? reviewBox(doc, doc.stale) : ''}<div class="field"><label class="lbl"><span>Language version</span></label><select data-ml-doclang>${opts}</select><div class="hint">${note}</div>${
         lang && doc.translated
           ? `<button type="button" class="btn small" data-ml-undoc style="margin-top:8px">Remove this version</button>`
           : ''
@@ -151,6 +178,26 @@ export default (kumi) => {
       });
     },
   });
+  // The Reviewed and Up to date buttons. Only a person can press them: the connector can never clear the mark.
+  kumi.pageTools({
+    bind(panel) {
+      panel.addEventListener('click', async (e) => {
+        const rev = e.target.closest('[data-ml-reviewed]');
+        const up = e.target.closest('[data-ml-uptodate]');
+        if (!rev && !up) return;
+        change(() => {
+          if (rev) S.doc.machineTranslated = false;
+          if (up) S.doc.sourceHash = '@now';
+        });
+        await kumi.save();
+        await openDoc(S.kind === 'page' ? `page:${S.slug}` : docValue(S.kind, S.docLang));
+        S.pages = (await api('/api/state')).pages;
+        kumi.renderPanel();
+        toast(rev ? 'Marked as reviewed' : 'Marked as up to date');
+      });
+    },
+  });
+
   // A new language version of the open page: a copy in the language folder, tied to this page
   const createTranslation = async (code) => {
     if (S.kind !== 'page') return;
@@ -161,6 +208,10 @@ export default (kumi) => {
       const slug = translationSlug(S.slug, pageLang(S.doc, s), code, s);
       const copy = { ...JSON.parse(JSON.stringify(S.doc)), slug, lang: code === defaultCode(s) ? '' : code };
       delete copy.review;
+      delete copy.machineTranslated;
+      if (copy.lang)
+        copy.sourceHash = '@now'; // a translation starts as an exact copy of the default page
+      else delete copy.sourceHash;
       await put(`/api/doc/page/${encodeURIComponent(slug)}`, copy);
       S.pages = (await api('/api/state')).pages;
       await openDoc(`page:${slug}`);
@@ -189,14 +240,17 @@ export default (kumi) => {
       if (!isMulti(s)) return '';
       const langs = languagesOf(s);
       const here = kind === 'page' ? pageLang(doc, s) : lang || defaultCode(s);
+      const mark = (x) =>
+        `${x?.machineTranslated ? ' <span title="Written by AI, not reviewed yet" style="font-size:10px;font-weight:700;opacity:.8">AI</span>' : ''}${x?.stale ? ' <span title="Older than the default version">⚠</span>' : ''}`;
       const chips = langs
         .map((l) => {
-          if (l.code === here) return `<button type="button" class="mltab on" aria-current="true">${h(l.name)}</button>`;
+          if (l.code === here)
+            return `<button type="button" class="mltab on" aria-current="true">${h(l.name)}${mark(kind === 'page' ? { ...doc, stale: st.pages.find((p) => p.slug === st.slug)?.stale } : doc)}</button>`;
           if (kind !== 'page')
             return `<button type="button" class="mltab" data-ml-go="${l.isDefault ? '' : h(l.code)}">${h(l.name)}</button>`;
           const other = doc.group ? st.pages.find((p) => p.slug !== st.slug && p.group === doc.group && pageLang(p, s) === l.code) : null;
           return other
-            ? `<button type="button" class="mltab" data-ml-open="${h(other.slug)}">${h(l.name)}</button>`
+            ? `<button type="button" class="mltab" data-ml-open="${h(other.slug)}">${h(l.name)}${mark(other)}</button>`
             : `<button type="button" class="mltab new" data-ml-create="${h(l.code)}" title="Create the ${h(l.name)} version of this page">+ ${h(l.name)}</button>`;
         })
         .join('');
