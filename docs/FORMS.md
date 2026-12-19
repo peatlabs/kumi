@@ -2,12 +2,12 @@
 
 A Kumi site is plain files with no server, so a form cannot email you by itself. Something has to receive the answers. The **Form** element offers four ways:
 
-| Send to | What you need | Notes |
-| --- | --- | --- |
-| Formspree | A free account and the form ID | A form service that emails you each answer. |
-| Web3Forms | A free access key | Same idea. The key is meant to be public. |
-| An address of my own | An `https://` address | Your own handler or serverless function. It receives a normal form post. For "send without leaving the page" it must allow requests from your site (CORS). |
-| The visitor's email app | Your email address | Opens the visitor's mail program. Least reliable: many people have none set up. |
+| Send to                 | What you need                  | Notes                                                                                                                                                      |
+| ----------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Formspree               | A free account and the form ID | A form service that emails you each answer.                                                                                                                |
+| Web3Forms               | A free access key              | Same idea. The key is meant to be public.                                                                                                                  |
+| An address of my own    | An `https://` address          | Your own handler or serverless function. It receives a normal form post. For "send without leaving the page" it must allow requests from your site (CORS). |
+| The visitor's email app | Your email address             | Opens the visitor's mail program. Least reliable: many people have none set up.                                                                            |
 
 ## Building one
 

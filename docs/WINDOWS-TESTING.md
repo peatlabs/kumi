@@ -3,11 +3,13 @@
 Windows has not been run yet, so this is the list to work through (Parallels Windows 11, or any Windows PC).
 
 ## Set up
+
 1. Install Node 22 (nodejs.org) and Git.
 2. `git clone https://github.com/brianpeat/kumi.git`, then `git checkout windows-support`.
 3. `npm ci`
 
 ## Checks, in order (note the first one that fails and paste its message)
+
 1. `npm test` — should end with "all passed".
 2. `npm run app` — the desktop app opens. Make a site from a template.
 3. Build it and open the output folder from Kumi (Explorer should open with the file selected).
@@ -20,6 +22,7 @@ Windows has not been run yet, so this is the list to work through (Parallels Win
 10. Site settings → Search and sharing → Share card: switch it on (set the site address first). The three layouts should show text in a real font, not boxes or blanks. Build, and check `share\home.png` exists. Text is drawn from the site's own font file when one is in the Fonts list, otherwise from a font Windows has (Georgia, Arial ...).
 
 ## Known limits
+
 - The Windows build must be packaged on Windows (the image and build tools are native).
 - Unsigned, so SmartScreen warns on first run.
 - Google Fonts download, Creative Cloud fonts and real Netlify/S3 publishing are untested everywhere.

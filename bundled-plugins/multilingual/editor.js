@@ -1,0 +1,130 @@
+// The editor side of the Multiple languages plugin: a Languages section in Site settings, and language fields on every page.
+import { COMMON, CODE, languagesOf, isMulti, pageLang, defaultCode, nameOf, translationSlug } from './editor/shared.js';
+
+export default (kumi) => {
+  const { h, api, put, toast, S, change, openDoc } = kumi;
+
+  // ---- Site settings → Languages ----
+  kumi.settingsSection({
+    id: 'languages',
+    label: 'Languages',
+    icon: 'globe',
+    keywords: 'language languages translate translation multilingual hreflang french german spanish folder switcher rtl',
+    render({ s, card }) {
+      const d = defaultCode(s);
+      const extra = s.languages || [];
+      const used = new Set([d, ...extra.map((l) => l.code)]);
+      const rows = extra
+        .map(
+          (l, i) => `<div data-ml-row="${i}" style="display:flex;gap:8px;margin-bottom:6px;align-items:center">
+            <input data-ml="code" value="${h(l.code)}" aria-label="Language code" style="max-width:90px" placeholder="fr">
+            <input data-ml="name" value="${h(l.name || '')}" aria-label="Name as visitors see it" style="flex:1;min-width:0" placeholder="${h(COMMON[l.code] || 'Name')}">
+            <button type="button" class="btn" style="flex:none" data-ml-del="${i}" title="Remove this language">Remove</button></div>`,
+        )
+        .join('');
+      const options = Object.entries(COMMON)
+        .filter(([c]) => !used.has(c))
+        .map(([c, n]) => `<option value="${c}">${h(n)} (${c})</option>`)
+        .join('');
+      return `<h3 class="sh">Languages</h3>
+        <p class="slead">Each language version of a page is its own page, tied to the others as a translation. Visitors choose with a Language switcher element.</p>
+        ${card({
+          ic: 'globe',
+          title: 'Default language',
+          desc: 'The language of the pages with no other language set. Change it in General → Language.',
+          body: `<div class="pathshow">${h(nameOf(d, s))} (${h(d)})</div>`,
+        })}
+        ${card({
+          ic: 'plus',
+          title: 'Other languages',
+          desc: 'Their pages live in a folder named after the code, such as fr/about. Use the code in page addresses and in menus named like main.fr.',
+          body: `${rows || '<p class="hint">No other languages yet.</p>'}
+            <div class="field" style="margin-top:10px"><span class="row2"><select id="mlAdd"><option value="">Add a language…</option>${options}</select></span><span class="row2" style="margin-top:6px"><input id="mlOther" placeholder="Other code, such as pt-BR" style="max-width:220px"><button type="button" class="btn" id="mlOtherAdd">Add</button></span></div>
+            <p class="hint">Translation pages for the default language start from a copy: open a page, then use <b>Translations</b> in its page settings. Also add the sitemap address under Pages and addresses so hreflang tags can be written.</p>`,
+        })}`;
+    },
+    bind(root, { s, redraw }) {
+      s.languages = (s.languages || []).map((l) => ({ ...l }));
+      const add = (code, name) => {
+        if (!CODE.test(code) || code === defaultCode(s) || s.languages.some((l) => l.code === code))
+          return toast('Use a new language code such as fr or pt-BR.', true);
+        s.languages.push({ code, name: name || COMMON[code] || code });
+        redraw();
+      };
+      root.addEventListener('change', (e) => {
+        const t = e.target;
+        if (t.id === 'mlAdd' && t.value) {
+          add(t.value, '');
+        }
+        const row = t.closest?.('[data-ml-row]');
+        if (row && t.dataset.ml) {
+          const l = s.languages[+row.dataset.mlRow];
+          l[t.dataset.ml] = t.value.trim();
+        }
+      });
+      root.addEventListener('click', (e) => {
+        if (e.target.id === 'mlOtherAdd') return add(root.querySelector('#mlOther').value.trim(), '');
+        const del = e.target.closest('[data-ml-del]');
+        if (!del) return;
+        s.languages.splice(+del.dataset.mlDel, 1);
+        redraw();
+      });
+    },
+  });
+
+  // ---- Page settings: language and translations ----
+  const stamp = () => Math.random().toString(36).slice(2, 8);
+  kumi.pageFields({
+    render({ doc, S: st, slug }) {
+      const s = st.settings;
+      if (!isMulti(s)) return '';
+      const langs = languagesOf(s);
+      const mine = pageLang(doc, s);
+      const group = doc.group;
+      const rows = langs
+        .filter((l) => l.code !== mine)
+        .map((l) => {
+          const other = group ? st.pages.find((p) => p.slug !== slug && p.group === group && pageLang(p, s) === l.code) : null;
+          return `<div class="mltr"><span>${h(l.name)}</span>${
+            other
+              ? `<button type="button" class="btn" data-ml-open="${h(other.slug)}">${h(other.title || other.slug)} → open</button>`
+              : `<button type="button" class="btn" data-ml-create="${h(l.code)}">Create a ${h(l.name)} version</button>`
+          }</div>`;
+        })
+        .join('');
+      return `<div class="field"><label class="lbl"><span>Language</span></label><select data-page="lang"><option value="">${h(nameOf(defaultCode(s), s))} (default)</option>${langs
+        .filter((l) => !l.isDefault)
+        .map((l) => `<option value="${h(l.code)}" ${doc.lang === l.code ? 'selected' : ''}>${h(l.name)}</option>`)
+        .join('')}</select></div>
+        <div class="field"><label class="lbl"><span>Translations</span></label><div class="ctl mlbox">${rows}</div>
+        <div class="hint">A new version starts as a copy of this page, with its address in the language folder. Pages are tied together so visitors and search engines find the matching one.</div></div>`;
+    },
+  });
+  kumi.pageTools({
+    bind(panel) {
+      panel.addEventListener('click', async (e) => {
+        const open = e.target.closest('[data-ml-open]');
+        if (open) return openDoc(`page:${open.dataset.mlOpen}`);
+        const mk = e.target.closest('[data-ml-create]');
+        if (!mk || S.kind !== 'page') return;
+        const code = mk.dataset.mlCreate;
+        const s = S.settings;
+        try {
+          mk.disabled = true;
+          if (!S.doc.group) change(() => (S.doc.group = `g${stamp()}${stamp()}`));
+          await kumi.save();
+          const slug = translationSlug(S.slug, pageLang(S.doc, s), code, s);
+          const copy = { ...JSON.parse(JSON.stringify(S.doc)), slug, lang: code === defaultCode(s) ? '' : code };
+          delete copy.review;
+          await put(`/api/doc/page/${encodeURIComponent(slug)}`, copy);
+          S.pages = (await api('/api/state')).pages;
+          await openDoc(`page:${slug}`);
+          toast(`Created ${nameOf(code, s)} version: ${slug}`);
+        } catch (err) {
+          toast(err.message, true);
+          mk.disabled = false;
+        }
+      });
+    },
+  });
+};

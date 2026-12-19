@@ -59,6 +59,7 @@ npm run thumbs                    # retake the template and section pictures
 - [Forms](docs/FORMS.md): contact forms on a static site
 - [Add-ons](docs/ADD-ONS.md): custom elements and data sources
 - [Plugins](docs/PLUGINS.md): hooks that change what Kumi builds (a plugin can also bring elements and sources)
+- [Multiple languages](docs/LANGUAGES.md): language versions of pages, hreflang and a language switcher (bundled plugin)
 - [Security](SECURITY.md) and [third-party software](THIRD-PARTY.md)
 
 ## Contributing

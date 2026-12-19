@@ -201,7 +201,116 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   // clean up so later tests run without these plugins
   fs.rmSync(pdir, { recursive: true, force: true });
   await loadLibrary();
-  ok('plugins: removing the folder removes the hooks', !hooks.hasHooks('page.head') && st.plugins.length === 0);
+  ok(
+    'plugins: removing the folder removes its plugins',
+    !st.plugins.some((p) => p.id === 'example-hooks') && st.plugins.some((p) => p.id === 'multilingual' && p.bundled),
+  );
+}
+
+// Multiple languages (the bundled plugin)
+{
+  const { renderPage } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')).href);
+  const hooks = await import(pathToFileURL(path.join(ROOT, 'lib/hooks.mjs')).href);
+  const { translationSlug, languagesOf, translationsOf } = await import(
+    pathToFileURL(path.join(ROOT, 'bundled-plugins/multilingual/editor/shared.js')).href
+  );
+  const sw = { id: 'sw', type: 'language_switcher', props: { display: 'names', style: 'list' }, children: [] };
+  const pg = (slug, extra = {}) => ({ slug, title: slug, layout: [sw], ...extra });
+  const ml = (settings = {}) => ({
+    settings: {
+      title: 'S',
+      lang: 'en',
+      siteUrl: 'https://s.test',
+      languages: [{ code: 'fr', name: 'Français' }, { code: 'ar' }],
+      ...settings,
+    },
+    pages: [
+      pg('index', { group: 'g1' }),
+      pg('fr', { lang: 'fr', group: 'g1' }),
+      pg('ar', { lang: 'ar', group: 'g1' }),
+      pg('about', { group: 'g2' }),
+      pg('fr/about', { lang: 'fr', group: 'g2' }),
+      pg('lonely'),
+    ],
+    blocks: {},
+    menus: { main: [{ label: 'Home', link: '/' }], 'main.fr': [{ label: 'Accueil', link: '/fr' }] },
+    header: { layout: [] },
+    footer: { layout: [] },
+  });
+  const site = ml();
+  const page = (slug) => site.pages.find((p) => p.slug === slug);
+  const home = renderPage(site, page('index'), {}).html;
+  ok(
+    'languages: hreflang for every translation and x-default',
+    /hreflang="en" href="https:\/\/s\.test\/"/.test(home) &&
+      /hreflang="fr" href="https:\/\/s\.test\/fr\/index\.html"/.test(home) &&
+      /hreflang="x-default" href="https:\/\/s\.test\/"/.test(home),
+    home.match(/<link rel="alternate"[^>]*>/g)?.join(' '),
+  );
+  ok('languages: a page with no translations gets none', !/rel="alternate"/.test(renderPage(site, page('lonely'), {}).html));
+  ok(
+    'languages: html lang and right-to-left direction',
+    /<html lang="fr">/.test(renderPage(site, page('fr'), {}).html) &&
+      /<html lang="ar" dir="rtl">/.test(renderPage(site, page('ar'), {}).html),
+  );
+  ok(
+    'languages: the switcher links each language to the matching page',
+    /href="[^"]*fr\/about[^"]*" hreflang="fr"/.test(renderPage(site, page('about'), {}).html),
+  );
+  ok(
+    'languages: a page without a translation links to that language’s home',
+    /hreflang="fr"/.test(renderPage(site, page('lonely'), {}).html) &&
+      /href="[^"]*fr[^"]*" hreflang="fr"/.test(renderPage(site, page('lonely'), {}).html),
+  );
+  ok(
+    'languages: the switcher marks the current language',
+    /aria-current="true"[^>]*>English|>English<\/a>/.test(home) && /<li class="uk-active"><a href="[^"]*" hreflang="en"/.test(home),
+  );
+  const sm = hooks.run(
+    'files.extra',
+    {
+      'sitemap.xml':
+        '<?xml version="1.0"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>https://s.test/</loc></url>\n  <url><loc>https://s.test/lonely/</loc></url>\n</urlset>\n',
+    },
+    { site },
+  );
+  ok(
+    'languages: sitemap alternates',
+    /xmlns:xhtml/.test(sm['sitemap.xml']) &&
+      /<loc>https:\/\/s\.test\/<\/loc><xhtml:link rel="alternate" hreflang="en"/.test(sm['sitemap.xml']) &&
+      !/lonely\/<\/loc><xhtml/.test(sm['sitemap.xml']),
+    sm['sitemap.xml'],
+  );
+  ok(
+    'languages: a menu named main.fr replaces main on French pages',
+    hooks.run('page.menus', site.menus, { site, page: page('fr') }).main[0].label === 'Accueil' &&
+      hooks.run('page.menus', site.menus, { site, page: page('index') }).main[0].label === 'Home',
+  );
+  const one = ml({ languages: [] });
+  ok(
+    'languages: nothing changes for a site with one language',
+    !/rel="alternate"/.test(renderPage(one, one.pages[0], {}).html) && /<html lang="en">/.test(renderPage(one, one.pages[0], {}).html),
+  );
+  ok(
+    'languages: the language list puts the default first and drops repeats',
+    languagesOf({ lang: 'en', languages: [{ code: 'en' }, { code: 'fr' }, { code: 'fr' }, { code: 'Bad Code' }] })
+      .map((l) => l.code)
+      .join() === 'en,fr',
+  );
+  ok(
+    'languages: addresses for new translations use the language folder',
+    translationSlug('about', 'en', 'fr', site.settings) === 'fr/about' &&
+      translationSlug('index', 'en', 'fr', site.settings) === 'fr' &&
+      translationSlug('fr/about', 'fr', 'en', site.settings) === 'about' &&
+      translationSlug('fr', 'fr', 'en', site.settings) === 'index' &&
+      translationSlug('fr/about', 'fr', 'ar', site.settings) === 'ar/about',
+  );
+  ok(
+    'languages: translations are found through the group',
+    Object.keys(translationsOf(site.pages, page('index'), site.settings))
+      .sort()
+      .join() === 'ar,en,fr',
+  );
 }
 
 // Spell check: finds real mistakes, skips acronyms, camelCase, code and accepted words.
@@ -2149,15 +2258,17 @@ fs.rmSync(tmp, { recursive: true, force: true });
       SS.sectionId('publishing') === 'publishing' &&
       SS.sectionId('nonsense') === 'general',
   );
-  const drawn = SS.SECTION_IDS.filter((id) => !['publishing', 'data'].includes(id)).map((id) => [
-    id,
-    SS.renderSection(id, {
-      s: { title: 'T', lang: 'en', fonts: [], snippets: [], variables: {} },
-      S: { pages: [{ slug: 'index', title: 'Home' }] },
-      h: esc,
-      mediaHtml: '<i></i>',
-    }),
-  ]);
+  const drawn = SS.sectionIds()
+    .filter((id) => !['publishing', 'data'].includes(id))
+    .map((id) => [
+      id,
+      SS.renderSection(id, {
+        s: { title: 'T', lang: 'en', fonts: [], snippets: [], variables: {} },
+        S: { pages: [{ slug: 'index', title: 'Home' }] },
+        h: esc,
+        mediaHtml: '<i></i>',
+      }),
+    ]);
   ok(
     'settings window: every section draws with a bare settings object',
     drawn.every(([, html]) => html.length > 200),

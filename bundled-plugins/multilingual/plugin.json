@@ -1,0 +1,7 @@
+{
+  "id": "multilingual",
+  "name": "Multiple languages",
+  "version": "0.1.0",
+  "description": "A site in more than one language: a language for each page, pages tied together as translations, hreflang tags, a language switcher and per-language menus.",
+  "api": 1
+}

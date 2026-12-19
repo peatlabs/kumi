@@ -74,10 +74,12 @@ export const GROUPS = [
     ],
   },
 ];
-export const SECTION_IDS = GROUPS.flatMap((g) => g.items.map((i) => i[0]));
+import { EXT } from './plugin-ui.js';
+const SECTION_IDS_BASE = GROUPS.flatMap((g) => g.items.map((i) => i[0]));
+export const sectionIds = () => [...SECTION_IDS_BASE, ...EXT.sections.map((x) => x.id)];
 // Old tab names, so every link into the window (Preflight, the audits, Manage sites) still lands in the right place
 export const ALIAS = { site: 'general', seo: 'search', vars: 'tokens', scripts: 'code', theme: 'tokens' };
-export const sectionId = (t) => (SECTION_IDS.includes(t) ? t : ALIAS[t] || 'general');
+export const sectionId = (t) => (sectionIds().includes(t) ? t : ALIAS[t] || 'general');
 
 // Words people look for, so the search box finds a section by what is inside it
 const KEYWORDS = {
@@ -95,14 +97,18 @@ const KEYWORDS = {
   data: 'data tables csv json spreadsheet database',
 };
 
-export const navHtml = (active) =>
+export const navHtml = (active) => {
+  const groups = EXT.sections.length ? [...GROUPS, { title: 'Plugins', items: EXT.sections.map((x) => [x.id, x.label, x.icon]) }] : GROUPS;
+  return navHtml0(active, groups);
+};
+const navHtml0 = (active, GROUPS) =>
   `<input type="search" class="snavq" id="snavq" placeholder="Search settings" aria-label="Search settings"><div class="snone" hidden>Nothing matches.</div>` +
   GROUPS.map(
     (g) =>
       `${g.title ? `<div class="sgh">${g.title}</div>` : ''}${g.items
         .map(
           ([id, label, ic]) =>
-            `<button type="button" data-st="${id}" data-kw="${label.toLowerCase()} ${KEYWORDS[id] || ''}" class="${id === active ? 'on' : ''}">${icon(ic, 17)}<span>${label}</span></button>`,
+            `<button type="button" data-st="${id}" data-kw="${label.toLowerCase()} ${KEYWORDS[id] || EXT.sections.find((x) => x.id === id)?.keywords || ''}" class="${id === active ? 'on' : ''}">${icon(ic, 17)}<span>${label}</span></button>`,
         )
         .join('')}`,
   ).join('');
@@ -808,6 +814,7 @@ export function unknownTokensHtml(tk, h) {
 }
 
 export function renderSection(id, ctx) {
-  return `<div class="sin">${SECTIONS[id]?.(ctx) || ''}</div>`;
+  const ext = EXT.sections.find((x) => x.id === id);
+  return `<div class="sin">${ext ? ext.render({ ...ctx, card, field, opt, sw, cols }) : SECTIONS[id]?.(ctx) || ''}</div>`;
 }
 export { card, fold, field, opt, sw, cols };

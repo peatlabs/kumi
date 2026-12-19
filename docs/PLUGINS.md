@@ -55,6 +55,27 @@ Hooks must answer straight away (no promises). If one throws, the build carries 
 
 `editor` is true while the page is drawn in the editor preview, so a plugin can skip things that only matter in a real build.
 
-Not yet covered, to be added when a real plugin needs them: editor panels, new menu item types and elements that appear in the page-settings window.
+## Editor extensions
+
+A plugin with an `editor.js` next to its `plugin.json` is loaded when the editor starts (served from the plugin's own folder, and only for plugins that loaded):
+
+```js
+export default (kumi) => {
+  kumi.settingsSection({ id: 'my-section', label: 'My plugin', icon: 'globe', render: ({ s, card }) => '<h3 class="sh">…</h3>', bind: (root, { s, redraw }) => {} });
+  kumi.pageFields({ render: ({ doc, S, h }) => '<div class="field">…<select data-page="myKey">…</select></div>' });
+  kumi.pageTools({ bind: (panel) => panel.addEventListener('click', …) });
+};
+```
+
+- `settingsSection` adds a section under **Plugins** in Site settings. Inputs with `data-s="key"` (text or select) and `data-sc="key"` (switch) save straight to the site's settings. `bind` runs after each draw and gets the section's element; call `redraw()` after changing the settings object yourself.
+- `pageFields` adds HTML to the Page tab of page settings. Inputs with `data-page="key"` save to the page.
+- `pageTools` is for click handlers on that panel (it is wired once).
+- `kumi` also carries `h` (escape), `api`, `put`, `toast`, `S` (editor state), `change`, `openDoc`, `save`, `modal` and `closeModal`.
+
+## Bundled plugins
+
+Plugins in the app's own `bundled-plugins/` folder load the same way and are marked as bundled. A plugin in your library folder can't reuse a bundled plugin's id. The first one is [Multiple languages](LANGUAGES.md).
+
+Not yet covered, to be added when a real plugin needs them: new menu item types, per-language header and footer, and Preflight checks from a plugin.
 
 See `examples/library/plugins/example-hooks/` for a small working plugin.

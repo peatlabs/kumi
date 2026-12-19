@@ -59,7 +59,7 @@ import { analyze, MANUAL } from './lib/preflight.mjs';
 import { reveal } from './lib/reveal.mjs';
 import { applyChanges, badNewAddress } from './lib/addresses.mjs';
 import { buildExtension } from './lib/mcpb.mjs';
-import { loadLibrary, status as library } from './lib/plugins.mjs';
+import { loadLibrary, status as library, pluginDir } from './lib/plugins.mjs';
 import { renderMenu } from './lib/menus.mjs';
 import { inlineSource } from './lib/inline.mjs';
 import { renderMarkdown } from './lib/markdown.mjs';
@@ -748,7 +748,14 @@ const server = http.createServer(async (req, res) => {
         settings: site.settings,
         menus: site.menus,
         tags: tagsWithUsed(SITE),
-        pages: site.pages.map((x) => ({ slug: x.slug, title: x.title, pageType: x.pageType, draft: !!x.draft })),
+        pages: site.pages.map((x) => ({
+          slug: x.slug,
+          title: x.title,
+          pageType: x.pageType,
+          draft: !!x.draft,
+          lang: x.lang || '',
+          group: x.group || '',
+        })),
         blocks: blockList(site),
         media: listMedia(),
         fonts: listDir('fonts', FONT_EXT),
@@ -1463,6 +1470,9 @@ const server = http.createServer(async (req, res) => {
     if ((m = p.match(/^\/template-thumbs\/(sites|pages|sections)\/([\w-]+)\.jpg$/)))
       return serveFile(res, path.join(ROOT, 'templates/thumbs', m[1], `${m[2]}.jpg`));
     if (p.startsWith('/editor/')) return serveFile(res, within(path.join(ROOT, 'editor'), p.slice(8)) || '');
+    // The editor files of a loaded plugin: its editor.js and anything in its editor/ folder
+    if ((m = p.match(/^\/plugin-assets\/([a-z][a-z0-9-]+)\/(editor\.js|editor\/.+)$/)) && pluginDir(m[1]))
+      return serveFile(res, within(pluginDir(m[1]), m[2]) || '');
     if (p.startsWith('/css/') && p !== '/css/theme.css') return serveFile(res, within(path.join(SITE, 'css'), p.slice(5)) || '');
     if (p.startsWith('/fonts/')) return serveFile(res, within(path.join(SITE, 'fonts'), p.slice(7)) || '');
     if ((m = p.match(/^\/js\/data-(.+)\.js$/)) && buildDataScripts(SITE)[m[1]])

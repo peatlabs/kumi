@@ -26,6 +26,7 @@ import {
   useTitle,
 } from '/editor/settings-sections.js';
 import { pageTitleText, fillTokens, plainTitle } from '/editor/title-format.js';
+import { EXT, loadPluginUi } from '/editor/plugin-ui.js';
 import { openPublish } from '/editor/publish-panel.js';
 import { mountAudit } from '/editor/audit-panel.js';
 import { openMenus } from '/editor/menu-builder.js';
@@ -1877,7 +1878,8 @@ function pagePanelHtml() {
       pageField('breadcrumbTitle', 'Breadcrumb title', {
         ph: p.title || 'Same as the page title',
         hint: 'The name this page has in automatic breadcrumbs. Leave empty to use the page title, or give a shorter one here.',
-      });
+      }) +
+      EXT.pageFields.map((x) => x.render({ doc: S.doc, S, h, pageField, slug: S.slug })).join('');
   } else if (S.ptab === 'seo') {
     body = `<div id="seoPrev" class="seoprev">${seoPreviewHtml()}</div>
       <details class="sec" open><summary>Share and search settings</summary><div class="secbody">${pageField('shareTitle', 'Share title', { tokens: true, ph: 'Same as page title', hint: 'Shown when the link is shared. Empty uses the page title.' })}${pageField('shareDescription', 'Share description', { tokens: true, area: true, rows: 2, hint: 'Empty uses the meta description.' })}${pageField('shareImage', 'Share image', { ph: 'media/share.jpg', pick: true, hint: 'About 1200 × 630 px. Empty uses an image from the page, then the site share image. Needs the site address in Site settings.' })}${pageField('canonical', 'Canonical address', { ph: '/other-page or https://…', hint: 'Only if this page repeats another one. Empty uses this page’s own address.' })}${pageSwitch('noindex', 'Hide from search engines', 'Also leaves the page out of the sitemap.')}</div></details>`;
@@ -2797,6 +2799,8 @@ function openSettings(tab = 'site') {
     if (tab === 'fonts') wireFonts();
     if (tab === 'tokens') loadTokenInfo();
     if (tab === 'search') wireShareCard(body, work.settings, api);
+    const ext = EXT.sections.find((x) => x.id === tab);
+    if (ext?.bind) ext.bind(body.querySelector('.sin'), { s, S, h, redraw: draw });
     syncDeps();
     body.scrollTop = 0;
   };
@@ -4456,6 +4460,32 @@ function claudeBar() {
   document.body.appendChild(b);
 }
 
+// Plugins that add to the editor (see editor/plugin-ui.js). A broken one is mentioned once and the editor carries on.
+async function startPluginUi() {
+  try {
+    const lib = await api('/api/library');
+    const problems = await loadPluginUi(lib.plugins || [], {
+      h,
+      api,
+      put,
+      toast,
+      modal,
+      closeModal,
+      S,
+      change,
+      find,
+      openDoc,
+      refreshDocSelect,
+      save,
+      renderPanel: () => renderPanel(),
+    });
+    for (const t of EXT.pageTools) t.bind?.($('#panel'));
+    if (problems.length) toast(`A plugin did not start: ${problems[0]}`, true);
+  } catch (e) {
+    toast(`Plugins did not load: ${e.message}`, true);
+  }
+}
+
 async function boot() {
   const st = await api('/api/state');
   try {
@@ -4490,6 +4520,7 @@ async function boot() {
     themeGroups: st.themeGroups,
   });
   $('#siteBtn').title = `Site folder: ${st.sitePath}\nBuilds to: ${st.output}`;
+  await startPluginUi();
   initTags({
     S,
     h,
