@@ -59,6 +59,7 @@ import { analyze, MANUAL } from './lib/preflight.mjs';
 import { reveal } from './lib/reveal.mjs';
 import { applyChanges, badNewAddress } from './lib/addresses.mjs';
 import { buildExtension } from './lib/mcpb.mjs';
+import { LANG, langOf, variantDoc, withVariant, withoutVariant, keepVariants } from './lib/variants.mjs';
 import { loadLibrary, status as library, pluginDir } from './lib/plugins.mjs';
 import { renderMenu } from './lib/menus.mjs';
 import { inlineSource } from './lib/inline.mjs';
@@ -787,20 +788,30 @@ const server = http.createServer(async (req, res) => {
       const id = m[1];
       if (req.method === 'GET') {
         const b = readBlock(SITE, id);
-        return b ? send(res, 200, migrateDoc(b)) : send(res, 404, { error: 'That block does not exist.' });
+        if (!b) return send(res, 404, { error: 'That block does not exist.' });
+        return send(res, 200, langOf(url) ? variantDoc(migrateDoc(b), langOf(url)) : migrateDoc(b));
+      }
+      if (req.method === 'DELETE' && langOf(url)) {
+        const old = readBlock(SITE, id);
+        if (old) writeBlock(SITE, withoutVariant(old, langOf(url))); // back to the default version
+        return send(res, 200, { ok: true, blocks: blockList(loadSite()) });
       }
       if (req.method === 'PUT') {
         const doc = await json(req);
         const old = readBlock(SITE, id);
+        const lang = langOf(url);
         if (loopsIn(loadSite().blocks, id, doc.layout).length)
           return send(res, 400, { error: 'A block can’t contain itself, directly or through another block.' });
-        const next = { ...(old || {}), id, name: String(doc.name || old?.name || id).slice(0, 80), layout: doc.layout || [] };
+        const next = lang
+          ? withVariant(old || { id, name: id, layout: [] }, lang, doc)
+          : { ...(old || {}), id, name: String(doc.name || old?.name || id).slice(0, 80), layout: doc.layout || [] };
         history.snapshot(
           SITE,
-          history.keyFor('block', id),
+          history.keyFor('block', id, lang),
           path.join(SITE, 'blocks', `${id}.json`),
           byOf(req),
-          JSON.stringify(next, null, 2) + '\n',
+          lang ? JSON.stringify(doc, null, 2) + '\n' : JSON.stringify(next, null, 2) + '\n',
+          lang && old?.i18n?.[lang] ? JSON.stringify(variantDoc(old, lang), null, 2) + '\n' : lang ? '' : null,
         );
         writeBlock(SITE, next);
         return send(res, 200, { ok: true, blocks: blockList(loadSite()) });
@@ -821,7 +832,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/history' || p === '/api/history/doc' || p === '/api/draft') {
       let key;
       try {
-        key = history.keyFor(url.searchParams.get('kind'), url.searchParams.get('id') || '');
+        key = history.keyFor(url.searchParams.get('kind'), url.searchParams.get('id') || '', langOf(url));
       } catch (e) {
         return send(res, 400, { error: e.message });
       }
@@ -849,9 +860,34 @@ const server = http.createServer(async (req, res) => {
     if ((m = p.match(/^\/api\/doc\/(page|header|footer)(?:\/(.+))?$/))) {
       const [, kind, slugRaw] = m;
       const file = kind === 'page' ? pagePath(safeSlug(decodeURIComponent(slugRaw || ''))) : path.join(SITE, 'partials', `${kind}.json`);
-      if (req.method === 'GET') return send(res, 200, migrateDoc(readJson(file, { layout: [] })));
+      const lang = kind === 'page' ? '' : langOf(url);
+      if (req.method === 'GET') {
+        const base = migrateDoc(readJson(file, { layout: [] }));
+        return send(res, 200, lang ? variantDoc(base, lang) : base);
+      }
+      if (req.method === 'DELETE' && lang) {
+        writeJson(file, withoutVariant(readJson(file, { layout: [] }), lang)); // back to the default version
+        return send(res, 200, { ok: true });
+      }
       if (req.method === 'PUT') {
-        const doc = await json(req);
+        let doc = await json(req);
+        if (lang) {
+          const was = readJson(file, { layout: [] });
+          const stored = withVariant(was, lang, doc);
+          if (was.i18n?.[lang])
+            history.snapshot(
+              SITE,
+              history.keyFor(kind, '', lang),
+              file,
+              byOf(req),
+              JSON.stringify(doc, null, 2) + '\n',
+              JSON.stringify(variantDoc(was, lang), null, 2) + '\n',
+            );
+          history.clearDraft(SITE, history.keyFor(kind, '', lang));
+          writeJson(file, stored);
+          return send(res, 200, { ok: true });
+        }
+        if (kind !== 'page') doc = keepVariants(readJson(file, null), doc);
         if (kind === 'page') {
           const urlSlug = safeSlug(decodeURIComponent(slugRaw || ''));
           // a page that doesn't exist yet gets the same address rules as "New page"
@@ -991,19 +1027,20 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p === '/api/render' && req.method === 'POST') {
-      const { kind, doc, scan } = await json(req);
+      const { kind, doc, scan, lang: docLang } = await json(req);
+      const pvLang = LANG.test(docLang || '') ? docLang : '';
       const site = loadSite();
       let page = doc;
       if (kind === 'header') {
         site.header = doc;
-        page = { title: 'Header', slug: '__header', layout: [] };
+        page = { title: 'Header', slug: '__header', layout: [], lang: pvLang };
       } else if (kind === 'footer') {
         site.footer = doc;
-        page = { title: 'Footer', slug: '__footer', layout: [] };
+        page = { title: 'Footer', slug: '__footer', layout: [], lang: pvLang };
       } else if (kind === 'block') {
         // a block opened on its own: its content is the page body, inside the site's header and footer
         if (doc.id) site.blocks[doc.id] = doc;
-        page = { title: doc.name || 'Block', slug: '__block', layout: doc.layout || [] };
+        page = { title: doc.name || 'Block', slug: '__block', layout: doc.layout || [], lang: pvLang };
       }
       const out = renderPage(site, page, { editor: true });
       const scroll = Number(url.searchParams.get('y')) || 0;

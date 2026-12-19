@@ -120,7 +120,14 @@ function toast(msg, bad = false, ms = 3500, html = false) {
 // document helpers
 const root = () => S.doc.layout;
 // The open document as the document picker names it: page:slug, block:id, header or footer
-const docKey = () => (S.kind === 'page' || S.kind === 'block' ? `${S.kind}:${S.slug}` : S.kind);
+const docKey = () =>
+  S.kind === 'page'
+    ? `page:${S.slug}`
+    : S.kind === 'block'
+      ? `block:${S.slug}${S.docLang ? ':' + S.docLang : ''}`
+      : S.docLang
+        ? `${S.kind}:${S.docLang}`
+        : S.kind;
 const docWord = () => (S.kind === 'block' ? 'block' : S.kind);
 function find(id, list = root(), parent = null) {
   for (let i = 0; i < list.length; i++) {
@@ -1899,6 +1906,9 @@ function pagePanelHtml() {
   return `<div class="pane-head">Page settings</div>${tabsHtml(tabs, S.ptab, 'data-ptab')}<div class="fields">${body}</div>`;
 }
 
+// What plugins add to the panel of the header, footer or a block (the language of the version being edited, for one)
+const docFieldsHtml = () => EXT.docFields.map((x) => x.render({ S, h, kind: S.kind, lang: S.docLang || '', doc: S.doc })).join('');
+
 function renderPanel() {
   const el = $('#panel');
   const info = S.sel && find(S.sel);
@@ -1910,10 +1920,10 @@ function renderPanel() {
     if (S.kind !== 'page') {
       if (S.kind === 'block') {
         const uses = (S.blocks.find((b) => b.id === S.slug) || {}).uses || [];
-        el.innerHTML = `<div class="pane-head">Block: ${h(S.doc.name || S.slug)}</div><div class="empty">This is a <b>global block</b>. What you build here appears wherever a <b>Global block</b> element uses it${uses.length ? `: ${h(uses.join(', '))}` : ', but nothing uses it yet'}. Select an element in the layout or preview to edit it.</div><div class="field"><button class="btn small" type="button" id="blkRename">Rename this block…</button> <button class="btn small" type="button" id="blkDelete">Delete this block…</button></div>`;
+        el.innerHTML = `<div class="pane-head">Block: ${h(S.doc.name || S.slug)}</div><div class="empty">This is a <b>global block</b>. What you build here appears wherever a <b>Global block</b> element uses it${uses.length ? `: ${h(uses.join(', '))}` : ', but nothing uses it yet'}. Select an element in the layout or preview to edit it.</div>${docFieldsHtml()}<div class="field"><button class="btn small" type="button" id="blkRename">Rename this block…</button> <button class="btn small" type="button" id="blkDelete">Delete this block…</button></div>`;
         return;
       }
-      el.innerHTML = `<div class="pane-head">${S.kind === 'header' ? 'Header' : 'Footer'}</div><div class="empty">This is the shared ${S.kind}. It is included on every page. Select an element in the layout or preview to edit it. Put a <b>Navbar</b> element in the header for your menu.</div>`;
+      el.innerHTML = `<div class="pane-head">${S.kind === 'header' ? 'Header' : 'Footer'}</div><div class="empty">This is the shared ${S.kind}. It is included on every page. Select an element in the layout or preview to edit it. Put a <b>Navbar</b> element in the header for your menu.</div>${docFieldsHtml()}`;
       return;
     }
     el.innerHTML = pagePanelHtml() + `${pageListHtml()}`;
@@ -3812,7 +3822,11 @@ async function refreshPreview() {
   try {
     const r = await api(`/api/render?y=${Math.round(S.pvY || 0)}`, {
       method: 'POST',
-      body: JSON.stringify({ kind: S.kind, doc: S.kind === 'page' || S.kind === 'block' ? S.doc : { layout: S.doc.layout } }),
+      body: JSON.stringify({
+        kind: S.kind,
+        lang: S.docLang || '',
+        doc: S.kind === 'page' || S.kind === 'block' ? S.doc : { layout: S.doc.layout },
+      }),
     });
     // Update in place when only the page body changed (no reload, so no flash and no scroll jump while typing).
     // Anything else (styles, scripts, first load) reloads the frame. The preview is sandboxed, so it does the swap itself, on request.
@@ -3845,7 +3859,7 @@ async function refreshPreview() {
 
 // documents
 function refreshDocSelect() {
-  const cur = docKey();
+  const cur = S.kind === 'header' || S.kind === 'footer' ? S.kind : S.kind === 'block' ? `block:${S.slug}` : docKey(); // a language version shows under its default entry
   const canDel = S.kind === 'page' && S.slug !== 'index';
   $('#docSelect').innerHTML =
     `<option value="__new">+ New page…</option><optgroup label="Pages">${S.pages.map((p) => `<option value="page:${h(p.slug)}">${h(S.kind === 'page' && p.slug === S.slug ? S.doc.title || p.title : p.title)}${p.slug === 'index' ? ' (home)' : ''}${(S.kind === 'page' && p.slug === S.slug ? S.doc.draft : p.draft) ? ' (draft)' : ''}</option>`).join('')}</optgroup><optgroup label="Shared"><option value="header">Header</option><option value="footer">Footer</option></optgroup><optgroup label="Global blocks">${S.blocks.map((b) => `<option value="block:${h(b.id)}">${h(S.kind === 'block' && b.id === S.slug ? S.doc.name || b.name : b.name)}</option>`).join('')}<option value="__newblock">+ New block…</option></optgroup><option value="__menus">Manage menus…</option><option value="__addr">Manage page addresses…</option>${canDel ? '<option value="__del">Delete this page…</option>' : ''}`;
@@ -3855,9 +3869,10 @@ function refreshDocSelect() {
 // ---- Global blocks ----
 // Open a block for editing (asks about unsaved changes first, like the header and footer).
 async function openBlock(id) {
-  if (S.kind === 'block' && S.slug === id) return;
+  const lang = S.kind === 'page' ? S.doc.lang || '' : S.docLang || ''; // a block opened from a page in another language opens in that language
+  if (S.kind === 'block' && S.slug === id && (S.docLang || '') === lang) return;
   if (S.dirty && !confirm('You have unsaved changes. Switch anyway?')) return;
-  await openDoc(`block:${id}`);
+  await openDoc(`block:${id}${lang ? ':' + lang : ''}`);
 }
 // Ask for a name, create the block, and either put it in the selected Global block element (key given) or open it.
 async function newBlockFlow(key) {
@@ -3934,7 +3949,8 @@ async function navigateTo(href) {
 }
 
 // ---- History and recovery ----
-const docRef = () => `kind=${S.kind}&id=${encodeURIComponent(S.kind === 'page' || S.kind === 'block' ? S.slug : '')}`;
+const docRef = () =>
+  `kind=${S.kind}&id=${encodeURIComponent(S.kind === 'page' || S.kind === 'block' ? S.slug : '')}${S.docLang ? `&lang=${encodeURIComponent(S.docLang)}` : ''}`;
 const when = (iso) => {
   const d = new Date(iso),
     day =
@@ -4035,11 +4051,17 @@ async function offerDraft() {
   };
 }
 
+// value: page:<address>, header[:<lang>], footer[:<lang>] or block:<id>[:<lang>]. A language is the version of the header, footer or block for that language.
 async function openDoc(value) {
-  const [kind, slug] = value.split(':');
+  const [kind, a, b] = value.split(':');
+  const slug = kind === 'page' || kind === 'block' ? a : '';
+  const lang = kind === 'block' ? b || '' : kind === 'page' ? '' : a || '';
   S.kind = kind;
   S.slug = slug || kind;
-  S.doc = await api(`/api/doc/${kind}${kind === 'page' || kind === 'block' ? '/' + encodeURIComponent(slug) : ''}`);
+  S.docLang = lang;
+  S.doc = await api(
+    `/api/doc/${kind}${kind === 'page' || kind === 'block' ? '/' + encodeURIComponent(slug) : ''}${lang ? `?lang=${encodeURIComponent(lang)}` : ''}`,
+  );
   S.doc.layout ||= [];
   S.reviewSig = S.doc.review ? JSON.stringify(S.doc.layout) : null; // a starter template page: unchanged means not reviewed yet
   S.sel = null;
@@ -4118,11 +4140,14 @@ async function doSave() {
       S.blocks = st.blocks || S.blocks;
     } else if (S.kind === 'block') {
       editsAtSave = S.editN;
-      const r = await put(`/api/doc/block/${encodeURIComponent(S.slug)}`, S.doc);
+      const r = await put(
+        `/api/doc/block/${encodeURIComponent(S.slug)}${S.docLang ? `?lang=${encodeURIComponent(S.docLang)}` : ''}`,
+        S.doc,
+      );
       if (r.blocks) S.blocks = r.blocks;
     } else {
       editsAtSave = S.editN;
-      await put(`/api/doc/${S.kind}`, S.doc);
+      await put(`/api/doc/${S.kind}${S.docLang ? `?lang=${encodeURIComponent(S.docLang)}` : ''}`, S.doc);
     }
     // anything typed while the save was running is not saved yet, so it stays marked as unsaved
     if (S.editN === editsAtSave) setDirty(false);
@@ -4828,7 +4853,7 @@ async function boot() {
     if (e.data?.pb === 'nav' && following()) navigateTo(e.data.href);
     if (e.data?.pb === 'shared' && (e.data.kind === 'header' || e.data.kind === 'footer')) {
       if (S.dirty && !confirm('You have unsaved changes. Switch anyway?')) return;
-      openDoc(e.data.kind);
+      openDoc(S.kind === 'page' && S.doc.lang ? `${e.data.kind}:${S.doc.lang}` : e.data.kind);
     }
     if (e.data?.pb === 'dblclick' && e.data.ie) inlineEditItem(e.data.ie);
     if (e.data?.pb === 'dblclick' && find(e.data.id)?.node.type === 'global' && find(e.data.id).node.props?.block)

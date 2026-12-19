@@ -1,3 +1,4 @@
+/* global confirm */
 // The editor side of the Multiple languages plugin: a Languages section in Site settings, and language fields on every page.
 import { COMMON, CODE, languagesOf, isMulti, pageLang, defaultCode, nameOf, translationSlug } from './editor/shared.js';
 
@@ -98,6 +99,56 @@ export default (kumi) => {
         .join('')}</select></div>
         <div class="field"><label class="lbl"><span>Translations</span></label><div class="ctl mlbox">${rows}</div>
         <div class="hint">A new version starts as a copy of this page, with its address in the language folder. Pages are tied together so visitors and search engines find the matching one.</div></div>`;
+    },
+  });
+  // The header, footer and global blocks: one version per language
+  const docValue = (kind, code) => (kind === 'block' ? `block:${S.slug}${code ? ':' + code : ''}` : `${kind}${code ? ':' + code : ''}`);
+  kumi.docFields({
+    render({ S: st, lang, doc }) {
+      const s = st.settings;
+      if (!isMulti(s)) return '';
+      const langs = languagesOf(s);
+      const opts = langs
+        .map(
+          (l) =>
+            `<option value="${l.isDefault ? '' : h(l.code)}" ${(l.isDefault ? '' : l.code) === lang ? 'selected' : ''}>${h(l.name)}${l.isDefault ? ' (default)' : ''}</option>`,
+        )
+        .join('');
+      const name = nameOf(lang || defaultCode(s), s);
+      const note = !lang
+        ? `The default version. Pages in other languages use it until they get a version of their own.`
+        : doc.translated
+          ? `The ${h(name)} version. Pages in ${h(name)} use it.`
+          : `No ${h(name)} version yet: this is a copy of the default. Change it and save to create the version. Until then ${h(name)} pages use the default.`;
+      return `<div class="field"><label class="lbl"><span>Language version</span></label><select data-ml-doclang>${opts}</select><div class="hint">${note}</div>${
+        lang && doc.translated
+          ? `<button type="button" class="btn small" data-ml-undoc style="margin-top:8px">Remove this version</button>`
+          : ''
+      }</div>`;
+    },
+  });
+  kumi.pageTools({
+    bind(panel) {
+      panel.addEventListener('change', async (e) => {
+        const sel = e.target.closest?.('[data-ml-doclang]');
+        if (!sel) return;
+        if (S.dirty && !confirm('You have unsaved changes. Switch anyway?')) return kumi.renderPanel();
+        await openDoc(docValue(S.kind, sel.value));
+      });
+      panel.addEventListener('click', async (e) => {
+        if (!e.target.closest('[data-ml-undoc]')) return;
+        if (!confirm('Remove this language version? Pages in this language will use the default version.')) return;
+        try {
+          await api(
+            `/api/doc/${S.kind}${S.kind === 'block' ? '/' + encodeURIComponent(S.slug) : ''}?lang=${encodeURIComponent(S.docLang)}`,
+            { method: 'DELETE' },
+          );
+          await openDoc(docValue(S.kind, S.docLang));
+          toast('Removed');
+        } catch (err) {
+          toast(err.message, true);
+        }
+      });
     },
   });
   kumi.pageTools({

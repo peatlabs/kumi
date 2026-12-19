@@ -25,6 +25,12 @@ Each language version of a page is its own page, and pages that translate each o
 - Tokens `{{lang}}`, `{{lang.name}}`, `{{lang.dir}}`.
 - Menus: a menu named `main.fr` replaces the menu `main` on French pages.
 
+## Header, footer and global blocks
+
+Each can have a version per language. Open the header (or footer, or a global block) and choose the language under **Language version** in its panel. A language with no version yet shows a copy of the default; change it and save to create the version. Until a version exists, pages in that language use the default one. **Remove this version** goes back to the default.
+
+The shared header's pencil, and a Global block opened from a page, open the version for that page's language. Each version keeps its own History and recovery of unsaved work.
+
 ## Not yet
 
-Per-language header and footer and global blocks (use a language-specific menu and the switcher for now), language tabs at the top of the editor, a Preflight check for missing translations, and a visitor banner that offers another language.
+Language tabs at the top of the editor, a Preflight check for missing translations, a visitor banner that offers another language, and the "machine translated" and "reviewed" flags for translations written by Claude.

@@ -311,6 +311,44 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
       .sort()
       .join() === 'ar,en,fr',
   );
+  {
+    const V = await import(pathToFileURL(path.join(ROOT, 'lib/variants.mjs')).href);
+    const base = {
+      layout: [{ id: 'a', type: 'headline', props: { title: 'Hello' }, children: [] }],
+      i18n: { fr: { layout: [{ id: 'a', type: 'headline', props: { title: 'Bonjour' }, children: [] }] } },
+    };
+    const fr = V.variantDoc(base, 'fr'),
+      de = V.variantDoc(base, 'de');
+    ok('languages: a header version reads as a plain document', fr.layout[0].props.title === 'Bonjour' && fr.translated && !fr.i18n);
+    ok(
+      'languages: a language with no version starts as a copy of the default',
+      de.layout[0].props.title === 'Hello' && !de.translated && de.layout !== base.layout,
+    );
+    const saved = V.withVariant(base, 'de', { layout: [{ id: 'b', type: 'text', props: {}, children: [] }] });
+    ok(
+      'languages: saving one version keeps the others',
+      saved.i18n.fr.layout[0].props.title === 'Bonjour' && saved.i18n.de.layout[0].id === 'b' && saved.layout[0].props.title === 'Hello',
+    );
+    ok(
+      'languages: removing a version falls back to the default and drops empty maps',
+      !V.withoutVariant(V.withoutVariant(saved, 'de'), 'fr').i18n,
+    );
+    ok(
+      'languages: saving the default keeps the translations',
+      V.keepVariants(base, { layout: [] }).i18n.fr && !V.keepVariants({ layout: [] }, { layout: [] }).i18n,
+    );
+    const hs = ml();
+    hs.header = base;
+    hs.pages[0].layout = [];
+    hs.pages[1].layout = [];
+    const hd = renderPage(hs, hs.pages[0], {}).html,
+      hf = renderPage(hs, hs.pages[1], {}).html;
+    ok(
+      'languages: each page gets the header of its language',
+      />Hello</.test(hd) && !/Bonjour/.test(hd) && />Bonjour</.test(hf) && !/>Hello</.test(hf),
+    );
+    ok('languages: a language with no header version uses the default', />Hello</.test(renderPage(hs, hs.pages[2], {}).html));
+  }
 }
 
 // Spell check: finds real mistakes, skips acronyms, camelCase, code and accepted words.
