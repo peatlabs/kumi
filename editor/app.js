@@ -274,7 +274,7 @@ const decodeEntities = (t) => {
 
 const itemLabel = (n, i) => {
   const p = n.props || {};
-  const raw = p.name || p.title || p.nav_label || p.content || p.src || '';
+  const raw = p.name || p.title || p.label || p.nav_label || p.content || p.src || '';
   return (
     String(raw)
       .replace(/<[^>]+>/g, ' ')
@@ -305,6 +305,7 @@ const ICON = {
   switcher: '⊟',
   slideshow: '▶',
   gallery: '▦',
+  hotspots: '◎',
   video: '▷',
   table: '▦',
   code: '‹›',
@@ -344,6 +345,7 @@ const EL_SVG = {
   table_builder: '<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2 6.5h12M2 9.8h12M6.5 3v10M10 3v10"/>',
   slideshow: '<rect x="3" y="3.5" width="10" height="8" rx="1.2"/><path d="M1 6v3M15 6v3M6 14h4"/>',
   gallery: '<rect x="2" y="2" width="12" height="12" rx="1.5"/><path d="M2 9l3.5-3 3 3 2-1.5L14 10"/>',
+  hotspots: '<rect x="2" y="2.5" width="12" height="11" rx="1.5"/><circle cx="6" cy="7" r="1.8"/><circle cx="10.5" cy="10" r="1.8"/>',
   panel_slider: '<rect x="2" y="4" width="5" height="8" rx="1"/><rect x="9" y="4" width="5" height="8" rx="1"/><path d="M7.5 8h1"/>',
   overlay_slider: '<rect x="1.5" y="3.5" width="6" height="9" rx="1"/><rect x="9.5" y="3.5" width="5" height="9" rx="1"/>',
   nav: '<path d="M3 4h10M3 8h10M3 12h10"/><path d="M5 6l1.5 2L5 10" stroke-width="1.2"/>',
@@ -1305,6 +1307,10 @@ function setupDnd() {
 function select(id, { scroll = false } = {}) {
   S.multi.clear();
   if (id !== S.sel) S.tab = 'content'; // a newly selected element opens on its first tab
+  if (S.hsEdit) {
+    const t = id && find(id)?.node.type;
+    if (t !== 'hotspots' && t !== 'hotspot') setHotspotEdit(false); // moving the markers is only on while a hotspot element is selected
+  }
   S.sel = id;
   // Reveal the selection in the tree: open every collapsed parent.
   for (let p = id && find(id)?.parent; p; p = find(p.id)?.parent) {
@@ -1323,6 +1329,11 @@ function select(id, { scroll = false } = {}) {
   const tree = $('#tree'),
     row = $('#tree .trow.sel');
   if (tree && row) tree.scrollTop += row.getBoundingClientRect().top - tree.getBoundingClientRect().top - 4;
+}
+// Hotspots: while "Edit positions" is on, the markers in the preview can be dragged
+function setHotspotEdit(on) {
+  S.hsEdit = !!on;
+  $('#preview').contentWindow?.postMessage({ pb: 'hsedit', on: S.hsEdit }, '*');
 }
 function postSelect(scroll) {
   $('#preview').contentWindow?.postMessage({ pb: 'select', id: S.sel, scroll }, '*');
@@ -1532,7 +1543,7 @@ function fieldHtmlInner(node, k, f) {
   const row = (input) => `<div class="field row">${lbl}<div class="ctl">${input}</div>${hintDiv(f)}</div>`;
   switch (f.type) {
     case 'action':
-      return `<div class="field"><button class="btn primary" type="button" data-action="${h(f.action)}" style="width:100%">${h(f.label)}</button></div>`;
+      return `<div class="field"><button class="btn primary" type="button" data-action="${h(f.action)}" style="width:100%">${h(f.action === 'hsedit' && S.hsEdit ? 'Done' : f.label)}</button>${hintDiv(f)}</div>`;
     case 'select': {
       const opts = f.options;
       if (k === 'box_align' || k === 'text_align') return `<div class="field">${lbl}${alignSeg(k, f, v, h)}${hintDiv(f)}</div>`;
@@ -2326,6 +2337,10 @@ function setupPanel() {
       return select(info.node.id);
     }
     if (e.target.closest('[data-action="table"]')) return editTable(S.sel);
+    if (e.target.closest('[data-action="hsedit"]')) {
+      setHotspotEdit(!S.hsEdit);
+      return renderPanel();
+    }
     if (e.target.closest('[data-action="block"]')) {
       const id = find(S.sel)?.node.props?.block;
       return id ? openBlock(id) : toast('Choose a block first.', true);
@@ -4921,10 +4936,22 @@ async function boot() {
     if (e.data?.pb === 'loaded') {
       S.pvLoaded = true;
       sendFollow();
+      if (S.hsEdit) setHotspotEdit(true);
       postSelect(false);
       applyLiveCss();
     }
     if (e.data?.pb === 'hover') showTip(e.data);
+    if (e.data?.pb === 'hspos' && find(e.data.id)?.node.type === 'hotspot') {
+      const n = find(e.data.id).node;
+      const x = Math.min(100, Math.max(0, Number(e.data.x))),
+        y = Math.min(100, Math.max(0, Number(e.data.y)));
+      if (Number.isFinite(x) && Number.isFinite(y))
+        change(() => {
+          n.props ||= {};
+          n.props.x = String(x);
+          n.props.y = String(y);
+        }, `${n.id}.pos`);
+    }
     if (e.data?.pb === 'linkask')
       askText('Link', 'Address (https://…, /page or #anchor). Leave empty to remove the link.', e.data.cur || '').then((u) =>
         $('#preview').contentWindow?.postMessage({ pb: 'linkset', url: u === null ? null : u.trim() }, '*'),

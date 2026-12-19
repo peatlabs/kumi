@@ -2073,6 +2073,30 @@ fs.rmSync(tmp, { recursive: true, force: true });
       );
     }
     {
+      const hs = (await import(pathToFileURL(path.join(ROOT, 'lib/elements-extra.mjs')).href)).EXTRA.hotspots;
+      const items = [
+        { x: '25', y: '30', label: 'Note', kind: 'text', title: 'Hi', content: 'Short.' },
+        { x: '80', y: '20', label: 'Close up', kind: 'image', image: 'media/a.png', circle: true, img_width: 200 },
+      ].map((p, n) => ({ ...p, _node: { id: `h${n}` } }));
+      const ctx = { editor: false, url: (u) => u, items: () => items };
+      const html = hs.render({ image: 'media/p.png', open: 'hover', popup_style: 'dark', popup_width: '480' }, ctx, { id: 'n1' });
+      ok(
+        'hotspots: each item is a labelled marker at its saved position',
+        /aria-label="Note"/.test(html) && /left:25%;top:30%/.test(html) && /left:80%;top:20%/.test(html),
+      );
+      ok(
+        'hotspots: a text pop-up and a circular picture pop-up',
+        /tm-hs-dark/.test(html) && /tm-hs-img tm-hs-circle/.test(html) && /--hs-w:200px/.test(html),
+      );
+      ok(
+        'hotspots: hover opens on hover and click, and the width limit is on the pop-up itself',
+        /mode: hover, click/.test(html) && /style="--hs-max:480px"/.test(html),
+      );
+      ok('hotspots: without a picture it asks for one', /Choose a picture/.test(hs.render({}, { ...ctx, items: () => [] }, { id: 'n2' })));
+      const edit = hs.render({ image: 'media/p.png' }, { ...ctx, editor: true }, { id: 'n3' });
+      ok('hotspots: in the editor a marker carries its item id so it can be dragged', /data-pb-item="h0"/.test(edit));
+    }
+    {
       const { migrateDoc } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')).href);
       const c = (await import(pathToFileURL(path.join(ROOT, 'lib/elements.mjs')).href)).ELEMENTS.column;
       const r = (p) => c.render(p, { children: () => 'x', editor: false }, { id: 'h1', children: [] });
