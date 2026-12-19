@@ -141,34 +141,37 @@ export const PLAIN = {
   ],
 };
 
+// Each color is "automatic" (worked out from the site's own colors) until the Style tab sets one of the Nav Looks colors
+// (@tm-look-*, with a -dark- set for dark areas); then the set color wins. `auto` is the keyword the variables start as.
+const pick = (v, auto, set) => `if((${v} = auto), ${auto}, ${set || v})`;
 const COLORS = {
   light: {
-    text: '@global-muted-color',
+    text: pick('@tm-look-text', '@global-muted-color'),
     hover: '@global-emphasis-color',
-    tint: 'fade(@global-emphasis-color, 6%)',
-    tint2: 'fade(@global-emphasis-color, 12%)',
+    tint: pick('@tm-look-tint', 'fade(@global-emphasis-color, 6%)'),
+    tint2: pick('@tm-look-tint', 'fade(@global-emphasis-color, 12%)', 'darken(@tm-look-tint, 6%)'),
     line: '@global-border',
-    on: '@button-primary-background',
-    onText: '@button-primary-color',
-    accent: '@global-primary-background',
+    on: pick('@tm-look-on', '@button-primary-background'),
+    onText: pick('@tm-look-on-text', '@button-primary-color'),
+    accent: pick('@tm-look-on', '@global-primary-background'),
     bg: '@global-background',
-    track: 'fade(@global-emphasis-color, 9%)',
-    raised: '#fff',
-    raisedText: '@global-emphasis-color',
+    track: pick('@tm-look-tint', 'fade(@global-emphasis-color, 9%)'),
+    raised: pick('@tm-look-on', '#fff'),
+    raisedText: pick('@tm-look-on-text', '@global-emphasis-color'),
   },
   dark: {
-    text: '@inverse-global-muted-color',
+    text: pick('@tm-look-dark-text', '@inverse-global-muted-color'),
     hover: '@inverse-global-emphasis-color',
-    tint: 'fade(#fff, 10%)',
-    tint2: 'fade(#fff, 18%)',
+    tint: pick('@tm-look-dark-tint', 'fade(#fff, 10%)'),
+    tint2: pick('@tm-look-dark-tint', 'fade(#fff, 18%)', 'lighten(@tm-look-dark-tint, 6%)'),
     line: 'fade(#fff, 30%)',
-    on: '#fff',
-    onText: '#1a1a1a',
-    accent: '#fff',
+    on: pick('@tm-look-dark-on', '#fff'),
+    onText: pick('@tm-look-dark-on-text', '#1a1a1a'),
+    accent: pick('@tm-look-dark-on', '#fff'),
     bg: 'transparent',
-    track: 'fade(#fff, 14%)',
-    raised: '#fff',
-    raisedText: '#1a1a1a',
+    track: pick('@tm-look-dark-tint', 'fade(#fff, 14%)'),
+    raised: pick('@tm-look-dark-on', '#fff'),
+    raisedText: pick('@tm-look-dark-on-text', '#1a1a1a'),
   },
 };
 const DARK_SCOPES = [

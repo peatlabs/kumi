@@ -98,6 +98,14 @@ const HEADING = [
 const BUTTON = ['@button-*', 'D:@inverse-button-*'];
 const CARD = ['@card-*', '@global-gutter'];
 const LAYOUT = ['@container-*', '@global-gutter'];
+// The Nav Looks colors, for a navigation element that has a Look chosen: one set for light areas, one for dark areas.
+const LOOKS = (p) =>
+  p.look || p.filter_look
+    ? [
+        ...['on', 'on-text', 'tint', 'text'].map((k) => `L:@tm-look-${k}`),
+        ...['on', 'on-text', 'tint', 'text'].map((k) => `D:@tm-look-dark-${k}`),
+      ]
+    : [];
 const NAV = ['@navbar-*', '@tm-nav-line-*', '@navbar-dropdown-*', 'D:@inverse-navbar-*', '@base-heading-font-family'];
 const SECTION = ['@section-*', '@page-*', 'D:@page-background', '@global-background', '@global-muted-background', '@container-*'];
 const MAP = {
@@ -131,10 +139,10 @@ const MAP = {
   menu: (p) =>
     String(p.style || 'subnav').startsWith('nav')
       ? ['@nav-default-*', '@nav-primary-*', '@global-font-family', '@base-link-*']
-      : ['@subnav-*', 'D:@inverse-subnav-*', '@global-muted-color', '@global-font-family', '@base-link-*'],
+      : ['@subnav-*', 'D:@inverse-subnav-*', '@global-muted-color', '@global-font-family', '@base-link-*', ...LOOKS(p)],
   nav: () => ['@nav-default-*', '@nav-primary-*', '@offcanvas-*', ...TEXT.slice(0, 3)],
-  subnav: () => ['@subnav-*', 'D:@inverse-subnav-*', '@global-muted-color', ...TEXT.slice(0, 3)],
-  grid: (p) => [...(p.panel ? CARD : ['@global-gutter']), ...HEADING.slice(0, 3), ...TEXT.slice(0, 5)],
+  subnav: (p) => ['@subnav-*', 'D:@inverse-subnav-*', '@global-muted-color', ...TEXT.slice(0, 3), ...LOOKS(p)],
+  grid: (p) => [...(p.panel ? CARD : ['@global-gutter']), ...HEADING.slice(0, 3), ...TEXT.slice(0, 5), ...LOOKS(p)],
   panel_slider: () => [...CARD, ...TEXT.slice(0, 5)],
   overlay_slider: () => ['@global-gutter', '@border-rounded-border-radius', ...TEXT.slice(0, 3)],
   overlay: () => ['@global-gutter', '@border-rounded-border-radius', ...TEXT.slice(0, 3)],
@@ -153,7 +161,7 @@ const MAP = {
   table: () => [...TEXT.slice(0, 6), '@global-border', 'D:@inverse-global-border'],
   list: () => TEXT,
   accordion: () => [...TEXT, ...HEADING],
-  switcher: () => ['@tab-*', ...TEXT],
+  switcher: (p) => ['@tab-*', ...TEXT, ...LOOKS(p)],
   description_list: () => TEXT,
   divider: () => ['@global-border', 'D:@inverse-global-border'],
   html: () => TEXT,
