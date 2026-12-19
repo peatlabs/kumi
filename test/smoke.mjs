@@ -20,7 +20,7 @@ const ok = (name, cond, detail = '') => {
 // 1. Element schema: every field has a label, a known tab and a group name, and options are lists.
 const { schemaForClient } = await import(pathToFileURL(path.join(ROOT, 'lib/elements.mjs')));
 const schema = schemaForClient();
-const TABS = new Set(['content', 'settings', 'advanced']);
+const TABS = new Set(['content', 'settings', 'overrides', 'advanced']);
 const bad = [];
 for (const [id, d] of Object.entries(schema)) {
   for (const [k, f] of Object.entries(d.fields)) {
@@ -37,9 +37,10 @@ const odd = [];
 for (const [id, d] of Object.entries(schema))
   for (const [k, f] of Object.entries(d.fields)) {
     if (f.group === '') odd.push(`${id}.${k}`);
-    if (['anchor', 'class', 'name', 'attributes', 'custom_css'].includes(k) && (f.tab || 'content') !== 'advanced')
+    if (['anchor', 'class', 'name', 'attributes'].includes(k) && (f.tab || 'content') !== 'advanced')
       odd.push(`${id}.${k} not on Advanced`);
-    if (['position', 'z_index', 'margin_top', 'margin_bottom', 'visibility'].includes(k) && (f.tab || 'content') !== 'settings')
+    if (k === 'custom_css' && f.tab !== 'overrides') odd.push(`${id}.${k} not on Overrides`);
+    if (['position', 'z_index', 'margin_top', 'margin_bottom'].includes(k) && (f.tab || 'content') !== 'settings')
       odd.push(`${id}.${k} not on Settings`);
   }
 ok('panel sections', !odd.length, odd.slice(0, 5).join('; '));
@@ -2069,6 +2070,26 @@ fs.rmSync(tmp, { recursive: true, force: true });
           !/tm-corner-/.test(
             c.render({ corner: 'bogus', style: 'card-default' }, { children: () => 'x', editor: false }, { id: 'c2', children: [] }),
           ),
+      );
+    }
+    {
+      const { migrateDoc } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')).href);
+      const c = (await import(pathToFileURL(path.join(ROOT, 'lib/elements.mjs')).href)).ELEMENTS.column;
+      const r = (p) => c.render(p, { children: () => 'x', editor: false }, { id: 'h1', children: [] });
+      ok(
+        'hide on: each ticked screen adds its hide class',
+        /tm-hide-phone/.test(r({ hide_on: ['phone', 'desktop'] })) && /tm-hide-desktop/.test(r({ hide_on: ['phone', 'desktop'] })),
+      );
+      ok('hide on: nothing ticked adds nothing', !/tm-hide-/.test(r({ hide_on: [] })));
+      const doc = migrateDoc({ layout: [{ type: 'column', props: { visibility: 'uk-visible@m' }, children: [] }] });
+      ok(
+        'hide on: the older Visibility choice becomes ticked screens',
+        JSON.stringify(doc.layout[0].props.hide_on) === '["phone","tablet_portrait"]' && doc.layout[0].props.visibility === undefined,
+      );
+      const css = (await compileTheme({ theme: {} })).replace(/\s+/g, ' ');
+      ok(
+        'hide on: the site CSS has a rule for each screen size',
+        /\.tm-hide-phone \{ @media|\.tm-hide-phone/.test(css) && /tm-hide-tablet-landscape/.test(css) && /tm-hide-desktop/.test(css),
       );
     }
     {

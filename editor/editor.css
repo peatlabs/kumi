@@ -7382,3 +7382,89 @@ a.golink:hover {
   border-radius: 6px;
   background: #e8eaee;
 }
+
+/* ---- Right panel: bold title with the back link on its right, one name box, reset ×, style pill, Hide on ---- */
+#panel .pane-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px 2px;
+  background: var(--pane);
+}
+#panel .ptitle {
+  font-size: 18px;
+  font-weight: 700;
+  color: #14171c;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#panel .crumb {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  color: var(--accent, #1e87f0);
+  cursor: pointer;
+  white-space: nowrap;
+  flex: none;
+}
+#panel .crumb:hover {
+  text-decoration: underline;
+}
+#panel input.elname {
+  flex-basis: 150px;
+}
+#panel input.elname::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+#panel input.elname:focus::placeholder {
+  color: transparent;
+}
+#panel .lookpill {
+  display: inline-block;
+  background: var(--accent-soft, #e6f1fb);
+  color: var(--accent, #1e87f0);
+  font-weight: 600;
+  font-size: 13px;
+  padding: 3px 12px;
+  border-radius: 999px;
+}
+#panel .fx {
+  margin-left: 6px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+#panel .fx:hover,
+#panel .fx:focus-visible {
+  background: var(--accent-soft, #e6f1fb);
+  color: var(--accent, #1e87f0);
+}
+#panel .checks {
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+}
+#panel .checks .cb {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+#panel .checks .cb small {
+  color: var(--muted);
+  font-size: 11px;
+}

@@ -78,7 +78,7 @@ const COMMON = [
   'box_width_from',
   'box_align',
   'text_align',
-  'visibility',
+  'hide_on',
   'animation',
   'position',
   'offset_left',

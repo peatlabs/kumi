@@ -1341,7 +1341,14 @@ function visible(node, f) {
 }
 
 // ---- Right panel: icon tabs, grouped collapsible sections, compact rows ----
-const TAB_LABEL = { content: 'Content', settings: 'Settings', advanced: 'Advanced', page: 'Page', seo: 'Search and share' };
+const TAB_LABEL = {
+  content: 'Content',
+  settings: 'Settings',
+  overrides: 'Overrides',
+  advanced: 'Advanced',
+  page: 'Page',
+  seo: 'Search and share',
+};
 const tabsHtml = (tabs, cur, attr) =>
   `<div class="tabs words" role="tablist">${tabs.map((t) => `<button ${attr}="${t}" role="tab" class="${t === cur ? 'on' : ''}">${TAB_LABEL[t] || t}</button>`).join('')}</div>`;
 const infoBtn = (f) => (f.hint ? `<button type="button" class="info" data-info title="More about this">i</button>` : '');
@@ -1512,7 +1519,7 @@ function fieldHtmlInner(node, k, f) {
       lk = effective(node, pk.look);
     const l = lk && lookClass(lk, cur) ? lookById(lk) : null;
     const name = l ? l.name : f.options.find(([, v]) => pk.toBase(v) === cur)?.[0] || cur;
-    return `<div class="field"><label class="lbl"><span>${h(f.label)}</span></label><div class="lookbtn"><span class="grow"><b>${h(name)}</b>${l ? '<small>Look</small>' : ''}</span><button type="button" class="btn small" data-chooselook="${k}">Change…</button></div></div>`;
+    return `<div class="field"><label class="lbl"><span>${h(f.label)}</span></label><div class="lookbtn"><span class="grow"><span class="lookpill">${h(name)}</span></span><button type="button" class="btn small" data-chooselook="${k}">Change…</button></div></div>`;
   }
   if (node.type === 'text' && k === 'format') return ''; // chosen with the Visual / HTML / Markdown tabs of the editor
   const v = effective(node, k);
@@ -1538,6 +1545,10 @@ function fieldHtmlInner(node, k, f) {
     }
     case 'checkbox':
       return `<div class="field row check"><label class="lbl" for="${id}"><span>${h(f.label)}</span>${infoBtn(f)}</label><div class="ctl"><input type="checkbox" class="switch" id="${id}" data-k="${k}" ${v ? 'checked' : ''}></div>${hintDiv(f)}</div>`;
+    case 'checks': {
+      const on = Array.isArray(v) ? v : [];
+      return `<div class="field"><div class="lbl"><span>${h(f.label)}</span>${infoBtn(f)}</div><div class="checks" role="group" aria-label="${h(f.label)}">${f.options.map(([l, val, note]) => `<label class="cb"><input type="checkbox" data-multik="${k}" data-opt="${h(val)}" ${on.includes(val) ? 'checked' : ''}><span>${h(l)}</span>${note ? `<small>${h(note)}</small>` : ''}</label>`).join('')}</div>${hintDiv(f)}</div>`;
+    }
     case 'number':
       return row(`<input type="number" id="${id}" data-k="${k}" value="${h(v)}">`);
     case 'color':
@@ -1592,24 +1603,46 @@ function groupFields(entries) {
     if (!groups.has(name)) groups.set(name, { name, rare, items: [] });
     groups.get(name).items.push([k, f]);
   }
-  const RANK = { Identity: 1, Attributes: 2, 'Custom CSS': 3, Behavior: 7, Layout: 8, Position: 9, 'More link options': 11 };
+  const RANK = {
+    Identity: 1,
+    Attributes: 2,
+    'Custom CSS': 3,
+    Behavior: 7,
+    Layout: 8,
+    Position: 9,
+    Visibility: 10,
+    'More link options': 11,
+  };
   return [...groups.values()].sort((a, b) => (RANK[a.name] || 0) - (RANK[b.name] || 0));
+}
+// A setting counts as edited when its saved value differs from what the element starts with; the small × beside its label puts it back.
+function isEdited(node, k, f) {
+  const v = node.props?.[k];
+  if (v === undefined || (Array.isArray(v) && !v.length)) return false;
+  const dflt = def(node.type).defaults?.[k] ?? f.default ?? (f.type === 'checkbox' ? false : '');
+  return JSON.stringify(v) !== JSON.stringify(dflt);
+}
+function fieldWithReset(node, k, f) {
+  const html = fieldHtml(node, k, f);
+  if (f.type === 'action' || f.type === 'checks' || !isEdited(node, k, f)) return html;
+  const name = f.label || k;
+  return html.replace(
+    '</label>',
+    `<button type="button" class="fx" data-reset="${k}" title="Back to the default" aria-label="Reset ${h(name)} to the default">×</button></label>`,
+  );
 }
 function sectionsHtml(node, entries) {
   const groups = groupFields(entries);
   // Every group is a card with its title on top; none of them collapse
   if (groups.length < 2 && !entries.some(([, f]) => f.keepHeader))
     return groups.length
-      ? `<div class="sec"><div class="secbody">${groups.map((g) => g.items.map(([k, f]) => fieldHtml(node, k, f)).join('')).join('')}</div></div>`
+      ? `<div class="sec"><div class="secbody">${groups.map((g) => g.items.map(([k, f]) => fieldWithReset(node, k, f)).join('')).join('')}</div></div>`
       : '';
   return groups
-    .map((g) => {
-      const changed = g.items.some(([k, f]) => {
-        const v = node.props?.[k];
-        return v !== undefined && v !== '' && v !== false && JSON.stringify(v) !== JSON.stringify(f.default ?? '');
-      });
-      return `<div class="sec"><div class="sectitle">${h(g.name)}${changed ? '<span class="dot" title="Changed from the default"></span>' : ''}</div><div class="secbody">${g.items.map(([k, f]) => fieldHtml(node, k, g.items.length === 1 && f.label === g.name ? { ...f, label: '' } : f)).join('')}</div></div>`;
-    })
+    .map(
+      (g) =>
+        `<div class="sec"><div class="sectitle">${h(g.name)}</div><div class="secbody">${g.items.map(([k, f]) => fieldWithReset(node, k, g.items.length === 1 && f.label === g.name ? { ...f, label: '' } : f)).join('')}</div></div>`,
+    )
     .join('');
 }
 
@@ -1903,7 +1936,7 @@ function pagePanelHtml() {
       pageSwitch('showHeader', 'Show shared header') +
       pageSwitch('showFooter', 'Show shared footer');
   }
-  return `<div class="pane-head">Page settings</div>${tabsHtml(tabs, S.ptab, 'data-ptab')}<div class="fields">${body}</div>`;
+  return `<div class="pane-top"><span class="ptitle">Page</span></div>${tabsHtml(tabs, S.ptab, 'data-ptab')}<div class="fields">${body}</div>`;
 }
 
 // What plugins add to the panel of the header, footer or a block (the language of the version being edited, for one)
@@ -1920,10 +1953,10 @@ function renderPanel() {
     if (S.kind !== 'page') {
       if (S.kind === 'block') {
         const uses = (S.blocks.find((b) => b.id === S.slug) || {}).uses || [];
-        el.innerHTML = `<div class="pane-head">Block: ${h(S.doc.name || S.slug)}</div><div class="empty">This is a <b>global block</b>. What you build here appears wherever a <b>Global block</b> element uses it${uses.length ? `: ${h(uses.join(', '))}` : ', but nothing uses it yet'}. Select an element in the layout or preview to edit it.</div>${docFieldsHtml()}<div class="field"><button class="btn small" type="button" id="blkRename">Rename this block…</button> <button class="btn small" type="button" id="blkDelete">Delete this block…</button></div>`;
+        el.innerHTML = `<div class="pane-top"><span class="ptitle">Block: ${h(S.doc.name || S.slug)}</span></div><div class="empty">This is a <b>global block</b>. What you build here appears wherever a <b>Global block</b> element uses it${uses.length ? `: ${h(uses.join(', '))}` : ', but nothing uses it yet'}. Select an element in the layout or preview to edit it.</div>${docFieldsHtml()}<div class="field"><button class="btn small" type="button" id="blkRename">Rename this block…</button> <button class="btn small" type="button" id="blkDelete">Delete this block…</button></div>`;
         return;
       }
-      el.innerHTML = `<div class="pane-head">${S.kind === 'header' ? 'Header' : 'Footer'}</div><div class="empty">This is the shared ${S.kind}. It is included on every page. Select an element in the layout or preview to edit it. Put a <b>Navbar</b> element in the header for your menu.</div>${docFieldsHtml()}`;
+      el.innerHTML = `<div class="pane-top"><span class="ptitle">${S.kind === 'header' ? 'Header' : 'Footer'}</span></div><div class="empty">This is the shared ${S.kind}. It is included on every page. Select an element in the layout or preview to edit it. Put a <b>Navbar</b> element in the header for your menu.</div>${docFieldsHtml()}`;
       return;
     }
     el.innerHTML = pagePanelHtml() + `${pageListHtml()}`;
@@ -1933,17 +1966,31 @@ function renderPanel() {
   const d = def(node.type);
   // A row nested in a column fills that column, so it has no container width or alignment of its own
   const nestedRow = node.type === 'row' && find(node.id)?.parent?.type === 'column';
-  const entries = Object.entries(d.fields).filter(([k, f]) => visible(node, f) && !(nestedRow && (k === 'width' || k === 'block_align')));
-  const tabs = [...new Set(entries.map(([, f]) => f.tab || 'content'))].sort((a, b) => (a === 'advanced') - (b === 'advanced')); // Advanced is always last
+  const entries = Object.entries(d.fields).filter(
+    ([k, f]) => visible(node, f) && !(nestedRow && (k === 'width' || k === 'block_align')) && !(k === 'name' && !d.item),
+  ); // the name box at the top is the one place to name an element
+  const TAB_RANK = { overrides: 1, advanced: 2 };
+  const tabs = [...new Set(entries.map(([, f]) => f.tab || 'content'))].sort((a, b) => (TAB_RANK[a] || 0) - (TAB_RANK[b] || 0)); // Overrides, then Advanced, are always last
   // Elements made of items (list, accordion, buttons...) get a Content tab that holds the items
   const hasItems = !!d.accepts?.some((t) => def(t).item) && !(node.type === 'breadcrumb' && effective(node, 'auto'));
   if (hasItems && !tabs.includes('content')) tabs.unshift('content');
   if (!tabs.includes(S.tab)) S.tab = tabs[0] || 'content';
   const par = d.item && info.parent;
-  el.innerHTML = `<div class="pane-crumb"><button type="button" id="toPage" title="Deselect and show the ${S.kind === 'page' ? 'page settings' : S.kind} (Esc)">‹ ${S.kind === 'page' ? 'Page' : S.kind === 'block' ? 'Block' : S.kind === 'header' ? 'Header' : 'Footer'} settings</button></div><div class="pane-head">${par ? `<button class="btn small" id="backParent" title="Back to ${h(def(par.type).title)}">← ${h(def(par.type).title)}</button>` : ''}${
+  const up = info.parent;
+  const upName = up
+    ? def(up.type).title
+    : S.kind === 'page'
+      ? 'Page'
+      : S.kind === 'block'
+        ? 'Block'
+        : S.kind === 'header'
+          ? 'Header'
+          : 'Footer';
+  const title = par ? `${def(par.type).title} item` : ['section', 'row', 'column'].includes(node.type) ? d.title : `${d.title} element`;
+  el.innerHTML = `<div class="pane-top"><span class="ptitle">${h(title)}</span><button type="button" class="crumb" id="toParent" data-up="${up ? h(up.id) : ''}" title="Back to ${h(upName)} (Esc leaves the element)">‹ ${h(upName)}</button></div><div class="pane-head">${
     par
       ? `<span class="grow">${h(itemLabel(node, info.index))}</span>`
-      : `<span class="grow namebox"><input class="elname" data-k="name" value="${h(node.props?.name || '')}" placeholder="${h(d.title)}" aria-label="Element name" title="Name this element (shown in the layout tree)">${node.props?.name ? `<small>${h(d.title)}</small>` : ''}</span>`
+      : `<span class="grow namebox"><input class="elname" data-k="name" value="${h(node.props?.name || '')}" placeholder="${h(d.title)}" aria-label="Element name" title="Name this element (shown in the layout tree)"></span>`
   }<button class="eye big ${node.props?.hidden ? 'on' : ''}" data-hide title="${node.props?.hidden ? 'Hidden: click to show' : 'Hide'}">◉</button><button class="btn small" id="presetBtn" title="Save this and everything inside it as a preset">☆ Preset</button></div>
     ${tabs.length > 1 ? tabsHtml(tabs, S.tab, 'data-tab') : ''}
     <div class="fields">${node.type === 'row' && S.tab === 'settings' ? `<div class="layoutbox">${layoutBars((node.children || []).map((c) => c.props?.width_medium || '1-1'))}<small>${layoutName(node.children || [])}</small><button class="btn small" id="changeLayout">CHANGE</button></div>` : ''}${
@@ -1953,7 +2000,7 @@ function renderPanel() {
       ) || (hasItems && S.tab === 'content' ? '' : '<div class="hint">No settings.</div>')
     }
     ${hasItems && S.tab === 'content' ? `<div class="sec"><div class="secbody">${itemsHtml(node, d)}</div></div>` : ''}
-    ${S.tab === 'settings' && !d.item ? styleLinksHtml(node, info) : ''}
+    ${S.tab === 'overrides' && !d.item ? styleLinksHtml(node, info) : ''}
     ${d.item && isContainer(node.type) && S.tab === 'content' ? contentHtml(node) : ''}</div>
     ${pageListHtml()}`;
   mountRich(el, {
@@ -2121,6 +2168,16 @@ function setupPanel() {
   });
   const onField = (e) => {
     const t = e.target;
+    if (t.dataset.multik) {
+      const n = find(S.sel)?.node;
+      if (n)
+        setProp(
+          n,
+          t.dataset.multik,
+          [...el.querySelectorAll(`input[data-multik="${t.dataset.multik}"]:checked`)].map((x) => x.dataset.opt),
+        );
+      return;
+    }
     if (t.dataset.ptype !== undefined) {
       setPageType(S.slug, t.value).then(() => renderPanel());
       return;
@@ -2233,8 +2290,18 @@ function setupPanel() {
       return;
     }
     if (e.target.id === 'addItem' || e.target.id === 'addContent') return addInto(S.sel);
-    if (e.target.id === 'backParent') return select(find(S.sel).parent.id);
-    if (e.target.id === 'toPage') return select(null);
+    const toParent = e.target.closest('#toParent');
+    if (toParent) return select(toParent.dataset.up || null);
+    const rs = e.target.closest('[data-reset]');
+    if (rs) {
+      const n = find(S.sel)?.node;
+      if (!n) return;
+      const k = rs.dataset.reset;
+      change(() => {
+        if (n.props) delete n.props[k];
+      }, `${n.id}.${k}`);
+      return renderPanel();
+    }
     if (e.target.closest('[data-hide]')) return toggleHide(S.sel);
     const ib = e.target.closest('[data-iact]');
     const ir = e.target.closest('[data-iid]');
