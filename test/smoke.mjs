@@ -2093,6 +2093,18 @@ fs.rmSync(tmp, { recursive: true, force: true });
         /mode: hover, click/.test(html) && /style="--hs-max:480px"/.test(html),
       );
       ok('hotspots: without a picture it asks for one', /Choose a picture/.test(hs.render({}, { ...ctx, items: () => [] }, { id: 'n2' })));
+      const bordered = hs.render({ image: 'media/p.png', popup_border: true }, ctx, { id: 'n4' });
+      ok(
+        'hotspots: the border is opt-in and only on text pop-ups',
+        /tm-hs-light tm-hs-bordered/.test(bordered) &&
+          !/tm-hs-img tm-hs-circle tm-hs-bordered/.test(bordered) &&
+          !/tm-hs-bordered/.test(html),
+      );
+      const css = await (await import(pathToFileURL(path.join(ROOT, 'lib/styles.mjs')).href)).compileTheme({ theme: {} });
+      ok(
+        'hotspots: border colors and thickness come from the theme',
+        /\.tm-hs-bordered\.tm-hs-dark \{[^}]*border: 1px solid #4a4a50/.test(css),
+      );
       const edit = hs.render({ image: 'media/p.png' }, { ...ctx, editor: true }, { id: 'n3' });
       ok('hotspots: in the editor a marker carries its item id so it can be dragged', /data-pb-item="h0"/.test(edit));
     }

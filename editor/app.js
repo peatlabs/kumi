@@ -1307,10 +1307,7 @@ function setupDnd() {
 function select(id, { scroll = false } = {}) {
   S.multi.clear();
   if (id !== S.sel) S.tab = 'content'; // a newly selected element opens on its first tab
-  if (S.hsEdit) {
-    const t = id && find(id)?.node.type;
-    if (t !== 'hotspots' && t !== 'hotspot') setHotspotEdit(false); // moving the markers is only on while a hotspot element is selected
-  }
+  if (S.hsEdit && id !== S.hsEdit) setHotspotEdit(null); // moving a marker is only on while its own hotspot stays selected
   S.sel = id;
   // Reveal the selection in the tree: open every collapsed parent.
   for (let p = id && find(id)?.parent; p; p = find(p.id)?.parent) {
@@ -1336,9 +1333,9 @@ function select(id, { scroll = false } = {}) {
   }
 }
 // Hotspots: while "Edit positions" is on, the markers in the preview can be dragged
-function setHotspotEdit(on) {
-  S.hsEdit = !!on;
-  $('#preview').contentWindow?.postMessage({ pb: 'hsedit', on: S.hsEdit }, '*');
+function setHotspotEdit(id) {
+  S.hsEdit = id || null; // the id of the hotspot whose marker can be dragged
+  $('#preview').contentWindow?.postMessage({ pb: 'hsedit', id: S.hsEdit }, '*');
 }
 function postSelect(scroll) {
   $('#preview').contentWindow?.postMessage({ pb: 'select', id: S.sel, scroll }, '*');
@@ -1548,7 +1545,7 @@ function fieldHtmlInner(node, k, f) {
   const row = (input) => `<div class="field row">${lbl}<div class="ctl">${input}</div>${hintDiv(f)}</div>`;
   switch (f.type) {
     case 'action':
-      return `<div class="field"><button class="btn primary" type="button" data-action="${h(f.action)}" style="width:100%">${h(f.action === 'hsedit' && S.hsEdit ? 'Done' : f.label)}</button>${hintDiv(f)}</div>`;
+      return `<div class="field"><button class="btn primary" type="button" data-action="${h(f.action)}" style="width:100%">${h(f.action === 'hsedit' && S.hsEdit && S.hsEdit === node.id ? 'Done editing' : f.label)}</button>${hintDiv(f)}</div>`;
     case 'select': {
       const opts = f.options;
       if (k === 'box_align' || k === 'text_align') return `<div class="field">${lbl}${alignSeg(k, f, v, h)}${hintDiv(f)}</div>`;
@@ -2343,7 +2340,7 @@ function setupPanel() {
     }
     if (e.target.closest('[data-action="table"]')) return editTable(S.sel);
     if (e.target.closest('[data-action="hsedit"]')) {
-      setHotspotEdit(!S.hsEdit);
+      setHotspotEdit(S.hsEdit === S.sel ? null : S.sel);
       return renderPanel();
     }
     if (e.target.closest('[data-action="block"]')) {
@@ -4941,7 +4938,7 @@ async function boot() {
     if (e.data?.pb === 'loaded') {
       S.pvLoaded = true;
       sendFollow();
-      if (S.hsEdit) setHotspotEdit(true);
+      if (S.hsEdit) setHotspotEdit(S.hsEdit);
       postSelect(false);
       applyLiveCss();
     }

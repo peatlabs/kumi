@@ -153,6 +153,7 @@ const MAP = {
   code: () => ['@global-font-size', '@global-border', '@global-muted-background'],
   totop: () => ['@global-muted-color', '@global-link-hover-color'],
   toggle: () => [...BUTTON, '@global-font-family'],
+  hotspots: (p) => (p.popup_border ? ['@tm-hs-border-light', '@tm-hs-border-dark', '@tm-hs-border-width'] : []),
   modal: () => ['@modal-*', ...BUTTON.slice(0, 1)],
   progress: () => ['@progress-*', ...TEXT.slice(0, 2)],
   icon: () => ['@global-muted-color', ...TEXT.slice(0, 3)],
