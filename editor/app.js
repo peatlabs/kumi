@@ -3859,6 +3859,7 @@ async function refreshPreview() {
 
 // documents
 function refreshDocSelect() {
+  updatePluginBar();
   const cur = S.kind === 'header' || S.kind === 'footer' ? S.kind : S.kind === 'block' ? `block:${S.slug}` : docKey(); // a language version shows under its default entry
   const canDel = S.kind === 'page' && S.slug !== 'index';
   $('#docSelect').innerHTML =
@@ -4182,6 +4183,16 @@ async function buildSite() {
 function renderAll() {
   renderTree();
   renderPanel();
+  updatePluginBar();
+}
+
+// The strip above the preview that plugins can fill (the language tabs, for one)
+function updatePluginBar() {
+  const bar = $('#pluginBar');
+  if (!bar || !S.doc) return;
+  const html = EXT.bars.map((x) => x.render({ S, h, kind: S.kind, lang: S.docLang || '', doc: S.doc })).join('');
+  bar.hidden = !html;
+  bar.innerHTML = html;
 }
 
 // boot
@@ -4505,6 +4516,7 @@ async function startPluginUi() {
       renderPanel: () => renderPanel(),
     });
     for (const t of EXT.pageTools) t.bind?.($('#panel'));
+    for (const t of EXT.bars) t.bind?.($('#pluginBar'));
     if (problems.length) toast(`A plugin did not start: ${problems[0]}`, true);
   } catch (e) {
     toast(`Plugins did not load: ${e.message}`, true);

@@ -42,16 +42,17 @@ Hooks must answer straight away (no promises). If one throws, the build carries 
 
 ## Hooks
 
-| Hook          | Value                              | Context                  | Use it to                                                   |
-| ------------- | ---------------------------------- | ------------------------ | ----------------------------------------------------------- |
-| `site.loaded` | the whole site object              | none                     | add or change pages, menus or settings after a site is read |
-| `build.pages` | the list of pages to build         | `{ site }`               | add language versions of pages, or drop pages               |
-| `page.vars`   | the `{{token}}` values             | `{ site, page, editor }` | add tokens, or swap values per language                     |
-| `page.menus`  | menus (name → items)               | `{ site, page, editor }` | give a page its own menus                                   |
-| `page.lang`   | the language code                  | `{ site, page }`         | set `<html lang>` per page                                  |
-| `page.head`   | extra `<head>` HTML (starts empty) | `{ site, page, editor }` | add tags such as hreflang                                   |
-| `page.html`   | the finished page HTML             | `{ site, page, editor }` | last-moment changes                                         |
-| `files.extra` | `{ path: text }` of extra files    | `{ site, warnings }`     | add or change sitemap.xml, robots.txt, redirects…           |
+| Hook               | Value                              | Context                    | Use it to                                                   |
+| ------------------ | ---------------------------------- | -------------------------- | ----------------------------------------------------------- |
+| `site.loaded`      | the whole site object              | none                       | add or change pages, menus or settings after a site is read |
+| `build.pages`      | the list of pages to build         | `{ site }`                 | add language versions of pages, or drop pages               |
+| `page.vars`        | the `{{token}}` values             | `{ site, page, editor }`   | add tokens, or swap values per language                     |
+| `page.menus`       | menus (name → items)               | `{ site, page, editor }`   | give a page its own menus                                   |
+| `page.lang`        | the language code                  | `{ site, page }`           | set `<html lang>` per page                                  |
+| `page.head`        | extra `<head>` HTML (starts empty) | `{ site, page, editor }`   | add tags such as hreflang                                   |
+| `page.html`        | the finished page HTML             | `{ site, page, editor }`   | last-moment changes                                         |
+| `preflight.checks` | the groups of Preflight checks     | `{ site, pages, siteDir }` | add a group of checks                                       |
+| `files.extra`      | `{ path: text }` of extra files    | `{ site, warnings }`       | add or change sitemap.xml, robots.txt, redirects…           |
 
 `editor` is true while the page is drawn in the editor preview, so a plugin can skip things that only matter in a real build.
 
@@ -69,6 +70,7 @@ export default (kumi) => {
 
 - `settingsSection` adds a section under **Plugins** in Site settings. Inputs with `data-s="key"` (text or select) and `data-sc="key"` (switch) save straight to the site's settings. `bind` runs after each draw and gets the section's element; call `redraw()` after changing the settings object yourself.
 - `pageFields` adds HTML to the Page tab of page settings. Inputs with `data-page="key"` save to the page.
+- `docFields` adds HTML to the panel of the header, footer and global blocks. `pageBar` fills a strip above the preview (`render` returns HTML, `bind` is called once).
 - `pageTools` is for click handlers on that panel (it is wired once).
 - `kumi` also carries `h` (escape), `api`, `put`, `toast`, `S` (editor state), `change`, `openDoc`, `save`, `modal` and `closeModal`.
 

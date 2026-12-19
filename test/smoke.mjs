@@ -312,6 +312,45 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
       .join() === 'ar,en,fr',
   );
   {
+    const run = (st) => hooks.run('preflight.checks', [], { site: st, pages: st.pages }).find((g) => g.id === 'languages')?.items || [];
+    const items = run(site);
+    const by = (id) => items.find((i) => i.id === id);
+    // site: index/fr/ar tied (complete); about/fr-about tied (no Arabic); lonely has none
+    ok(
+      'languages: Preflight lists pages missing a language version',
+      /lonely/.test(by('ml-missing-fr')?.detail || '') &&
+        /about/.test(by('ml-missing-ar')?.detail || '') &&
+        !/“index”/.test(by('ml-missing-fr')?.detail || ''),
+      JSON.stringify(items),
+    );
+    const bad = ml();
+    bad.pages.push(pg('fr/dup', { lang: 'fr', group: 'g1' }), pg('xx', { lang: 'xx' }), pg('misplaced', { lang: 'fr' }));
+    const bi = run(bad);
+    ok(
+      'languages: Preflight finds two pages in one language in a group, unknown languages and pages outside the folder',
+      bi.some((i) => i.id === 'ml-double') && bi.some((i) => i.id === 'ml-unknown') && bi.some((i) => i.id === 'ml-folder'),
+      JSON.stringify(bi.map((i) => i.id)),
+    );
+    const done = ml();
+    done.pages = [pg('index', { group: 'g1' }), pg('fr', { lang: 'fr', group: 'g1' }), pg('ar', { lang: 'ar', group: 'g1' })];
+    ok(
+      'languages: Preflight says so when every page has every version',
+      run(done).some((i) => i.id === 'ml-ok' && i.level === 'ok'),
+      JSON.stringify(run(done)),
+    );
+    const hdr = ml();
+    hdr.header = { layout: [], i18n: { fr: { layout: [] } } };
+    ok(
+      'languages: Preflight notices a header with some but not all languages',
+      run(hdr).some((i) => i.id === 'ml-header' && /العربية/.test(i.title)),
+      JSON.stringify(run(hdr)),
+    );
+    ok(
+      'languages: Preflight adds nothing for a one-language site',
+      hooks.run('preflight.checks', [], { site: ml({ languages: [] }), pages: [] }).length === 0,
+    );
+  }
+  {
     const V = await import(pathToFileURL(path.join(ROOT, 'lib/variants.mjs')).href);
     const base = {
       layout: [{ id: 'a', type: 'headline', props: { title: 'Hello' }, children: [] }],

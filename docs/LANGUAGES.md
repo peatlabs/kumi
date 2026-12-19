@@ -25,6 +25,14 @@ Each language version of a page is its own page, and pages that translate each o
 - Tokens `{{lang}}`, `{{lang.name}}`, `{{lang.dir}}`.
 - Menus: a menu named `main.fr` replaces the menu `main` on French pages.
 
+## Language tabs
+
+A strip above the preview shows one tab per language. The tab for the open page is highlighted; the others open that page's translation, or, with a dashed **+** tab, create it. On the header, footer and global blocks the tabs switch the language version.
+
+## Preflight
+
+A **Languages** group lists pages with no version in a language, two pages in one language tied together, pages using a language that is not set up, pages outside their language folder, a missing site address (needed for hreflang), and a header or footer translated for some languages but not all.
+
 ## Header, footer and global blocks
 
 Each can have a version per language. Open the header (or footer, or a global block) and choose the language under **Language version** in its panel. A language with no version yet shows a copy of the default; change it and save to create the version. Until a version exists, pages in that language use the default one. **Remove this version** goes back to the default.
@@ -33,4 +41,4 @@ The shared header's pencil, and a Global block opened from a page, open the vers
 
 ## Not yet
 
-Language tabs at the top of the editor, a Preflight check for missing translations, a visitor banner that offers another language, and the "machine translated" and "reviewed" flags for translations written by Claude.
+A visitor banner that offers another language, and the "machine translated" and "reviewed" flags for translations written by Claude.

@@ -1,10 +1,10 @@
 // Where plugins add to the editor. A plugin with an editor.js gets it loaded when the editor starts:
 //   export default (kumi) => { kumi.settingsSection({...}); kumi.pageFields({...}); }
 // Plugins are listed in the library status (/api/library); only ones that loaded and have an editor.js are imported.
-export const EXT = { sections: [], pageFields: [], pageTools: [], docFields: [] };
+export const EXT = { sections: [], pageFields: [], pageTools: [], docFields: [], bars: [] };
 
 export async function loadPluginUi(plugins, kit) {
-  EXT.sections.length = EXT.pageFields.length = EXT.pageTools.length = EXT.docFields.length = 0;
+  EXT.sections.length = EXT.pageFields.length = EXT.pageTools.length = EXT.docFields.length = EXT.bars.length = 0;
   const problems = [];
   for (const p of plugins) {
     if (!p.ui || !p.enabled) continue;
@@ -21,6 +21,8 @@ export async function loadPluginUi(plugins, kit) {
         pageFields: (def) => EXT.pageFields.push({ plugin: p.id, ...def }),
         // HTML added to the panel of the header, footer or a global block: render({ S, h, kind, lang, doc })
         docFields: (def) => EXT.docFields.push({ plugin: p.id, ...def }),
+        // A strip above the preview: render({ S, h, kind, lang, doc }) returns HTML (or '' for nothing); bind(barElement) wires it once
+        pageBar: (def) => EXT.bars.push({ plugin: p.id, ...def }),
         // Wire up buttons in those fields after the panel is drawn: bind(panelElement)
         pageTools: (def) => EXT.pageTools.push({ plugin: p.id, ...def }),
       });

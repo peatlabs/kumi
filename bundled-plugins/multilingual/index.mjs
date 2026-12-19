@@ -1,7 +1,7 @@
 // Multiple languages for a site. Each language version is its own page; pages that translate each other share a "group".
 // Addresses use language folders (fr/about) through the ordinary page address, so nothing special is needed to publish them.
 // Nothing changes for a site until a language is added in Site settings → Languages.
-import { isMulti, pageLang, defaultCode, dirOf, nameOf, translationsOf } from './editor/shared.js';
+import { languagesOf, isMulti, pageLang, defaultCode, dirOf, nameOf, translationsOf } from './editor/shared.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
@@ -69,5 +69,82 @@ export default (kumi) => {
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
     );
     return files;
+  });
+
+  // Preflight: pages missing a language version, mixed-up groups, addresses outside the language folder, untranslated header and footer
+  kumi.on('preflight.checks', (groups, { site, pages }) => {
+    const s = site.settings;
+    if (!isMulti(s)) return groups;
+    const langs = languagesOf(s);
+    const d = defaultCode(s);
+    const items = [];
+    const add = (level, id, title, detail, fix) => items.push({ id, level, title, ...(detail ? { detail } : {}), ...(fix ? { fix } : {}) });
+    const list = (xs) => xs.slice(0, 6).join(', ') + (xs.length > 6 ? ` and ${xs.length - 6} more` : '');
+    const label = (p) => `“${p.title || p.slug}”`;
+    const live = pages.filter((p) => !p.draft && p.slug !== '404' && p.pageType !== 'thanks');
+    const known = new Set(langs.map((l) => l.code));
+
+    const stray = live.filter((p) => p.lang && !known.has(p.lang));
+    if (stray.length)
+      add(
+        'bad',
+        'ml-unknown',
+        `${stray.length} page${stray.length > 1 ? 's use' : ' uses'} a language that is not set up`,
+        `${list(stray.map(label))}. They are built in the default language.`,
+        { type: 'page', slug: stray[0].slug },
+      );
+
+    for (const l of langs.filter((x) => !x.isDefault)) {
+      const missing = live.filter((p) => pageLang(p, s) === d && !translationsOf(live, p, s)[l.code]);
+      if (!missing.length) continue;
+      add(
+        'warn',
+        `ml-missing-${l.code}`,
+        `${missing.length} page${missing.length > 1 ? 's have' : ' has'} no ${l.name} version`,
+        list(missing.map(label)),
+        { type: 'page', slug: missing[0].slug },
+      );
+    }
+    const twins = new Map();
+    for (const p of live) if (p.group) twins.set(`${p.group}|${pageLang(p, s)}`, [...(twins.get(`${p.group}|${pageLang(p, s)}`) || []), p]);
+    const doubled = [...twins.values()].filter((x) => x.length > 1);
+    if (doubled.length)
+      add(
+        'bad',
+        'ml-double',
+        'Two pages in one language are tied together as translations',
+        list(doubled.map((x) => x.map(label).join(' and '))),
+        { type: 'page', slug: doubled[0][0].slug },
+      );
+    const outside = live.filter((p) => pageLang(p, s) !== d && p.slug !== pageLang(p, s) && !p.slug.startsWith(`${pageLang(p, s)}/`));
+    if (outside.length)
+      add(
+        'warn',
+        'ml-folder',
+        `${outside.length} page${outside.length > 1 ? 's are' : ' is'} not in the language folder`,
+        `${list(outside.map(label))}. Their addresses don’t start with the language code, so they are easy to confuse with the default language.`,
+        { type: 'page', slug: outside[0].slug },
+      );
+    if (!siteBase(s))
+      add('warn', 'ml-address', 'hreflang tags need the site address', 'Set it in Site settings → Pages and addresses.', {
+        type: 'settings',
+        tab: 'pages',
+      });
+    for (const [what, doc] of [
+      ['header', site.header],
+      ['footer', site.footer],
+    ]) {
+      const have = Object.keys(doc?.i18n || {});
+      const lacking = langs.filter((l) => !l.isDefault && have.length && !have.includes(l.code));
+      if (lacking.length)
+        add(
+          'warn',
+          `ml-${what}`,
+          `The ${what} has no ${list(lacking.map((l) => l.name))} version`,
+          `Pages in that language show the default ${what}.`,
+        );
+    }
+    if (!items.length) add('ok', 'ml-ok', 'Every page has a version in each language');
+    return [...groups, { id: 'languages', title: 'Languages', items }];
   });
 };

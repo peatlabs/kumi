@@ -151,30 +151,67 @@ export default (kumi) => {
       });
     },
   });
+  // A new language version of the open page: a copy in the language folder, tied to this page
+  const createTranslation = async (code) => {
+    if (S.kind !== 'page') return;
+    const s = S.settings;
+    try {
+      if (!S.doc.group) change(() => (S.doc.group = `g${stamp()}${stamp()}`));
+      await kumi.save();
+      const slug = translationSlug(S.slug, pageLang(S.doc, s), code, s);
+      const copy = { ...JSON.parse(JSON.stringify(S.doc)), slug, lang: code === defaultCode(s) ? '' : code };
+      delete copy.review;
+      await put(`/api/doc/page/${encodeURIComponent(slug)}`, copy);
+      S.pages = (await api('/api/state')).pages;
+      await openDoc(`page:${slug}`);
+      toast(`Created ${nameOf(code, s)} version: ${slug}`);
+    } catch (err) {
+      toast(err.message, true);
+    }
+  };
   kumi.pageTools({
     bind(panel) {
-      panel.addEventListener('click', async (e) => {
+      panel.addEventListener('click', (e) => {
         const open = e.target.closest('[data-ml-open]');
         if (open) return openDoc(`page:${open.dataset.mlOpen}`);
         const mk = e.target.closest('[data-ml-create]');
-        if (!mk || S.kind !== 'page') return;
-        const code = mk.dataset.mlCreate;
-        const s = S.settings;
-        try {
-          mk.disabled = true;
-          if (!S.doc.group) change(() => (S.doc.group = `g${stamp()}${stamp()}`));
-          await kumi.save();
-          const slug = translationSlug(S.slug, pageLang(S.doc, s), code, s);
-          const copy = { ...JSON.parse(JSON.stringify(S.doc)), slug, lang: code === defaultCode(s) ? '' : code };
-          delete copy.review;
-          await put(`/api/doc/page/${encodeURIComponent(slug)}`, copy);
-          S.pages = (await api('/api/state')).pages;
-          await openDoc(`page:${slug}`);
-          toast(`Created ${nameOf(code, s)} version: ${slug}`);
-        } catch (err) {
-          toast(err.message, true);
-          mk.disabled = false;
-        }
+        if (!mk) return;
+        mk.disabled = true;
+        createTranslation(mk.dataset.mlCreate).finally(() => (mk.disabled = false));
+      });
+    },
+  });
+
+  // Language tabs above the preview: flip between the versions of this page (or of the header, footer or block)
+  kumi.pageBar({
+    render({ S: st, kind, lang, doc }) {
+      const s = st.settings;
+      if (!isMulti(s)) return '';
+      const langs = languagesOf(s);
+      const here = kind === 'page' ? pageLang(doc, s) : lang || defaultCode(s);
+      const chips = langs
+        .map((l) => {
+          if (l.code === here) return `<button type="button" class="mltab on" aria-current="true">${h(l.name)}</button>`;
+          if (kind !== 'page')
+            return `<button type="button" class="mltab" data-ml-go="${l.isDefault ? '' : h(l.code)}">${h(l.name)}</button>`;
+          const other = doc.group ? st.pages.find((p) => p.slug !== st.slug && p.group === doc.group && pageLang(p, s) === l.code) : null;
+          return other
+            ? `<button type="button" class="mltab" data-ml-open="${h(other.slug)}">${h(l.name)}</button>`
+            : `<button type="button" class="mltab new" data-ml-create="${h(l.code)}" title="Create the ${h(l.name)} version of this page">+ ${h(l.name)}</button>`;
+        })
+        .join('');
+      return `<style>.mltab{border:1px solid #b9bec9;background:#fff;border-radius:14px;padding:3px 12px;font:inherit;cursor:pointer;color:#333}.mltab.on{background:#1e87f0;border-color:#1e87f0;color:#fff;cursor:default}.mltab.new{border-style:dashed;color:#666}.mltab:hover:not(.on){border-color:#1e87f0}</style><span style="color:#555;margin-right:4px">Language</span>${chips}`;
+    },
+    bind(bar) {
+      bar.addEventListener('click', async (e) => {
+        const open = e.target.closest('[data-ml-open]');
+        const go = e.target.closest('[data-ml-go]');
+        const mk = e.target.closest('[data-ml-create]');
+        if (!open && !go && !mk) return;
+        if (mk) return void (await createTranslation(mk.dataset.mlCreate)); // saves the page first
+        if (S.dirty && !confirm('You have unsaved changes. Switch anyway?')) return;
+        if (open) return openDoc(`page:${open.dataset.mlOpen}`);
+        if (go) return openDoc(docValue(S.kind, go.dataset.mlGo));
       });
     },
   });
