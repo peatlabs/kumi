@@ -8198,3 +8198,15 @@ a.golink:hover {
 .cfrow .ovsw {
   margin-right: 2px;
 }
+/* fields that sit directly in the panel (Page, Header, Footer…) rather than in a section keep their side margins */
+#panel .fields > .field:not(.row) {
+  margin-left: 14px;
+  margin-right: 14px;
+}
+#panel .fields > .field.row {
+  margin-left: 8px;
+  margin-right: 8px;
+}
+#panel .fields > .field:first-child {
+  margin-top: 12px;
+}
