@@ -2132,15 +2132,15 @@ fs.rmSync(tmp, { recursive: true, force: true });
     }
     {
       const plain = await compileTheme({ theme: {} });
-      const tuned = await compileTheme({ theme: { '@tm-look-on': '#ff0000', '@tm-look-dark-on': '#00ff00' } });
+      const tuned = await compileTheme({ theme: { '@button-primary-background': '#ff0000', '@role-primary-dark': '#00ff00' } });
       const active = (css, pre) =>
         new RegExp(
           `${pre}\\.kl-pill-soft\\.kl-pill-soft\\.kl-pill-soft > \\.uk-active > a[^{]*\\{ background: var\\(--kl-on, ([^)]+)\\);`,
         ).exec(css.replace(/\s+/g, ' '))?.[1];
-      ok('looks: with no Nav Looks colors set, a Look follows the site’s primary button color', active(plain, '') === '#1e87f0');
+      ok('looks: with nothing changed, a Look follows the site’s primary button color', active(plain, '') === '#1e87f0');
       ok(
-        'looks: a Nav Looks color replaces it on light areas, and the dark set on dark areas',
-        active(tuned, '') === '#ff0000' && /background: #00ff00; color: #1a1a1a/.test(tuned.replace(/\s+/g, ' ')),
+        'looks: the Primary role colors flow into a Look on light areas, and the dark role on dark areas',
+        active(tuned, '') === '#ff0000' && /var\(--kl-dark-on, #00ff00\)/.test(tuned),
       );
     }
     {
