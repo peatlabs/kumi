@@ -42,6 +42,32 @@ const I = {
   circle: '<circle cx="8" cy="8" r="5.5" stroke-dasharray="2 2"/>',
   git: '<circle cx="4.5" cy="4" r="1.6"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="11.5" cy="6.5" r="1.6"/><path d="M4.5 5.6v4.8M11.5 8.1c0 2-2 2.4-5.4 3"/>',
 };
+import { installedFamilies, FALLBACKS } from './fontstacks.js';
+
+// Font sets: named choices for the Style tab's font menus
+function fontSetsHtml(s, h) {
+  const fams = installedFamilies(s);
+  const opts = (cur, blank) =>
+    `${blank ? '<option value="">None</option>' : !fams.length && !cur ? '<option value="" disabled selected>No fonts installed yet</option>' : ''}${fams.map((f) => `<option value="${h(f)}"${f === cur ? ' selected' : ''}>${h(f)}</option>`).join('')}${cur && !fams.includes(cur) ? `<option value="${h(cur)}" selected>${h(cur)} (not installed)</option>` : ''}`;
+  const sets = s.fontSets || [];
+  if (!sets.length) return '<div class="empty">No font sets yet. System fonts and each font above are always in the menu.</div>';
+  return (
+    `<div class="fsrow fshead"><span>Name</span><span>First font</span><span>Second font</span><span>Fallback</span><span></span></div>` +
+    sets
+      .map(
+        (
+          f,
+          i,
+        ) => `<div class="fsrow"><input data-fset="${i}:name" value="${h(f.name || '')}" placeholder="Name, e.g. Brand pair" aria-label="Font set name">
+          <select data-fset="${i}:f0" aria-label="First font">${opts((f.families || [])[0], false)}</select>
+          <select data-fset="${i}:f1" aria-label="Second font">${opts((f.families || [])[1], true)}</select>
+          <select data-fset="${i}:fallback" aria-label="Fallback">${FALLBACKS.map(([k, l]) => `<option value="${k}"${(f.fallback || 'sans') === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
+          <button class="btn small danger" data-fsetdel="${i}" title="Delete this font set">✕</button></div>`,
+      )
+      .join('')
+  );
+}
+
 export const icon = (k, size = 16) =>
   `<svg viewBox="0 0 16 16" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k] || ''}</svg>`;
 
@@ -657,7 +683,7 @@ const SECTIONS = {
       )
       .join('');
     return `
-    <h3 class="sh">Fonts</h3><p class="slead">Font files you upload load from your own site, so visitors never contact another company. Pick any font by name in the Style tab of the editor.</p>
+    <h3 class="sh">Fonts</h3><p class="slead">Font files you upload load from your own site, so visitors never contact another company. In the Style tab you choose fonts from a menu: the fonts below, your font sets, or system fonts.</p>
     ${card({
       ic: 'type',
       title: 'Google Fonts',
@@ -672,6 +698,13 @@ const SECTIONS = {
         : 'No font files yet.',
       body: `<div class="dropzone" id="fdz">Drop font files here or <label style="color:var(--accent);cursor:pointer;text-decoration:underline">browse<input type="file" id="fupl" multiple hidden accept=".woff2,.woff,.ttf,.otf"></label><div class="hint" style="margin-top:4px">.woff2 is best; .woff, .ttf and .otf also work. Files with the same family name become one family.</div></div>
         ${fonts.length ? `<div class="frow fhead"><span>File</span><span>Family name</span><span>Weight</span><span>Style</span><span></span><span></span></div>${rows}` : ''}`,
+    })}
+    ${card({
+      ic: 'type',
+      title: 'Font sets',
+      desc: 'A named choice for the Style tab: one or two fonts, plus a system font to fall back on if they cannot load.',
+      right: '<button class="btn small" id="addFontSet" type="button">+ Add font set</button>',
+      body: fontSetsHtml(s, h),
     })}
     ${card({
       ic: 'cloud',

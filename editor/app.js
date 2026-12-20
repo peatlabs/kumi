@@ -2,6 +2,7 @@
 import { mountDataEditor } from '/editor/data-editor.js';
 import { openTableEditor, blankData } from '/editor/table-editor.js';
 import { openSites } from '/editor/sites-panel.js';
+import { installedFamilies } from '/editor/fontstacks.js';
 import {
   publishFieldsHtml,
   syncPublishFields,
@@ -3262,6 +3263,16 @@ function openSettings(tab = 'site') {
       delete work.settings.variables[ks[+vd.dataset.vdel]];
       return draw();
     }
+    if (e.target.id === 'addFontSet') {
+      const first = installedFamilies(work.settings)[0] || '';
+      (work.settings.fontSets ||= []).push({ name: '', families: [first], fallback: 'sans' });
+      return draw();
+    }
+    const fsetd = e.target.closest('[data-fsetdel]');
+    if (fsetd) {
+      work.settings.fontSets.splice(+fsetd.dataset.fsetdel, 1);
+      return draw();
+    }
     const fd = e.target.closest('[data-fdel]');
     if (fd) {
       if (!confirm(`Delete font file ${fd.dataset.fdel}?`)) return;
@@ -3382,6 +3393,12 @@ function openSettings(tab = 'site') {
     if (t.dataset.fn) {
       const [i, k] = t.dataset.fn.split(':');
       s.fonts[+i][k] = t.type === 'checkbox' ? t.checked : t.value;
+    }
+    if (t.dataset.fset) {
+      const [i, k] = t.dataset.fset.split(':');
+      const f = s.fontSets[+i];
+      if (k === 'name' || k === 'fallback') f[k] = t.value;
+      else (f.families ||= [])[+k.slice(1)] = t.value;
     }
     if (t.dataset.sn) {
       const [i, k] = t.dataset.sn.split(':');

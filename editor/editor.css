@@ -7495,3 +7495,59 @@ a.golink:hover {
 .stylepane .sg > p.sgnote[hidden] {
   display: none;
 }
+
+/* Style panel fields: small enough that labels such as "Container padding ≥ s" stay on one line, and menus for fixed choices */
+.stylepane .srow2 {
+  grid-template-columns: minmax(0, 1fr) 118px;
+}
+.stylepane .srow2:has(.cwell) {
+  grid-template-columns: minmax(0, 1fr) 152px;
+}
+.stylepane .srow2:has(select) {
+  grid-template-columns: minmax(0, 1fr) 172px;
+}
+.stylepane .srow2.stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+.stylepane .srow2 input:not([type='color']),
+.stylepane .srow2 select {
+  font-size: 12px;
+  padding: 4px 6px;
+  min-height: 26px;
+  box-sizing: border-box;
+}
+.stylepane .srow2 select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.stylepane .srow2 .row2 {
+  gap: 4px;
+}
+.stylepane .srow2 .cwell {
+  width: 24px;
+  height: 24px;
+}
+.stylepane .srow2 .colmenu {
+  width: 22px;
+  height: 24px;
+}
+
+/* Site settings → Fonts → Font sets */
+.fsrow {
+  display: grid;
+  grid-template-columns: 1.3fr 1.2fr 1.2fr 0.9fr auto;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.fsrow.fshead {
+  font-size: 11px;
+  color: var(--muted);
+}
+.fsrow input,
+.fsrow select {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}

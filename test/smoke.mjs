@@ -3136,5 +3136,32 @@ fs.rmSync(tmp, { recursive: true, force: true });
   );
 }
 
+// Font choices for the Style panel menus
+{
+  const F = await import(pathToFileURL(path.join(ROOT, 'editor/fontstacks.js')).href);
+  const site = {
+    fonts: [{ family: 'Devant Horgen' }],
+    fontServices: [{ families: [{ family: 'Red Hat Text' }] }],
+    fontSets: [{ name: 'Brand pair', families: ['Devant Horgen', 'Red Hat Text'], fallback: 'sans' }],
+  };
+  const c = F.fontChoices(site);
+  ok(
+    'font menu: sets first, then installed fonts, then system fonts',
+    c[0].group === 'Font sets' && c.some((x) => x.label === 'Red Hat Text') && c.at(-1).group === 'System fonts',
+  );
+  ok(
+    'font menu: a set builds a stack with its fonts and a system fallback',
+    c[0].value === '"Devant Horgen", "Red Hat Text", ' + F.SYSTEM_STACKS.sans,
+  );
+  ok(
+    'font menu: quote style and spacing do not matter when matching a saved stack',
+    F.sameStack("Georgia, 'Times New Roman', serif", 'Georgia,  "Times New Roman",serif'),
+  );
+  ok(
+    'font menu: a set with no font in it is not offered',
+    !F.fontChoices({ fontSets: [{ name: 'Empty', families: [''] }] }).some((x) => x.label === 'Empty'),
+  );
+}
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

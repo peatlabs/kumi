@@ -1,14 +1,62 @@
 // The Style panel (design variables that lives in the left sidebar, plus the "what affects this element" lookup
 // used by the hover tooltips in the preview.
 
-const row = (h, th, [name, label, type, dflt], vals = {}, menu = false, mains = {}, sub = '', mirror = '') => {
+import { fontChoices, sameStack } from './fontstacks.js';
+
+let FONTS = []; // the font menu for the open site (set by styleHtml, used again when the resolved values arrive)
+const WEIGHT_ALIAS = { normal: '400', bold: '700' };
+// A color shown short: lowercase hex, with the opacity as two more digits when it is see-through (the checkerboard already says so)
+export function showColor(v) {
+  const t = String(v || '').trim();
+  if (!/^(#|rgb|hsl|transparent)/i.test(t)) return t;
+  if (/^#[0-9a-f]{3,8}$/i.test(t)) return t.toLowerCase();
+  if (typeof document === 'undefined') return t;
+  const { hex, a } = parseColor(t);
+  return (
+    hex +
+    (a < 1
+      ? Math.round(a * 255)
+          .toString(16)
+          .padStart(2, '0')
+      : '')
+  );
+}
+const shortDefault = (label) => String(label).match(/\((\d{3})\)/)?.[1] || label; // "Regular (400)" → "400"
+const defaultFontLabel = (val) => FONTS.find((c) => sameStack(c.value, val))?.label || '';
+
+// A menu for a setting with a fixed set of choices (fonts, weights, text transform, underline)
+const selectField = (h, name, type, opts, cur, val) => {
+  let list = opts;
+  let group = '';
+  if (type === 'font') {
+    list = FONTS;
+  }
+  const norm = WEIGHT_ALIAS[cur] || cur;
+  const has = (o) => (type === 'font' ? sameStack(o[0], cur) : o[0] === norm);
+  const entries = type === 'font' ? FONTS.map((c) => [c.value, c.label, c.group]) : list.map((o) => [o[0], o[1], '']);
+  const known = !cur || entries.some(has);
+  const dflt =
+    type === 'font'
+      ? defaultFontLabel(val)
+      : shortDefault((entries.find((o) => o[0] === (WEIGHT_ALIAS[val] || val)) || [])[1] || val || '');
+  const optHtml = entries
+    .map(([v, l, g]) => {
+      const head = g !== group ? `${group ? '</optgroup>' : ''}<optgroup label="${h(g)}">` : '';
+      group = g;
+      return `${g && head ? head : ''}<option value="${h(v)}"${cur && has([v]) ? ' selected' : ''}>${h(l)}</option>`;
+    })
+    .join('');
+  return `<select data-sv="${h(name)}" data-type="${type}"><option value=""${cur ? '' : ' selected'}>${dflt ? `Default (${h(dflt)})` : 'Default'}</option>${optHtml}${group ? '</optgroup>' : ''}${known ? '' : `<option value="${h(cur)}" selected>Custom: ${h(cur.length > 40 ? cur.slice(0, 40) + '…' : cur)}</option>`}</select>`;
+};
+
+const row = (h, th, [name, label, type, dflt, opts], vals = {}, menu = false, mains = {}, sub = '', mirror = '') => {
   const val = vals[name] ?? '';
   const linked = th['@global-link-color'] === '@global-primary-background'; // Link color follows Primary
   const lock = name === '@global-link-color' && linked;
-  const stacked = type === 'font'; // font stacks need the whole width, so their label sits above; everything else keeps label and field side by side
+  const stacked = type === 'font'; // long font stacks need the whole width // font stacks need the whole width, so their label sits above; everything else keeps label and field side by side
   return `<div class="srow2${stacked ? ' stack' : ''}${mirror ? ' mirror' : ''}" data-var="${h(name)}" data-sub="${h(sub)}" title="${h(name)}${val ? ' = ' + h(val) : ''}${mirror ? '\nThe same setting as in ' + h(mirror) : ''}">
   <label>${h(label)}${name === '@global-primary-background' ? `<button type="button" class="linkbtn${linked ? ' on' : ''}" data-linkprimary title="${linked ? 'Link color is linked to Primary. Click to unlink.' : 'Make the link color follow Primary'}" aria-pressed="${linked}"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 013.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 014.5 9l1-1"/></svg></button>` : ''}${lock ? '<small class="lk"> linked to Primary</small>' : ''}${mirror ? `<small class="lk"> also in ${h(mirror)}</small>` : ''}</label>
-  <div class="row2">${type === 'color' ? `<span class="cwell"><input type="color" data-svc="${h(name)}" value="#ffffff"${lock ? ' disabled' : ''}></span>` : ''}<span class="ifw${mains[th[name]] && !lock ? ' isref' : ''}"><input data-sv="${h(name)}" value="${lock ? '' : h(th[name] || '')}" placeholder="${h(val || dflt)}" ${type === 'font' ? 'list="fontstacks"' : ''}${lock ? ' disabled' : ''}><span class="refname">${h(mains[th[name]] || '')}</span></span>${type === 'color' && menu && !lock ? `<button type="button" class="colmenu" data-colmenu="${h(name)}" title="Use one of the main colors" aria-label="Use one of the main colors" aria-haspopup="menu"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>` : ''}</div></div>`;
+  <div class="row2">${type === 'color' ? `<span class="cwell"><input type="color" data-svc="${h(name)}" value="#ffffff"${lock ? ' disabled' : ''}></span>` : ''}${type === 'select' || type === 'font' ? selectField(h, name, type, opts, th[name] || '', val) : `<span class="ifw${mains[th[name]] && !lock ? ' isref' : ''}"><input data-sv="${h(name)}" value="${lock ? '' : h(th[name] || '')}" placeholder="${h(type === 'color' ? showColor(val || dflt) : val || dflt)}" ${type === 'font' ? 'list="fontstacks"' : ''}${lock ? ' disabled' : ''}><span class="refname">${h(mains[th[name]] || '')}</span></span>`}${type === 'color' && menu && !lock ? `<button type="button" class="colmenu" data-colmenu="${h(name)}" title="Use one of the main colors" aria-label="Use one of the main colors" aria-haspopup="menu"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>` : ''}</div></div>`;
 };
 
 // Any CSS color → { hex: '#rrggbb', a: 0..1 } (the browser does the parsing, so rgba(), names, 3-digit hex all work)
@@ -32,7 +80,13 @@ export function paintWells(root, vals) {
     const txt = r.querySelector('[data-sv]');
     if (val) {
       r.title = `${name} = ${val}`;
-      if (txt && !txt.value) txt.placeholder = val;
+      if (txt?.tagName === 'SELECT') {
+        const label =
+          txt.dataset.type === 'font'
+            ? defaultFontLabel(val)
+            : shortDefault([...txt.options].find((o) => o.value === (WEIGHT_ALIAS[val] || val))?.text || val);
+        if (label) txt.options[0].text = `Default (${label})`;
+      } else if (txt && !txt.value) txt.placeholder = r.querySelector('.cwell') ? showColor(val) : val;
     }
     const well = r.querySelector('.cwell input');
     if (well && val != null) {
@@ -75,12 +129,7 @@ function sectionsHtml(S, h, th, openGroups, mains) {
 export function styleHtml(S, h, draft, openGroups) {
   const s = draft || S.settings,
     th = s.theme || {};
-  const families = [
-    ...new Set([
-      ...(s.fonts || []).map((f) => f.family),
-      ...(s.fontServices || []).flatMap((x) => (x.families || []).map((f) => f.family)),
-    ]),
-  ];
+  FONTS = fontChoices(s);
   const mains = Object.fromEntries(
     (S.themeGroups.find((g) => g.group === 'Colors')?.vars || []).map((v) => [v[0], v[1].replace(/ \(.*/, '')]),
   ); // main color variable → its name
@@ -89,7 +138,7 @@ export function styleHtml(S, h, draft, openGroups) {
     .filter(([k]) => !known.has(k))
     .map(([k, v]) => `${k}: ${v};`)
     .join('\n');
-  return `<datalist id="fontstacks">${families.map((f) => `<option value="&quot;${h(f)}&quot;, sans-serif">${h(f)}</option>`).join('')}<option value="Georgia, 'Times New Roman', serif">Georgia (system serif)</option><option value="ui-monospace, Menlo, Consolas, monospace">System monospace</option><option value="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">System sans-serif</option></datalist>
+  return `
     <div class="stylepane">
     <input type="search" id="styleSearch" class="stylesearch" placeholder="Search style settings…" value="${h(S.styleQ || '')}" autocomplete="off" aria-label="Search style settings">
     <div class="stylehint">Changes show in the preview as you type.</div>
