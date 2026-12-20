@@ -2103,8 +2103,10 @@ fs.rmSync(tmp, { recursive: true, force: true });
       const css = await (await import(pathToFileURL(path.join(ROOT, 'lib/styles.mjs')).href)).compileTheme({ theme: {} });
       ok(
         'hotspots: border colors and thickness come from the theme',
-        /\.tm-hs-bordered\.tm-hs-dark \{[^}]*border: 1px solid #4a4a50/.test(css),
+        /\.tm-hs-bordered\.tm-hs-dark \{[^}]*inset 0 0 0 1px #4a4a50/.test(css),
       );
+      const sec = hs.render({ image: 'media/p.png', marker_color: 'secondary', marker_size: 'xsmall' }, ctx, { id: 'n5' });
+      ok('hotspots: Secondary marker color and X-Small size', /tm-hsm-secondary/.test(sec) && /--hs-dot:20px/.test(sec));
       const edit = hs.render({ image: 'media/p.png' }, { ...ctx, editor: true }, { id: 'n3' });
       ok('hotspots: in the editor a marker carries its item id so it can be dragged', /data-pb-item="h0"/.test(edit));
     }
