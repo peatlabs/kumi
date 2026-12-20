@@ -74,7 +74,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 // anchor: the swatch element. css: the color it shows now. mains: [{ name, varName, css }]. linked: varName it follows, or ''.
 // onChange(value, linkedVar) is called as you drag; onReset() puts the setting back to its default.
-export function openColorPicker({ anchor, css, mains = [], linked = '', onChange, onReset }) {
+export function openColorPicker({ anchor, css, mains = [], linked = '', resetLabel = 'Reset to default', onChange, onReset }) {
   closeColorPicker();
   const c0 = parseCssColor(css);
   const st = { ...toHsv(c0), a: c0.a, linked };
@@ -97,7 +97,7 @@ export function openColorPicker({ anchor, css, mains = [], linked = '', onChange
     <div class="cp-bar cp-alpha" tabindex="0" role="slider" aria-label="Opacity" aria-valuemin="0" aria-valuemax="100"><i></i><div class="cp-knob"></div></div>
     <div class="cp-pct"></div>
     <div class="cp-fields"><span class="cp-prev"><i></i></span><input class="cp-hex" aria-label="Hex or color keyword" spellcheck="false" autocomplete="off"><button type="button" class="cp-eye" title="Pick a color from the screen" aria-label="Pick a color from the screen"${window.EyeDropper ? '' : ' hidden'}><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.5l3 3-2 2-3-3zM8.5 4.5l-5.5 5.5-.5 3.5 3.5-.5 5.5-5.5"/></svg></button></div>
-    <button type="button" class="cp-reset">Reset to default</button>`;
+    <button type="button" class="cp-reset">${esc(resetLabel)}</button>`;
   document.body.appendChild(pop);
 
   const q = (s) => pop.querySelector(s);

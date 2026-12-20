@@ -157,7 +157,7 @@ export function styleHtml(S, h, draft, openGroups) {
     ${sectionsHtml(S, h, th, openGroups, mains)}
     <div class="sgsep" aria-hidden="true"></div>
     <details class="sg" data-g="Other variables" ${openGroups.has('Other variables') ? 'open' : ''}><summary>Other design variables</summary><textarea class="mono" rows="4" id="sExtra" placeholder="@card-title-font-size: 1.5rem;">${h(extra)}</textarea></details>
-    <details class="sg" data-g="Custom Less" ${openGroups.has('Custom Less') ? 'open' : ''}><summary>Custom Less</summary><textarea class="mono" rows="8" id="sLess" placeholder="Rules added after UIkit">${h(s.customLess || '')}</textarea></details>
+    <details class="sg" data-g="Custom Less" ${openGroups.has('Custom Less') ? 'open' : ''}><summary>Custom Less</summary><button type="button" class="lessgrow" id="sLessGrow" aria-pressed="false">Expand</button><textarea class="mono" rows="8" id="sLess" placeholder="Rules added after UIkit">${h(s.customLess || '')}</textarea></details>
     <div class="err" id="styleErr"></div>
     </div>
     <div class="stylefoot"><span id="styleState">${draft ? 'Unsaved style changes' : 'Style saved'}</span><span class="grow"></span><button class="btn small" id="styleRevert" ${draft ? '' : 'disabled'}>Revert</button><button class="btn small primary" id="styleSave" ${draft ? '' : 'disabled'}>Save style</button></div>`;

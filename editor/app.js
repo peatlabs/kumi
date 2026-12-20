@@ -121,6 +121,19 @@ function toast(msg, bad = false, ms = 3500, html = false) {
   toast.t = setTimeout(() => (t.hidden = true), ms);
 }
 
+// A message with an Undo button; `undo` runs if it is clicked before the message goes away
+function undoToast(msg, undo) {
+  toast(`${msg} <button type="button" class="toastundo" data-toastundo>Undo</button>`, false, 6000, true);
+  toast.undo = undo;
+}
+$('#toast').addEventListener('click', (e) => {
+  if (!e.target.closest('[data-toastundo]')) return;
+  const f = toast.undo;
+  toast.undo = null;
+  $('#toast').hidden = true;
+  f?.();
+});
+
 // document helpers
 const root = () => S.doc.layout;
 // The open document as the document picker names it: page:slug, block:id, header or footer
@@ -1589,7 +1602,7 @@ function fieldHtmlInner(node, k, f) {
       return row(`<input type="number" id="${id}" data-k="${k}" value="${h(v)}">`);
     case 'color':
       return row(
-        `<div class="row2"><input type="color" data-k="${k}" data-color value="${/^#[0-9a-f]{6}$/i.test(v) ? v : '#ffffff'}"><input id="${id}" data-k="${k}" value="${h(v)}" placeholder="none"></div>`,
+        `<div class="row2 cfrow"><button type="button" class="ovsw${v ? '' : ' auto'}" data-cfpick="${k}" aria-label="${h(f.label)}: choose a color"><i style="background:${h(v)}"></i></button><input id="${id}" data-k="${k}" value="${h(v)}" placeholder="none"></div>`,
       );
     case 'icon':
       return `<div class="field">${lbl}<div class="row2 iconrow"><button type="button" class="iconprev" data-iconpick="${k}" title="${v ? 'Change the icon' : 'Choose an icon'}" aria-label="${v ? `Icon: ${h(v)}. Change it` : 'Choose an icon'}">${iconSvg(v) || '<span class="ic-none">+</span>'}</button><span class="iconname">${v ? h(v) : 'No icon'}</span><button class="btn small" type="button" data-iconpick="${k}">${v ? 'Change' : 'Choose'}</button>${v ? `<button class="btn small" type="button" data-iconclear="${k}" aria-label="Remove the icon" title="Remove the icon">✕</button>` : ''}</div>${hintDiv(f)}</div>`;
@@ -2291,12 +2304,12 @@ function setupPanel() {
     if (f?.type === 'number') val = val === '' ? '' : Number(val);
     setProp(node, k, val);
     if (k === 'name') el.querySelectorAll('input[data-k="name"]').forEach((x) => x !== t && (x.value = val));
-    if (t.hasAttribute('data-color')) {
-      const txt = el.querySelector(`input[data-k="${k}"]:not([data-color])`);
-      if (txt) txt.value = val;
-    } else if (f?.type === 'color') {
-      const c = el.querySelector(`input[data-k="${k}"][data-color]`);
-      if (c && /^#[0-9a-f]{6}$/i.test(val)) c.value = val;
+    if (f?.type === 'color') {
+      const sw = el.querySelector(`[data-cfpick="${k}"]`);
+      if (sw) {
+        sw.classList.toggle('auto', !val);
+        sw.querySelector('i').style.background = val;
+      }
     }
   };
   el.addEventListener('input', onField);
@@ -2343,6 +2356,27 @@ function setupPanel() {
       S.tab = tab.dataset.tab;
       return renderPanel();
     }
+    const cfp = e.target.closest('[data-cfpick]');
+    if (cfp) {
+      const node = find(S.sel)?.node,
+        k = cfp.dataset.cfpick;
+      if (!node) return;
+      const txt = el.querySelector(`input[data-k="${k}"]`);
+      return openColorPicker({
+        anchor: cfp,
+        css: node.props?.[k] || '#000000',
+        onChange: (value) => {
+          setProp(node, k, value);
+          if (txt) txt.value = value;
+          cfp.classList.remove('auto');
+          cfp.querySelector('i').style.background = value;
+        },
+        onReset: () => {
+          setProp(node, k, '');
+          renderPanel();
+        },
+      });
+    }
     const ovp = e.target.closest('[data-ovpick]');
     const ovr = e.target.closest('[data-ovreset]');
     if (ovp || ovr || e.target.closest('[data-ovclear]')) {
@@ -2362,6 +2396,7 @@ function setupPanel() {
         cur = node.props?.ov?.[k] || '';
       return openColorPicker({
         anchor: ovp,
+        resetLabel: 'Use the site setting',
         css: (isVarRef(cur) ? S.themeVals?.[cur] : cur) || '#000000',
         linked: isVarRef(cur) ? cur : '',
         mains: Object.entries(mains)
@@ -3848,6 +3883,7 @@ function setupStyle() {
   // Put one setting back to its default and update everything that shows it
   const resetVar = (name) => {
     const d = ensureDraft();
+    const old = d.theme[name];
     delete d.theme[name];
     tree.querySelectorAll(`[data-sv="${CSS.escape(name)}"]`).forEach((x) => {
       x.value = '';
@@ -3859,6 +3895,12 @@ function setupStyle() {
       }
     });
     styleChanged();
+    if (old !== undefined)
+      undoToast('Put back to the default.', () => {
+        ensureDraft().theme[name] = old;
+        renderStyle();
+        styleChanged();
+      });
   };
   const pickColor = (btn) => {
     const name = btn.dataset.pick;
@@ -3898,6 +3940,15 @@ function setupStyle() {
     const lt = e.target.closest('[data-ltab]');
     const pk = e.target.closest('[data-pick]');
     if (pk && !pk.disabled) return pickColor(pk);
+    if (e.target.closest('#sLessGrow')) {
+      const b = e.target.closest('#sLessGrow'),
+        box = $('#sLess'),
+        on = b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', on);
+      b.textContent = on ? 'Shrink' : 'Expand';
+      box.classList.toggle('big', on);
+      return;
+    }
     const rx = e.target.closest('[data-sreset]');
     if (rx) return resetVar(rx.dataset.sreset);
     if (e.target.closest('#styleClear')) {

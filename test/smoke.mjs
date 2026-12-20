@@ -1840,6 +1840,22 @@ fs.rmSync(tmp, { recursive: true, force: true });
         'contrast: Preflight names a Primary button whose text is too faint',
         bad.some((c) => c.name === 'Primary button text' && c.ratio < 2),
       );
+      const oc = (props) => ({
+        settings: { theme: { '@global-primary-background': '#0b5cad' } },
+        pages: [{ slug: 'about', layout: [{ type: 'column', props, children: [] }] }],
+      });
+      const faint = await P.overrideContrast(oc({ ov_on: true, ov: { text: '#cccccc', bg: '#dddddd' } }));
+      ok(
+        'contrast: an element with faint text on its own background is reported, with its page',
+        faint.length === 1 && faint[0].ratio < 2 && faint[0].slug === 'about',
+      );
+      const linked = await P.overrideContrast(oc({ ov_on: true, ov: { text: '#ffffff', bg: '@global-primary-background' } }));
+      ok('contrast: a linked site color is read as its real value', linked.length === 1 && linked[0].ratio > 4.5, JSON.stringify(linked));
+      ok(
+        'contrast: unticked overrides and pairs with a half left to the site are not checked',
+        (await P.overrideContrast(oc({ ov: { text: '#ccc', bg: '#ddd' } }))).length === 0 &&
+          (await P.overrideContrast(oc({ ov_on: true, ov: { text: '#ccc' } }))).length === 0,
+      );
     }
     const r = await analyze({ ...st, siteDir: site, publish: { method: 'none' } });
     const item = r.groups.flatMap((g) => g.items).find((i) => i.id === 'toggle-targets');
@@ -2003,6 +2019,22 @@ fs.rmSync(tmp, { recursive: true, force: true });
   );
 }
 
+// On small screens: a different alignment below 960px
+{
+  const F = await import(pathToFileURL(path.join(ROOT, 'lib/fields.mjs')).href);
+  ok('small screens: no fallback keeps the plain class', F.textAlignCls({ text_align: 'center' }) === 'uk-text-center');
+  ok(
+    'small screens: a fallback applies below 960px and the main alignment from there up',
+    F.textAlignCls({ text_align: 'center', text_align_small: 'left' }) === 'uk-text-left uk-text-center@m',
+  );
+  ok('small screens: a fallback with no main alignment is ignored', F.textAlignCls({ text_align_small: 'left' }) === '');
+  const c = F.common({ box_width: 'medium', box_align: 'center', box_align_small: 'left' }).cls;
+  ok(
+    'small screens: the element keeps left on small screens and centers from 960px',
+    c.includes('uk-margin-auto@m') && !/uk-margin-auto(\s|$)/.test(c),
+    c,
+  );
+}
 // Style overrides: a few settings on one element, written as one shared scoped rule
 {
   const O = await import(pathToFileURL(path.join(ROOT, 'editor/overrides.js')).href);
