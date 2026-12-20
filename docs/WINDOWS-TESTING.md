@@ -5,7 +5,7 @@ Windows has not been run yet, so this is the list to work through (Parallels Win
 ## Set up
 
 1. Install Node 22 (nodejs.org) and Git.
-2. `git clone https://github.com/brianpeat/kumi.git`, then `git checkout windows-support`.
+2. `git clone https://github.com/peatlabs/kumi.git`, then `git checkout windows-support`.
 3. `npm ci`
 
 ## Checks, in order (note the first one that fails and paste its message)

@@ -4,10 +4,10 @@
   "private": true,
   "repository": {
     "type": "git",
-    "url": "https://github.com/brianpeat/kumi.git"
+    "url": "https://github.com/peatlabs/kumi.git"
   },
   "bugs": {
-    "url": "https://github.com/brianpeat/kumi/issues"
+    "url": "https://github.com/peatlabs/kumi/issues"
   },
   "type": "module",
   "description": "A visual page builder that compiles to a static site, using UIkit",

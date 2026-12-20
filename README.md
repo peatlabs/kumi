@@ -1,5 +1,7 @@
 # Kumi
 
+> **Beta.** Kumi is early software: expect rough edges, and keep a copy of your site folder (it is plain files, so that is easy). Feedback and bug reports are welcome.
+
 Kumi (組み, "to put together") is a visual page builder for small, fast static websites. Arrange sections, rows and elements in an editor; Kumi writes clean [UIkit](https://getuikit.com) markup and builds a plain site you can host anywhere. There is no database and no server to run: your site is a folder of files.
 
 ## What it does
