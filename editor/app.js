@@ -43,7 +43,8 @@ import { cropImage } from '/editor/crop.js';
 import { openAbout } from '/editor/about-panel.js';
 import { bindFilters, cardsHtml, filterAttrs, filterBar, savedCardsHtml, wire } from '/editor/templates-ui.js';
 import { lookById, lookClass, pickerFor } from '/editor/looks.js';
-import { styleHtml, settingsFor, paintWells, markRef, parseColor } from '/editor/style-panel.js';
+import { styleHtml, settingsFor, paintWells, parseColor } from '/editor/style-panel.js';
+import { openColorPicker, closeColorPicker } from '/editor/color-picker.js';
 const $ = (s, el = document) => el.querySelector(s);
 const h = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
@@ -383,6 +384,7 @@ const leftTabs = () =>
 function renderStyle() {
   const el = $('#tree');
   const keep = el.scrollTop;
+  closeColorPicker();
   el.innerHTML = leftTabs() + styleHtml(S, h, S.styleDraft, S.openGroups);
   el.scrollTop = keep;
   paintWells(el, S.themeVals);
@@ -3708,57 +3710,80 @@ function setupStyle() {
     localStorage.setItem('kumi.styleTips', e.target.checked ? '1' : '0');
     if (!e.target.checked) hideTip();
   });
-  // ▾ beside a color: pick one of the main colors (the Colors group). The field then follows that color if it changes.
+  // The main colors (the Colors group), for the picker's top row and for knowing which values are links to them
   const mainColors = () =>
     Object.fromEntries((S.themeGroups.find((g) => g.group === 'Colors')?.vars || []).map((v) => [v[0], v[1].replace(/ \(.*/, '')]));
-  const closeColMenu = () => {
-    $('#colmenu')?.remove();
-    document.removeEventListener('mousedown', outColMenu, true);
-    document.removeEventListener('keydown', escColMenu, true);
+  // Put one setting back to its default and update everything that shows it
+  const resetVar = (name) => {
+    const d = ensureDraft();
+    delete d.theme[name];
+    tree.querySelectorAll(`[data-sv="${CSS.escape(name)}"]`).forEach((x) => {
+      x.value = '';
+      x.closest('.srow2')?.classList.remove('edited');
+      const b = x.closest('.srow2')?.querySelector('.sw');
+      if (b) {
+        b.dataset.link = '';
+        b.nextElementSibling?.setAttribute('hidden', '');
+      }
+    });
+    styleChanged();
   };
-  const outColMenu = (e) => {
-    if (!e.target.closest('#colmenu') && !e.target.closest('[data-colmenu]')) closeColMenu();
-  };
-  const escColMenu = (e) => {
-    if (e.key === 'Escape') closeColMenu();
-  };
-  const openColMenu = (btn) => {
-    const was = $('#colmenu')?.dataset.for;
-    closeColMenu();
-    const name = btn.dataset.colmenu;
-    if (was === name) return;
-    const main = (S.themeGroups.find((g) => g.group === 'Colors')?.vars || []).filter((v) => v[0] !== name);
-    const m = document.createElement('div');
-    m.id = 'colmenu';
-    m.dataset.for = name;
-    m.setAttribute('role', 'menu');
-    m.innerHTML = main
-      .map(([v, label, , dflt]) => {
-        const c = S.themeVals?.[v] || dflt;
-        return `<button type="button" role="menuitem" data-pickcol="${h(v)}"><span class="sw"><i style="background:${h(c)}"></i></span>${h(label.replace(/ \(.*/, ''))}</button>`;
-      })
-      .join('');
-    document.body.appendChild(m);
-    const r = btn.getBoundingClientRect();
-    m.style.left = `${Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8))}px`;
-    m.style.top = `${Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8)}px`;
-    m.onclick = (e) => {
-      const b = e.target.closest('[data-pickcol]');
-      if (!b) return;
-      const x = tree.querySelector(`[data-sv="${CSS.escape(name)}"]`);
-      closeColMenu();
-      if (!x) return;
-      x.value = b.dataset.pickcol;
-      x.dispatchEvent(new Event('input', { bubbles: true }));
-      markRef(x, mainColors());
+  const pickColor = (btn) => {
+    const name = btn.dataset.pick;
+    const mains = mainColors();
+    const hid = tree.querySelector(`[data-sv="${CSS.escape(name)}"]`);
+    const apply = (value, linkVar) => {
+      const d = ensureDraft();
+      d.theme[name] = value;
+      tree.querySelectorAll(`[data-sv="${CSS.escape(name)}"]`).forEach((x) => {
+        x.value = value;
+        const row = x.closest('.srow2'),
+          sw = row?.querySelector('.sw');
+        row?.classList.add('edited');
+        if (sw) {
+          sw.querySelector('i').style.background = linkVar ? S.themeVals?.[linkVar] || '' : value;
+          sw.dataset.link = linkVar ? mains[linkVar] : '';
+          sw.title = linkVar ? `Linked to ${mains[linkVar]}` : value;
+          sw.nextElementSibling?.toggleAttribute('hidden', !linkVar);
+          sw.classList.toggle('none', !linkVar && /^(transparent|rgba\(\d+,\d+,\d+,0\))$/.test(value));
+        }
+      });
+      styleChanged();
     };
-    document.addEventListener('mousedown', outColMenu, true);
-    document.addEventListener('keydown', escColMenu, true);
+    const cur = hid?.value || '';
+    openColorPicker({
+      anchor: btn,
+      css: mains[cur] ? S.themeVals?.[cur] : cur || S.themeVals?.[name] || '#000000',
+      linked: mains[cur] ? cur : '',
+      mains: Object.entries(mains)
+        .filter(([v]) => v !== name && !/link/.test(v))
+        .map(([varName, label]) => ({ varName, name: label, css: S.themeVals?.[varName] || '#000000' })),
+      onChange: apply,
+      onReset: () => resetVar(name),
+    });
   };
   tree.addEventListener('click', async (e) => {
     const lt = e.target.closest('[data-ltab]');
-    const cm = e.target.closest('[data-colmenu]');
-    if (cm) return openColMenu(cm);
+    const pk = e.target.closest('[data-pick]');
+    if (pk && !pk.disabled) return pickColor(pk);
+    const rx = e.target.closest('[data-sreset]');
+    if (rx) return resetVar(rx.dataset.sreset);
+    if (e.target.closest('#styleClear')) {
+      const q = $('#styleSearch');
+      q.value = '';
+      q.dispatchEvent(new Event('input', { bubbles: true }));
+      return q.focus();
+    }
+    const om = e.target.closest('#styleOpts');
+    if (om) {
+      const m = $('#styleOptMenu');
+      m.hidden = !m.hidden;
+      return;
+    }
+    if (!e.target.closest('#styleOptMenu')) {
+      const m = $('#styleOptMenu');
+      if (m) m.hidden = true;
+    }
     if (lt) {
       S.left = lt.dataset.ltab;
       hideTip();
@@ -3815,6 +3840,7 @@ function setupStyle() {
     if (!t.closest('.stylepane')) return;
     if (t.id === 'styleSearch') {
       S.styleQ = t.value;
+      t.closest('.ssearch')?.classList.toggle('has', !!t.value);
       applyStyleSearch();
       return;
     }
@@ -3825,14 +3851,9 @@ function setupStyle() {
       tree.querySelectorAll(`[data-sv="${CSS.escape(t.dataset.sv)}"]`).forEach((x) => {
         if (x !== t) x.value = t.value; // the same setting shown in a second section
       });
-      markRef(t, mainColors());
-      const c = tree.querySelector(`[data-svc="${CSS.escape(t.dataset.sv)}"]`);
-      if (c && /^#[0-9a-f]{6}$/i.test(t.value)) c.value = t.value;
-    } else if (t.dataset.svc) {
-      th[t.dataset.svc] = t.value;
-      t.style.opacity = 1;
-      const x = tree.querySelector(`[data-sv="${CSS.escape(t.dataset.svc)}"]`);
-      if (x) x.value = t.value;
+      tree
+        .querySelectorAll(`[data-sv="${CSS.escape(t.dataset.sv)}"]`)
+        .forEach((x) => x.closest('.srow2')?.classList.toggle('edited', !!t.value));
     } else if (t.id === 'sExtra') readExtra(d);
     else if (t.id === 'sLess') d.customLess = t.value;
     else return;

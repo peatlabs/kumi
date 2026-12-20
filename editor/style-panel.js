@@ -5,22 +5,6 @@ import { fontChoices, sameStack } from './fontstacks.js';
 
 let FONTS = []; // the font menu for the open site (set by styleHtml, used again when the resolved values arrive)
 const WEIGHT_ALIAS = { normal: '400', bold: '700' };
-// A color shown short: lowercase hex, with the opacity as two more digits when it is see-through (the checkerboard already says so)
-export function showColor(v) {
-  const t = String(v || '').trim();
-  if (!/^(#|rgb|hsl|transparent)/i.test(t)) return t;
-  if (/^#[0-9a-f]{3,8}$/i.test(t)) return t.toLowerCase();
-  if (typeof document === 'undefined') return t;
-  const { hex, a } = parseColor(t);
-  return (
-    hex +
-    (a < 1
-      ? Math.round(a * 255)
-          .toString(16)
-          .padStart(2, '0')
-      : '')
-  );
-}
 const shortDefault = (label) => String(label).match(/\((\d{3})\)/)?.[1] || label; // "Regular (400)" → "400"
 const defaultFontLabel = (val) => FONTS.find((c) => sameStack(c.value, val))?.label || '';
 
@@ -49,14 +33,24 @@ const selectField = (h, name, type, opts, cur, val) => {
   return `<select data-sv="${h(name)}" data-type="${type}"><option value=""${cur ? '' : ' selected'}>${dflt ? `Default (${h(dflt)})` : 'Default'}</option>${optHtml}${group ? '</optgroup>' : ''}${known ? '' : `<option value="${h(cur)}" selected>Custom: ${h(cur.length > 40 ? cur.slice(0, 40) + '…' : cur)}</option>`}</select>`;
 };
 
-const row = (h, th, [name, label, type, dflt, opts], vals = {}, menu = false, mains = {}, sub = '', mirror = '') => {
+const row = (h, th, [name, label, type, dflt, opts], vals = {}, mains = {}, sub = '', mirror = '') => {
   const val = vals[name] ?? '';
+  const cur = th[name] || '';
   const linked = th['@global-link-color'] === '@global-primary-background'; // Link color follows Primary
   const lock = name === '@global-link-color' && linked;
-  const stacked = type === 'font'; // long font stacks need the whole width // font stacks need the whole width, so their label sits above; everything else keeps label and field side by side
-  return `<div class="srow2${stacked ? ' stack' : ''}${mirror ? ' mirror' : ''}" data-var="${h(name)}" data-sub="${h(sub)}" title="${h(name)}${val ? ' = ' + h(val) : ''}${mirror ? '\nThe same setting as in ' + h(mirror) : ''}">
-  <label>${h(label)}${name === '@global-primary-background' ? `<button type="button" class="linkbtn${linked ? ' on' : ''}" data-linkprimary title="${linked ? 'Link color is linked to Primary. Click to unlink.' : 'Make the link color follow Primary'}" aria-pressed="${linked}"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 013.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 014.5 9l1-1"/></svg></button>` : ''}${lock ? '<small class="lk"> linked to Primary</small>' : ''}${mirror ? `<small class="lk"> also in ${h(mirror)}</small>` : ''}</label>
-  <div class="row2">${type === 'color' ? `<span class="cwell"><input type="color" data-svc="${h(name)}" value="#ffffff"${lock ? ' disabled' : ''}></span>` : ''}${type === 'select' || type === 'font' ? selectField(h, name, type, opts, th[name] || '', val) : `<span class="ifw${mains[th[name]] && !lock ? ' isref' : ''}"><input data-sv="${h(name)}" value="${lock ? '' : h(th[name] || '')}" placeholder="${h(type === 'color' ? showColor(val || dflt) : val || dflt)}" ${type === 'font' ? 'list="fontstacks"' : ''}${lock ? ' disabled' : ''}><span class="refname">${h(mains[th[name]] || '')}</span></span>`}${type === 'color' && menu && !lock ? `<button type="button" class="colmenu" data-colmenu="${h(name)}" title="Use one of the main colors" aria-label="Use one of the main colors" aria-haspopup="menu"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>` : ''}</div></div>`;
+  // a hint in brackets after the label becomes an (i) tooltip, so labels stay short
+  const hint = label.match(/^(.*?)\s*\((.+)\)\s*$/);
+  const text = hint ? hint[1] : label;
+  let ctl;
+  if (type === 'color') {
+    const link = lock ? 'Primary' : mains[cur] || '';
+    ctl = `<span class="swwrap"><button type="button" class="sw${lock ? ' lock' : ''}" data-pick="${h(name)}" data-link="${h(link)}" aria-label="${h(text)} color" title="${h(link ? `Linked to ${link}` : val || dflt)}"${lock ? ' disabled' : ''}><i style="background:${h(val)}"></i></button><span class="lnk"${link ? '' : ' hidden'}></span></span><input type="hidden" data-sv="${h(name)}" value="${h(cur)}">`;
+  } else if (type === 'select' || type === 'font') ctl = selectField(h, name, type, opts, cur, val);
+  else
+    ctl = `<input class="ghost" data-sv="${h(name)}" value="${h(cur)}" placeholder="${h(val || dflt)}" aria-label="${h(text)}" spellcheck="false" autocomplete="off">`;
+  return `<div class="srow2${cur ? ' edited' : ''}${mirror ? ' mirror' : ''}" data-var="${h(name)}" data-sub="${h(sub)}" title="${h(name)}${val ? ' = ' + h(val) : ''}${mirror ? '\nThe same setting as in ' + h(mirror) : ''}">
+  <label>${h(text)}${hint ? `<span class="info" title="${h(hint[2])}">i</span>` : ''}${name === '@global-primary-background' ? `<button type="button" class="linkbtn${linked ? ' on' : ''}" data-linkprimary title="${linked ? 'Link color is linked to Primary. Click to unlink.' : 'Make the link color follow Primary'}" aria-pressed="${linked}"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 013.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 014.5 9l1-1"/></svg></button>` : ''}${mirror ? `<small class="lk">also in ${h(mirror)}</small>` : ''}<button type="button" class="rx" data-sreset="${h(name)}" title="Reset to default" aria-label="Reset ${h(text)}">×</button></label>
+  <div class="row2">${ctl}</div></div>`;
 };
 
 // Any CSS color → { hex: '#rrggbb', a: 0..1 } (the browser does the parsing, so rgba(), names, 3-digit hex all work)
@@ -86,14 +80,14 @@ export function paintWells(root, vals) {
             ? defaultFontLabel(val)
             : shortDefault([...txt.options].find((o) => o.value === (WEIGHT_ALIAS[val] || val))?.text || val);
         if (label) txt.options[0].text = `Default (${label})`;
-      } else if (txt && !txt.value) txt.placeholder = r.querySelector('.cwell') ? showColor(val) : val;
+      } else if (txt?.classList.contains('ghost') && !txt.value) txt.placeholder = val;
     }
-    const well = r.querySelector('.cwell input');
-    if (well && val != null) {
-      const { hex, a } = parseColor(val);
-      well.value = hex;
-      well.style.opacity = a;
-      well.title = val;
+    const sw = r.querySelector('.sw i');
+    if (sw && val != null) {
+      sw.style.background = val;
+      const btn = sw.parentElement;
+      btn.classList.toggle('none', parseColor(val).a === 0);
+      btn.title = btn.dataset.link ? `Linked to ${btn.dataset.link}` : val;
     }
   });
 }
@@ -114,7 +108,7 @@ function sectionsHtml(S, h, th, openGroups, mains) {
               const mirror = home.has(name) ? home.get(name) : '';
               if (!mirror) home.set(name, sec.section);
               n++;
-              return row(h, th, byName.get(name), S.themeVals || {}, !(name in mains), mains, sb.name, mirror);
+              return row(h, th, byName.get(name), S.themeVals || {}, mains, sb.name, mirror);
             })
             .join('');
           if (!rows) return '';
@@ -140,9 +134,11 @@ export function styleHtml(S, h, draft, openGroups) {
     .join('\n');
   return `
     <div class="stylepane">
-    <input type="search" id="styleSearch" class="stylesearch" placeholder="Search style settings…" value="${h(S.styleQ || '')}" autocomplete="off" aria-label="Search style settings">
-    <div class="stylehint">Changes show in the preview as you type.</div>
-    <label class="styleopt"><span>Show which settings affect an element when I hover it in the preview</span><input type="checkbox" class="switch" id="styleTipsOpt" ${localStorage.getItem('kumi.styleTips') === '1' ? 'checked' : ''}></label>
+    <div class="styletop">
+      <div class="ssearch${S.styleQ ? ' has' : ''}"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M11 11l3.5 3.5"/></svg><input type="search" id="styleSearch" placeholder="Search style settings" value="${h(S.styleQ || '')}" autocomplete="off" aria-label="Search style settings"><button type="button" class="sclr" id="styleClear" aria-label="Clear search">×</button></div>
+      <button type="button" class="sopts" id="styleOpts" title="Options" aria-label="Style options" aria-haspopup="true">⋯</button>
+      <div class="spop" id="styleOptMenu" hidden><label class="styleopt"><span>Show which settings affect an element when I hover it in the preview</span><input type="checkbox" class="switch" id="styleTipsOpt" ${localStorage.getItem('kumi.styleTips') === '1' ? 'checked' : ''}></label></div>
+    </div>
     ${sectionsHtml(S, h, th, openGroups, mains)}
     <div class="sgsep" aria-hidden="true"></div>
     <details class="sg" data-g="Other variables" ${openGroups.has('Other variables') ? 'open' : ''}><summary>Other design variables</summary><textarea class="mono" rows="4" id="sExtra" placeholder="@card-title-font-size: 1.5rem;">${h(extra)}</textarea></details>
@@ -273,14 +269,4 @@ export function settingsFor(node, S, dark) {
     for (const g of S.themeGroups) for (const v of g.vars) if (pre != null ? v[0].startsWith(pre) : v[0] === sp) take(g, v);
   }
   return out;
-}
-
-// A field that points at a main color shows that color's name instead of the variable.
-export function markRef(input, mains) {
-  const w = input.closest('.ifw');
-  if (!w) return;
-  const name = mains[input.value.trim()];
-  w.classList.toggle('isref', !!name);
-  const r = w.querySelector('.refname');
-  if (r) r.textContent = name || '';
 }
