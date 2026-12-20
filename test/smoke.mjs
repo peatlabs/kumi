@@ -2087,6 +2087,18 @@ fs.rmSync(tmp, { recursive: true, force: true });
       O.activeOverrides('menu', { ov_on: true, ov: { look_on: '#fff' } }).length === 0 &&
       O.activeOverrides('menu', { ov_on: true, look: 'pill-soft', ov: { look_on: '#fff' } }).length === 1,
   );
+  {
+    const sized = O.overrideRules('list', { ov_on: true, ov: { font_size: '1.25rem', text: '#222', bad: 'x' } });
+    ok(
+      'overrides: lists, accordions, grids, tables, forms and breadcrumbs take overrides, with text size and padding',
+      ['list', 'description_list', 'accordion', 'grid', 'table', 'form', 'breadcrumb'].every(
+        (t) => O.ovKeys(t).includes('font_size') || O.ovKeys(t).includes('pad'),
+      ) &&
+        sized.some(([, c]) => c.includes('font-size:1.25rem')) &&
+        O.overrideRules('column', { ov_on: true, ov: { pad: '20px' } })[0][1] === 'padding:20px;' &&
+        O.overrideRules('column', { ov_on: true, ov: { pad: '3em' } }).length === 0,
+    );
+  }
   ok('overrides: the build finds the site colors in use', JSON.stringify(siteOverrideVars(on)) === '["@global-primary-background"]');
   const plain = await compileTheme({ theme: {} });
   const used = await compileTheme({ theme: {} }, ['@global-primary-background', '@global-background']);

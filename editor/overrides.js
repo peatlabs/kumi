@@ -61,6 +61,28 @@ export const OV = {
     ],
     rules: (v) => [['&', `line-height:${v}`]],
   },
+  font_size: {
+    label: 'Text size',
+    type: 'select',
+    options: [
+      ['Small', '0.875rem'],
+      ['Default', '1rem'],
+      ['Large', '1.25rem'],
+      ['Larger', '1.5rem'],
+    ],
+    rules: (v) => [['&', `font-size:${v}`]],
+  },
+  pad: {
+    label: 'Padding',
+    type: 'select',
+    options: [
+      ['None', '0'],
+      ['Small', '10px'],
+      ['Medium', '20px'],
+      ['Large', '40px'],
+    ],
+    rules: (v) => [['&', `padding:${v}`]],
+  },
   btn_bg: { label: 'Button fill', type: 'color', rules: (v) => [['& .uk-button', `background-color:${v}`]] },
   btn_text: { label: 'Button text', type: 'color', rules: (v) => [['& .uk-button', `color:${v}`]] },
   btn_hover: {
@@ -102,16 +124,23 @@ export const OV = {
 // Which element gets which rows. Anything an element already offers in its Settings tab is left out.
 export const OV_FOR = {
   section: ['text', 'link'],
-  column: ['bg', 'text', 'border_color', 'border_width'],
-  panel: ['bg', 'text', 'border_color', 'border_width'],
+  column: ['bg', 'text', 'pad', 'border_color', 'border_width'],
+  panel: ['bg', 'text', 'pad', 'border_color', 'border_width'],
   image: ['border_color', 'border_width'],
-  headline: ['weight', 'leading'],
-  text: ['link', 'leading'],
+  headline: ['font_size', 'weight', 'leading'],
+  text: ['link', 'font_size', 'leading'],
   button: ['btn_bg', 'btn_text', 'btn_hover', 'btn_radius'],
   divider: ['rule_color', 'rule_width'],
   menu: ['look_on', 'look_text'],
   subnav: ['look_on', 'look_text'],
   switcher: ['look_on', 'look_text'],
+  list: ['text', 'link', 'font_size', 'leading'],
+  description_list: ['text', 'link', 'font_size', 'leading'],
+  accordion: ['text', 'link', 'font_size', 'border_color'],
+  grid: ['text', 'link', 'font_size'],
+  table: ['bg', 'text', 'font_size', 'border_color'],
+  form: ['text', 'link', 'pad', 'border_color', 'border_width'],
+  breadcrumb: ['link', 'font_size'],
 };
 // Rows that only make sense once the element has a Look chosen
 export const OV_NEEDS_LOOK = new Set(['look_on', 'look_text']);
