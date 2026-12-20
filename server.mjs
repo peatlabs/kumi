@@ -7,7 +7,7 @@ import { toTrash } from './lib/trash.mjs';
 import * as history from './lib/history.mjs';
 import * as packs from './lib/packs.mjs';
 import { esc } from './lib/h.mjs';
-import { LOOKS, PLAIN, looksFor, sampleHtml } from './editor/looks.js';
+import { LOOKS, PLAIN, looksFor, sampleHtml, parseLook } from './editor/looks.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -726,7 +726,7 @@ const server = http.createServer(async (req, res) => {
       const root = `http://${PREVIEW_HOST}:${PORT}/`;
       const css = ['css/theme.css', ...listDir('css', /\.css$/i).map((f) => `css/${f}`)];
       const card = (base, id, name, note) =>
-        `<div class="kk${(look || '') === id && style === base ? ' on' : ''}" role="button" tabindex="0" data-style="${base}" data-look="${id}"><div class="kh"><b>${esc(name)}</b>${note ? `<small>${esc(note)}</small>` : ''}</div><div class="ks">${sampleHtml(base, id)}</div></div>`;
+        `<div class="kk${parseLook(look).id === id && style === base ? ' on' : ''}" role="button" tabindex="0" data-style="${base}" data-look="${id}"><div class="kh"><b>${esc(name)}</b>${note ? `<small>${esc(note)}</small>` : ''}</div><div class="ks">${sampleHtml(base, id)}</div></div>`;
       const plain = PLAIN[g].map(([base, name]) => card(base, '', name, '')).join('');
       const looks = looksFor(g)
         .map((l) => card(l.base, l.id, l.name, l.note))

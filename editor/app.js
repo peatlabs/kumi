@@ -42,7 +42,7 @@ import { askText } from '/editor/ask.js';
 import { cropImage } from '/editor/crop.js';
 import { openAbout } from '/editor/about-panel.js';
 import { bindFilters, cardsHtml, filterAttrs, filterBar, savedCardsHtml, wire } from '/editor/templates-ui.js';
-import { lookById, lookClass, pickerFor } from '/editor/looks.js';
+import { lookById, lookClass, pickerFor, parseLook, lookValue, ROLES } from '/editor/looks.js';
 import { styleHtml, settingsFor, paintWells, parseColor } from '/editor/style-panel.js';
 import { openColorPicker, closeColorPicker } from '/editor/color-picker.js';
 const $ = (s, el = document) => el.querySelector(s);
@@ -1433,7 +1433,8 @@ async function openLookPicker(node, key) {
     change(() => {
       node.props ||= {};
       node.props[key] = pk.fromBase(style);
-      if (look) node.props[pk.look] = look;
+      const role = parseLook(node.props[pk.look]).role; // a new Look keeps the color role already chosen
+      if (look) node.props[pk.look] = lookValue(look, role);
       else delete node.props[pk.look];
     });
     renderPanel();
@@ -1549,7 +1550,11 @@ function fieldHtmlInner(node, k, f) {
       lk = effective(node, pk.look);
     const l = lk && lookClass(lk, cur) ? lookById(lk) : null;
     const name = l ? l.name : f.options.find(([, v]) => pk.toBase(v) === cur)?.[0] || cur;
-    return `<div class="field"><label class="lbl"><span>${h(f.label)}</span></label><div class="lookbtn"><span class="grow"><span class="lookpill">${h(name)}</span></span><button type="button" class="btn small" data-chooselook="${k}">Change…</button></div></div>`;
+    const role = l ? parseLook(lk).role || 'primary' : '';
+    const roleRow = l
+      ? `<div class="field row"><label class="lbl"><span>Look colors</span></label><div class="ctl"><select data-lookrole="${pk.look}">${ROLES.map(([r, n]) => `<option value="${r}"${r === role ? ' selected' : ''}>${n}</option>`).join('')}</select></div></div>`
+      : '';
+    return `<div class="field"><label class="lbl"><span>${h(f.label)}</span></label><div class="lookbtn"><span class="grow"><span class="lookpill">${h(name)}</span></span><button type="button" class="btn small" data-chooselook="${k}">Change…</button></div></div>${roleRow}`;
   }
   if (node.type === 'text' && k === 'format') return ''; // chosen with the Visual / HTML / Markdown tabs of the editor
   const v = effective(node, k);
@@ -2262,6 +2267,16 @@ function setupPanel() {
   // Selects / checkboxes / images may change which fields are visible.
   el.addEventListener('change', (e) => {
     if (e.target.closest('.rte')) return; // the text editor's own menus and popovers never change which fields show
+    const lr = e.target.dataset?.lookrole; // the color role a navigation Look is drawn in
+    if (lr) {
+      const node = find(S.sel)?.node;
+      if (!node) return;
+      change(() => {
+        node.props ||= {};
+        node.props[lr] = lookValue(parseLook(node.props[lr]).id, e.target.value);
+      });
+      return renderPanel();
+    }
     if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox' || e.target.dataset.k === 'image' || e.target.dataset.k === 'src')
       renderPanel();
     else if (e.target.dataset.k && def(find(S.sel)?.node.type).fields[e.target.dataset.k]?.type === 'image') renderPanel();
@@ -3711,8 +3726,32 @@ function setupStyle() {
     if (!e.target.checked) hideTip();
   });
   // The main colors (the Colors group), for the picker's top row and for knowing which values are links to them
-  const mainColors = () =>
-    Object.fromEntries((S.themeGroups.find((g) => g.group === 'Colors')?.vars || []).map((v) => [v[0], v[1].replace(/ \(.*/, '')]));
+  const ROLE_ORDER = [
+    'background',
+    'muted-background',
+    'primary-background',
+    'secondary-background',
+    'color',
+    'emphasis-color',
+    'muted-color',
+    'border',
+  ];
+  const mainColors = () => {
+    const vars = (S.themeGroups.find((g) => g.group === 'Colors')?.vars || []).filter((v) => !/link/.test(v[0]));
+    const rank = (n) => {
+      const i = ROLE_ORDER.indexOf(n.replace('@global-', ''));
+      return i < 0 ? 99 : i;
+    };
+    const names = {
+      '@global-background': 'Default background',
+      '@global-muted-background': 'Muted background',
+      '@global-primary-background': 'Primary',
+      '@global-secondary-background': 'Secondary',
+    };
+    return Object.fromEntries(
+      [...vars].sort((a, b) => rank(a[0]) - rank(b[0])).map((v) => [v[0], names[v[0]] || v[1].replace(/ \(.*/, '')]),
+    );
+  };
   // Put one setting back to its default and update everything that shows it
   const resetVar = (name) => {
     const d = ensureDraft();

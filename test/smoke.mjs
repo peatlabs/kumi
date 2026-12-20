@@ -2134,13 +2134,57 @@ fs.rmSync(tmp, { recursive: true, force: true });
       const plain = await compileTheme({ theme: {} });
       const tuned = await compileTheme({ theme: { '@tm-look-on': '#ff0000', '@tm-look-dark-on': '#00ff00' } });
       const active = (css, pre) =>
-        new RegExp(`${pre}\\.kl-pill-soft\\.kl-pill-soft\\.kl-pill-soft > \\.uk-active > a[^{]*\\{ background: ([^;]+);`).exec(
-          css.replace(/\s+/g, ' '),
-        )?.[1];
+        new RegExp(
+          `${pre}\\.kl-pill-soft\\.kl-pill-soft\\.kl-pill-soft > \\.uk-active > a[^{]*\\{ background: var\\(--kl-on, ([^)]+)\\);`,
+        ).exec(css.replace(/\s+/g, ' '))?.[1];
       ok('looks: with no Nav Looks colors set, a Look follows the site’s primary button color', active(plain, '') === '#1e87f0');
       ok(
         'looks: a Nav Looks color replaces it on light areas, and the dark set on dark areas',
         active(tuned, '') === '#ff0000' && /background: #00ff00; color: #1a1a1a/.test(tuned.replace(/\s+/g, ' ')),
+      );
+    }
+    {
+      const L2 = await import(pathToFileURL(path.join(ROOT, 'editor/looks.js')).href);
+      const flat = (c) => c.replace(/\s+/g, ' ');
+      const sec = flat(await compileTheme({ theme: { '@global-secondary-background': '#123456' } }));
+      ok(
+        'color roles: a Look in the Secondary role fills with the Secondary color, Primary stays as it was',
+        /\.kl-r-secondary\.kl-r-secondary\.kl-r-secondary \{ --kl-on: #123456;/.test(sec) &&
+          /\.kl-pill-soft\.kl-pill-soft\.kl-pill-soft > \.uk-active > a[^{]*\{ background: var\(--kl-on, #1e87f0\);/.test(sec),
+      );
+      ok(
+        'color roles: the role is kept with the Look and only added to the class for a known role',
+        L2.lookClass('pill-soft@secondary', 'subnav-pill') === 'kl-pill-soft kl-r-secondary' &&
+          L2.lookClass('pill-soft@primary', 'subnav-pill') === 'kl-pill-soft' &&
+          L2.lookClass('pill-soft@bogus', 'subnav-pill') === 'kl-pill-soft' &&
+          L2.lookValue('pill-soft', 'muted') === 'pill-soft@muted' &&
+          L2.lookValue('pill-soft', 'primary') === 'pill-soft' &&
+          L2.lookById('pill-soft@muted')?.id === 'pill-soft',
+      );
+      const dk = flat(
+        await compileTheme({
+          theme: { '@role-primary-dark': '#ff00aa', '@role-secondary-dark': '#00aa55', '@role-secondary-dark-text': '#020202' },
+        }),
+      );
+      ok(
+        'color roles: the dark colors of a role reach dark buttons and the Look’s dark areas',
+        /\.uk-light \.uk-button-primary[^{]*\{[^}]*background-color: #ff00aa/.test(dk) &&
+          /\.uk-light \.uk-button-secondary[^{]*\{[^}]*background-color: #00aa55/.test(dk) &&
+          /--kl-dark-on: #00aa55; --kl-dark-on-text: #020202/.test(dk) &&
+          /var\(--kl-dark-on, #ff00aa\)/.test(dk),
+      );
+      const dflt = flat(await compileTheme({ theme: {} }));
+      ok(
+        'color roles: with no dark role set, dark Looks keep their white fill and near-black text',
+        /var\(--kl-dark-on, #fff\)/.test(dflt) && /var\(--kl-dark-on-text, #1a1a1a\)/.test(dflt),
+      );
+      const base = flat(await compileTheme({ theme: {} }));
+      const tune = flat(await compileTheme({ theme: { '@role-primary-hover': '#abcdef', '@role-primary-text': '#010203' } }));
+      ok(
+        'color roles: a role’s hover and text colors reach the buttons, and unset they are UIkit’s own',
+        /\.uk-button-primary:hover[^{]*\{[^}]*#abcdef/.test(tune) &&
+          /\.uk-button-primary \{[^}]*color: #010203/.test(tune) &&
+          !/#abcdef/.test(base),
       );
     }
     ok('looks: a Look that does not fit the style is ignored', !/uk-tab[^"]*kl-pill-soft/.test(html));

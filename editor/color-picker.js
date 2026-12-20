@@ -84,7 +84,7 @@ export function openColorPicker({ anchor, css, mains = [], linked = '', onChange
   pop.setAttribute('aria-label', 'Choose a color');
   pop.innerHTML = `${
     mains.length
-      ? `<div class="cp-main"><span class="cp-t">Main colors</span>${mains
+      ? `<div class="cp-main"><span class="cp-t">Site colors</span>${mains
           .map(
             (m) =>
               `<button type="button" class="cp-chip" data-main="${esc(m.varName)}" title="${esc(m.name)}" aria-label="${esc(m.name)}"><i style="background:${esc(m.css)}"></i></button>`,

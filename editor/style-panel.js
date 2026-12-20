@@ -97,7 +97,10 @@ export function paintWells(root, vals) {
     if (sw && val != null) {
       sw.style.background = val;
       const btn = sw.parentElement;
-      const al = parseColor(val).a;
+      const auto = /^auto/i.test(val); // "automatic": worked out from other colors, so there is no single color to show
+      if (auto) sw.style.background = '';
+      btn.classList.toggle('auto', auto);
+      const al = auto ? 1 : parseColor(val).a;
       btn.classList.toggle('none', al === 0);
       btn.classList.toggle('tr', al < 1);
     }

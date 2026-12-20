@@ -141,33 +141,71 @@ export const PLAIN = {
   ],
 };
 
+// A Look is drawn in one of the site's color roles. Primary is what Looks always used; the others swap the "on" colors.
+// A list remembers its Look and role as one text: `pill-soft` (Primary) or `pill-soft@secondary`.
+export const ROLES = [
+  ['primary', 'Primary'],
+  ['secondary', 'Secondary'],
+  ['default', 'Default'],
+  ['muted', 'Muted'],
+];
+export const parseLook = (v) => {
+  const [id, role = ''] = String(v || '').split('@');
+  return { id, role: ROLES.some(([r]) => r === role) && role !== 'primary' ? role : '' };
+};
+export const lookValue = (id, role) => (id ? (role && role !== 'primary' ? `${id}@${role}` : id) : '');
+
 // Each color is "automatic" (worked out from the site's own colors) until the Style tab sets one of the Nav Looks colors
 // (@tm-look-*, with a -dark- set for dark areas); then the set color wins. `auto` is the keyword the variables start as.
 const pick = (v, auto, set) => `if((${v} = auto), ${auto}, ${set || v})`;
+// The colors that change with the role: the filled (active) part, its text, and the accent line. A Look is written once with
+// these as custom properties (falling back to Primary); a role is a tiny class that sets them. Dark areas use their own colors.
+const PRIMARY = {
+  on: pick('@tm-look-on', '@button-primary-background'),
+  onText: pick('@tm-look-on-text', '@button-primary-color'),
+  accent: pick('@tm-look-on', '@global-primary-background'),
+};
+const ROLE_COLORS = {
+  secondary: { on: '@button-secondary-background', onText: '@button-secondary-color', accent: '@global-secondary-background' },
+  default: { on: '@global-emphasis-color', onText: '@global-background', accent: '@global-emphasis-color' },
+  muted: { on: '@global-muted-color', onText: '@global-muted-background', accent: '@global-muted-color' },
+};
+// The same on dark pages and dark sections (Theme colors for dark areas); the text stays near-black unless that role's text is set.
+const darkText = (r) => `if((@role-${r}-dark-text = auto), #1a1a1a, @role-${r}-dark-text)`;
+const DARK_PRIMARY = {
+  on: pick('@tm-look-dark-on', '@role-primary-dark'),
+  onText: pick('@tm-look-dark-on-text', darkText('primary')),
+};
+const DARK_ROLES = {
+  secondary: { on: '@role-secondary-dark', onText: darkText('secondary') },
+  default: { on: '#fff', onText: '#1a1a1a' },
+  muted: { on: '#fff', onText: '#1a1a1a' },
+};
+const lightColors = () => ({
+  text: pick('@tm-look-text', '@global-muted-color'),
+  hover: '@global-emphasis-color',
+  tint: pick('@tm-look-tint', 'fade(@global-emphasis-color, 6%)'),
+  tint2: pick('@tm-look-tint', 'fade(@global-emphasis-color, 12%)', 'darken(@tm-look-tint, 6%)'),
+  line: '@global-border',
+  on: `var(--kl-on, ${PRIMARY.on})`,
+  onText: `var(--kl-on-text, ${PRIMARY.onText})`,
+  accent: `var(--kl-accent, ${PRIMARY.accent})`,
+  bg: '@global-background',
+  track: pick('@tm-look-tint', 'fade(@global-emphasis-color, 9%)'),
+  raised: pick('@tm-look-on', '#fff'),
+  raisedText: pick('@tm-look-on-text', '@global-emphasis-color'),
+});
 const COLORS = {
-  light: {
-    text: pick('@tm-look-text', '@global-muted-color'),
-    hover: '@global-emphasis-color',
-    tint: pick('@tm-look-tint', 'fade(@global-emphasis-color, 6%)'),
-    tint2: pick('@tm-look-tint', 'fade(@global-emphasis-color, 12%)', 'darken(@tm-look-tint, 6%)'),
-    line: '@global-border',
-    on: pick('@tm-look-on', '@button-primary-background'),
-    onText: pick('@tm-look-on-text', '@button-primary-color'),
-    accent: pick('@tm-look-on', '@global-primary-background'),
-    bg: '@global-background',
-    track: pick('@tm-look-tint', 'fade(@global-emphasis-color, 9%)'),
-    raised: pick('@tm-look-on', '#fff'),
-    raisedText: pick('@tm-look-on-text', '@global-emphasis-color'),
-  },
+  light: lightColors(),
   dark: {
     text: pick('@tm-look-dark-text', '@inverse-global-muted-color'),
     hover: '@inverse-global-emphasis-color',
     tint: pick('@tm-look-dark-tint', 'fade(#fff, 10%)'),
     tint2: pick('@tm-look-dark-tint', 'fade(#fff, 18%)', 'lighten(@tm-look-dark-tint, 6%)'),
     line: 'fade(#fff, 30%)',
-    on: pick('@tm-look-dark-on', '#fff'),
-    onText: pick('@tm-look-dark-on-text', '#1a1a1a'),
-    accent: pick('@tm-look-dark-on', '#fff'),
+    on: `var(--kl-dark-on, ${DARK_PRIMARY.on})`,
+    onText: `var(--kl-dark-on-text, ${DARK_PRIMARY.onText})`,
+    accent: `var(--kl-dark-on, ${DARK_PRIMARY.on})`,
     bg: 'transparent',
     track: pick('@tm-look-dark-tint', 'fade(#fff, 14%)'),
     raised: pick('@tm-look-dark-on', '#fff'),
@@ -184,18 +222,24 @@ const DARK_SCOPES = [
 
 // Less for every Look. The class is tripled so it beats UIkit's own rules and the site's plain-link rules whatever order they come in.
 export function looksLess() {
-  return LOOKS.map((l) => {
+  const roles = Object.entries(ROLE_COLORS)
+    .map(
+      ([r, c]) =>
+        `.kl-r-${r}.kl-r-${r}.kl-r-${r} { --kl-on: ${c.on}; --kl-on-text: ${c.onText}; --kl-accent: ${c.accent}; --kl-dark-on: ${DARK_ROLES[r].on}; --kl-dark-on-text: ${DARK_ROLES[r].onText}; }`,
+    )
+    .join('\n');
+  return `${roles}\n${LOOKS.map((l) => {
     const sel = `.kl-${l.id}.kl-${l.id}.kl-${l.id}`;
-    return `${sel} {${l.css(COLORS.light)}\n}\n${DARK_SCOPES.map((s) => `${s} ${sel}`).join(', ')} {${l.css(COLORS.dark)}\n}`;
-  }).join('\n');
+    return `${sel} {${l.css(COLORS.light)}\n}\n${DARK_SCOPES.map((sc) => `${sc} ${sel}`).join(', ')} {${l.css(COLORS.dark)}\n}`;
+  }).join('\n')}`;
 }
 
-export const lookById = (id) => LOOKS.find((l) => l.id === id) || null;
+export const lookById = (v) => LOOKS.find((l) => l.id === parseLook(v).id) || null;
 export const looksFor = (group) => LOOKS.filter((l) => l.groups.includes(group));
 // The class a list gets for a Look, only when the Look still exists and builds on the style the element uses.
-export const lookClass = (id, style) => {
-  const l = lookById(id);
-  return l && l.base === style ? `kl-${l.id}` : '';
+export const lookClass = (v, style) => {
+  const l = lookById(v);
+  return l && l.base === style ? `kl-${l.id}${parseLook(v).role ? ` kl-r-${parseLook(v).role}` : ''}` : '';
 };
 // Add the Look's class to the first list (<ul class="...">) in some markup.
 export const withLook = (html, id, style) => {
