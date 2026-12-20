@@ -41,7 +41,7 @@ const selectField = (h, name, type, opts, cur, val) => {
       return `${g && head ? head : ''}<option value="${h(v)}"${cur && (has([v]) || (same && same[0] === v)) ? ' selected' : ''}>${h(l)}</option>`;
     })
     .join('');
-  return `<select data-sv="${h(name)}" data-type="${type}"><option value=""${cur ? '' : ' selected'}>${dflt ? `Default (${h(dflt)})` : 'Default'}</option>${optHtml}${group ? '</optgroup>' : ''}${known ? '' : `<optgroup label="Saved stack"><option value="${h(cur)}" selected title="${h(cur)}">${h(customLabel)}</option></optgroup>`}</select>`;
+  return `<select data-sv="${h(name)}" data-type="${type}"><option value=""${cur ? '' : ' selected'}>${dflt ? `Default (${h(dflt)})` : 'Default'}</option>${optHtml}${group ? '</optgroup>' : ''}${known ? '' : `<optgroup label="Saved stack"><option value="${h(cur)}" selected>${h(customLabel)}</option></optgroup>`}</select>`;
 };
 
 const row = (h, th, [name, label, type, dflt, opts], vals = {}, mains = {}, sub = '', mirror = '') => {
@@ -55,12 +55,13 @@ const row = (h, th, [name, label, type, dflt, opts], vals = {}, mains = {}, sub 
   let ctl;
   if (type === 'color') {
     const link = lock ? 'Primary' : mains[cur] || '';
-    ctl = `<span class="swwrap"><button type="button" class="sw${lock ? ' lock' : ''}${val && parseColor(val).a < 1 ? ' tr' : ''}" data-pick="${h(name)}" data-link="${h(link)}" aria-label="${h(text)} color" title="${h(link ? `Linked to ${link}` : val || dflt)}"${lock ? ' disabled' : ''}><i style="background:${h(val)}"></i></button><span class="lnk"${link ? '' : ' hidden'}></span></span><input type="hidden" data-sv="${h(name)}" value="${h(cur)}">`;
+    ctl = `<span class="swwrap"><button type="button" class="sw${lock ? ' lock' : ''}${val && parseColor(val).a < 1 ? ' tr' : ''}" data-pick="${h(name)}" data-link="${h(link)}" aria-label="${h(text)} color"${lock ? ' disabled' : ''}><i style="background:${h(val)}"></i></button><span class="lnk"${link ? '' : ' hidden'}></span></span><input type="hidden" data-sv="${h(name)}" value="${h(cur)}">`;
   } else if (type === 'select' || type === 'font') ctl = selectField(h, name, type, opts, cur, val);
   else
     ctl = `<input class="ghost" data-sv="${h(name)}" value="${h(cur)}" placeholder="${h(val || dflt)}" aria-label="${h(text)}" spellcheck="false" autocomplete="off">`;
-  return `<div class="srow2${cur ? ' edited' : ''}${mirror ? ' mirror' : ''}" data-var="${h(name)}" data-sub="${h(sub)}" title="${h(name)}${val ? ' = ' + h(val) : ''}${mirror ? '\nThe same setting as in ' + h(mirror) : ''}">
-  <label>${h(text)}${hint ? `<span class="info" title="${h(hint[2])}">i</span>` : ''}${name === '@global-primary-background' ? `<button type="button" class="linkbtn${linked ? ' on' : ''}" data-linkprimary title="${linked ? 'Link color is linked to Primary. Click to unlink.' : 'Make the link color follow Primary'}" aria-pressed="${linked}"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 013.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 014.5 9l1-1"/></svg></button>` : ''}${mirror ? `<small class="lk">also in ${h(mirror)}</small>` : ''}<button type="button" class="rx" data-sreset="${h(name)}" title="Reset to default" aria-label="Reset ${h(text)}">×</button></label>
+  return `<div class="srow2${cur ? ' edited' : ''}${mirror ? ' mirror' : ''}" data-var="${h(name)}" data-sub="${h(sub)}">
+  <label>${h(text)}${hint ? `<span class="info" title="${h(hint[2])}">i</span>` : ''}${name === '@global-primary-background' ? `<button type="button" class="linkbtn${linked ? ' on' : ''}" data-linkprimary title="${linked ? 'Link color is linked to Primary. Click to unlink.' : 'Make the link color follow Primary'}" aria-pressed="${linked}"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 013.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 014.5 9l1-1"/></svg></button>` : ''}${mirror ? `<small class="lk">also in ${h(mirror)}</small>` : ''}</label>
+  <button type="button" class="rx" data-sreset="${h(name)}" title="Reset to default" aria-label="Reset ${h(text)}">×</button>
   <div class="row2">${ctl}</div></div>`;
 };
 
@@ -84,7 +85,6 @@ export function paintWells(root, vals) {
       val = vals?.[name];
     const txt = r.querySelector('[data-sv]');
     if (val) {
-      r.title = `${name} = ${val}`;
       if (txt?.tagName === 'SELECT') {
         const label =
           txt.dataset.type === 'font'
@@ -100,7 +100,6 @@ export function paintWells(root, vals) {
       const al = parseColor(val).a;
       btn.classList.toggle('none', al === 0);
       btn.classList.toggle('tr', al < 1);
-      btn.title = btn.dataset.link ? `Linked to ${btn.dataset.link}` : val;
     }
   });
 }

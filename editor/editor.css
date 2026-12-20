@@ -7687,7 +7687,6 @@ a.golink:hover {
   font-size: 10.5px;
 }
 .stylepane .srow2 .info,
-.stylepane .srow2 .rx,
 .stylepane .srow2 .linkbtn {
   margin-left: 5px;
   vertical-align: middle;
@@ -7706,6 +7705,8 @@ a.golink:hover {
   cursor: help;
 }
 .stylepane .srow2 .rx {
+  flex: none;
+  width: 16px;
   border: 0;
   background: none;
   color: #b7bdc8;
@@ -8030,5 +8031,9 @@ a.golink:hover {
   cursor: pointer;
 }
 .stylepane .srow2 select[data-type='font'] {
-  max-width: 200px;
+  width: 140px;
+  max-width: 140px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
 }

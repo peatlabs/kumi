@@ -3743,7 +3743,6 @@ function setupStyle() {
         if (sw) {
           sw.querySelector('i').style.background = linkVar ? S.themeVals?.[linkVar] || '' : value;
           sw.dataset.link = linkVar ? mains[linkVar] : '';
-          sw.title = linkVar ? `Linked to ${mains[linkVar]}` : value;
           sw.nextElementSibling?.toggleAttribute('hidden', !linkVar);
           sw.classList.toggle('none', !linkVar && /^(transparent|rgba\(\d+,\d+,\d+,0\))$/.test(value));
           sw.classList.toggle('tr', !linkVar && parseColor(value).a < 1);
