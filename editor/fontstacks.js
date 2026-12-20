@@ -24,6 +24,19 @@ export const sameStack = (a, b) => {
   return n(a) === n(b);
 };
 
+// The fonts a saved stack starts with, up to the first system/generic one: '"Devant Horgen", "Red Hat Text", -apple-system, Arial' → both names
+const SYSTEMISH =
+  /^(-apple-system|blinkmacsystemfont|system-ui|ui-[\w-]+|segoe ui|roboto|helvetica( neue)?|arial|sans-serif|serif|monospace|georgia|times new roman|menlo|consolas|cursive|fantasy)$/i;
+export const leadingFamilies = (stack) => {
+  const out = [];
+  for (const raw of String(stack || '').match(/"[^"]*"|'[^']*'|[^,]+/g) || []) {
+    const f = raw.trim().replace(/^['"]|['"]$/g, '');
+    if (!f || SYSTEMISH.test(f)) break;
+    out.push(f);
+  }
+  return out;
+};
+
 // "Font one", "Font two", then the system fallback
 export const stackFor = (families, fallback = 'sans') =>
   [...(families || []).filter(Boolean).map((f) => `"${f}"`), SYSTEM_STACKS[fallback] || SYSTEM_STACKS.sans].join(', ');

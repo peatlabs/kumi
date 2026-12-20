@@ -1,7 +1,7 @@
 // The Style panel (design variables that lives in the left sidebar, plus the "what affects this element" lookup
 // used by the hover tooltips in the preview.
 
-import { fontChoices, sameStack } from './fontstacks.js';
+import { fontChoices, sameStack, leadingFamilies } from './fontstacks.js';
 
 let FONTS = []; // the font menu for the open site (set by styleHtml, used again when the resolved values arrive)
 const WEIGHT_ALIAS = { normal: '400', bold: '700' };
@@ -18,7 +18,18 @@ const selectField = (h, name, type, opts, cur, val) => {
   const norm = WEIGHT_ALIAS[cur] || cur;
   const has = (o) => (type === 'font' ? sameStack(o[0], cur) : o[0] === norm);
   const entries = type === 'font' ? FONTS.map((c) => [c.value, c.label, c.group]) : list.map((o) => [o[0], o[1], '']);
-  const known = !cur || entries.some(has);
+  // A saved stack that is not one of the menu's own: when it starts with one installed font, that font shows as chosen;
+  // otherwise it gets a plain-named entry of its own (its fonts, not the whole CSS)
+  const lead = type === 'font' && cur && !entries.some(has) ? leadingFamilies(cur) : [];
+  const same = lead.length === 1 ? entries.find((o) => o[2] === 'Your fonts' && o[1] === lead[0]) : null;
+  const known = !cur || entries.some(has) || !!same;
+  const customLabel =
+    (lead.length
+      ? lead.join(' + ')
+      : cur
+          .split(',')[0]
+          .replace(/^\s*['"]|['"]\s*$/g, '')
+          .trim()) || 'Saved stack';
   const dflt =
     type === 'font'
       ? defaultFontLabel(val)
@@ -27,10 +38,10 @@ const selectField = (h, name, type, opts, cur, val) => {
     .map(([v, l, g]) => {
       const head = g !== group ? `${group ? '</optgroup>' : ''}<optgroup label="${h(g)}">` : '';
       group = g;
-      return `${g && head ? head : ''}<option value="${h(v)}"${cur && has([v]) ? ' selected' : ''}>${h(l)}</option>`;
+      return `${g && head ? head : ''}<option value="${h(v)}"${cur && (has([v]) || (same && same[0] === v)) ? ' selected' : ''}>${h(l)}</option>`;
     })
     .join('');
-  return `<select data-sv="${h(name)}" data-type="${type}"><option value=""${cur ? '' : ' selected'}>${dflt ? `Default (${h(dflt)})` : 'Default'}</option>${optHtml}${group ? '</optgroup>' : ''}${known ? '' : `<option value="${h(cur)}" selected>Custom: ${h(cur.length > 40 ? cur.slice(0, 40) + '…' : cur)}</option>`}</select>`;
+  return `<select data-sv="${h(name)}" data-type="${type}"><option value=""${cur ? '' : ' selected'}>${dflt ? `Default (${h(dflt)})` : 'Default'}</option>${optHtml}${group ? '</optgroup>' : ''}${known ? '' : `<optgroup label="Saved stack"><option value="${h(cur)}" selected title="${h(cur)}">${h(customLabel)}</option></optgroup>`}</select>`;
 };
 
 const row = (h, th, [name, label, type, dflt, opts], vals = {}, mains = {}, sub = '', mirror = '') => {
@@ -44,7 +55,7 @@ const row = (h, th, [name, label, type, dflt, opts], vals = {}, mains = {}, sub 
   let ctl;
   if (type === 'color') {
     const link = lock ? 'Primary' : mains[cur] || '';
-    ctl = `<span class="swwrap"><button type="button" class="sw${lock ? ' lock' : ''}" data-pick="${h(name)}" data-link="${h(link)}" aria-label="${h(text)} color" title="${h(link ? `Linked to ${link}` : val || dflt)}"${lock ? ' disabled' : ''}><i style="background:${h(val)}"></i></button><span class="lnk"${link ? '' : ' hidden'}></span></span><input type="hidden" data-sv="${h(name)}" value="${h(cur)}">`;
+    ctl = `<span class="swwrap"><button type="button" class="sw${lock ? ' lock' : ''}${val && parseColor(val).a < 1 ? ' tr' : ''}" data-pick="${h(name)}" data-link="${h(link)}" aria-label="${h(text)} color" title="${h(link ? `Linked to ${link}` : val || dflt)}"${lock ? ' disabled' : ''}><i style="background:${h(val)}"></i></button><span class="lnk"${link ? '' : ' hidden'}></span></span><input type="hidden" data-sv="${h(name)}" value="${h(cur)}">`;
   } else if (type === 'select' || type === 'font') ctl = selectField(h, name, type, opts, cur, val);
   else
     ctl = `<input class="ghost" data-sv="${h(name)}" value="${h(cur)}" placeholder="${h(val || dflt)}" aria-label="${h(text)}" spellcheck="false" autocomplete="off">`;
@@ -86,7 +97,9 @@ export function paintWells(root, vals) {
     if (sw && val != null) {
       sw.style.background = val;
       const btn = sw.parentElement;
-      btn.classList.toggle('none', parseColor(val).a === 0);
+      const al = parseColor(val).a;
+      btn.classList.toggle('none', al === 0);
+      btn.classList.toggle('tr', al < 1);
       btn.title = btn.dataset.link ? `Linked to ${btn.dataset.link}` : val;
     }
   });

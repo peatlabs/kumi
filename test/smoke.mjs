@@ -3158,6 +3158,13 @@ fs.rmSync(tmp, { recursive: true, force: true });
     F.sameStack("Georgia, 'Times New Roman', serif", 'Georgia,  "Times New Roman",serif'),
   );
   ok(
+    'font menu: a saved stack is read by the fonts it starts with, not as raw CSS',
+    F.leadingFamilies('"Devant Horgen", "Red Hat Text", -apple-system, "Helvetica Neue", Arial, sans-serif').join('|') ===
+      'Devant Horgen|Red Hat Text' &&
+      F.leadingFamilies("Georgia, 'Times New Roman', serif").length === 0 &&
+      F.leadingFamilies('Lato, sans-serif').join() === 'Lato',
+  );
+  ok(
     'font menu: a set with no font in it is not offered',
     !F.fontChoices({ fontSets: [{ name: 'Empty', families: [''] }] }).some((x) => x.label === 'Empty'),
   );

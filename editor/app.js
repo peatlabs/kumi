@@ -3746,6 +3746,7 @@ function setupStyle() {
           sw.title = linkVar ? `Linked to ${mains[linkVar]}` : value;
           sw.nextElementSibling?.toggleAttribute('hidden', !linkVar);
           sw.classList.toggle('none', !linkVar && /^(transparent|rgba\(\d+,\d+,\d+,0\))$/.test(value));
+          sw.classList.toggle('tr', !linkVar && parseColor(value).a < 1);
         }
       });
       styleChanged();

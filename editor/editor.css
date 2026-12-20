@@ -7768,7 +7768,7 @@ a.golink:hover {
   appearance: none;
   -webkit-appearance: none;
   width: auto;
-  max-width: 180px;
+  max-width: 160px;
   min-width: 0;
   padding-right: 22px;
   text-align: right;
@@ -7795,25 +7795,38 @@ a.golink:hover {
   width: 22px;
   height: 22px;
   padding: 0;
+  border: 0;
   border-radius: 50%;
-  border: 1px solid rgba(0, 0, 0, 0.18);
-  background: repeating-conic-gradient(#c9c9c9 0 25%, #fff 0 50%) 0 0 / 8px 8px;
-  overflow: hidden;
+  background: none;
   cursor: pointer;
+}
+.stylepane .sw::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#c9c9c9 0 25%, #fff 0 50%) 0 0 / 8px 8px;
+  display: none;
+}
+.stylepane .sw.tr::before,
+.stylepane .sw.none::before {
+  display: block;
 }
 .stylepane .sw i {
   position: absolute;
   inset: 0;
   border-radius: 50%;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.16);
 }
-.stylepane .sw:hover {
-  border-color: rgba(0, 0, 0, 0.4);
+.stylepane .sw:hover i {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4);
 }
 .stylepane .sw:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.stylepane .sw.none::after {
+.stylepane .sw.none i::after {
   content: '';
   position: absolute;
   left: -2px;
@@ -7869,19 +7882,27 @@ a.golink:hover {
   font-weight: 700;
 }
 .cpick .cp-chip {
+  position: relative;
   width: 22px;
   height: 22px;
   padding: 0;
+  border: 0;
   border-radius: 50%;
-  border: 1px solid rgba(0, 0, 0, 0.2);
+  background: none;
   cursor: pointer;
-  position: relative;
-  overflow: hidden;
+}
+.cpick .cp-chip::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
   background: repeating-conic-gradient(#c9c9c9 0 25%, #fff 0 50%) 0 0 / 8px 8px;
 }
 .cpick .cp-chip i {
   position: absolute;
   inset: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.16);
 }
 .cpick .cp-chip.on {
   outline: 2px solid var(--accent);
@@ -8007,4 +8028,7 @@ a.golink:hover {
   color: var(--accent);
   font-size: 12.5px;
   cursor: pointer;
+}
+.stylepane .srow2 select[data-type='font'] {
+  max-width: 200px;
 }
