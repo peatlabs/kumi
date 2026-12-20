@@ -48,7 +48,7 @@ import { renderCard, CARD_LAYOUTS } from './lib/sharecard.mjs';
 import { listSites, addSite, updateSite, removeSite, activate, initActive, getSite, HOME } from './lib/sites.mjs';
 import * as publisher from './lib/publish.mjs';
 import { schemaForClient } from './lib/elements.mjs';
-import { compileTheme, compileThemeWithValues, THEME_GROUPS, STYLE_LAYOUT } from './lib/styles.mjs';
+import { compileTheme, compileThemeWithValues, THEME_GROUPS, STYLE_LAYOUT, OVERRIDE_COLOR_VARS } from './lib/styles.mjs';
 import { build, stage } from './build.mjs';
 import { runSpeed } from './lib/audit.mjs';
 import { measurePage } from './lib/measure.mjs';
@@ -1557,7 +1557,7 @@ const server = http.createServer(async (req, res) => {
     if (p.startsWith('/js/') && !p.startsWith('/js/uikit')) return serveFile(res, within(path.join(SITE, 'js'), p.slice(4)) || '');
     if (p === '/css/theme.css') {
       try {
-        return send(res, 200, await compileTheme(), 'text/css; charset=utf-8');
+        return send(res, 200, await compileTheme(undefined, OVERRIDE_COLOR_VARS()), 'text/css; charset=utf-8');
       } catch (e) {
         return send(res, 200, `/* Less error: ${e.message} */`, 'text/css');
       }

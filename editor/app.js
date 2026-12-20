@@ -45,6 +45,7 @@ import { bindFilters, cardsHtml, filterAttrs, filterBar, savedCardsHtml, wire } 
 import { lookById, lookClass, pickerFor, parseLook, lookValue, ROLES } from '/editor/looks.js';
 import { styleHtml, settingsFor, paintWells, parseColor } from '/editor/style-panel.js';
 import { openColorPicker, closeColorPicker } from '/editor/color-picker.js';
+import { OV, OV_NEEDS_LOOK, ovKeys, isVarRef } from '/editor/overrides.js';
 const $ = (s, el = document) => el.querySelector(s);
 const h = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
@@ -1374,7 +1375,7 @@ function visible(node, f) {
 const TAB_LABEL = {
   content: 'Content',
   settings: 'Settings',
-  overrides: 'Overrides',
+  overrides: 'Style',
   advanced: 'Advanced',
   page: 'Page',
   seo: 'Search and share',
@@ -2009,6 +2010,8 @@ function renderPanel() {
   // Elements made of items (list, accordion, buttons...) get a Content tab that holds the items
   const hasItems = !!d.accepts?.some((t) => def(t).item) && !(node.type === 'breadcrumb' && effective(node, 'auto'));
   if (hasItems && !tabs.includes('content')) tabs.unshift('content');
+  if (!d.item && ovKeys(node.type).length && !tabs.includes('overrides')) tabs.push('overrides');
+  tabs.sort((a, b) => (TAB_RANK[a] || 0) - (TAB_RANK[b] || 0));
   if (!tabs.includes(S.tab)) S.tab = tabs[0] || 'content';
   const par = d.item && info.parent;
   const up = info.parent;
@@ -2032,10 +2035,15 @@ function renderPanel() {
       sectionsHtml(
         node,
         entries.filter(([, f]) => (f.tab || 'content') === S.tab),
-      ) || (hasItems && S.tab === 'content' ? '' : '<div class="hint">No settings.</div>')
+      ) ||
+      (hasItems && S.tab === 'content'
+        ? ''
+        : S.tab === 'overrides' && ovKeys(node.type).length
+          ? ''
+          : '<div class="hint">No settings.</div>')
     }
     ${hasItems && S.tab === 'content' ? `<div class="sec"><div class="secbody">${itemsHtml(node, d)}</div></div>` : ''}
-    ${S.tab === 'overrides' && !d.item ? styleLinksHtml(node, info) : ''}
+    ${S.tab === 'overrides' && !d.item ? ovHtml(node) + styleLinksHtml(node, info) : ''}
     ${d.item && isContainer(node.type) && S.tab === 'content' ? contentHtml(node) : ''}</div>
     ${pageListHtml()}`;
   mountRich(el, {
@@ -2058,6 +2066,42 @@ function renderPanel() {
 }
 
 // "Colors and fonts for this element come from Style": each name jumps to that setting in the Style tab.
+// ---- Style tab: per-element overrides ----
+const setOv = (node, k, v, co) =>
+  change(() => {
+    node.props ||= {};
+    const ov = { ...(node.props.ov || {}) };
+    if (v === '' || v == null) delete ov[k];
+    else ov[k] = v;
+    if (Object.keys(ov).length) node.props.ov = ov;
+    else delete node.props.ov;
+  }, co);
+function ovHtml(node) {
+  const keys = ovKeys(node.type).filter((k) => !OV_NEEDS_LOOK.has(k) || effective(node, 'look'));
+  if (!keys.length) return '';
+  if (!S.themeVals && !S.ovTried) {
+    S.ovTried = true; // the swatches need the real colors; fetch them once, then draw again
+    loadThemeVals().then(() => S.tab === 'overrides' && renderPanel());
+  }
+  const p = node.props || {},
+    on = !!p.ov_on,
+    ov = p.ov || {};
+  const x = (k) =>
+    `<button type="button" class="ovx" data-ovreset="${k}" aria-label="Back to the site setting"${ov[k] ? '' : ' hidden'}>×</button>`;
+  const rows = keys
+    .map((k) => {
+      const d = OV[k],
+        v = ov[k] ?? '';
+      if (d.type === 'select')
+        return `<div class="ovrow"><span class="ovl">${h(d.label)}</span><select data-ovsel="${k}"><option value="">Site setting</option>${d.options.map(([l, o]) => `<option value="${h(o)}"${o === v ? ' selected' : ''}>${h(l)}</option>`).join('')}</select>${x(k)}</div>`;
+      const link = isVarRef(v),
+        css = link ? S.themeVals?.[v] || '' : v;
+      return `<div class="ovrow"><span class="ovl">${h(d.label)}</span><button type="button" class="ovsw${v ? '' : ' auto'}" data-ovpick="${k}" aria-label="${h(d.label)}"><i style="background:${h(css)}"></i></button><span class="ovv">${v ? (link ? h(mainColors()[v] || 'Site color') : h(v)) : 'Site setting'}</span>${x(k)}</div>`;
+    })
+    .join('');
+  const any = keys.some((k) => ov[k]);
+  return `<div class="sec ovbox"><div class="sectitle">Style overrides</div><div class="secbody"><label class="ovon"><input type="checkbox" data-ovon${on ? ' checked' : ''}> Override site style settings</label><p class="hint">${on ? 'Only what you change here differs from the site. Everything else follows the Style tab on the left.' : 'Tick to change a few settings on this element only. Your choices are kept if you untick, but not used.'}</p>${on ? rows : ''}${any ? '<button type="button" class="btn small" data-ovclear>Clear overrides</button>' : ''}</div></div>`;
+}
 function styleLinksHtml(node) {
   const light = lightAround(node);
   const list = settingsFor(node, S, (S.styleDraft || S.settings).mode === 'dark' || light);
@@ -2267,6 +2311,18 @@ function setupPanel() {
   // Selects / checkboxes / images may change which fields are visible.
   el.addEventListener('change', (e) => {
     if (e.target.closest('.rte')) return; // the text editor's own menus and popovers never change which fields show
+    if (e.target.dataset?.ovon !== undefined || e.target.dataset?.ovsel) {
+      const node = find(S.sel)?.node;
+      if (!node) return;
+      if (e.target.dataset.ovsel) setOv(node, e.target.dataset.ovsel, e.target.value);
+      else
+        change(() => {
+          node.props ||= {};
+          if (e.target.checked) node.props.ov_on = true;
+          else delete node.props.ov_on;
+        });
+      return renderPanel();
+    }
     const lr = e.target.dataset?.lookrole; // the color role a navigation Look is drawn in
     if (lr) {
       const node = find(S.sel)?.node;
@@ -2286,6 +2342,43 @@ function setupPanel() {
     if (tab) {
       S.tab = tab.dataset.tab;
       return renderPanel();
+    }
+    const ovp = e.target.closest('[data-ovpick]');
+    const ovr = e.target.closest('[data-ovreset]');
+    if (ovp || ovr || e.target.closest('[data-ovclear]')) {
+      const node = find(S.sel)?.node;
+      if (!node) return;
+      if (ovr) {
+        setOv(node, ovr.dataset.ovreset, '');
+        return renderPanel();
+      }
+      if (!ovp) {
+        change(() => delete node.props.ov);
+        return renderPanel();
+      }
+      if (!S.themeVals) await loadThemeVals();
+      const k = ovp.dataset.ovpick,
+        mains = mainColors(),
+        cur = node.props?.ov?.[k] || '';
+      return openColorPicker({
+        anchor: ovp,
+        css: (isVarRef(cur) ? S.themeVals?.[cur] : cur) || '#000000',
+        linked: isVarRef(cur) ? cur : '',
+        mains: Object.entries(mains)
+          .filter(([v]) => !/link/.test(v))
+          .map(([varName, name]) => ({ varName, name, css: S.themeVals?.[varName] || '#000000' })),
+        onChange: (value, linkVar) => {
+          setOv(node, k, linkVar || value, `ov:${k}`);
+          ovp.classList.remove('auto');
+          ovp.querySelector('i').style.background = linkVar ? S.themeVals?.[linkVar] || '' : value;
+          ovp.nextElementSibling.textContent = linkVar ? mains[linkVar] || 'Site color' : value;
+          ovp.parentElement.querySelector('.ovx')?.removeAttribute('hidden');
+        },
+        onReset: () => {
+          setOv(node, k, '');
+          renderPanel();
+        },
+      });
     }
     const mb = e.target.closest('[data-multi]');
     if (mb) return multiAction(mb.dataset.multi);
@@ -3366,6 +3459,7 @@ function openSettings(tab = 'site') {
         // some settings only change the theme CSS (link underlines, fonts), which a body-only patch would not reload
         S.liveCss = null;
         S.themeVals = null;
+        S.ovTried = false;
         $('#preview').dataset.sig = '';
         schedulePreview(true);
       } catch (err) {
@@ -3718,6 +3812,32 @@ function readExtra(draft) {
     if (mm) th[mm[1]] = mm[2];
   }
 }
+// The main colors (the Colors group), for the picker's top row and for knowing which values are links to them
+const ROLE_ORDER = [
+  'background',
+  'muted-background',
+  'primary-background',
+  'secondary-background',
+  'color',
+  'emphasis-color',
+  'muted-color',
+  'border',
+];
+const mainColors = () => {
+  const vars = (S.themeGroups.find((g) => g.group === 'Colors')?.vars || []).filter((v) => !/link/.test(v[0]));
+  const rank = (n) => {
+    const i = ROLE_ORDER.indexOf(n.replace('@global-', ''));
+    return i < 0 ? 99 : i;
+  };
+  const names = {
+    '@global-background': 'Default background',
+    '@global-muted-background': 'Muted background',
+    '@global-primary-background': 'Primary',
+    '@global-secondary-background': 'Secondary',
+  };
+  return Object.fromEntries([...vars].sort((a, b) => rank(a[0]) - rank(b[0])).map((v) => [v[0], names[v[0]] || v[1].replace(/ \(.*/, '')]));
+};
+
 function setupStyle() {
   const tree = $('#tree');
   tree.addEventListener('change', (e) => {
@@ -3725,33 +3845,6 @@ function setupStyle() {
     localStorage.setItem('kumi.styleTips', e.target.checked ? '1' : '0');
     if (!e.target.checked) hideTip();
   });
-  // The main colors (the Colors group), for the picker's top row and for knowing which values are links to them
-  const ROLE_ORDER = [
-    'background',
-    'muted-background',
-    'primary-background',
-    'secondary-background',
-    'color',
-    'emphasis-color',
-    'muted-color',
-    'border',
-  ];
-  const mainColors = () => {
-    const vars = (S.themeGroups.find((g) => g.group === 'Colors')?.vars || []).filter((v) => !/link/.test(v[0]));
-    const rank = (n) => {
-      const i = ROLE_ORDER.indexOf(n.replace('@global-', ''));
-      return i < 0 ? 99 : i;
-    };
-    const names = {
-      '@global-background': 'Default background',
-      '@global-muted-background': 'Muted background',
-      '@global-primary-background': 'Primary',
-      '@global-secondary-background': 'Secondary',
-    };
-    return Object.fromEntries(
-      [...vars].sort((a, b) => rank(a[0]) - rank(b[0])).map((v) => [v[0], names[v[0]] || v[1].replace(/ \(.*/, '')]),
-    );
-  };
   // Put one setting back to its default and update everything that shows it
   const resetVar = (name) => {
     const d = ensureDraft();
@@ -3849,6 +3942,7 @@ function setupStyle() {
         S.styleDraft = null;
         S.liveCss = null;
         S.themeVals = null;
+        S.ovTried = false;
         $('#preview').dataset.sig = '';
         if (r.lessError) {
           renderStyle();
@@ -3868,6 +3962,7 @@ function setupStyle() {
       S.styleDraft = null;
       S.liveCss = null;
       S.themeVals = null;
+      S.ovTried = false;
       $('#preview').dataset.sig = '';
       setDirty(S.dirty);
       renderStyle();
@@ -4626,6 +4721,7 @@ async function applyClaude() {
     if (!S.styleDraft && JSON.stringify(st.settings) !== JSON.stringify(S.settings)) {
       S.settings = st.settings;
       S.themeVals = null;
+      S.ovTried = false;
       S.liveCss = null;
       $('#preview').dataset.sig = '';
       if (S.left === 'style') renderStyle();
@@ -4941,6 +5037,7 @@ async function boot() {
       if (S.dirty) await save();
       if (`${S.kind}:${S.slug}` !== `page:${fix.slug}`) await openDoc(`page:${fix.slug}`);
     } else if (fix.type === 'settings') openSettings(fix.tab || 'site');
+    else if (fix.type === 'style') document.querySelector('[data-ltab="style"]')?.click();
     else if (fix.type === 'a11y') auditPanel.open('a11y', { run: true });
     else if (fix.type === 'newpage') newPageFlow();
     else if (fix.type === 'publish') {

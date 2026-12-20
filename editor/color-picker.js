@@ -114,7 +114,8 @@ export function openColorPicker({ anchor, css, mains = [], linked = '', onChange
     q('.cp-alpha .cp-knob').style.left = `${st.a * 100}%`;
     q('.cp-alpha i').style.background = `linear-gradient(to right,rgba(${rgb.r},${rgb.g},${rgb.b},0),rgb(${rgb.r},${rgb.g},${rgb.b}))`;
     {
-      const col = `rgba(${rgb.r},${rgb.g},${rgb.b},${st.a})`, pv = q('.cp-prev');
+      const col = `rgba(${rgb.r},${rgb.g},${rgb.b},${st.a})`,
+        pv = q('.cp-prev');
       pv.classList.toggle('tr', st.a < 1);
       pv.style.setProperty('--cp-col', col);
       q('.cp-prev i').style.background = st.a < 1 ? '' : col;

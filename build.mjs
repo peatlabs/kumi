@@ -4,7 +4,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { restructure } from './lib/localrun.mjs';
-import { ROOT, SITE, DIST, loadSite, renderPage, homeFileOf, folderSlugs } from './lib/render.mjs';
+import { ROOT, SITE, DIST, loadSite, renderPage, homeFileOf, folderSlugs, siteOverrideVars } from './lib/render.mjs';
 import { initActive } from './lib/sites.mjs';
 import { compileTheme } from './lib/styles.mjs';
 import { buildDataScripts } from './lib/data.mjs';
@@ -102,7 +102,7 @@ async function stageInto(dist, { quick = false } = {}) {
 
   site.pages = hooks.run('build.pages', site.pages, { site }); // a plugin may add or drop pages (language versions, for one)
 
-  fs.writeFileSync(path.join(dist, 'css/theme.css'), await compileTheme(site.settings));
+  fs.writeFileSync(path.join(dist, 'css/theme.css'), await compileTheme(site.settings, siteOverrideVars(site)));
   for (const f of ['uikit.min.js', 'uikit-icons.min.js'])
     fs.copyFileSync(path.join(ROOT, 'node_modules/uikit/dist/js', f), path.join(dist, 'js', f));
   if (fs.existsSync(path.join(SITE, 'media')))

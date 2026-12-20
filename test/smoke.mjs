@@ -1814,6 +1814,33 @@ fs.rmSync(tmp, { recursive: true, force: true });
       'progress: value, maximum and percentage',
       html.includes('<progress class="uk-progress" value="30" max="60" aria-label="Goal">') && html.includes('<span>50%</span>'),
     );
+    {
+      const P = await import(pathToFileURL(path.join(ROOT, 'lib/preflight.mjs')).href);
+      ok(
+        'contrast: black on white is 21 : 1, and a faded color is read against what is behind it',
+        Math.abs(P.contrastRatio('#000', '#fff') - 21) < 0.01 &&
+          P.contrastRatio('rgba(0,0,0,.5)', '#fff') < 6 &&
+          P.contrastRatio('#fff', 'rgba(0,0,0,.5)') === null,
+      );
+      const good = await P.themeContrast({
+        theme: { '@global-primary-background': '#0b5cad', '@global-link-color': '#0b5cad', '@global-secondary-background': '#222222' },
+      });
+      ok(
+        'contrast: a theme with a dark enough blue has no pair that is hard to read',
+        good.length > 10 && good.every((c) => c.ratio >= 4.5),
+        JSON.stringify(good.filter((c) => c.ratio < 4.5)),
+      );
+      const stock = await P.themeContrast({ theme: {} });
+      ok(
+        'contrast: UIkit’s stock blue with white text is reported (3.6 : 1)',
+        stock.some((c) => c.name === 'Primary button text' && c.ratio < 4.5),
+      );
+      const bad = await P.themeContrast({ theme: { '@role-primary-text': '#cccccc', '@button-primary-background': '#dddddd' } });
+      ok(
+        'contrast: Preflight names a Primary button whose text is too faint',
+        bad.some((c) => c.name === 'Primary button text' && c.ratio < 2),
+      );
+    }
     const r = await analyze({ ...st, siteDir: site, publish: { method: 'none' } });
     const item = r.groups.flatMap((g) => g.items).find((i) => i.id === 'toggle-targets');
     ok(
@@ -1973,6 +2000,70 @@ fs.rmSync(tmp, { recursive: true, force: true });
   ok(
     'packs: nothing was left half-installed after the refusals',
     P.userTemplates().sites.length === 0 && P.userTemplates().pages.length === 0,
+  );
+}
+
+// Style overrides: a few settings on one element, written as one shared scoped rule
+{
+  const O = await import(pathToFileURL(path.join(ROOT, 'editor/overrides.js')).href);
+  const { renderPage, siteOverrideVars } = await import(pathToFileURL(path.join(ROOT, 'lib/render.mjs')).href);
+  const { compileTheme } = await import(pathToFileURL(path.join(ROOT, 'lib/styles.mjs')).href);
+  const col = (props) => ({
+    id: 'c1',
+    type: 'column',
+    props: { width_default: '1-1', ...props },
+    children: [{ id: 'h1', type: 'headline', props: { title: 'Hi' }, children: [] }],
+  });
+  const page = (...cols) => ({
+    settings: { title: 'S' },
+    pages: [
+      {
+        slug: 'index',
+        title: 'Home',
+        layout: [{ id: 's', type: 'section', props: {}, children: [{ id: 'r', type: 'row', props: {}, children: cols }] }],
+      },
+    ],
+    blocks: {},
+    menus: {},
+    header: { layout: [] },
+    footer: { layout: [] },
+  });
+  const draw = (st) => renderPage(st, st.pages[0], {}).html;
+  const ovs = { bg: '@global-primary-background', border_color: '#ff0000', border_width: '2px', nonsense: 'x', text: 'red;}body{x' };
+  const on = page(col({ ov_on: true, ov: ovs }));
+  const html = draw(on);
+  const cls = /class="[^"]*\b(ko-[a-z0-9]+)\b/.exec(html)?.[1];
+  ok('overrides: a ticked element gets one scoped class', !!cls && html.includes(`<style>`));
+  const css = new RegExp(`\\.${cls}\\.${cls}\\.${cls}\\{[^}]*\\}`).exec(html)?.[0] || '';
+  ok(
+    'overrides: a site color becomes a custom property; colors and sizes are written as asked',
+    css.includes('background-color:var(--kv-global-primary-background)') &&
+      css.includes('border-color:#ff0000') &&
+      css.includes('border-width:2px'),
+    css,
+  );
+  ok('overrides: unknown keys and unsafe values are never written', !html.includes('nonsense') && !html.includes('body{x'));
+  ok(
+    'overrides: unticked writes nothing, and the values are kept',
+    !/ko-/.test(draw(page(col({ ov_on: false, ov: ovs })))) && !/ko-/.test(draw(page(col({ ov: ovs })))),
+  );
+  const two = draw(page(col({ ov_on: true, ov: { bg: '#123456' } }), col({ ov_on: true, ov: { bg: '#123456' } })));
+  ok('overrides: elements with the same overrides share one rule', (two.match(/\.ko-[a-z0-9]+\.ko-/g) || []).length === 1);
+  ok(
+    'overrides: only the rows an element has are used, and Look rows need a Look',
+    O.activeOverrides('column', { ov_on: true, ov: { btn_bg: '#fff' } }).length === 0 &&
+      O.activeOverrides('menu', { ov_on: true, ov: { look_on: '#fff' } }).length === 0 &&
+      O.activeOverrides('menu', { ov_on: true, look: 'pill-soft', ov: { look_on: '#fff' } }).length === 1,
+  );
+  ok('overrides: the build finds the site colors in use', JSON.stringify(siteOverrideVars(on)) === '["@global-primary-background"]');
+  const plain = await compileTheme({ theme: {} });
+  const used = await compileTheme({ theme: {} }, ['@global-primary-background', '@global-background']);
+  const flat = used.replace(/\s+/g, ' ');
+  ok('overrides: nothing is added to the theme when no override links to a color', !/--kv-/.test(plain));
+  ok(
+    'overrides: a linked color is defined for light areas, with a dark-area value',
+    /:root \{ --kv-global-primary-background: #1e87f0;/.test(flat) &&
+      /\.uk-light[^{]*\{[^}]*--kv-global-primary-background: #[0-9a-f]+/.test(flat),
   );
 }
 
@@ -2141,6 +2232,19 @@ fs.rmSync(tmp, { recursive: true, force: true });
       ok(
         'looks: the Primary role colors flow into a Look on light areas, and the dark role on dark areas',
         active(tuned, '') === '#ff0000' && /var\(--kl-dark-on, #00ff00\)/.test(tuned),
+      );
+    }
+    {
+      const flat = (c) => c.replace(/\s+/g, ' ');
+      const tuned = flat(await compileTheme({ theme: { '@role-primary-text': '#123456', '@role-primary-dark': '#00aa55' } }));
+      const rule = (sel) => new RegExp(`${sel.replace(/[.]/g, '\\.')} \\{[^}]*\\}`).exec(tuned)?.[0] || '';
+      ok(
+        'color roles: badges, labels and pill subnavs take the Primary role text',
+        /color: #123456/.test(rule('.uk-badge')) && /color: #123456/.test(rule('.uk-label')),
+      );
+      ok(
+        'color roles: dark-area badges and labels take the dark Primary role',
+        /#00aa55/.test(tuned.slice(tuned.indexOf('.uk-light .uk-badge'))),
       );
     }
     {
