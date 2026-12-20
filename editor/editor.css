@@ -7872,6 +7872,31 @@ a.golink:hover {
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.2);
   font-size: 12.5px;
 }
+.cpick .cp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -4px -4px 8px 0;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--muted);
+}
+.cpick .cp-x {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.cpick .cp-x:hover {
+  background: rgba(0, 0, 0, 0.07);
+  color: inherit;
+}
 .cpick .cp-main {
   display: flex;
   flex-wrap: wrap;
@@ -7988,11 +8013,21 @@ a.golink:hover {
   border-radius: 7px;
   border: 1px solid rgba(0, 0, 0, 0.18);
   overflow: hidden;
-  background: repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 8px 8px;
+  background: none;
 }
 .cpick .cp-prev i {
   position: absolute;
   inset: 0;
+}
+.cpick .cp-prev.tr i {
+  background-image: repeating-conic-gradient(#ccc 0 25%, #fff 0 50%);
+  background-size: 8px 8px;
+}
+.cpick .cp-prev.tr i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--cp-col);
 }
 .cpick .cp-hex {
   flex: 1;

@@ -82,7 +82,7 @@ export function openColorPicker({ anchor, css, mains = [], linked = '', onChange
   pop.className = 'cpick';
   pop.setAttribute('role', 'dialog');
   pop.setAttribute('aria-label', 'Choose a color');
-  pop.innerHTML = `${
+  pop.innerHTML = `<div class="cp-head"><span>Color</span><button type="button" class="cp-x" aria-label="Close color picker"><svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div>${
     mains.length
       ? `<div class="cp-main"><span class="cp-t">Site colors</span>${mains
           .map(
@@ -113,7 +113,12 @@ export function openColorPicker({ anchor, css, mains = [], linked = '', onChange
     q('.cp-hue .cp-knob').style.left = `${(st.h / 360) * 100}%`;
     q('.cp-alpha .cp-knob').style.left = `${st.a * 100}%`;
     q('.cp-alpha i').style.background = `linear-gradient(to right,rgba(${rgb.r},${rgb.g},${rgb.b},0),rgb(${rgb.r},${rgb.g},${rgb.b}))`;
-    q('.cp-prev i').style.background = `rgba(${rgb.r},${rgb.g},${rgb.b},${st.a})`;
+    {
+      const col = `rgba(${rgb.r},${rgb.g},${rgb.b},${st.a})`, pv = q('.cp-prev');
+      pv.classList.toggle('tr', st.a < 1);
+      pv.style.setProperty('--cp-col', col);
+      q('.cp-prev i').style.background = st.a < 1 ? '' : col;
+    }
     q('.cp-pct').textContent = `Opacity ${Math.round(st.a * 100)}%`;
     hue.setAttribute('aria-valuenow', Math.round(st.h));
     alpha.setAttribute('aria-valuenow', Math.round(st.a * 100));
@@ -199,6 +204,10 @@ export function openColorPicker({ anchor, css, mains = [], linked = '', onChange
       st.linked = main.varName;
       paint();
       onChange?.(main.varName, main.varName);
+      return;
+    }
+    if (e.target.closest('.cp-x')) {
+      closeColorPicker();
       return;
     }
     if (e.target.closest('.cp-reset')) {
