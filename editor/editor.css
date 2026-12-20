@@ -28,7 +28,7 @@ body {
 #app {
   display: grid;
   grid-template-rows: 46px 1fr;
-  grid-template-columns: var(--treew, 300px) minmax(0, 1fr) var(--panelw, 340px);
+  grid-template-columns: var(--treew, 340px) minmax(0, 1fr) var(--panelw, 340px);
   height: 100vh;
 }
 #topbar {
@@ -7656,6 +7656,8 @@ a.golink:hover {
 
 /* the row: label on the left, control on the right */
 .stylepane .sg > .srow2 {
+  position: relative;
+  padding-right: 24px !important;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -7705,7 +7707,10 @@ a.golink:hover {
   cursor: help;
 }
 .stylepane .srow2 .rx {
-  flex: none;
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
   width: 16px;
   border: 0;
   background: none;

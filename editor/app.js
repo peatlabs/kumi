@@ -4720,7 +4720,7 @@ async function boot() {
   const setW = (w) => {
     document.documentElement.style.setProperty('--treew', `${Math.max(240, Math.min(720, w))}px`);
   };
-  setW(+localStorage.getItem('pb-treew') || 300);
+  setW(+localStorage.getItem('pb-treew') || 340);
   $('#splitter').addEventListener('pointerdown', (e) => {
     e.preventDefault();
     $('#splitter').setPointerCapture(e.pointerId);
@@ -4736,8 +4736,8 @@ async function boot() {
     $('#splitter').addEventListener('pointerup', up);
   });
   $('#splitter').addEventListener('dblclick', () => {
-    setW(300);
-    localStorage.setItem('pb-treew', 300);
+    setW(340);
+    localStorage.setItem('pb-treew', 340);
   });
 
   const setP = (w) => {
