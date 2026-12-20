@@ -3113,5 +3113,28 @@ fs.rmSync(tmp, { recursive: true, force: true });
   fs.rmSync(d, { recursive: true, force: true });
 }
 
+// Style panel layout: every design variable has a place on the panel, and nothing points at a variable that does not exist
+{
+  const { THEME_GROUPS, STYLE_LAYOUT } = await import(pathToFileURL(path.join(ROOT, 'lib/styles.mjs')).href);
+  const all = new Set(THEME_GROUPS.flatMap((g) => g.vars.map((v) => v[0])));
+  const placed = STYLE_LAYOUT.flatMap((sec) => sec.subs.flatMap((sb) => sb.vars));
+  ok(
+    'style layout: every variable has a place on the panel',
+    [...all].every((n) => placed.includes(n)),
+    [...all].filter((n) => !placed.includes(n)).join(', '),
+  );
+  ok(
+    'style layout: no place names an unknown variable',
+    placed.every((n) => all.has(n)),
+    placed.filter((n) => !all.has(n)).join(', '),
+  );
+  const twice = placed.filter((n, i) => placed.indexOf(n) !== i).sort();
+  ok(
+    'style layout: only the body size and the container widths appear in two places',
+    twice.join() === ['@container-large-max-width', '@container-max-width', '@global-font-size', '@global-line-height'].sort().join(),
+    twice.join(', '),
+  );
+}
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

@@ -60,6 +60,7 @@ const S = {
   clip: null,
   sitePath: '',
   themeGroups: [],
+  styleLayout: [],
   kind: 'page',
   slug: 'index',
   doc: { layout: [] },
@@ -407,7 +408,7 @@ function applyStyleSearch() {
     if (!hit && rows.length) {
       let n = 0;
       rows.forEach((r) => {
-        const ok = has(`${title} ${r.textContent} ${r.dataset.var || ''}`.toLowerCase());
+        const ok = has(`${title} ${r.dataset.sub || ''} ${r.textContent} ${r.dataset.var || ''}`.toLowerCase());
         r.hidden = !ok;
         if (ok) n++;
       });
@@ -415,6 +416,19 @@ function applyStyleSearch() {
     } else if (!hit) hit = has(free);
     d.hidden = !hit;
     if (hit) shown++;
+    // a sub-head (and its note) shows only while some row under it does
+    let head = null,
+      any = false;
+    const flush = () => head && head.forEach((x) => (x.hidden = !any));
+    [...d.children].forEach((c) => {
+      if (c.classList.contains('sgsub')) {
+        flush();
+        head = [c];
+        any = false;
+      } else if (c.classList.contains('sgnote')) head?.push(c);
+      else if (c.classList.contains('srow2') && !c.hidden) any = true;
+    });
+    flush();
   });
   pane.querySelector('#styleNone')?.remove();
   if (words.length && !shown)
@@ -3791,6 +3805,9 @@ function setupStyle() {
       th = d.theme;
     if (t.dataset.sv) {
       th[t.dataset.sv] = t.value;
+      tree.querySelectorAll(`[data-sv="${CSS.escape(t.dataset.sv)}"]`).forEach((x) => {
+        if (x !== t) x.value = t.value; // the same setting shown in a second section
+      });
       markRef(t, mainColors());
       const c = tree.querySelector(`[data-svc="${CSS.escape(t.dataset.sv)}"]`);
       if (c && /^#[0-9a-f]{6}$/i.test(t.value)) c.value = t.value;
@@ -4639,6 +4656,7 @@ async function boot() {
     layouts: st.layouts || [],
     sitePath: st.sitePath,
     themeGroups: st.themeGroups,
+    styleLayout: st.styleLayout || [],
   });
   $('#siteBtn').title = `Site folder: ${st.sitePath}\nBuilds to: ${st.output}`;
   await startPluginUi();

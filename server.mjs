@@ -48,7 +48,7 @@ import { renderCard, CARD_LAYOUTS } from './lib/sharecard.mjs';
 import { listSites, addSite, updateSite, removeSite, activate, initActive, getSite, HOME } from './lib/sites.mjs';
 import * as publisher from './lib/publish.mjs';
 import { schemaForClient } from './lib/elements.mjs';
-import { compileTheme, compileThemeWithValues, THEME_GROUPS } from './lib/styles.mjs';
+import { compileTheme, compileThemeWithValues, THEME_GROUPS, STYLE_LAYOUT } from './lib/styles.mjs';
 import { build, stage } from './build.mjs';
 import { runSpeed } from './lib/audit.mjs';
 import { measurePage } from './lib/measure.mjs';
@@ -767,7 +767,14 @@ const server = http.createServer(async (req, res) => {
 
     // API
     if (p === '/api/state' && req.method === 'GET') {
-      if (!SITE) return send(res, 200, { noSite: true, ...listSites(), schema: schemaForClient(), themeGroups: THEME_GROUPS });
+      if (!SITE)
+        return send(res, 200, {
+          noSite: true,
+          ...listSites(),
+          schema: schemaForClient(),
+          themeGroups: THEME_GROUPS,
+          styleLayout: STYLE_LAYOUT,
+        });
       const site = loadSite();
       return send(res, 200, {
         schema: schemaForClient(),
@@ -799,6 +806,7 @@ const server = http.createServer(async (req, res) => {
         output: DIST,
         sites: listSites(),
         themeGroups: THEME_GROUPS,
+        styleLayout: STYLE_LAYOUT,
       });
     }
 

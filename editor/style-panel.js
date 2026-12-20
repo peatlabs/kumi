@@ -1,13 +1,13 @@
 // The Style panel (design variables that lives in the left sidebar, plus the "what affects this element" lookup
 // used by the hover tooltips in the preview.
 
-const row = (h, th, [name, label, type, dflt], vals = {}, menu = false, mains = {}) => {
+const row = (h, th, [name, label, type, dflt], vals = {}, menu = false, mains = {}, sub = '', mirror = '') => {
   const val = vals[name] ?? '';
   const linked = th['@global-link-color'] === '@global-primary-background'; // Link color follows Primary
   const lock = name === '@global-link-color' && linked;
   const stacked = type === 'font'; // font stacks need the whole width, so their label sits above; everything else keeps label and field side by side
-  return `<div class="srow2${stacked ? ' stack' : ''}" data-var="${h(name)}" title="${h(name)}${val ? ' = ' + h(val) : ''}">
-  <label>${h(label)}${name === '@global-primary-background' ? `<button type="button" class="linkbtn${linked ? ' on' : ''}" data-linkprimary title="${linked ? 'Link color is linked to Primary. Click to unlink.' : 'Make the link color follow Primary'}" aria-pressed="${linked}"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 013.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 014.5 9l1-1"/></svg></button>` : ''}${lock ? '<small class="lk"> linked to Primary</small>' : ''}</label>
+  return `<div class="srow2${stacked ? ' stack' : ''}${mirror ? ' mirror' : ''}" data-var="${h(name)}" data-sub="${h(sub)}" title="${h(name)}${val ? ' = ' + h(val) : ''}${mirror ? '\nThe same setting as in ' + h(mirror) : ''}">
+  <label>${h(label)}${name === '@global-primary-background' ? `<button type="button" class="linkbtn${linked ? ' on' : ''}" data-linkprimary title="${linked ? 'Link color is linked to Primary. Click to unlink.' : 'Make the link color follow Primary'}" aria-pressed="${linked}"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 013.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 014.5 9l1-1"/></svg></button>` : ''}${lock ? '<small class="lk"> linked to Primary</small>' : ''}${mirror ? `<small class="lk"> also in ${h(mirror)}</small>` : ''}</label>
   <div class="row2">${type === 'color' ? `<span class="cwell"><input type="color" data-svc="${h(name)}" value="#ffffff"${lock ? ' disabled' : ''}></span>` : ''}<span class="ifw${mains[th[name]] && !lock ? ' isref' : ''}"><input data-sv="${h(name)}" value="${lock ? '' : h(th[name] || '')}" placeholder="${h(val || dflt)}" ${type === 'font' ? 'list="fontstacks"' : ''}${lock ? ' disabled' : ''}><span class="refname">${h(mains[th[name]] || '')}</span></span>${type === 'color' && menu && !lock ? `<button type="button" class="colmenu" data-colmenu="${h(name)}" title="Use one of the main colors" aria-label="Use one of the main colors" aria-haspopup="menu"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>` : ''}</div></div>`;
 };
 
@@ -44,6 +44,34 @@ export function paintWells(root, vals) {
   });
 }
 
+// The panel's sections, sub-heads and rows, in the order STYLE_LAYOUT gives. A setting listed in two places is the same
+// variable: the first place is its home, the second row is a mirror (kept in step when you type in either).
+function sectionsHtml(S, h, th, openGroups, mains) {
+  const byName = new Map(S.themeGroups.flatMap((g) => g.vars).map((v) => [v[0], v]));
+  const home = new Map();
+  return S.styleLayout
+    .map((sec) => {
+      let n = 0;
+      const body = sec.subs
+        .map((sb) => {
+          const rows = sb.vars
+            .filter((name) => byName.has(name))
+            .map((name) => {
+              const mirror = home.has(name) ? home.get(name) : '';
+              if (!mirror) home.set(name, sec.section);
+              n++;
+              return row(h, th, byName.get(name), S.themeVals || {}, !(name in mains), mains, sb.name, mirror);
+            })
+            .join('');
+          if (!rows) return '';
+          return `${sb.name ? `<div class="sgsub">${h(sb.name)}</div>` : ''}${sb.note ? `<p class="sgnote">${h(sb.note)}</p>` : ''}${rows}`;
+        })
+        .join('');
+      return `<details class="sg" data-g="${h(sec.section)}" ${openGroups.has(sec.section) ? 'open' : ''}><summary>${h(sec.section)}<span class="n">${n}</span></summary>${body}</details>`;
+    })
+    .join('');
+}
+
 export function styleHtml(S, h, draft, openGroups) {
   const s = draft || S.settings,
     th = s.theme || {};
@@ -66,7 +94,8 @@ export function styleHtml(S, h, draft, openGroups) {
     <input type="search" id="styleSearch" class="stylesearch" placeholder="Search style settings…" value="${h(S.styleQ || '')}" autocomplete="off" aria-label="Search style settings">
     <div class="stylehint">Changes show in the preview as you type.</div>
     <label class="styleopt"><span>Show which settings affect an element when I hover it in the preview</span><input type="checkbox" class="switch" id="styleTipsOpt" ${localStorage.getItem('kumi.styleTips') === '1' ? 'checked' : ''}></label>
-    ${S.themeGroups.map((g) => `<details class="sg" data-g="${h(g.group)}" ${openGroups.has(g.group) ? 'open' : ''}><summary>${h(g.group.replace(/ \(.*/, ''))}${/ \(/.test(g.group) ? `<small>${h(g.group.replace(/^[^(]*\(|\)$/g, ''))}</small>` : ''}<span class="n">${g.vars.length}</span></summary>${g.vars.map((v) => row(h, th, v, S.themeVals || {}, g.group !== 'Colors', mains)).join('')}</details>`).join('')}
+    ${sectionsHtml(S, h, th, openGroups, mains)}
+    <div class="sgsep" aria-hidden="true"></div>
     <details class="sg" data-g="Other variables" ${openGroups.has('Other variables') ? 'open' : ''}><summary>Other design variables</summary><textarea class="mono" rows="4" id="sExtra" placeholder="@card-title-font-size: 1.5rem;">${h(extra)}</textarea></details>
     <details class="sg" data-g="Custom Less" ${openGroups.has('Custom Less') ? 'open' : ''}><summary>Custom Less</summary><textarea class="mono" rows="8" id="sLess" placeholder="Rules added after UIkit">${h(s.customLess || '')}</textarea></details>
     <div class="err" id="styleErr"></div>
@@ -173,10 +202,12 @@ export function settingsFor(node, S, dark) {
   const spec = (MAP[node.type] || (() => TEXT))({ ...(S.schema?.[node.type]?.defaults || {}), ...(node.props || {}) });
   const seen = new Set(),
     out = [];
+  const where = new Map(); // setting → the Style section it lives in
+  for (const sec of S.styleLayout || []) for (const sb of sec.subs) for (const n of sb.vars) if (!where.has(n)) where.set(n, sec.section);
   const take = (g, v) => {
     if (!seen.has(v[0])) {
       seen.add(v[0]);
-      out.push({ group: g.group, name: v[0], label: v[1] });
+      out.push({ group: where.get(v[0]) || g.group, name: v[0], label: v[1] });
     }
   };
   for (const raw of spec) {
