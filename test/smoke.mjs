@@ -2096,9 +2096,22 @@ fs.rmSync(tmp, { recursive: true, force: true });
       ) &&
         sized.some(([, c]) => c.includes('font-size:1.25rem')) &&
         O.overrideRules('column', { ov_on: true, ov: { pad: '20px' } })[0][1] === 'padding:20px;' &&
-        O.overrideRules('column', { ov_on: true, ov: { pad: '3em' } }).length === 0,
+        O.overrideRules('column', { ov_on: true, ov: { pad: '3em;}x' } }).length === 0,
     );
   }
+  ok(
+    'overrides: text size and padding take exact lengths; a bare number is pixels and junk is dropped',
+    O.sizeValue('18') === '18px' &&
+      O.sizeValue(' 1.2REM ') === '1.2rem' &&
+      O.sizeValue('120%') === '120%' &&
+      O.sizeValue('-4px') === '' &&
+      O.sizeValue('12px;color:red') === '' &&
+      O.sizeValue('big') === '',
+  );
+  ok(
+    'overrides: an element names the Settings fields an override replaces',
+    O.OV_REPLACES.text.font_size === 'Text size' && O.OV_REPLACES.column.pad === 'Padding',
+  );
   ok('overrides: the build finds the site colors in use', JSON.stringify(siteOverrideVars(on)) === '["@global-primary-background"]');
   const plain = await compileTheme({ theme: {} });
   const used = await compileTheme({ theme: {} }, ['@global-primary-background', '@global-background']);

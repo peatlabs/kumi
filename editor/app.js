@@ -45,7 +45,7 @@ import { bindFilters, cardsHtml, filterAttrs, filterBar, savedCardsHtml, wire } 
 import { lookById, lookClass, pickerFor, parseLook, lookValue, ROLES } from '/editor/looks.js';
 import { styleHtml, settingsFor, paintWells, parseColor } from '/editor/style-panel.js';
 import { openColorPicker, closeColorPicker } from '/editor/color-picker.js';
-import { OV, OV_NEEDS_LOOK, ovKeys, isVarRef } from '/editor/overrides.js';
+import { OV, OV_NEEDS_LOOK, OV_REPLACES, ovKeys, isVarRef } from '/editor/overrides.js';
 const $ = (s, el = document) => el.querySelector(s);
 const h = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
@@ -651,10 +651,12 @@ function pickMany(id, range) {
 const pickedTop = () => docOrder(S.multi).filter((id) => !ancestors(id).some((a) => S.multi.has(a.id)));
 function multiPanelHtml() {
   const ids = pickedTop();
-  return `<div class="pane-head"><span class="grow">${ids.length} elements selected</span></div><div class="fields">
-    <div class="hint" style="background:none;padding:0">Drag any selected element in the layout to move them all together. Cmd or Ctrl and click adds or removes one. Click anything else to go back to one.</div>
+  return `<div class="pane-top"><span class="ptitle">${ids.length} elements selected</span></div><div class="fields">${secHtml(
+    'Selection',
+    `<div class="hint" style="background:none;padding:0">Drag any selected element in the layout to move them all together. Cmd or Ctrl and click adds or removes one. Click anything else to go back to one.</div>
     <div class="seg"><button type="button" data-multi="hide">Hide / show</button><button type="button" data-multi="dup">Duplicate</button><button type="button" data-multi="del">Delete</button></div>
-    <button class="btn" type="button" data-multi="clear">Select just one</button></div>`;
+    <button class="btn" type="button" data-multi="clear">Select just one</button>`,
+  )}</div>`;
 }
 function multiAction(a) {
   const ids = pickedTop();
@@ -1388,7 +1390,7 @@ function visible(node, f) {
 const TAB_LABEL = {
   content: 'Content',
   settings: 'Settings',
-  overrides: 'Style',
+  overrides: 'Overrides',
   advanced: 'Advanced',
   page: 'Page',
   seo: 'Search and share',
@@ -1680,18 +1682,16 @@ function fieldWithReset(node, k, f) {
     `<button type="button" class="fx" data-reset="${k}" title="Back to the default" aria-label="Reset ${h(name)} to the default">×</button></label>`,
   );
 }
+// A titled section: the same markup on every right-hand screen
+const secHtml = (title, inner) => `<div class="sec"><div class="sectitle">${h(title)}</div><div class="secbody">${inner}</div></div>`;
 function sectionsHtml(node, entries) {
-  const groups = groupFields(entries);
-  // Every group is a card with its title on top; none of them collapse
-  if (groups.length < 2 && !entries.some(([, f]) => f.keepHeader))
-    return groups.length
-      ? `<div class="sec"><div class="secbody">${groups.map((g) => g.items.map(([k, f]) => fieldWithReset(node, k, f)).join('')).join('')}</div></div>`
-      : '';
-  return groups
-    .map(
-      (g) =>
-        `<div class="sec"><div class="sectitle">${h(g.name)}</div><div class="secbody">${g.items.map(([k, f]) => fieldWithReset(node, k, g.items.length === 1 && f.label === g.name ? { ...f, label: '' } : f)).join('')}</div></div>`,
-    )
+  // Every group is a card with its title on top; none of them collapse. A lone field in the catch-all group is titled by its own label.
+  return groupFields(entries)
+    .map((g) => {
+      const solo = g.items.length === 1 && (g.name === 'General' || g.items[0][1].label === g.name);
+      const title = solo && g.items[0][1].label ? g.items[0][1].label : g.name;
+      return secHtml(title, g.items.map(([k, f]) => fieldWithReset(node, k, solo ? { ...f, label: '' } : f)).join(''));
+    })
     .join('');
 }
 
@@ -1951,45 +1951,87 @@ function pagePanelHtml() {
   if (S.ptab === 'page') {
     const ty = pageTypeOf(p.slug, p.pageType);
     body =
-      pageField('title', 'Title') +
-      `<div class="field"><label class="lbl"><span>Page type</span><button type="button" class="info" data-info title="More about this">i</button></label><select data-ptype>${PAGE_TYPES.map(([id, l]) => `<option value="${id}" ${id === ty ? 'selected' : ''}>${l}</option>`).join('')}</select><div class="hint">${PAGE_TYPE_HINT[ty]}${ty === 'home' && S.settings.homeFile ? ` Published as “${h(String(S.settings.homeFile).replace(/\s+/g, '_'))}.html” (set in Site settings).` : ''}</div></div>` +
-      pageField('slug', 'Slug', {
-        disabled: ty === 'home' || ty === 'notfound',
-        hint: 'The page’s address. To put a page inside another one, use Parent page below instead of typing a folder. Links and menus follow a change, and the old address forwards. The Home and 404 pages have fixed addresses: change the Page type to move them.',
-      }) +
-      parentFieldHtml(ty) +
-      pageField('pageTitle', 'Browser title', {
-        ph: pageTitleText({ ...S.doc, pageTitle: '' }, S.settings, tokenVars(), { keep: true }),
-        hint: 'Replaces the title format from Site settings → Search and sharing for this page. Tokens such as {{site.title}} work here.',
-        tokens: true,
-      }) +
-      pageField('description', 'Meta description', { area: true, rows: 3, tokens: true }) +
-      pageField('breadcrumbTitle', 'Breadcrumb title', {
-        ph: p.title || 'Same as the page title',
-        hint: 'The name this page has in automatic breadcrumbs. Leave empty to use the page title, or give a shorter one here.',
-      }) +
-      EXT.pageFields.map((x) => x.render({ doc: S.doc, S, h, pageField, slug: S.slug })).join('');
+      secHtml(
+        'Page',
+        pageField('title', 'Title') +
+          `<div class="field"><label class="lbl"><span>Page type</span><button type="button" class="info" data-info title="More about this">i</button></label><select data-ptype>${PAGE_TYPES.map(([id, l]) => `<option value="${id}" ${id === ty ? 'selected' : ''}>${l}</option>`).join('')}</select><div class="hint">${PAGE_TYPE_HINT[ty]}${ty === 'home' && S.settings.homeFile ? ` Published as “${h(String(S.settings.homeFile).replace(/\s+/g, '_'))}.html” (set in Site settings).` : ''}</div></div>` +
+          pageField('slug', 'Slug', {
+            disabled: ty === 'home' || ty === 'notfound',
+            hint: 'The page’s address. To put a page inside another one, use Parent page below instead of typing a folder. Links and menus follow a change, and the old address forwards. The Home and 404 pages have fixed addresses: change the Page type to move them.',
+          }) +
+          parentFieldHtml(ty),
+      ) +
+      secHtml(
+        'Titles',
+        pageField('pageTitle', 'Browser title', {
+          ph: pageTitleText({ ...S.doc, pageTitle: '' }, S.settings, tokenVars(), { keep: true }),
+          hint: 'Replaces the title format from Site settings → Search and sharing for this page. Tokens such as {{site.title}} work here.',
+          tokens: true,
+        }) +
+          pageField('description', 'Meta description', { area: true, rows: 3, tokens: true }) +
+          pageField('breadcrumbTitle', 'Breadcrumb title', {
+            ph: p.title || 'Same as the page title',
+            hint: 'The name this page has in automatic breadcrumbs. Leave empty to use the page title, or give a shorter one here.',
+          }),
+      ) +
+      (EXT.pageFields.length
+        ? secHtml('Language', EXT.pageFields.map((x) => x.render({ doc: S.doc, S, h, pageField, slug: S.slug })).join(''))
+        : '');
   } else if (S.ptab === 'seo') {
-    body = `<div id="seoPrev" class="seoprev">${seoPreviewHtml()}</div>
-      <details class="sec" open><summary>Share and search settings</summary><div class="secbody">${pageField('shareTitle', 'Share title', { tokens: true, ph: 'Same as page title', hint: 'Shown when the link is shared. Empty uses the page title.' })}${pageField('shareDescription', 'Share description', { tokens: true, area: true, rows: 2, hint: 'Empty uses the meta description.' })}${pageField('shareImage', 'Share image', { ph: 'media/share.jpg', pick: true, hint: 'About 1200 × 630 px. Empty uses an image from the page, then the site share image. Needs the site address in Site settings.' })}${pageField('canonical', 'Canonical address', { ph: '/other-page or https://…', hint: 'Only if this page repeats another one. Empty uses this page’s own address.' })}${pageSwitch('noindex', 'Hide from search engines', 'Also leaves the page out of the sitemap.')}</div></details>`;
-  } else {
     body =
-      pageField('scripts', 'Page scripts', { area: true, rows: 3, mono: true, hint: 'One path per line, e.g. js/table.js.' }) +
-      (pageTypeOf(p.slug, p.pageType) === 'home' || pageTypeOf(p.slug, p.pageType) === 'notfound'
-        ? ''
-        : pageSwitch(
-            'draft',
-            'Draft: don’t publish this page',
-            'The page stays in Kumi and in the preview, but is left out of the built site, the sitemap and the menus, so it never goes online until you turn this off. Links to it from text on other pages will show up as broken links in the build.',
-          )) +
-      pageSwitch('showHeader', 'Show shared header') +
-      pageSwitch('showFooter', 'Show shared footer');
+      secHtml('Preview', `<div id="seoPrev" class="seoprev">${seoPreviewHtml()}</div>`) +
+      secHtml(
+        'Share and search',
+        pageField('shareTitle', 'Share title', {
+          tokens: true,
+          ph: 'Same as page title',
+          hint: 'Shown when the link is shared. Empty uses the page title.',
+        }) +
+          pageField('shareDescription', 'Share description', {
+            tokens: true,
+            area: true,
+            rows: 2,
+            hint: 'Empty uses the meta description.',
+          }) +
+          pageField('shareImage', 'Share image', {
+            ph: 'media/share.jpg',
+            pick: true,
+            hint: 'About 1200 × 630 px. Empty uses an image from the page, then the site share image. Needs the site address in Site settings.',
+          }) +
+          pageField('canonical', 'Canonical address', {
+            ph: '/other-page or https://…',
+            hint: 'Only if this page repeats another one. Empty uses this page’s own address.',
+          }) +
+          pageSwitch('noindex', 'Hide from search engines', 'Also leaves the page out of the sitemap.'),
+      );
+  } else {
+    const ty2 = pageTypeOf(p.slug, p.pageType);
+    body =
+      secHtml(
+        'Scripts',
+        pageField('scripts', 'Page scripts', { area: true, rows: 3, mono: true, hint: 'One path per line, e.g. js/table.js.' }),
+      ) +
+      secHtml(
+        'Visibility',
+        (ty2 === 'home' || ty2 === 'notfound'
+          ? ''
+          : pageSwitch(
+              'draft',
+              'Draft: don’t publish this page',
+              'The page stays in Kumi and in the preview, but is left out of the built site, the sitemap and the menus, so it never goes online until you turn this off. Links to it from text on other pages will show up as broken links in the build.',
+            )) +
+          pageSwitch('showHeader', 'Show shared header') +
+          pageSwitch('showFooter', 'Show shared footer'),
+      );
   }
   return `<div class="pane-top"><span class="ptitle">Page</span></div>${tabsHtml(tabs, S.ptab, 'data-ptab')}<div class="fields">${body}</div>`;
 }
 
 // What plugins add to the panel of the header, footer or a block (the language of the version being edited, for one)
-const docFieldsHtml = () => EXT.docFields.map((x) => x.render({ S, h, kind: S.kind, lang: S.docLang || '', doc: S.doc })).join('');
+const docFieldsHtml = () => {
+  const inner = EXT.docFields.map((x) => x.render({ S, h, kind: S.kind, lang: S.docLang || '', doc: S.doc })).join('');
+  return inner ? `<div class="fields">${secHtml('Language', inner)}</div>` : '';
+};
 
 function renderPanel() {
   const el = $('#panel');
@@ -2002,7 +2044,7 @@ function renderPanel() {
     if (S.kind !== 'page') {
       if (S.kind === 'block') {
         const uses = (S.blocks.find((b) => b.id === S.slug) || {}).uses || [];
-        el.innerHTML = `<div class="pane-top"><span class="ptitle">Block: ${h(S.doc.name || S.slug)}</span></div><div class="empty">This is a <b>global block</b>. What you build here appears wherever a <b>Global block</b> element uses it${uses.length ? `: ${h(uses.join(', '))}` : ', but nothing uses it yet'}. Select an element in the layout or preview to edit it.</div>${docFieldsHtml()}<div class="field"><button class="btn small" type="button" id="blkRename">Rename this block…</button> <button class="btn small" type="button" id="blkDelete">Delete this block…</button></div>`;
+        el.innerHTML = `<div class="pane-top"><span class="ptitle">Block: ${h(S.doc.name || S.slug)}</span></div><div class="empty">This is a <b>global block</b>. What you build here appears wherever a <b>Global block</b> element uses it${uses.length ? `: ${h(uses.join(', '))}` : ', but nothing uses it yet'}. Select an element in the layout or preview to edit it.</div>${docFieldsHtml()}<div class="fields">${secHtml('Block', '<div class="field"><button class="btn small" type="button" id="blkRename">Rename this block…</button> <button class="btn small" type="button" id="blkDelete">Delete this block…</button></div>')}</div>`;
         return;
       }
       el.innerHTML = `<div class="pane-top"><span class="ptitle">${S.kind === 'header' ? 'Header' : 'Footer'}</span></div><div class="empty">This is the shared ${S.kind}. It is included on every page. Select an element in the layout or preview to edit it. Put a <b>Navbar</b> element in the header for your menu.</div>${docFieldsHtml()}`;
@@ -2055,9 +2097,9 @@ function renderPanel() {
           ? ''
           : '<div class="hint">No settings.</div>')
     }
-    ${hasItems && S.tab === 'content' ? `<div class="sec"><div class="secbody">${itemsHtml(node, d)}</div></div>` : ''}
+    ${hasItems && S.tab === 'content' ? secHtml('Items', itemsHtml(node, d)) : ''}
     ${S.tab === 'overrides' && !d.item ? ovHtml(node) + styleLinksHtml(node, info) : ''}
-    ${d.item && isContainer(node.type) && S.tab === 'content' ? contentHtml(node) : ''}</div>
+    ${d.item && isContainer(node.type) && S.tab === 'content' ? secHtml('Elements in this item', contentHtml(node)) : ''}</div>
     ${pageListHtml()}`;
   mountRich(el, {
     pickMedia,
@@ -2107,13 +2149,15 @@ function ovHtml(node) {
         v = ov[k] ?? '';
       if (d.type === 'select')
         return `<div class="ovrow"><span class="ovl">${h(d.label)}</span><select data-ovsel="${k}"><option value="">Site setting</option>${d.options.map(([l, o]) => `<option value="${h(o)}"${o === v ? ' selected' : ''}>${h(l)}</option>`).join('')}</select>${x(k)}</div>`;
+      if (d.type === 'size')
+        return `<div class="ovrow"><span class="ovl">${h(d.label)}</span><input class="ovin" data-ovsize="${k}" value="${h(v)}" placeholder="Site setting, or 18px, 1.2rem" aria-label="${h(d.label)}">${x(k)}</div>${v && OV_REPLACES[node.type]?.[k] ? `<p class="ovnote">Used instead of “${h(OV_REPLACES[node.type][k])}” in Settings.</p>` : ''}`;
       const link = isVarRef(v),
         css = link ? S.themeVals?.[v] || '' : v;
-      return `<div class="ovrow"><span class="ovl">${h(d.label)}</span><button type="button" class="ovsw${v ? '' : ' auto'}" data-ovpick="${k}" aria-label="${h(d.label)}"><i style="background:${h(css)}"></i></button><span class="ovv">${v ? (link ? h(mainColors()[v] || 'Site color') : h(v)) : 'Site setting'}</span>${x(k)}</div>`;
+      return `<div class="ovrow"><span class="ovl">${h(d.label)}</span><button type="button" class="ovsw${v ? '' : ' auto'}" data-ovpick="${k}" aria-label="${h(d.label)}"><i style="background:${h(css)}"></i></button><span class="ovv">${v ? (link ? h(mainColors()[v] || 'Site color') : h(v)) : 'Site setting'}</span>${x(k)}</div>${v && OV_REPLACES[node.type]?.[k] ? `<p class="ovnote">Used instead of “${h(OV_REPLACES[node.type][k])}” in Settings.</p>` : ''}`;
     })
     .join('');
   const any = keys.some((k) => ov[k]);
-  return `<div class="sec ovbox"><div class="sectitle">Style overrides</div><div class="secbody"><label class="ovon"><input type="checkbox" data-ovon${on ? ' checked' : ''}> Override site style settings</label><p class="hint">${on ? 'Only what you change here differs from the site. Everything else follows the Style tab on the left.' : 'Tick to change a few settings on this element only. Your choices are kept if you untick, but not used.'}</p>${on ? rows : ''}${any ? '<button type="button" class="btn small" data-ovclear>Clear overrides</button>' : ''}</div></div>`;
+  return `<div class="sec ovbox"><div class="sectitle">Overrides</div><div class="secbody"><label class="ovon"><input type="checkbox" data-ovon${on ? ' checked' : ''}> Override site style settings</label><p class="hint">${on ? 'What you set here replaces the same setting elsewhere, including this element’s Settings tab. Everything else follows the site’s Style tab on the left.' : 'Tick to change a few settings on this element only. Your choices are kept if you untick, but not used.'}</p>${on ? rows : ''}${any ? '<button type="button" class="btn small" data-ovclear>Clear overrides</button>' : ''}</div></div>`;
 }
 function styleLinksHtml(node) {
   const light = lightAround(node);
@@ -2184,11 +2228,11 @@ function isDarkColor(c) {
 function itemsHtml(node, d) {
   const kids = node.children || [];
   const t = def(d.accepts[0]).title.toLowerCase();
-  return `<div class="field"><label class="lbl">Items</label><div class="itemlist" data-parent="${node.id}">${kids.map((c, i) => `<div class="irow ${c.props?.hidden ? 'hid' : ''}" draggable="true" data-iid="${c.id}"><span class="grip" title="Drag to reorder">⠿</span><span class="il">${h(itemLabel(c, i))}</span><span class="ia"><button data-iact="hide" class="eye ${c.props?.hidden ? 'on' : ''}" title="Hide">◉</button><button data-iact="dup" title="Duplicate">⧉</button><button data-iact="del" title="Delete">✕</button></span></div>`).join('') || '<div class="hint">No items yet.</div>'}</div><button class="btn" id="addItem" style="margin-top:8px">+ Add ${h(t)}</button></div>`;
+  return `<div class="field"><div class="itemlist" data-parent="${node.id}">${kids.map((c, i) => `<div class="irow ${c.props?.hidden ? 'hid' : ''}" draggable="true" data-iid="${c.id}"><span class="grip" title="Drag to reorder">⠿</span><span class="il">${h(itemLabel(c, i))}</span><span class="ia"><button data-iact="hide" class="eye ${c.props?.hidden ? 'on' : ''}" title="Hide">◉</button><button data-iact="dup" title="Duplicate">⧉</button><button data-iact="del" title="Delete">✕</button></span></div>`).join('') || '<div class="hint">No items yet.</div>'}</div><button class="btn" id="addItem" style="margin-top:8px">+ Add ${h(t)}</button></div>`;
 }
 function contentHtml(node) {
   const kids = node.children || [];
-  return `<div class="field"><label class="lbl">Elements in this item</label><div class="itemlist" data-parent="${node.id}">${kids.map((c) => `<div class="irow ${c.props?.hidden ? 'hid' : ''}" data-iid="${c.id}"><span class="grip">${icon(c.type)}</span><span class="il">${h(def(c.type).title)} <small>${h(snippet(c))}</small></span><span class="ia"><button data-iact="hide" class="eye ${c.props?.hidden ? 'on' : ''}">◉</button><button data-iact="del">✕</button></span></div>`).join('') || '<div class="hint">Empty. Add elements, or use the “+” in the tree.</div>'}</div><button class="btn" id="addContent" style="margin-top:8px">+ Add element</button></div>`;
+  return `<div class="field"><div class="itemlist" data-parent="${node.id}">${kids.map((c) => `<div class="irow ${c.props?.hidden ? 'hid' : ''}" data-iid="${c.id}"><span class="grip">${icon(c.type)}</span><span class="il">${h(def(c.type).title)} <small>${h(snippet(c))}</small></span><span class="ia"><button data-iact="hide" class="eye ${c.props?.hidden ? 'on' : ''}">◉</button><button data-iact="del">✕</button></span></div>`).join('') || '<div class="hint">Empty. Add elements, or use the “+” in the tree.</div>'}</div><button class="btn" id="addContent" style="margin-top:8px">+ Add element</button></div>`;
 }
 
 function setProp(node, k, value, coalesce) {
@@ -2290,6 +2334,14 @@ function setupPanel() {
       if (t.dataset.pageChk === 'draft') refreshDocSelect(); // the page list shows “(draft)”
       return;
     }
+    if (t.dataset.ovsize) {
+      const node = find(S.sel)?.node;
+      if (node) {
+        setOv(node, t.dataset.ovsize, t.value.trim(), `ov:${t.dataset.ovsize}`);
+        t.parentElement.querySelector('.ovx')?.toggleAttribute('hidden', !t.value.trim());
+      }
+      return;
+    }
     if (t.dataset.rng) {
       const box = el.querySelector(`input[data-k="${t.dataset.rng}"]`);
       box.value = `${t.value}px`;
@@ -2324,6 +2376,7 @@ function setupPanel() {
   // Selects / checkboxes / images may change which fields are visible.
   el.addEventListener('change', (e) => {
     if (e.target.closest('.rte')) return; // the text editor's own menus and popovers never change which fields show
+    if (e.target.dataset?.ovsize) return renderPanel(); // show or drop the "used instead of" note
     if (e.target.dataset?.ovon !== undefined || e.target.dataset?.ovsel) {
       const node = find(S.sel)?.node;
       if (!node) return;

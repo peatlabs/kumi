@@ -11,7 +11,7 @@ const WIDTHS = [
   ['Thick', '4px'],
 ];
 
-// type: 'color' | 'select'. rules(v) → [[selector with & for the element, declarations]]. For colors `v` is already a safe CSS value.
+// type: 'color' | 'select' | 'size' (an exact length such as 18px or 1.2rem). rules(v) → [[selector with & for the element, declarations]]. For colors `v` is already a safe CSS value.
 export const OV = {
   bg: { label: 'Background', type: 'color', rules: (v) => [['&', `background-color:${v}`]] },
   text: {
@@ -61,28 +61,8 @@ export const OV = {
     ],
     rules: (v) => [['&', `line-height:${v}`]],
   },
-  font_size: {
-    label: 'Text size',
-    type: 'select',
-    options: [
-      ['Small', '0.875rem'],
-      ['Default', '1rem'],
-      ['Large', '1.25rem'],
-      ['Larger', '1.5rem'],
-    ],
-    rules: (v) => [['&', `font-size:${v}`]],
-  },
-  pad: {
-    label: 'Padding',
-    type: 'select',
-    options: [
-      ['None', '0'],
-      ['Small', '10px'],
-      ['Medium', '20px'],
-      ['Large', '40px'],
-    ],
-    rules: (v) => [['&', `padding:${v}`]],
-  },
+  font_size: { label: 'Text size', type: 'size', rules: (v) => [['&', `font-size:${v}`]] },
+  pad: { label: 'Padding', type: 'size', rules: (v) => [['&', `padding:${v}`]] },
   btn_bg: { label: 'Button fill', type: 'color', rules: (v) => [['& .uk-button', `background-color:${v}`]] },
   btn_text: { label: 'Button text', type: 'color', rules: (v) => [['& .uk-button', `color:${v}`]] },
   btn_hover: {
@@ -152,6 +132,21 @@ const VAR = /^@[a-z0-9-]+$/;
 export const isVarRef = (v) => VAR.test(String(v ?? ''));
 // A site color variable becomes a custom property the theme stylesheet defines (only for the ones used)
 export const varProp = (name) => `--kv-${name.slice(1)}`;
+// An exact length: 18, 18px, 1.2rem, 120% … (a bare number is pixels). Anything else is dropped.
+export const sizeValue = (v) => {
+  v = String(v ?? '')
+    .trim()
+    .toLowerCase();
+  const m = /^(\d{0,4}\.?\d{1,4})(px|rem|em|%|vw|vh|ch)?$/.exec(v);
+  return m ? `${m[1]}${m[2] || 'px'}` : '';
+};
+// Overrides that stand in for a setting the element already has on its Settings tab: the override wins
+export const OV_REPLACES = {
+  text: { font_size: 'Text size' },
+  list: { text: 'Color', font_size: 'Size' },
+  column: { text: 'Text color', pad: 'Padding' },
+  panel: { pad: 'Padding' },
+};
 export const colorValue = (v) => {
   v = String(v ?? '').trim();
   if (VAR.test(v)) return `var(${varProp(v)})`;
@@ -167,7 +162,14 @@ export function activeOverrides(type, p = {}) {
     const raw = p.ov[k];
     if (!d || raw == null || raw === '') continue;
     if (OV_NEEDS_LOOK.has(k) && !p.look) continue;
-    const v = d.type === 'color' ? colorValue(raw) : d.options.some(([, o]) => o === String(raw)) ? String(raw) : '';
+    const v =
+      d.type === 'color'
+        ? colorValue(raw)
+        : d.type === 'size'
+          ? sizeValue(raw)
+          : d.options.some(([, o]) => o === String(raw))
+            ? String(raw)
+            : '';
     if (v) out.push([k, v]);
   }
   return out;
