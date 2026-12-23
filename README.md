@@ -42,7 +42,7 @@ npm start       # or the editor in your browser at http://localhost:4000
 
 Create a site from the site menu at the top left, edit it, and press **Build** or **Publish…**.
 
-The desktop app is packaged for macOS (Apple silicon) with `npm run package`. Packaging scripts for Windows and Linux exist (`npm run package:win`, `npm run package:linux`) and are still being tested.
+Ready-made desktop apps for macOS (Apple silicon) and Windows (x64 and ARM) are on the [Releases](https://github.com/peatlabs/kumi/releases) page. To package your own, use `npm run package` (macOS) or `npm run package:win` (on Windows). A Linux script exists (`npm run package:linux`) and is untested.
 
 ## Useful commands
 

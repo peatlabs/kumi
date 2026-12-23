@@ -15,5 +15,6 @@ Kumi builds on, and its output or packaged app includes, the following open-sour
 | [yauzl](https://github.com/thejoshwolfe/yauzl), [yazl](https://github.com/thejoshwolfe/yazl) | MIT | Reading and writing zip files (site export and import, Netlify and zip publishing). |
 | [nspell](https://github.com/wooorm/nspell), [dictionary-en](https://github.com/wooorm/dictionaries), [dictionary-en-gb](https://github.com/wooorm/dictionaries) | MIT; dictionaries are MIT and BSD (derived from SCOWL and Hunspell word lists) | The spelling check. Each dictionary's own licence file ships with it. |
 | [Electron](https://www.electronjs.org) and [Chromium](https://www.chromium.org) | MIT and others | The desktop app. Chromium's licences are included in the packaged app. |
+| [Noto Sans CJK JP](https://github.com/notofonts/noto-cjk) | SIL Open Font License 1.1 | The shape of the 組 character in the app icon. |
 
 "UIkit" and "YOOtheme" are names of YOOtheme GmbH. Kumi is independent and not affiliated with or endorsed by them. It contains no YOOtheme Pro code.

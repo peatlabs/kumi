@@ -1906,6 +1906,14 @@ fs.rmSync(tmp, { recursive: true, force: true });
     JSON.stringify(l),
   );
   ok('history: a version reads back whole', H.read(site, key, l[1].v).layout.length === 1);
+  const burst = H.keyFor('page', 'burst');
+  for (let i = 0; i < 6; i++) H.snapshot(site, burst, file, i % 2 ? 'claude' : 'you', null, `{"title":"${i}"}`);
+  ok(
+    'history: saves in the same instant are all kept, in order',
+    H.list(site, burst)
+      .map((v) => v.title)
+      .join() === '5,4,3,2,1,0',
+  );
   ok(
     'history: a made-up version name is refused',
     (() => {

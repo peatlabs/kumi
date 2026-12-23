@@ -1,6 +1,6 @@
 # Testing Kumi on Windows
 
-Windows has not been run yet, so this is the list to work through (Parallels Windows 11, or any Windows PC).
+The tests pass on Windows and the ARM app starts. The rest of this list still needs checking by hand (Parallels Windows 11, or any Windows PC).
 
 ## Set up
 

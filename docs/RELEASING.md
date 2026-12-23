@@ -12,7 +12,7 @@ A checklist for taking a release live. Tick these off in order.
 ## Build and sign
 
 - **macOS:** `npm run package`, then sign with the Developer ID certificate (not the ad-hoc `-` signature the script uses for local builds) and notarize with `xcrun notarytool`, then staple. Check with `spctl -a -vv release/Kumi-darwin-arm64/Kumi.app`. Zip with `npm run package:zip`.
-- **Windows:** `npm run package:win` on Windows. Unsigned builds show a SmartScreen warning; say so in the release notes.
+- **Windows:** `npm run package:win` on Windows. For x64 from an ARM machine, first `npm ci --cpu=x64 --os=win32`, then `node scripts/package.mjs win32 x64`. Unsigned builds show a SmartScreen warning; say so in the release notes.
 - Open each build on a clean machine (or a fresh user account) before uploading.
 
 ## Publish
