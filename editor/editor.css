@@ -8228,7 +8228,7 @@ a.golink:hover {
 #panel .fields > .sec {
   position: relative;
 }
-#panel .fields .sec .lbl:has(> span:empty) {
+#panel .fields .sec .lbl:has(> span:first-child:empty) {
   position: absolute;
   top: 10px;
   right: 12px;

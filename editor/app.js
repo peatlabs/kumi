@@ -1684,6 +1684,8 @@ function fieldWithReset(node, k, f) {
 }
 // A titled section: the same markup on every right-hand screen
 const secHtml = (title, inner) => `<div class="sec"><div class="sectitle">${h(title)}</div><div class="secbody">${inner}</div></div>`;
+// a section that a plugin may leave empty gets no title
+const optionalSec = (title, inner) => (inner.trim() ? secHtml(title, inner) : '');
 function sectionsHtml(node, entries) {
   // Every group is a card with its title on top; none of them collapse. A lone field in the catch-all group is titled by its own label.
   return groupFields(entries)
@@ -1974,9 +1976,7 @@ function pagePanelHtml() {
             hint: 'The name this page has in automatic breadcrumbs. Leave empty to use the page title, or give a shorter one here.',
           }),
       ) +
-      (EXT.pageFields.length
-        ? secHtml('Language', EXT.pageFields.map((x) => x.render({ doc: S.doc, S, h, pageField, slug: S.slug })).join(''))
-        : '');
+      optionalSec('Language', EXT.pageFields.map((x) => x.render({ doc: S.doc, S, h, pageField, slug: S.slug })).join(''));
   } else if (S.ptab === 'seo') {
     body =
       secHtml('Preview', `<div id="seoPrev" class="seoprev">${seoPreviewHtml()}</div>`) +
