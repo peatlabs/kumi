@@ -3389,5 +3389,20 @@ fs.rmSync(tmp, { recursive: true, force: true });
   ok('preview update keeps the name bar and the add button', server.includes("n!==bar&&n!==add&&n.id!=='pb-style'"));
 }
 
+{
+  const server = fs.readFileSync(path.join(ROOT, 'server.mjs'), 'utf8');
+  ok('preview: Return in a list item asks for the next one', server.includes('next:more') && server.includes('ev.data.line,ev.data.next'));
+}
+
+{
+  const { menuItems } = (await import(pathToFileURL(path.join(ROOT, 'electron/context-menu.cjs')).href)).default;
+  let picked = '';
+  const act = { replace: (w) => (picked = w), addWord: () => {} };
+  const items = menuItems({ isEditable: true, misspelledWord: 'teh', dictionarySuggestions: ['the', 'tea'] }, act);
+  items[0].click();
+  ok('right-click menu: spelling suggestions replace the word', items[0].label === 'the' && picked === 'the');
+  ok('right-click menu: nothing on plain page text', menuItems({ isEditable: false, selectionText: '' }, act).length === 0);
+}
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

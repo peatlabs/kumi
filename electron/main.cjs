@@ -2,6 +2,7 @@
 const { app, BrowserWindow, dialog, shell, Menu, session } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const { addContextMenu } = require('./context-menu.cjs');
 
 // Keep the list of sites in the app's own data folder (~/Library/Application Support/Kumi).
 process.env.KUMI_HOME = process.env.KUMI_HOME || app.getPath('userData');
@@ -44,6 +45,7 @@ function createWindow() {
     webPreferences: { contextIsolation: true, sandbox: true, webviewTag: false },
   });
   win.loadURL(`http://127.0.0.1:${port}/`);
+  addContextMenu(win, Menu);
   // Links that leave the editor (and the "Live" view) open in your normal browser.
   const openOutside = (url) => {
     if (/^(https?|mailto):/i.test(url)) shell.openExternal(url);

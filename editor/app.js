@@ -3730,9 +3730,38 @@ async function inlineEditItem(ref) {
   }
   if (r.unsafe) return toast("This text uses a layout the inline editor can't keep intact, so edit it in the panel on the right.");
   $('#preview').contentWindow?.postMessage(
-    { pb: 'edit', id: ref, html: r.html.replace(/\uE000([\w.-]+)\uE001/g, (_, k) => pillHtml(k)), ul: true, line: !rich },
+    {
+      pb: 'edit',
+      id: ref,
+      html: r.html.replace(/\uE000([\w.-]+)\uE001/g, (_, k) => pillHtml(k)),
+      ul: true,
+      line: !rich,
+      next: n.type === 'list_item',
+    },
     '*',
   );
+}
+// Return at the end of a list item: add the next one and carry on typing there
+async function nextListItem(id) {
+  const at = find(id);
+  if (!at?.parent) return refreshPreview();
+  const icon = at.node.props?.icon;
+  const item = makeNode('list_item', { content: '', ...(icon ? { icon } : {}) });
+  change(() => at.list.splice(at.index + 1, 0, item));
+  S.newItem = item.id;
+  clearTimeout(previewTimer); // draw once, now: a later redraw would take the cursor out of the new item
+  await refreshPreview();
+  await inlineEditItem(`${item.id}:content`);
+}
+// A new item that was left empty is taken out again
+function dropEmptyItem(id) {
+  const at = id === S.newItem && find(id);
+  S.newItem = null;
+  if (!at || String(at.node.props?.content ?? '').trim()) return;
+  change(() => at.list.splice(at.index, 1));
+  if (S.sel === id) S.sel = at.parent?.id || null;
+  clearTimeout(previewTimer);
+  renderAll();
 }
 function inlineSaveItem(ref, html) {
   const [id, key] = ref.split(':');
@@ -5266,7 +5295,12 @@ async function boot() {
     else if (e.data?.pb === 'dblclick' && find(e.data.id)) inlineEdit(e.data.id);
     if (e.data?.pb === 'edited' && e.data.id.includes(':')) {
       if (e.data.html != null) inlineSaveItem(e.data.id, e.data.html);
-      refreshPreview();
+      const item = e.data.id.split(':')[0];
+      if (e.data.next) nextListItem(item);
+      else {
+        dropEmptyItem(item);
+        refreshPreview();
+      }
     } else if (e.data?.pb === 'edited' && find(e.data.id)) {
       if (e.data.html != null) inlineSave(e.data.id, e.data.html);
       refreshPreview();
