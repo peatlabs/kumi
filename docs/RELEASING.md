@@ -1,6 +1,6 @@
 # Releasing Kumi
 
-A checklist for taking a release live. Tick these off in order.
+A checklist for taking a release live. Check these off in order.
 
 ## Before the release
 
@@ -12,7 +12,7 @@ A checklist for taking a release live. Tick these off in order.
 ## Build and sign
 
 - **macOS:** `npm run package`, then `KUMI_SIGN_IDENTITY="Developer ID Application: Name (TEAMID)" node scripts/sign-mac.mjs`. It signs with the hardened runtime, sends the app to Apple, staples the ticket, checks it and writes `release/Kumi-<version>-mac-arm64.zip`. Save the Apple login once first: `xcrun notarytool store-credentials kumi-notary`.
-- **Windows:** `npm run package:win` on Windows. For x64 from an ARM machine, first `npm ci --cpu=x64 --os=win32`, then `node scripts/package.mjs win32 x64`. Unsigned builds show a SmartScreen warning; say so in the release notes.
+- **Windows:** `npm run package:win` on Windows. For x64 from an ARM machine, first `npm ci --cpu=x64 --os=win32`, then `node scripts/package.mjs win32 x64`. Unsigned builds show a SmartScreen warning. Say so in the release notes.
 - Open each build on a clean machine (or a fresh user account) before uploading.
 
 ## Publish

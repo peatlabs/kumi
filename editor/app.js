@@ -377,7 +377,7 @@ const EL_SVG = {
 };
 const elSvg = (t) =>
   `<svg class="elico" viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EL_SVG[t] || '<rect x="3" y="3" width="10" height="10" rx="2"/>'}</svg>`;
-// colour of an element's icon chip in the tree: by kind of element
+// color of an element's icon chip in the tree: by kind of element
 // columns that add up to more than one line wrap, like the page does (six 1/3 columns are two rows of three)
 function wrapCols(kids, fr) {
   const m = String(kids[0]?.props?.width_medium || '').match(/^(\d+)-(\d+)$/);
@@ -461,7 +461,7 @@ async function loadThemeVals() {
       if (S.left === 'style') paintWells($('#tree'), S.themeVals);
     }
   } catch {
-    /* the wells keep their previous colours */
+    /* the wells keep their previous colors */
   }
 }
 const following = () => localStorage.getItem('pb-follow') === '1';
@@ -1349,7 +1349,7 @@ function select(id, { scroll = false } = {}) {
     S.collapsed.delete(p.id);
   }
   if (id && find(id) && def(find(id).node.type).item) S.expanded.add(id); // selecting an item opens it
-  // Accordion behaviour for items (switcher / accordion items): opening the one that holds the selection closes its siblings.
+  // Accordion behavior for items (switcher / accordion items): opening the one that holds the selection closes its siblings.
   for (let n = id && find(id); n; n = n.parent && find(n.parent.id)) {
     if (def(n.node.type).item) for (const sib of n.list) if (sib.id !== n.node.id) S.expanded.delete(sib.id);
   }
@@ -2158,7 +2158,7 @@ function ovHtml(node) {
     })
     .join('');
   const any = keys.some((k) => ov[k]);
-  return `<div class="sec ovbox"><div class="sectitle">Overrides</div><div class="secbody"><label class="ovon"><input type="checkbox" data-ovon${on ? ' checked' : ''}> Override site style settings</label><p class="hint">${on ? 'What you set here replaces the same setting elsewhere, including this element’s Settings tab. Everything else follows the site’s Style tab on the left.' : 'Tick to change a few settings on this element only. Your choices are kept if you untick, but not used.'}</p>${on ? rows : ''}${any ? '<button type="button" class="btn small" data-ovclear>Clear overrides</button>' : ''}</div></div>`;
+  return `<div class="sec ovbox"><div class="sectitle">Overrides</div><div class="secbody"><label class="ovon"><input type="checkbox" data-ovon${on ? ' checked' : ''}> Override site style settings</label><p class="hint">${on ? 'What you set here replaces the same setting elsewhere, including this element’s Settings tab. Everything else follows the site’s Style tab on the left.' : 'Check the box to change a few settings on this element only. Your choices are kept if you uncheck it, but not used.'}</p>${on ? rows : ''}${any ? '<button type="button" class="btn small" data-ovclear>Clear overrides</button>' : ''}</div></div>`;
 }
 function styleLinksHtml(node) {
   const light = lightAround(node);
@@ -4176,7 +4176,7 @@ function leaveTip() {
   tipTimer = setTimeout(hideTip, 450);
 }
 function showTip(m) {
-  if (localStorage.getItem('kumi.styleTips') !== '1') return; // off unless ticked at the top of the Style tab
+  if (localStorage.getItem('kumi.styleTips') !== '1') return; // off unless checked at the top of the Style tab
   if (!m.id) {
     if (tip) leaveTip();
     return;

@@ -553,7 +553,7 @@ const SECTIONS = {
       title: 'Code',
       body:
         opt(
-          'Optimise the built site',
+          'Optimize the built site',
           'Combines and shrinks CSS and scripts into a few cached files, and trims the HTML.',
           sw('optimize', s.optimize !== false),
         ) +

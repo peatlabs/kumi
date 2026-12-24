@@ -26,7 +26,7 @@ Building never deletes files it didn't write, so the output folder can be a git 
 
 - Drag sections, rows and elements in the layout tree. Undo, redo and save (⌘S) are in the top bar.
 - Name sections (Settings → Name) to find them quickly.
-- Save any section or element as a preset with ☆; presets appear in the add picker.
+- Save any section or element as a preset with ☆. Presets appear in the add picker.
 - Site settings hold variables, fonts, scripts and tracking, theme variables, menus and media.
 - Dark mode is one switch for the whole site.
 - Builds print accessibility warnings: missing alt text, skipped heading levels, extra or missing h1, empty links, duplicate ids.
@@ -40,5 +40,5 @@ Add it to `lib/elements.mjs` (or `lib/elements-extra.mjs`). `fields` drive the s
 In the media browser, the **Free images** tab searches [Openverse](https://openverse.org) for photos, art and drawings that are free to use, including on commercial sites. Choosing one copies it into your site's `media/` folder, so your site never links to Openverse.
 
 - **CC0 and public domain** images need no credit. Choose "No credit needed" in the search to see only these.
-- **CC BY and CC BY-SA** images need the creator credited. Kumi remembers the credit (in `credits.json`) and shows it with the image, either as a caption below or as a small box in the bottom right corner. Set the default in Site settings → Images; each image can override it under **Photo credit**.
-- You are responsible for checking the license on the image's own page. Searches are sent to openverse.org; turn the feature off in Site settings → Images.
+- **CC BY and CC BY-SA** images need the creator credited. Kumi remembers the credit (in `credits.json`) and shows it with the image, either as a caption below or as a small box in the bottom right corner. Set the default in Site settings → Images. Each image can override it under **Photo credit**.
+- You are responsible for checking the license on the image's own page. Searches are sent to openverse.org. Turn the feature off in Site settings → Images.

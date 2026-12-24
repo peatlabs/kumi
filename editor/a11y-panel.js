@@ -292,7 +292,7 @@ export async function openA11y({ api, h, getState, goto, headless = false, onPro
       const r = await api('/api/theme-preview', { method: 'POST', body: JSON.stringify(S.styleDraft || S.settings) });
       if (r.values) S.themeVals = r.values;
     } catch {
-      /* colours fall back to defaults */
+      /* colors fall back to defaults */
     }
   }
   await run();

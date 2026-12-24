@@ -334,7 +334,7 @@ export function openTableEditor({ data, headerRows = 0, headerCols = 0, pickMedi
           <label class="chk"><input type="checkbox" data-f="btnsmall" ${cell.btnsmall ? 'checked' : ''}> Small button</label>`
             : ''
         }
-        <div class="hint" style="margin-top:14px">Switch to <b>Style</b> to change look (size, bold, alignment, colours, widths) for a cell, a range, a row or a column. Click a row number or column letter to select the whole row or column.</div>`;
+        <div class="hint" style="margin-top:14px">Switch to <b>Style</b> to change look (size, bold, alignment, colors, widths) for a cell, a range, a row or a column. Click a row number or column letter to select the whole row or column.</div>`;
       window.UIkit?.update?.(el);
     } else {
       const target = sel.kind === 'row' ? 'row' : sel.kind === 'col' || sel.kind === 'all' ? 'col' : 'cell';
@@ -368,7 +368,7 @@ export function openTableEditor({ data, headerRows = 0, headerCols = 0, pickMedi
           ['middle', 'Middle'],
           ['bottom', 'Bottom'],
         ])}
-        ${S('color', 'Text colour', [
+        ${S('color', 'Text color', [
           ['muted', 'Muted'],
           ['emphasis', 'Emphasis'],
           ['primary', 'Primary'],
@@ -383,13 +383,13 @@ export function openTableEditor({ data, headerRows = 0, headerCols = 0, pickMedi
           ['primary', 'Primary'],
           ['secondary', 'Secondary'],
         ])}
-        ${S('tint', 'Tint (soft colour wash)', [
+        ${S('tint', 'Tint (soft color wash)', [
           ['primary', 'Primary'],
           ['success', 'Success'],
           ['warning', 'Warning'],
           ['danger', 'Danger'],
         ])}
-        ${S('accent', 'Coloured line under the cell', [
+        ${S('accent', 'Colored line under the cell', [
           ['primary', 'Primary'],
           ['success', 'Success'],
           ['warning', 'Warning'],

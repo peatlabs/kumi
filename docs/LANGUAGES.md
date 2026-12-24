@@ -27,7 +27,7 @@ Each language version of a page is its own page, and pages that translate each o
 
 ## Language tabs
 
-A strip above the preview shows one tab per language. The tab for the open page is highlighted; the others open that page's translation, or, with a dashed **+** tab, create it. On the header, footer and global blocks the tabs switch the language version.
+A strip above the preview shows one tab per language. The tab for the open page is highlighted. The others open that page's translation, or, with a dashed **+** tab, create it. On the header, footer and global blocks the tabs switch the language version.
 
 ## Preflight
 
@@ -35,13 +35,13 @@ A **Languages** group lists pages with no version in a language, two pages in on
 
 ## Header, footer and global blocks
 
-Each can have a version per language. Open the header (or footer, or a global block) and choose the language under **Language version** in its panel. A language with no version yet shows a copy of the default; change it and save to create the version. Until a version exists, pages in that language use the default one. **Remove this version** goes back to the default.
+Each can have a version per language. Open the header (or footer, or a global block) and choose the language under **Language version** in its panel. A language with no version yet shows a copy of the default. Change it and save to create the version. Until a version exists, pages in that language use the default one. **Remove this version** goes back to the default.
 
 The shared header's pencil, and a Global block opened from a page, open the version for that page's language. Each version keeps its own History and recovery of unsaved work.
 
 ## Translating with Claude
 
-With the Kumi connector, Claude can write the translations. Ask it to translate a page; it will:
+With the Kumi connector, Claude can write the translations. Ask it to translate a page. It will:
 
 1. `kumi_get_languages`: see what is missing, and your _don't translate_ list (Site settings → Languages → Translations by AI).
 2. `kumi_set_languages`: add a language, only if you ask (it replaces the list).
@@ -51,9 +51,9 @@ With the Kumi connector, Claude can write the translations. Ask it to translate 
 
 Everything Claude writes in a language other than the default is marked **Written by AI**:
 
-- the language tab shows a small **AI** mark, the page settings show a note with **Mark as reviewed**, and Preflight warns until a person presses it;
-- only a person can clear the mark: a save from the connector sets it again, so any later edit by Claude needs a new review;
-- if the default version changes after a translation was written, the tab shows ⚠ and Preflight says the translation is older than its source; **Mark as up to date** clears that.
+- the language tab shows a small **AI** mark, the page settings show a note with **Mark as reviewed**, and Preflight warns until a person presses it
+- only a person can clear the mark: a save from the connector sets it again, so any later edit by Claude needs a new review
+- if the default version changes after a translation was written, the tab shows ⚠ and Preflight says the translation is older than its source. **Mark as up to date** clears that.
 
 ### Translation notice (optional)
 

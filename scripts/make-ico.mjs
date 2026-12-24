@@ -24,7 +24,7 @@ sizes.forEach((n, i) => {
   const at = 6 + 16 * i;
   head.writeUInt8(n === 256 ? 0 : n, at);
   head.writeUInt8(n === 256 ? 0 : n, at + 1);
-  head.writeUInt16LE(1, at + 4); // colour planes
+  head.writeUInt16LE(1, at + 4); // color planes
   head.writeUInt16LE(32, at + 6); // bits per pixel
   head.writeUInt32LE(pngs[i].length, at + 8);
   head.writeUInt32LE(offset, at + 12);

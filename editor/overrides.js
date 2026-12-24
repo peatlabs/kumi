@@ -2,7 +2,7 @@
 // stylesheet rule per distinct set. Shared by the editor (which rows to show) and the build (what to write).
 //   props.ov_on   the "Override site style settings" box
 //   props.ov      { key: value }  a color is a CSS color or the name of a site color variable ("@global-primary-background")
-// Nothing is written unless the box is ticked and at least one value is set. Values are kept when the box is cleared.
+// Nothing is written unless the box is checked and at least one value is set. Values are kept when the box is cleared.
 
 const HEADINGS = ':is(h1,h2,h3,h4,h5,h6,.uk-h1,.uk-h2,.uk-h3,.uk-h4,.uk-h5,.uk-h6)';
 const WIDTHS = [

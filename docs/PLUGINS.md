@@ -68,7 +68,7 @@ export default (kumi) => {
 };
 ```
 
-- `settingsSection` adds a section under **Plugins** in Site settings. Inputs with `data-s="key"` (text or select) and `data-sc="key"` (switch) save straight to the site's settings. `bind` runs after each draw and gets the section's element; call `redraw()` after changing the settings object yourself.
+- `settingsSection` adds a section under **Plugins** in Site settings. Inputs with `data-s="key"` (text or select) and `data-sc="key"` (switch) save straight to the site's settings. `bind` runs after each draw and gets the section's element. Call `redraw()` after changing the settings object yourself.
 - `pageFields` adds HTML to the Page tab of page settings. Inputs with `data-page="key"` save to the page.
 - `docFields` adds HTML to the panel of the header, footer and global blocks. `pageBar` fills a strip above the preview (`render` returns HTML, `bind` is called once).
 - `pageTools` is for click handlers on that panel (it is wired once).

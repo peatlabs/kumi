@@ -531,7 +531,7 @@ export function intranetPages(h) {
       return page('New here', 'A checklist for your first weeks.', [
         pageHeader(
           'Welcome to {{company}}',
-          'A checklist for your first weeks. Tick things off as you go and ask your manager if anything is unclear.',
+          'A checklist for your first weeks. Check things off as you go and ask your manager if anything is unclear.',
         ),
         body([
           ...week('Before day one', [

@@ -222,7 +222,7 @@ export function openColorPicker({ anchor, css, mains = [], linked = '', resetLab
         set(parseCssColor(r.sRGBHex));
         emit();
       } catch {
-        /* cancelled */
+        /* canceled */
       }
     }
   });

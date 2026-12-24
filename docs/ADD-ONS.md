@@ -42,5 +42,5 @@ A published Kumi site is plain files, so there are two ways to use data from som
 ### Trust and safety
 
 - Add-ons are code with your permissions. They are loaded **only from the library folder**, never from a site's own folder, so a site you download cannot run code on your machine.
-- Names can't override built-in elements or sources. A file with an error is skipped and listed under `GET /api/library`; the rest still load.
+- Names can't override built-in elements or sources. A file with an error is skipped and listed under `GET /api/library`. The rest still load.
 - A safer second tier (elements defined by JSON plus a template, with no code) is possible later for sharing with other people.

@@ -1,4 +1,4 @@
-// Crop dialog. Returns "x,y,w,h,nw,nh" (pixels of the original, plus its size), '' to clear the crop, or null if cancelled.
+// Crop dialog. Returns "x,y,w,h,nw,nh" (pixels of the original, plus its size), '' to clear the crop, or null if canceled.
 // The original file is never changed: the build makes the cropped picture.
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const ASPECTS = [
@@ -45,7 +45,7 @@ export function cropImage(src, current = '', elementRatio = 0) {
       info.textContent = `${Math.round(box.w * k)} × ${Math.round(box.h * k)} px kept of ${img.naturalWidth} × ${img.naturalHeight}`;
     };
     const fit = (b) => {
-      // keep inside the picture and honour the shape
+      // keep inside the picture and honor the shape
       const W = img.clientWidth,
         H = img.clientHeight;
       b.w = Math.max(20, Math.min(b.w, W));

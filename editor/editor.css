@@ -5410,7 +5410,7 @@ details.sec > summary .n {
   color: #8a909c;
 }
 
-/* switches: white pill with a faint outline, grey knob when off, blue knob when on */
+/* switches: white pill with a faint outline, gray knob when off, blue knob when on */
 #panel input.switch,
 input.switch {
   background: #fff;

@@ -265,7 +265,7 @@ const BTN = [
   ['quote', '❝', 'Quote'],
   '|',
   ['justifyLeft', '⇤', 'Align left'],
-  ['justifyCenter', '↔', 'Align centre'],
+  ['justifyCenter', '↔', 'Align center'],
   ['justifyRight', '⇥', 'Align right'],
   '|',
   ['outdent', ICON_OUTDENT, 'Indent left (pull back)'],

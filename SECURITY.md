@@ -4,12 +4,12 @@
 
 Kumi is a local app. Its editor server listens on `127.0.0.1` only, and every request is checked:
 
-- the `Host` header must be the local address (blocks DNS rebinding);
-- the `Origin` header must match it (blocks other websites from sending changes);
-- the page preview runs on a separate origin, in a sandboxed frame, and can only read files from an allow-list;
-- file names, page slugs and media names are validated, and paths are resolved inside the site folder;
-- Build only deletes files Kumi wrote earlier, and only inside the output folder;
-- external programs (`git`, `zip`, `security`) are started with argument lists, never through a shell;
+- the `Host` header must be the local address (blocks DNS rebinding)
+- the `Origin` header must match it (blocks other websites from sending changes)
+- the page preview runs on a separate origin, in a sandboxed frame, and can only read files from an allow-list
+- file names, page slugs and media names are validated, and paths are resolved inside the site folder
+- Build only deletes files Kumi wrote earlier, and only inside the output folder
+- external programs (`git`, `zip`, `security`) are started with argument lists, never through a shell
 - FTP and SFTP passwords are kept in the macOS Keychain, never in a file.
 
 Free image downloads only come from addresses Openverse returns. They must be https, are checked against private and local network addresses (also when the connection is made, and after redirects), accept only picture types, and are capped at 25 MB.

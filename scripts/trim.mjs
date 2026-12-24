@@ -1,9 +1,9 @@
 // Trim a packaged app of files it never uses: node scripts/trim.mjs release/Kumi-darwin-arm64
-//   • inside node_modules: type definitions, source maps, readmes, changelogs, tests, docs and examples (licence files stay)
+//   • inside node_modules: type definitions, source maps, readmes, changelogs, tests, docs and examples (license files stay)
 //   • UIkit's own tests, build scripts and sass sources (the app uses its less files, script sources and icons)
 //   • the app's own tests, docs and lint settings
 //   • Electron's translations except English
-// Run before signing: signing seals the files, so nothing can be removed afterwards.
+// Run before signing: signing seals the files, so nothing can be removed afterward.
 import fs from 'node:fs';
 import path from 'node:path';
 

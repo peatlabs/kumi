@@ -1,6 +1,6 @@
 # Trademark
 
-Kumi's code is open source under the [Apache License 2.0](LICENSE). The name "Kumi" and the Kumi logo are not part of that licence (see section 6 of the licence).
+Kumi's code is open source under the [Apache License 2.0](LICENSE). The name "Kumi" and the Kumi logo are not part of that license (see section 6 of the license).
 
 You are free to use, modify, fork and redistribute the code. If you distribute a modified version, please give it a different name and don't suggest it is the official Kumi or endorsed by its authors. Saying that your product "is built with Kumi" or "is compatible with Kumi" is fine.
 

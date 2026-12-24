@@ -39,7 +39,7 @@
                   "id": "t2",
                   "type": "text",
                   "props": {
-                    "content": "A checklist for your first weeks. Tick things off as you go and ask your manager if anything is unclear.",
+                    "content": "A checklist for your first weeks. Check things off as you go and ask your manager if anything is unclear.",
                     "text_size": "lead"
                   },
                   "children": []

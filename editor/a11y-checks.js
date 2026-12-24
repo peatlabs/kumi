@@ -18,7 +18,7 @@ export function checkTree(layout, kind = 'page') {
       if (p.hidden) continue;
       parentAdd = (m) => parent && add(parent, m);
       if (n.type === 'image' && p.src && !p.decorative && !String(p.alt || '').trim())
-        add(n, 'Image has no alt text. Describe it, or tick "Decorative image".');
+        add(n, 'Image has no alt text. Describe it, or check "Decorative image".');
       if (n.type === 'image' && p.alt && /\.(jpe?g|png|gif|webp|svg)$/i.test(p.alt.trim()))
         add(n, 'Alt text looks like a file name. Describe what the image shows.');
       if (n.type === 'icon' && p.link && !String(p.label || '').trim()) add(n, 'A linked icon needs an accessible label.');
