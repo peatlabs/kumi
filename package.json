@@ -54,7 +54,7 @@
   "devDependencies": {
     "@electron/packager": "^20.3.1",
     "@eslint/js": "^10.0.1",
-    "electron": "^45.6.1",
+    "electron": "^45.8.2",
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
     "prettier": "^3.10.2"
