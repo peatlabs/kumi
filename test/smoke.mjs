@@ -3404,5 +3404,42 @@ fs.rmSync(tmp, { recursive: true, force: true });
   ok('right-click menu: nothing on plain page text', menuItems({ isEditable: false, selectionText: '' }, act).length === 0);
 }
 
+{
+  const S = await import(pathToFileURL(path.join(ROOT, 'lib/seo.mjs')).href);
+  const out = S.fromSiteTop(
+    '<link href="css/a.css"><a href="./">h</a><a href="#main">s</a><a href="https://x.test/">o</a><img srcset="media/a.webp 1x, media/b.webp 2x">',
+    S.sitePath({ siteUrl: 'https://example.com/shop' }),
+  );
+  ok(
+    '404 page: links start at the top of the site',
+    out.includes('href="/shop/css/a.css"') &&
+      out.includes('href="/shop/"') &&
+      out.includes('href="#main"') &&
+      out.includes('href="https://x.test/"') &&
+      out.includes('srcset="/shop/media/a.webp 1x, /shop/media/b.webp 2x"'),
+  );
+  const on = { httpsRedirect: true, siteUrl: 'https://example.com' };
+  ok(
+    'redirects: off unless switched on and the site address is https',
+    !S.redirectRules({ siteUrl: on.siteUrl }) && !S.redirectRules({ ...on, siteUrl: 'http://example.com' }),
+  );
+  ok(
+    'redirects: both point at the site address',
+    S.redirectRules(on).includes('https://example.com%{REQUEST_URI}') &&
+      S.redirectRules({ ...on, siteUrl: 'https://www.example.com' }).includes('https://www.example.com%{REQUEST_URI}'),
+  );
+  // needs a font to pack up; the project ships none, so borrow one from the computer when it has one
+  const sample = ['/System/Library/Fonts/Supplemental/Impact.ttf', 'C:/Windows/Fonts/arial.ttf'].find((f) => fs.existsSync(f));
+  if (sample) {
+    const F = await import(pathToFileURL(path.join(ROOT, 'lib/cardfonts.mjs')).href);
+    const woff2 = path.join(os.tmpdir(), `kumi-test-${process.pid}.woff2`);
+    const wawoff = (await import('wawoff2')).default;
+    fs.writeFileSync(woff2, Buffer.from(await wawoff.compress(fs.readFileSync(sample))));
+    const ttf = await F.readableFont(woff2);
+    ok('share cards: a .woff2 font is unpacked before drawing', /\.ttf$/.test(ttf) && fs.statSync(ttf).size > 1000);
+    fs.rmSync(woff2, { force: true });
+  }
+}
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

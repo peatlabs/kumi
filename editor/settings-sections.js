@@ -639,11 +639,18 @@ const SECTIONS = {
       ic: 'file',
       title: 'Apache rules (.htaccess)',
       desc: 'For Apache and FTP hosts. GitHub Pages ignores it.',
-      body: opt(
-        'Write an .htaccess file',
-        'Turns on compression and long cache times, hides folder listings, and blocks hidden files and leftovers such as .bak and .sql.',
-        sw('htaccess', !!s.htaccess),
-      ),
+      body:
+        opt(
+          'Write an .htaccess file',
+          'Shows your 404 page for missing addresses, turns on compression and long cache times, hides folder listings, and blocks hidden files and leftovers such as .bak and .sql.',
+          sw('htaccess', !!s.htaccess),
+        ) +
+        opt(
+          'Send everyone to one secure address',
+          'Forwards <code>http</code> to <code>https</code>, and <code>www</code> to your site address (or the other way round). Needs a site address that starts with https. Turn it on only when https already works.',
+          sw('httpsRedirect', !!s.httpsRedirect),
+          'htaccess',
+        ),
     })}
     ${card({
       ic: 'file',
