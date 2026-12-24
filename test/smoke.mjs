@@ -3383,5 +3383,11 @@ fs.rmSync(tmp, { recursive: true, force: true });
   );
 }
 
+// The preview's in-place update clears the page. It must keep the editor's own buttons, or the plus disappears after an edit.
+{
+  const server = fs.readFileSync(path.join(ROOT, 'server.mjs'), 'utf8');
+  ok('preview update keeps the name bar and the add button', server.includes("n!==bar&&n!==add&&n.id!=='pb-style'"));
+}
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);
