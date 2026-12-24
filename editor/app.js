@@ -3709,7 +3709,9 @@ async function inlineEdit(id) {
   if (r.unsafe) return toast("This text uses a layout the inline editor can't keep intact, so edit it in the panel on the right.");
   S.inl = { id, locks: r.locks || [] };
   // Markdown has no underline, so Cmd-U is off there.
-  send({ html: r.html.replace(/\uE000([\w.-]+)\uE001/g, (_, k) => pillHtml(k)), ul: format !== 'markdown' });
+  const html = r.html.replace(/\uE000([\w.-]+)\uE001/g, (_, k) => pillHtml(k));
+  // An empty text box starts with a paragraph, so what is typed is a paragraph too
+  send({ html: html || (n.type === 'text' ? '<p><br></p>' : ''), ul: format !== 'markdown', next: n.type === 'headline' });
 }
 // Text of an item (button label, list item, accordion title ...): double-click it in the preview.
 async function inlineEditItem(ref) {
@@ -3753,13 +3755,26 @@ async function nextListItem(id) {
   await refreshPreview();
   await inlineEditItem(`${item.id}:content`);
 }
-// A new item that was left empty is taken out again
+// Return at the end of a headline: a text element underneath, ready to type in
+async function textAfter(id) {
+  const at = find(id);
+  if (!at) return refreshPreview();
+  const text = makeNode('text', { content: '' });
+  change(() => at.list.splice(at.index + 1, 0, text));
+  S.newItem = text.id;
+  clearTimeout(previewTimer);
+  await refreshPreview();
+  await inlineEdit(text.id);
+}
+// A new list item or text that was left empty is taken out again
 function dropEmptyItem(id) {
   const at = id === S.newItem && find(id);
   S.newItem = null;
-  if (!at || String(at.node.props?.content ?? '').trim()) return;
+  if (!at) return;
+  const content = String(at.node.props?.content ?? '');
+  if (/<(img|hr|table|iframe|video)\b/i.test(content) || content.replace(/<[^>]*>|&nbsp;/g, '').trim()) return;
   change(() => at.list.splice(at.index, 1));
-  if (S.sel === id) S.sel = at.parent?.id || null;
+  if (S.sel === id) S.sel = (at.node.type === 'text' ? at.list[at.index - 1]?.id : at.parent?.id) || null;
   clearTimeout(previewTimer);
   renderAll();
 }
@@ -5303,7 +5318,11 @@ async function boot() {
       }
     } else if (e.data?.pb === 'edited' && find(e.data.id)) {
       if (e.data.html != null) inlineSave(e.data.id, e.data.html);
-      refreshPreview();
+      if (e.data.next) textAfter(e.data.id);
+      else {
+        dropEmptyItem(e.data.id);
+        refreshPreview();
+      }
     } // redraw either way, so pills and locks go back to the real page
     if (e.data?.pb === 'addinto' && find(e.data.id)) addInto(e.data.id); // the empty-section / empty-column box
     if (e.data?.pb === 'pick' && find(e.data.id) && /^[a-z_]+$/.test(e.data.key || '')) chooseImageFor(find(e.data.id).node, e.data.key); // the empty picture box
