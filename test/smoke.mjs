@@ -1493,6 +1493,15 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
     good.counts.bad === 0 && good.counts.warn === 0 && good.requests > 8,
     JSON.stringify(good.counts),
   );
+  delete SEC['strict-transport-security'];
+  const noHsts = async (base) => {
+    const r = await runLiveAudit({ base, dist, settings: {}, io: io(site()), pause: 0 });
+    return r.groups.flatMap((g) => g.items).find((i) => i.id === 'hsts');
+  };
+  const dev = await noHsts('https://example.dev');
+  const com = await noHsts('https://example.com');
+  ok('live audit: no HSTS warning where browsers already force https', dev?.level === 'ok' && com?.level === 'warn');
+  SEC['strict-transport-security'] = 'max-age=1';
   const bad = await runLiveAudit({
     base: 'https://example.com',
     dist,
