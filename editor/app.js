@@ -41,6 +41,7 @@ import { richField, mountRich } from '/editor/rich-text.js';
 import { askText } from '/editor/ask.js';
 import { cropImage } from '/editor/crop.js';
 import { openAbout } from '/editor/about-panel.js';
+import '/editor/link-list.js';
 import { bindFilters, cardsHtml, filterAttrs, filterBar, savedCardsHtml, wire } from '/editor/templates-ui.js';
 import { lookById, lookClass, pickerFor, parseLook, lookValue, ROLES } from '/editor/looks.js';
 import { styleHtml, settingsFor, paintWells, parseColor } from '/editor/style-panel.js';
@@ -1633,7 +1634,7 @@ function fieldHtmlInner(node, k, f) {
     case 'image':
       return `<div class="field">${lbl}<div class="row2">${v ? `<img class="thumb" src="/${h(v)}" alt="">` : ''}<input id="${id}" data-k="${k}" value="${h(v)}" placeholder="media/…"><button class="btn small" type="button" data-pick="${k}">Choose</button></div>${hintDiv(f)}</div>`;
     case 'link':
-      return `<div class="field">${lbl}<div class="infield"><input id="${id}" data-k="${k}" value="${h(v)}" list="pagelist" placeholder="/page, https://…, #anchor">${varBtn}</div>${hintDiv(f)}</div>`;
+      return `<div class="field">${lbl}<div class="infield"><input id="${id}" data-k="${k}" value="${h(v)}" data-pages autocomplete="off" spellcheck="false" placeholder="/page, https://…, #anchor">${varBtn}</div>${hintDiv(f)}</div>`;
     default:
       return `<div class="field">${lbl}<div class="infield"><input id="${id}" data-k="${k}" value="${h(v)}"${f.placeholder ? ` placeholder="${h(f.placeholder === '@title' ? S.settings.title || '' : f.placeholder)}"` : ''}>${varBtn}</div>${hintDiv(f)}</div>`;
   }

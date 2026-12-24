@@ -308,7 +308,7 @@ export function richField({ id, k, value, rows = 8, h, inline = false, more = fa
     ${more && !inline ? POPUP : ''}
     <div class="rte-pop rte-linkpop" hidden>
       <b>Link</b>
-      <label>Address<input name="href" list="pagelist" placeholder="https://…, /page or #anchor" autocomplete="off" spellcheck="false"></label>
+      <label>Address<input name="href" data-pages placeholder="https://…, /page or #anchor" autocomplete="off" spellcheck="false"></label>
       <label class="chk"><input type="checkbox" name="blank"> Open in a new tab</label>
       <div class="pp-row"><button type="button" class="btn small primary" data-lp="apply">Apply</button><button type="button" class="btn small" data-lp="cancel">Cancel</button><span class="grow"></span><button type="button" class="btn small danger" data-lp="remove">Remove link</button></div>
     </div>
