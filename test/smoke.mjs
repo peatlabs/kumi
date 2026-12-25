@@ -1087,7 +1087,7 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   // a rule that switches the underline off for content links: ends in "a:not([class]) { text-decoration: none; }"
   const off = (css, tagName) =>
     new RegExp(
-      `\\.tm-main ${tagName} a:not\\(\\[class\\]\\)(?:,\\s*\\.tm-main \\w+ a:not\\(\\[class\\]\\))*\\s*\\{\\s*text-decoration:\\s*none`,
+      `\\.tm-main ${tagName} a:not\\(\\[class\\]\\)(?:,\\s*(?:\\.tm-main \\w+|footer p) a:not\\(\\[class\\]\\))*\\s*\\{\\s*text-decoration:\\s*none`,
     ).test(css);
   const a = await compileTheme({});
   const t = await compileTheme({ linkUnderline: 'text' });
@@ -3553,6 +3553,7 @@ fs.rmSync(tmp, { recursive: true, force: true });
     ok('forms: no captcha unless asked', !make({}, { web3formsKey: key }).html.includes('h-captcha'));
     ok('forms: the editor preview shows a stand-in for it', !make({ captcha: true }, {}, true).html.includes('h-captcha'));
   }
+  ok('links: underlined in footer sentences too', /footer p a:not\(\[class\]\)[^{}]*\{\s*text-decoration:\s*underline/.test(css));
   ok(
     'header: dropdowns stay shut until the script starts, in old browsers too',
     /\.uk-navbar-dropdown:not\(\.uk-drop\)[^{}]*\{\s*display:\s*none/.test(css) && !css.includes('scripting:'),
