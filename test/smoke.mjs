@@ -3506,5 +3506,14 @@ fs.rmSync(tmp, { recursive: true, force: true });
   fs.rmSync(dist, { recursive: true, force: true });
 }
 
+{
+  const T = await import(pathToFileURL(path.join(ROOT, 'lib/styles.mjs')).href);
+  const css = await T.compileTheme({}, []);
+  ok(
+    'header: dropdowns stay shut until the script starts',
+    /@media \(scripting: enabled\)\s*\{[^}]*\.uk-navbar-dropdown:not\(\.uk-drop\)/.test(css),
+  );
+}
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);
