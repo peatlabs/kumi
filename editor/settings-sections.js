@@ -606,7 +606,7 @@ const SECTIONS = {
         `</div>`,
         opt(
           'Speed fixes for pictures',
-          'Adds missing sizes so the page doesn’t jump, loads the top picture first, and waits to load the others until they’re near the screen. A hero picture set as a section background is preloaded. Changes only the built copy.',
+          'Adds missing sizes so the page doesn’t jump, loads the top picture first, and waits to load the others until they’re near the screen. A hero picture set as a section background is preloaded. Your web fonts get a stand-in of the same size, so text doesn’t move when they arrive. Changes only the built copy.',
           sw('speedFixes', s.speedFixes !== false),
         ),
         opt(

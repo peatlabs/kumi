@@ -3515,5 +3515,28 @@ fs.rmSync(tmp, { recursive: true, force: true });
   );
 }
 
+{
+  const F = await import(pathToFileURL(path.join(ROOT, 'lib/fontfallback.mjs')).href);
+  const css = F.listStandIns(
+    '@font-face { font-family: "My Font"; src: url(a.woff2) }\nh1{font-family:My Font,Arial} body{font-family:"My Font", sans-serif} :root{--f-font:"My Font"} p{font-family:My Font Condensed,serif}',
+    new Map([['My Font', 'My Font fallback']]),
+  );
+  ok(
+    'stand-in font: listed after the web font wherever it is used, and nowhere else',
+    css.includes('h1{font-family:My Font, "My Font fallback",Arial}') &&
+      css.includes('"My Font", "My Font fallback", sans-serif') &&
+      css.includes('--f-font:"My Font", "My Font fallback"}') &&
+      css.includes('@font-face { font-family: "My Font"; src') &&
+      css.includes('My Font Condensed,serif'),
+  );
+  const faces = F.standInFaces({ family: 'My Font', weight: '100 900' }, () => ({ width: 0.6, ascent: 1, descent: 0.25, gap: 0 }));
+  ok(
+    'stand-in font: stretched to the same width, regular and bold',
+    faces.length === 5 && faces[1].includes('size-adjust: 135.04%') && faces[4].includes('size-adjust: 124.95%'),
+  );
+  const sample = ['/System/Library/Fonts/Supplemental/Arial.ttf', 'C:/Windows/Fonts/arial.ttf'].find((f) => fs.existsSync(f));
+  if (sample) ok('stand-in font: reads the width of a font file', Math.abs(F.fontMetrics(fs.readFileSync(sample)).width - 0.4395) < 0.002);
+}
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);
