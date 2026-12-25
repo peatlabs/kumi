@@ -1791,6 +1791,43 @@ const SECTION_DEFS = [
         'large',
       ),
   ],
+  [
+    'Contact',
+    'Contact form with captcha',
+    'Name, email and message, sent by Web3Forms with a captcha to stop spam. Add your Web3Forms access key in Site settings.',
+    () =>
+      SEC(
+        [
+          ROW(
+            [
+              COL([
+                H('Send us a message', { title_element: 'h2' }),
+                el(
+                  'form',
+                  {
+                    send: 'web3forms',
+                    ajax: true,
+                    honeypot: true,
+                    captcha: true,
+                    subject: 'New message from your website',
+                    label: 'Contact form',
+                    success_message: 'Thank you. Your message has been sent.',
+                  },
+                  [
+                    el('form_input', { label: 'Name', autocomplete: 'name', required: true }),
+                    el('form_input', { label: 'Email', type: 'email', autocomplete: 'email', required: true }),
+                    el('form_textarea', { label: 'Message', required: true }),
+                    el('form_submit', { text: 'Send message' }),
+                  ],
+                ),
+              ]),
+            ],
+            { width: 'small' },
+          ),
+        ],
+        { padding: 'large' },
+      ),
+  ],
 ];
 const sections = SECTION_DEFS.map(([group, name, description, build], i) => {
   reset();

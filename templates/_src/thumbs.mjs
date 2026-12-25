@@ -83,6 +83,13 @@ app.whenReady().then(async () => {
       console.warn('missing', s.file);
       continue;
     }
+    // A captcha refuses to run from a file and would draw its error into the picture, so a stand-in takes its place
+    const page = fs.readFileSync(s.file, 'utf8');
+    if (page.includes('data-captcha="true"'))
+      fs.writeFileSync(
+        s.file,
+        page.replace(/<div class="h-captcha"[^>]*><\/div>/g, '<div class="uk-placeholder uk-text-meta uk-margin-remove">Captcha</div>'),
+      );
     await win.loadFile(s.file);
     await sleep(1100); // fonts, images and the page's own entrance animations
     const img = await win.webContents.capturePage({ x: 0, y: 0, width: W, height: s.h || H });

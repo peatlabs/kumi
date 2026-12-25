@@ -3110,5 +3110,101 @@
         }
       ]
     }
+  },
+  {
+    "id": "s25",
+    "group": "Contact",
+    "name": "Contact form with captcha",
+    "description": "Name, email and message, sent by Web3Forms with a captcha to stop spam. Add your Web3Forms access key in Site settings.",
+    "node": {
+      "id": "t9",
+      "type": "section",
+      "props": {
+        "style": "",
+        "padding": "large"
+      },
+      "children": [
+        {
+          "id": "t8",
+          "type": "row",
+          "props": {
+            "width": "small"
+          },
+          "children": [
+            {
+              "id": "t7",
+              "type": "column",
+              "props": {
+                "width_default": "1-1"
+              },
+              "children": [
+                {
+                  "id": "t1",
+                  "type": "headline",
+                  "props": {
+                    "title": "Send us a message",
+                    "title_element": "h2"
+                  },
+                  "children": []
+                },
+                {
+                  "id": "t6",
+                  "type": "form",
+                  "props": {
+                    "send": "web3forms",
+                    "ajax": true,
+                    "honeypot": true,
+                    "captcha": true,
+                    "subject": "New message from your website",
+                    "label": "Contact form",
+                    "success_message": "Thank you. Your message has been sent."
+                  },
+                  "children": [
+                    {
+                      "id": "t2",
+                      "type": "form_input",
+                      "props": {
+                        "label": "Name",
+                        "autocomplete": "name",
+                        "required": true
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t3",
+                      "type": "form_input",
+                      "props": {
+                        "label": "Email",
+                        "type": "email",
+                        "autocomplete": "email",
+                        "required": true
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t4",
+                      "type": "form_textarea",
+                      "props": {
+                        "label": "Message",
+                        "required": true
+                      },
+                      "children": []
+                    },
+                    {
+                      "id": "t5",
+                      "type": "form_submit",
+                      "props": {
+                        "text": "Send message"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
   }
 ]

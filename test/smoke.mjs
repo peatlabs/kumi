@@ -3509,6 +3509,26 @@ fs.rmSync(tmp, { recursive: true, force: true });
 {
   const T = await import(pathToFileURL(path.join(ROOT, 'lib/styles.mjs')).href);
   const css = await T.compileTheme({}, []);
+  {
+    const { FORM_ELEMENTS: F } = await import('../lib/elements-form.mjs');
+    const key = '12345678-1234-1234-1234-123456789abc';
+    const make = (props, settings, editor = false) => {
+      const ctx = { warnings: [], editor, url: (u) => u, site: { settings } };
+      ctx.children = () => F.form_submit.render({ text: 'Send' }, ctx, { id: 'b' });
+      return { html: F.form.render({ ...F.form.defaults, send: 'web3forms', ...props }, ctx, { id: 'a', children: [] }), ctx };
+    };
+    ok('forms: the Web3Forms key in Site settings is used', make({}, { web3formsKey: key }).html.includes(`value="${key}"`));
+    const own = key.replace(/1/g, '9');
+    ok('forms: a key on the Form wins', make({ web3forms_key: own }, { web3formsKey: key }).html.includes(`value="${own}"`));
+    ok(
+      'forms: no key anywhere is a warning',
+      make({}, {}).ctx.warnings.some((w) => w.includes('access key')),
+    );
+    const cap = make({ captcha: true }, { web3formsKey: key }).html;
+    ok('forms: the captcha sits just above the button', /data-captcha="true"[\s\S]*<button/.test(cap));
+    ok('forms: no captcha unless asked', !make({}, { web3formsKey: key }).html.includes('h-captcha'));
+    ok('forms: the editor preview shows a stand-in for it', !make({ captcha: true }, {}, true).html.includes('h-captcha'));
+  }
   ok(
     'header: dropdowns stay shut until the script starts, in old browsers too',
     /\.uk-navbar-dropdown:not\(\.uk-drop\)[^{}]*\{\s*display:\s*none/.test(css) && !css.includes('scripting:'),
