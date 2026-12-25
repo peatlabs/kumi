@@ -78,7 +78,10 @@ export function mountAudit({ api, h, toast, getState, goto, onFix, onAccept, liv
   };
   function itemHtml(it) {
     const words = (it.words || []).map((w) => `<button class="btn small" data-ign="${h(w)}">Accept “${h(w)}”</button>`).join('');
-    return `<div class="pf-item ${it.level}"><span class="pf-dot">${DOT[it.level]}</span><div class="pf-t"><b>${h(it.title)}</b>${it.detail ? `<div class="hint">${withGoLink(it.detail, h)}</div>` : ''}${words ? `<div class="pf-words">${words}</div>` : ''}</div>${fixBtn(it)}</div>`;
+    const mute = it.mute
+      ? `<label class="pf-mute"><input type="checkbox" data-mute="${h(it.mute)}" ${it.muted ? 'checked' : ''}> Don’t remind me again</label>`
+      : '';
+    return `<div class="pf-item ${it.level}"><span class="pf-dot">${DOT[it.level]}</span><div class="pf-t"><b>${h(it.title)}</b>${it.detail ? `<div class="hint">${withGoLink(it.detail, h)}</div>` : ''}${words ? `<div class="pf-words">${words}</div>` : ''}${mute}</div>${fixBtn(it)}</div>`;
   }
   function preTab() {
     if (!st.pf) return `<p class="hint">${st.pfBusy ? 'Checking…' : 'Not checked yet.'}</p>`;
@@ -225,8 +228,18 @@ export function mountAudit({ api, h, toast, getState, goto, onFix, onAccept, liv
             .filter((i) => i.level !== 'ok')
             .map((i) => [i.id, i.level]),
         );
-        // fixed = gone, or no longer a "fix first" item
-        note(before.filter((i) => !now.has(i.id) || (i.level === 'bad' && now.get(i.id) !== 'bad')).map((i) => i.title));
+        // fixed = gone, or no longer a "fix first" item. A reminder you switched off doesn't count.
+        const off = new Set(
+          pfItems()
+            .filter((x) => x.muted)
+            .map((x) => x.id),
+        );
+        note(
+          before
+            .filter((x) => !off.has(x.id))
+            .filter((i) => !now.has(i.id) || (i.level === 'bad' && now.get(i.id) !== 'bad'))
+            .map((i) => i.title),
+        );
       }
     } catch (e) {
       if (!quiet) toast(e.message, true);
@@ -395,6 +408,12 @@ export function mountAudit({ api, h, toast, getState, goto, onFix, onAccept, liv
       await onAccept([d.ign]);
       runPreflight(true);
     }
+  });
+  el.addEventListener('change', async (e) => {
+    const key = e.target.dataset?.mute;
+    if (!key) return;
+    await api('/api/preflight/mute', { method: 'PUT', body: JSON.stringify({ key, muted: e.target.checked }) });
+    runPreflight(true);
   });
   // drag by the title bar
   el.addEventListener('pointerdown', (e) => {

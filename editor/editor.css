@@ -5785,6 +5785,15 @@ input.switch:checked::after {
   display: none;
 }
 
+.pf-mute {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+  opacity: 0.75;
+  cursor: pointer;
+}
 .pf-words {
   display: flex;
   flex-wrap: wrap;

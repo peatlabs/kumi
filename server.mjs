@@ -1381,9 +1381,8 @@ const server = http.createServer(async (req, res) => {
       try {
         st = await stage({ quick: true });
         const cur = getSite(listSites().active);
-        const res2 = await analyze({ ...st, siteDir: SITE, publish: cur && cur.publish, prefs: readPrefs() });
-        let ticks = {};
-        ticks = (readJson(path.join(SITE, '.kumi', 'preflight.json'), {}) || {}).ticks || {};
+        const { ticks = {}, muted = {} } = readJson(path.join(SITE, '.kumi', 'preflight.json'), {}) || {};
+        const res2 = await analyze({ ...st, siteDir: SITE, publish: cur && cur.publish, prefs: readPrefs(), muted });
         res2.manual = MANUAL.map(([id, title, detail]) => ({ id, title, detail, done: !!ticks[id] }));
         return send(res, 200, res2);
       } catch (e) {
@@ -1391,6 +1390,19 @@ const server = http.createServer(async (req, res) => {
       } finally {
         if (st && st.dist) fs.rmSync(st.dist, { recursive: true, force: true });
       }
+    }
+    // "Don't remind me again" on a Preflight reminder
+    if (p === '/api/preflight/mute' && req.method === 'PUT') {
+      const { key, muted } = await json(req);
+      if (typeof key !== 'string' || !/^drafts:/.test(key) || key.length > 2000) return send(res, 400, { error: 'Unknown item.' });
+      const f = path.join(SITE, '.kumi', 'preflight.json');
+      const d = readJson(f, { ticks: {} }) || { ticks: {} };
+      d.muted ||= {};
+      if (muted) d.muted[key] = true;
+      else delete d.muted[key];
+      fs.mkdirSync(path.dirname(f), { recursive: true });
+      writeJson(f, d);
+      return send(res, 200, { ok: true });
     }
     if (p === '/api/preflight/manual' && req.method === 'PUT') {
       const { id, done } = await json(req);
