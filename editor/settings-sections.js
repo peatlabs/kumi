@@ -113,7 +113,8 @@ const KEYWORDS = {
   pages: 'address url web address domain https folders pretty urls redirects redirect 404 home page file name slug',
   search:
     'seo google search engine title format browser tab description share image social facebook sharing noindex sitemap robots structured data schema business',
-  performance: 'speed fast optimise optimize compress images quality resize webp purge css unused uikit trim minify',
+  performance:
+    'speed fast optimise optimize compress images quality resize webp purge css unused uikit trim minify inline render-blocking stylesheet',
   publishing: 'publish upload ftp sftp server host password zip github deploy connection folder remote',
   server: 'htaccess apache security headers _headers netlify cloudflare cache compression build files',
   fonts: 'font fonts typeface adobe google bunny typekit woff2 upload web fonts preload',
@@ -556,6 +557,12 @@ const SECTIONS = {
           'Optimize the built site',
           'Combines and shrinks CSS and scripts into a few cached files, and trims the HTML.',
           sw('optimize', s.optimize !== false),
+        ) +
+        opt(
+          'Put the styles inside each page',
+          'The first page a visitor sees appears a little sooner, and speed tests stop warning about a “render-blocking” stylesheet. Each page gets bigger, because the browser can’t save the styles for the next page. Good for small sites where most visitors see only a page or two.',
+          sw('inlineCss', !!s.inlineCss),
+          'optimize',
         ) +
         opt(
           'Remove UIkit styles the site never uses',

@@ -2806,6 +2806,7 @@ fs.rmSync(tmp, { recursive: true, force: true });
     'ldAddress',
     'ldSameAs',
     'optimize',
+    'inlineCss',
     'speedFixes',
     'purgeCss',
     'trimUikit',
@@ -3448,6 +3449,36 @@ fs.rmSync(tmp, { recursive: true, force: true });
     ok('share cards: a .woff2 font is unpacked before drawing', /\.ttf$/.test(ttf) && fs.statSync(ttf).size > 1000);
     fs.rmSync(woff2, { force: true });
   }
+}
+
+{
+  const O = await import(pathToFileURL(path.join(ROOT, 'lib/optimize.mjs')).href);
+  const css = 'a{background:url(../media/a.png)}@font-face{src:url("../fonts/f.woff2?v=1#x")}b{background:url(data:image/png;base64,AA)}';
+  const root = O.inlineCss(css, 'css/site.1.css', 'index.html');
+  const deep = O.inlineCss(css, 'css/site.1.css', 'about/index.html');
+  ok(
+    'inline styles: file paths are rewritten for the page',
+    root.includes('url(media/a.png)') && root.includes('url("fonts/f.woff2?v=1#x")'),
+  );
+  ok('inline styles: deeper pages and data: links', deep.includes('url(../media/a.png)') && deep.includes('url(data:image/png;base64,AA)'));
+  ok('inline styles: a stylesheet with @import stays a file', O.inlineCss('@import "x.css";', 'css/site.1.css', 'index.html') === null);
+
+  const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'kumi-inline-'));
+  fs.mkdirSync(path.join(dist, 'css'));
+  fs.writeFileSync(path.join(dist, 'css/theme.css'), 'body { background: url(../media/a.png) }\n');
+  fs.writeFileSync(path.join(dist, 'index.html'), '<head>\n<link rel="stylesheet" href="css/theme.css">\n</head>\n');
+  await O.optimize(dist, { inlineCss: true }, []);
+  const page = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+  ok(
+    'inline styles: the page holds them and no stylesheet file is left',
+    /<style>body\{background:url\(media\/a\.png\)\}<\/style>/.test(page) && !fs.readdirSync(path.join(dist, 'css')).length,
+  );
+  fs.rmSync(dist, { recursive: true, force: true });
+  const S = await import(pathToFileURL(path.join(ROOT, 'lib/seo.mjs')).href);
+  ok(
+    '404 page: links inside its own styles start at the top too',
+    S.fromSiteTop('<style>a{src:url(fonts/f.woff2)}</style>', '/') === '<style>a{src:url(/fonts/f.woff2)}</style>',
+  );
 }
 
 console.log(failed ? `\n${failed} failed` : '\nall passed');
