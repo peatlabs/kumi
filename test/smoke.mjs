@@ -3490,5 +3490,21 @@ fs.rmSync(tmp, { recursive: true, force: true });
   ok('spell check: email and web addresses are skipped, real mistakes are not', words.join() === 'Teh');
 }
 
+{
+  const Spd = await import(pathToFileURL(path.join(ROOT, 'lib/speed.mjs')).href);
+  const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'kumi-svg-'));
+  fs.writeFileSync(
+    path.join(dist, 'logo.svg'),
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 284 56.1" width="284.0" height="56.1"></svg>',
+  );
+  fs.writeFileSync(path.join(dist, 'fluid.svg'), '<svg viewBox="0 0 10 10" width="100%"></svg>');
+  fs.writeFileSync(path.join(dist, 'index.html'), '<head></head><header><img src="logo.svg"><img src="fluid.svg"></header><main></main>');
+  await Spd.speedFixes(dist, {});
+  const page = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+  ok('speed: an SVG with its own size gets width and height', page.includes('<img src="logo.svg" width="284" height="56">'));
+  ok('speed: a stretchy SVG is left alone', page.includes('<img src="fluid.svg">'));
+  fs.rmSync(dist, { recursive: true, force: true });
+}
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);
