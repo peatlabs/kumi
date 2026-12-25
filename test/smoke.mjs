@@ -3510,8 +3510,12 @@ fs.rmSync(tmp, { recursive: true, force: true });
   const T = await import(pathToFileURL(path.join(ROOT, 'lib/styles.mjs')).href);
   const css = await T.compileTheme({}, []);
   ok(
-    'header: dropdowns stay shut until the script starts',
-    /@media \(scripting: enabled\)\s*\{[^}]*\.uk-navbar-dropdown:not\(\.uk-drop\)/.test(css),
+    'header: dropdowns stay shut until the script starts, in old browsers too',
+    /\.uk-navbar-dropdown:not\(\.uk-drop\)[^{}]*\{\s*display:\s*none/.test(css) && !css.includes('scripting:'),
+  );
+  ok(
+    'header: and they show again with scripts turned off',
+    fs.readFileSync(path.join(ROOT, 'lib/render.mjs'), 'utf8').includes('<noscript><style>.uk-navbar-dropdown'),
   );
 }
 
