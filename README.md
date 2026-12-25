@@ -1,42 +1,48 @@
 # Kumi
 
-> **Beta.** Kumi is early software, so expect some rough edges. Keep a copy of your site folder. It's just plain files, so that's easy. Feedback and bug reports are welcome.
+> **Heads up, this is a beta.** It's early software, so you may hit a few rough edges. Keep a copy of your site folder. It's just plain files, so that's easy. If you find a bug or have an idea, let me know.
 
-Kumi (組み, "to put together") is a visual page builder for small, fast static websites. You arrange sections, rows and elements in an editor. Kumi writes clean [UIkit](https://getuikit.com) markup and builds a plain site you can host anywhere. There's no database and no server to run. Your site is a folder of files.
+Kumi (組み, "to put together") is a visual page builder for small, fast websites. You stack up sections, rows and elements, and Kumi writes clean [UIkit](https://getuikit.com) code for you. What you end up with is a plain folder of files you can host anywhere. No database, no server to babysit.
 
 ![The Kumi editor with a sample site open](docs/images/editor.png)
+
+## Why I made it
+
+I love making things. I'm a designer, not a programmer, so I came up with the ideas, fussed over the interface, and tested it over and over. Claude Code wrote the code. I made it for myself first. My own site, [peatlabs.dev](https://peatlabs.dev), is built with it. Now I'm sharing it.
 
 ## What it does
 
 **Build**
-- Drag-and-drop editor with undo, a live preview and tablet and phone views. You can edit text right on the page
-- Ready-made starting points, each with a picture. There are site templates (including a company intranet), dozens of page templates and ready-made sections. You can filter them by page type and style
-- Global blocks. Build a sidebar or any shared piece once, place it on as many pages as you like, and change it everywhere at once
-- Shared header and footer, menus with dropdowns, a Library for saved sections, pages and presets
-- Site-wide tokens (`{{variables}}`), a data tab for tables, and a Form element. A static site has no server of its own, so the form sends answers to a form service or your own address (see [Forms](docs/FORMS.md))
+- Drag and drop, with undo, a live preview, and tablet and phone views. You can type right on the page
+- You don't have to start from a blank page. There are site templates (even a company intranet), dozens of page templates and ready-made sections, all with pictures. Filter them by page type and style
+- Global blocks. Build a sidebar or any shared piece once, drop it on as many pages as you like, and change it everywhere at once
+- A shared header and footer, menus with dropdowns, and a Library to save your favorite sections, pages and presets
+- Site-wide tokens (`{{variables}}`), a data tab for tables, and a Form element. A static site has no server of its own, so forms send to a form service or your own address (see [Forms](docs/FORMS.md))
 
 **Style**
-- Theme colors, dark mode, spacing and per-element style controls
-- Fonts. Upload your own, link a font service, or pick from Google Fonts. You can use a Google font from Google, or download it into your site with its license
+- Theme colors, dark mode, spacing, and style controls for each element
+- Fonts your way. Upload your own, link a font service, or pick a Google font. You can load it from Google, or download it into your site with its license
 
 **Check before you publish**
-- Preflight checks titles, descriptions, links, images, accessibility basics, spelling, leftover placeholders and more. You can jump right to each problem
-- Accessibility scan and speed test, on the built site or on the live one
-- Images are compressed and resized at build time, and unused CSS is trimmed
+- Preflight looks for the stuff that's easy to miss. Titles, descriptions, links, images, accessibility basics, spelling, leftover placeholder text and more. Click a problem and it takes you right there
+- Run an accessibility scan and a speed test, on your built site or the live one
+- Images get compressed and resized when you build, and unused CSS gets trimmed
 
 **Publish**
-- Git (GitHub Pages and similar), SFTP or FTP, Netlify, S3-compatible storage (Amazon S3, Cloudflare R2, Backblaze B2), or a clean zip. Kumi lists what's new, changed or removed, and sends nothing until you confirm. See [Publishing](docs/PUBLISHING.md)
+- Git (GitHub Pages and friends), SFTP or FTP, Netlify, S3-style storage (Amazon S3, Cloudflare R2, Backblaze B2), or a clean zip. Kumi shows you what's new, changed or removed first, and sends nothing until you say so. See [Publishing](docs/PUBLISHING.md)
 
-**Work with Claude (optional)**
-- An optional connector lets Claude read and edit the site that is open in Kumi, including global blocks. It never publishes, that's up to you
+**Work with Claude (if you want to)**
+- There's an optional connector that lets Claude read and edit the site you have open in Kumi, global blocks included. It can't publish. That part is up to you
 
-No accounts, no tracking. Kumi only talks to the network when you ask it to (free images, Google Fonts, publishing, live checks).
+No accounts, no tracking. Kumi only goes online when you ask it to (free images, Google Fonts, publishing, live checks).
 
 ![The Style settings](docs/images/style.png)
 
-## Quick start
+## Getting it running
 
-Requires Node.js 20 or newer.
+If you have an Apple silicon Mac, grab the app from the [Releases](https://github.com/peatlabs/kumi/releases) page. Windows apps (x64 and ARM) are coming soon.
+
+To run it from the code, you'll need Node.js 20 or newer.
 
 ```bash
 npm install
@@ -44,9 +50,9 @@ npm run app     # desktop app (Electron)
 npm start       # or the editor in your browser at http://localhost:4000
 ```
 
-Create a site from the site menu at the top left, edit it, and press **Build** or **Publish…**.
+Make a new site from the site menu at the top left, edit it, and press **Build** or **Publish…**.
 
-A ready-made Mac app (Apple silicon) is on the [Releases](https://github.com/peatlabs/kumi/releases) page. Windows apps (x64 and ARM) are coming soon. To package your own, use `npm run package` (macOS) or `npm run package:win` (on Windows). There's also a Linux script (`npm run package:linux`), but it's untested.
+Want to package your own? Use `npm run package` (macOS) or `npm run package:win` (on Windows). There's a Linux script too (`npm run package:linux`), but I haven't tested it.
 
 ## Useful commands
 
@@ -70,7 +76,7 @@ npm run thumbs                    # retake the template and section pictures
 
 ## Contributing
 
-Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
+Bug reports, ideas and pull requests are all welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## License
 
