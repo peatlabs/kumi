@@ -16,7 +16,7 @@ import { generateShareCards } from './lib/sharecard.mjs';
 import { trimUikit } from './lib/uikit-trim.mjs';
 import { loadLibrary } from './lib/plugins.mjs';
 import * as hooks from './lib/hooks.mjs';
-import { extraFiles, fromSiteTop, isNotFound, sitePath } from './lib/seo.mjs';
+import { extraFiles, fromSiteTop, isNotFound, sitePath, oldHtmlSlugs } from './lib/seo.mjs';
 import { checkLinks } from './lib/linkcheck.mjs';
 import { processImages } from './lib/images.mjs';
 
@@ -161,7 +161,7 @@ async function stageInto(dist, { quick = false } = {}) {
   const images = await processImages(dist, SITE, site.settings, warnings);
   const fixes = await speedFixes(dist, site.settings);
   fixes.css = purgeUikitCss(dist, site.settings);
-  const speed = await optimize(dist, site.settings, warnings);
+  const speed = await optimize(dist, site.settings, warnings, { oldHtml: oldHtmlSlugs(site) });
   // last, because the steps above work with relative links: the server shows 404.html for any missing address,
   // however deep, so its links have to start at the top of the site
   const lost = path.join(dist, '404.html');

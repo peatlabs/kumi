@@ -3510,6 +3510,30 @@ fs.rmSync(tmp, { recursive: true, force: true });
   const T = await import(pathToFileURL(path.join(ROOT, 'lib/styles.mjs')).href);
   const css = await T.compileTheme({}, []);
   {
+    const { oldHtmlSlugs, oldHtmlRules, extraFiles } = await import('../lib/seo.mjs');
+    const settings = { siteUrl: 'https://example.com', urlStyle: 'folders', prettyUrls: true, redirectHtml: true };
+    const site = { settings, pages: [{ slug: 'index' }, { slug: 'kumi' }, { slug: '404' }, { slug: 'docs/start' }] };
+    const files = extraFiles(site, []);
+    ok(
+      'old addresses: a redirect to the 404 page points at 404.html',
+      /url=\.\.\/404\.html"/.test(extraFiles({ ...site, settings: { ...settings, redirects: '/gone /404' } }, [])['gone/index.html']),
+    );
+    ok(
+      'old addresses: a moved page is left at kumi.html',
+      /url=kumi\/"/.test(files['kumi.html']) && !files['index.html'] && !files['404.html'],
+    );
+    ok('old addresses: nested pages point back the right way', /url=\.\.\/docs\/start\/"/.test(files['docs/start.html']));
+    ok(
+      'old addresses: Apache gets real redirects',
+      oldHtmlRules(settings, oldHtmlSlugs(site)).includes('RedirectMatch 301 "^/kumi\\.html$" "/kumi/"'),
+    );
+    ok(
+      'old addresses: nothing for flat files or when off',
+      !oldHtmlSlugs({ ...site, settings: { ...settings, urlStyle: 'flat' } }).length &&
+        !oldHtmlSlugs({ ...site, settings: { ...settings, redirectHtml: false } }).length,
+    );
+  }
+  {
     const { FORM_ELEMENTS: F } = await import('../lib/elements-form.mjs');
     const key = '12345678-1234-1234-1234-123456789abc';
     const make = (props, settings, editor = false) => {

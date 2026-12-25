@@ -453,6 +453,11 @@ const SECTIONS = {
           'Pretty URLs',
           'Link to <code>/about/</code> instead of <code>about/index.html</code>. Needs a web server, so it won’t work opened from a folder.',
           sw('prettyUrls', !!s.prettyUrls),
+        ) +
+        opt(
+          'Redirect old <code>.html</code> addresses',
+          'For a site that used Flat files before. <code>about.html</code> sends visitors on to the folder address. Only with Folders.',
+          sw('redirectHtml', !!s.redirectHtml),
         ),
     })}
     ${fold({

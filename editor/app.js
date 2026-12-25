@@ -3616,6 +3616,12 @@ function openSettings(tab = 'site') {
       t.style.opacity = 1;
     }
     if (t.dataset.s) {
+      // moving from flat files to folders: keep the old addresses working
+      if (t.dataset.s === 'urlStyle' && s.urlStyle === 'flat' && t.value === 'folders') {
+        s.redirectHtml = true;
+        const box = body.querySelector('[data-sc="redirectHtml"]');
+        if (box) box.checked = true;
+      }
       s[t.dataset.s] = t.value;
       const cw = m.querySelector(`[data-cwell="${CSS.escape(t.dataset.s)}"]`); // and the other way round
       if (cw) {
