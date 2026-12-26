@@ -36,6 +36,12 @@ I love making things, but I'm a designer, not a coder. I have been frustrated la
 **Work with Claude (if you want to)**
 - There's an optional connector that lets Claude read and edit the site you have open in Kumi. It can't publish, but it can build for you, or assist you as much or as little as you want.
 
+## What your site can score
+
+These are the scores for [peatlabs.dev](https://peatlabs.dev), which is built with Kumi, on [PageSpeed Insights](https://pagespeed.web.dev). Mobile and desktop got the same scores (December 2026). Your scores will depend on your images, fonts and anything else you add.
+
+<img src="docs/images/pagespeed.png" width="606" alt="PageSpeed scores: 100 for Performance, Accessibility, Best Practices and SEO, and 2 of 2 for Agentic Browsing">
+
 ## Getting it running
 
 Download the app from the [Releases](https://github.com/peatlabs/kumi/releases) page. There's one for Apple silicon Macs, and two for Windows (x64 and ARM). The Windows apps are lightly tested and not signed, so you may see a SmartScreen warning.
