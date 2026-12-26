@@ -1,44 +1,53 @@
 # Getting started
 
-## Requirements
+## What you need
 
-Node.js 20 or newer. The desktop app is Electron (macOS today). The editor itself runs in any modern browser.
+The easiest way is to download the app from the [Releases](https://github.com/peatlabs/kumi/releases) page. There are versions for Mac (Apple silicon) and Windows (x64 and ARM).
 
-## Run it
+If you want to run it from the code, you'll need Node.js 20 or newer. The desktop app is built with Electron. You can also run the editor in any modern browser.
+
+## Running it from the code
 
 ```bash
 npm install
 npm run app                        # desktop app
 npm start                          # editor in your browser at http://localhost:4000
-npm start -- ~/Sites/my-site       # open (and remember) a site folder
+npm start -- ~/Sites/my-site       # open a site folder (Kumi remembers it)
 npm run build -- ~/Sites/my-site   # build without the editor
 ```
 
 ## Sites
 
-Kumi manages any number of sites. Click the site name at the top left, then **Your sites**, to create a site, add an existing folder, switch, or change a site's folders.
+You can have as many sites as you like. Click the site name at the top left, then **Your sites**. From there you can create a site, add an existing folder, switch between sites or change a site's folders. If you don't want a site to show in the site menu, choose **Hide from menu**. It stays in **Your sites**, so you can still open it from there.
 
-Each site has a **source folder** (pages, media, settings: what you edit) and an **output folder** (the built, uploadable site). The list is stored in Kumi's own app-data folder (`~/Library/Application Support/Kumi/sites.json`), not inside any site. Removing a site only removes it from the list.
+Each site has two folders:
 
-Building never deletes files it didn't write, so the output folder can be a git repository (`.git`, `CNAME` and other files are left alone).
+- The **source folder** is what you edit. It holds your pages, media and settings.
+- The **output folder** is the finished site, ready to upload.
 
-## Editor basics
+Kumi keeps your list of sites in its own data folder, not inside any site. On a Mac that's `~/Library/Application Support/Kumi/sites.json`. On Windows it's in `%APPDATA%\Kumi`. Removing a site only removes it from the list. Your files stay where they are.
 
-- Drag sections, rows and elements in the layout tree. Undo, redo and save (⌘S) are in the top bar.
-- Name sections (Settings → Name) to find them quickly.
-- Save any section or element as a preset with ☆. Presets appear in the add picker.
-- Site settings hold variables, fonts, scripts and tracking, theme variables, menus and media.
-- Dark mode is one switch for the whole site.
-- Builds print accessibility warnings: missing alt text, skipped heading levels, extra or missing h1, empty links, duplicate ids.
+Building never deletes files that Kumi didn't make. That means your output folder can be a git repository. Files like `.git` and `CNAME` are left alone.
 
-## Adding an element
+## The basics
 
-Add it to `lib/elements.mjs` (or `lib/elements-extra.mjs`). `fields` drive the settings panel and `render` returns the HTML. See [Add-ons](ADD-ONS.md) to ship one without changing Kumi itself.
+- Drag sections, rows and elements around in the Layout panel on the left.
+- Undo, redo and save are in the top bar. You can also save with ⌘S (Ctrl+S on Windows).
+- Give your sections names so they're easy to find.
+- Click ☆ to save a section or element as a preset. Your presets show up when you add something new.
+- **Site settings** is where you find fonts, tokens, code and tracking, media and publishing.
+- To make the whole site dark, go to Site settings → General and change **Mode**.
+- When you build, Kumi warns you about accessibility problems. Things like missing alt text, skipped heading levels, empty links or more than one H1.
 
 ## Free images
 
-In the media browser, the **Free images** tab searches [Openverse](https://openverse.org) for photos, art and drawings that are free to use, including on commercial sites. Choosing one copies it into your site's `media/` folder, so your site never links to Openverse.
+In the media browser, the **Free images** tab searches [Openverse](https://openverse.org) for photos, art and drawings. They are all free to use, including on commercial sites. When you choose one, Kumi copies it into your site's `media/` folder. Your site never links to Openverse.
 
-- **CC0 and public domain** images need no credit. Choose "No credit needed" in the search to see only these.
-- **CC BY and CC BY-SA** images need the creator credited. Kumi remembers the credit (in `credits.json`) and shows it with the image, either as a caption below or as a small box in the bottom right corner. Set the default in Site settings → Images. Each image can override it under **Photo credit**.
-- You are responsible for checking the license on the image's own page. Searches are sent to openverse.org. Turn the feature off in Site settings → Images.
+- **CC0 and public domain** images don't need a credit. Choose **No credit needed** in the search to only see these.
+- **CC BY and CC BY-SA** images need you to credit the creator. Kumi remembers the credit and shows it with the image. It can be a caption below the image or a small box in the bottom right corner. You can set this in Site settings → Media, or change it on each image under **Photo credit**.
+
+It's your responsibility to check the license on the image's own page. Your searches are sent to openverse.org. If you don't want this feature, you can turn it off in Site settings → Media.
+
+## Adding your own element
+
+If you're a developer, you can add elements in `lib/elements.mjs` or `lib/elements-extra.mjs`. The `fields` list creates the settings panel, and `render` returns the HTML. You can also add one without changing Kumi at all. See [Add-ons](ADD-ONS.md).
