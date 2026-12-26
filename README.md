@@ -26,6 +26,7 @@ I love making things. I'm a designer, not a programmer, so I came up with the id
 **Check before you publish**
 - Preflight looks for the stuff that's easy to miss. Titles, descriptions, links, images, accessibility basics, spelling, leftover placeholder text and more. Click a problem and it takes you right there
 - Run an accessibility scan and a speed test, on your built site or the live one
+- Get your site into Google Search. Kumi walks you through Search Console, checks your live site and hands you what to paste. Nothing extra gets tracked
 - Images get compressed and resized when you build, and unused CSS gets trimmed
 
 **Publish**
