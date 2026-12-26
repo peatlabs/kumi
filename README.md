@@ -40,7 +40,7 @@ No accounts, no tracking. Kumi only goes online when you ask it to (free images,
 
 ## Getting it running
 
-If you have an Apple silicon Mac, grab the app from the [Releases](https://github.com/peatlabs/kumi/releases) page. Windows apps (x64 and ARM) are coming soon.
+Grab the app from the [Releases](https://github.com/peatlabs/kumi/releases) page. There's one for Apple silicon Macs, and two for Windows (x64 and ARM). The Windows apps are lightly tested and not signed, so you may see a SmartScreen warning.
 
 To run it from the code, you'll need Node.js 20 or newer.
 
