@@ -61,6 +61,10 @@ npm run build -- ~/Sites/my-site  # build a site without the editor (on Windows,
 npm run thumbs                    # retake the template and section pictures
 ```
 
+## Can it use Bootstrap, Tailwind or another framework?
+
+Maybe you only use Bootstrap, or you'd like Tailwind CSS. Kumi can't do that right now. It's tightly tied to YOOtheme's UIkit framework. Changing it would take a lot of work, but it isn't out of the question. The app itself could stay as it is, with a framework choice for each site. Each element would need a new version for that framework, and so would the style settings. Some things, like sliders, might work differently or need extra code.
+
 ## Documentation
 
 - [Getting started](docs/GETTING-STARTED.md): installing, sites, the command line
