@@ -8,21 +8,21 @@ Kumi is in beta, so expect bugs or issues. It's a work in progress, so new versi
 
 ## Why I made it
 
-I love making things, but I'm a designer, not a programmer. I have been frustrated lately with having to keep up with lots of software updates with various CMS solutions, and with all the PHP issues going on, I decided it was time to try something different. What if I built a page builder that made creating the site easy, but compiled and published standard HTML files with only CSS and JS files along with them. Then, since I was familiar with YOOtheme's UIkit framework, I decided to use that. The result is Kumi, a free site building tool that makes flat file websites.
+I love making things, but I'm a designer, not a programmer. I have been frustrated lately with having to keep up with lots of software updates with various CMS solutions, and with all the PHP issues going on, I decided it was time to try something different. What if I built a page builder that made creating the site easy, but compiled and published standard HTML files with only CSS and JS files along with them? Then, since I was familiar with YOOtheme's UIkit framework, I decided to use that. The result is Kumi, a free site building tool that makes flat file websites.
 
 ## What it does
 
 **Build**
-- Drag and Drop elements, inline text editing, a live preview and tablet and phone views.
-- Built-in starter site templates (even a company intranet). Both page templates and ready-made sections are included.
-- Global blocks that let you place an element in the block and load the block on any page so the same content loads anywhere the block is placed.
-- A shared header and footer with a menu builder and a preset or customizable mobile menu.
-- A built in connector to Openverse so you can pull images and icons into your site easily
+- Drag and drop elements, inline text editing, a live preview, and tablet and phone views
+- Built-in starter site templates (even a company intranet). Both page templates and ready-made sections are included
+- Global blocks that let you place an element in the block and load the block on any page, so the same content loads anywhere the block is placed
+- A shared header and footer with a menu builder and a preset or customizable mobile menu
+- A built-in connector to [Openverse](https://openverse.org) so you can pull images and icons into your site easily
 - Site-wide tokens (`{{variables}}`), a data tab for tables, and a Form element. A static site has no server of its own, so forms send to a form service or your own address (see [Forms](docs/FORMS.md))
 
 **Style**
 - Theme colors, dark mode, spacing, and style controls for each element
-- Use google fonts (linked or locally downloaded), add your own font files or enter a link to Adobe Fonts
+- Use Google Fonts (linked or locally downloaded), add your own font files or enter a link to Adobe Fonts
 
 **Check before you publish**
 - Preflight looks for any issues before publishing. Titles, descriptions, links, images, accessibility basics, spelling, leftover placeholder text and more. Click a problem and it takes you right there
