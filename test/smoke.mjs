@@ -3474,7 +3474,8 @@ fs.rmSync(tmp, { recursive: true, force: true });
   const page = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
   ok(
     'inline styles: the page holds them and no stylesheet file is left',
-    /<style>body\{background:url\(media\/a\.png\)\}<\/style>/.test(page) && !fs.readdirSync(path.join(dist, 'css')).length,
+    /<style>\/\*! UIkit [^*]+\*\/\s*body\{background:url\(media\/a\.png\)\}<\/style>/.test(page) &&
+      !fs.readdirSync(path.join(dist, 'css')).length,
   );
   fs.rmSync(dist, { recursive: true, force: true });
   const S = await import(pathToFileURL(path.join(ROOT, 'lib/seo.mjs')).href);
@@ -3640,6 +3641,21 @@ fs.rmSync(tmp, { recursive: true, force: true });
   );
   const sample = ['/System/Library/Fonts/Supplemental/Arial.ttf', 'C:/Windows/Fonts/arial.ttf'].find((f) => fs.existsSync(f));
   if (sample) ok('stand-in font: reads the width of a font file', Math.abs(F.fontMetrics(fs.readFileSync(sample)).width - 0.4395) < 0.002);
+}
+
+{
+  const N = await import(pathToFileURL(path.join(ROOT, 'lib/uikit-notice.mjs')).href);
+  const O = await import(pathToFileURL(path.join(ROOT, 'lib/optimize.mjs')).href);
+  const marked = N.withUikitNotice('@charset "UTF-8";a{b:c}');
+  ok('UIkit notice: added once, after @charset', marked.startsWith('@charset "UTF-8";\n/*! UIkit') && N.withUikitNotice(marked) === marked);
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'kumi-notice-'));
+  fs.mkdirSync(path.join(d, 'css'));
+  fs.writeFileSync(path.join(d, 'css/theme.css'), '.uk-a { color: red; }');
+  fs.writeFileSync(path.join(d, 'index.html'), '<head><link rel="stylesheet" href="css/theme.css">\n</head>');
+  await O.optimize(d, {}, []);
+  const out = fs.readFileSync(path.join(d, 'css', fs.readdirSync(path.join(d, 'css'))[0]), 'utf8');
+  ok('UIkit notice: kept in the minified stylesheet', out.startsWith(N.UIKIT_NOTICE), out.slice(0, 80));
+  fs.rmSync(d, { recursive: true, force: true });
 }
 
 console.log(failed ? `\n${failed} failed` : '\nall passed');

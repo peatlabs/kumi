@@ -14,6 +14,7 @@ import { purgeUikitCss } from './lib/csspurge.mjs';
 import { generateFavicons } from './lib/favicon.mjs';
 import { generateShareCards } from './lib/sharecard.mjs';
 import { trimUikit } from './lib/uikit-trim.mjs';
+import { withUikitNotice } from './lib/uikit-notice.mjs';
 import { loadLibrary } from './lib/plugins.mjs';
 import * as hooks from './lib/hooks.mjs';
 import { extraFiles, fromSiteTop, isNotFound, sitePath, oldHtmlSlugs } from './lib/seo.mjs';
@@ -162,6 +163,9 @@ async function stageInto(dist, { quick = false } = {}) {
   const fixes = await speedFixes(dist, site.settings);
   fixes.css = purgeUikitCss(dist, site.settings);
   const speed = await optimize(dist, site.settings, warnings, { oldHtml: oldHtmlSlugs(site) });
+  // with optimizing switched off the stylesheet was not bundled, so it gets UIkit's license line here
+  const theme = path.join(dist, 'css/theme.css');
+  if (site.settings.optimize === false && fs.existsSync(theme)) fs.writeFileSync(theme, withUikitNotice(fs.readFileSync(theme, 'utf8')));
   // last, because the steps above work with relative links: the server shows 404.html for any missing address,
   // however deep, so its links have to start at the top of the site
   const lost = path.join(dist, '404.html');
