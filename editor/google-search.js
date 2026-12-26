@@ -1,13 +1,8 @@
 // Site settings → Google Search: the things Google asks a site owner to do, in order, with what to paste where.
-import { verifyTag, verifyDns, domainOf } from './google-setup.js';
+import { verifyTag, verifyDns, domainOf, propertyOf, consoleUrl } from './google-setup.js';
 
-const LINKS = {
-  add: 'https://search.google.com/search-console/welcome',
-  sitemaps: 'https://search.google.com/search-console/sitemaps',
-  console: 'https://search.google.com/search-console',
-};
-
-const open = (url, text, h) => `<a class="btn small" href="${h(url)}" target="_blank" rel="noopener">${text}</a>`;
+// Links into Search Console. Their addresses are filled in by wireGoogle, which knows the property and account.
+const open = (page, text) => `<a class="btn small" data-gopen="${page}" target="_blank" rel="noopener">${text}</a>`;
 const copy = (value, h) =>
   `<div class="row2"><input readonly value="${h(value)}" aria-label="Text to copy"><button class="btn small" type="button" data-gcopy="${h(value)}">Copy</button></div>`;
 
@@ -68,7 +63,12 @@ export function renderGoogle({ s, S, h, card, opt, sw, field }) {
       title: '2. Add your site to Search Console',
       desc: 'Google suggests a Domain property. One entry covers http and https, with and without www.',
       body: domain
-        ? `<p>${open(LINKS.add, 'Open Search Console', h)}</p>` +
+        ? field(
+            'Your Google account (optional)',
+            '<input type="email" data-gaccount placeholder="you@gmail.com" autocomplete="off">',
+            'If you have more than one, the buttons here open this one. Kept on this computer, not in your site.',
+          ) +
+          `<p>${open('/welcome', 'Open Search Console')}</p>` +
           field('Choose “Domain” and enter this', copy(domain, h)) +
           field(
             'Google gives you a TXT record. Paste it here',
@@ -104,23 +104,53 @@ export function renderGoogle({ s, S, h, card, opt, sw, field }) {
       ic: 'sitemap',
       title: '4. Send your sitemap',
       body: base
-        ? field('In Search Console, open Sitemaps and submit this', copy(`${base}/sitemap.xml`, h)) +
-          `<p>${open(LINKS.sitemaps, 'Open Sitemaps', h)}</p>`
+        ? (propertyOf(s).startsWith('sc-domain:')
+            ? field('In Search Console, open Sitemaps and submit this', copy(`${base}/sitemap.xml`, h))
+            : field(
+                'In Search Console, open Sitemaps and type this',
+                copy('sitemap.xml', h),
+                'Your address is already filled in there. A Domain property needs the whole thing: <code>' +
+                  h(`${base}/sitemap.xml`) +
+                  '</code>',
+              )) + `<p>${open('/sitemaps', 'Open Sitemaps')}</p>`
         : '<p class="hint">Add your site address first.</p>',
     })}
     ${card({
       ic: 'arrow',
       title: '5. Ask Google to look at your home page',
       body:
-        (base ? field('Paste this into the box at the top of Search Console, then choose “Request indexing”', copy(`${base}/`, h)) : '') +
-        `<p>${open(LINKS.console, 'Open Search Console', h)}</p><p class="hint">It can take a few days before anything shows up.</p>`,
+        `<p>${open('', 'Open Search Console')}</p>` +
+        (base
+          ? field('Copy your home page address', copy(`${base}/`, h)) +
+            '<ol class="gsteps"><li>In Search Console, click the search bar across the top. It says “Inspect any URL in…”</li><li>Paste the address there and press Return.</li><li>Wait for the report, then click <b>Request indexing</b>.</li></ol>'
+          : '') +
+        '<p class="hint">If it already says “URL is on Google”, you don’t need to do anything. New sites can take a few days to show up.</p>',
     })}`;
 }
 
 export function wireGoogle(box, s, api, h, S) {
+  const account = box.querySelector('[data-gaccount]');
+  let who = '';
+  const link = () =>
+    box.querySelectorAll('[data-gopen]').forEach((a) => {
+      // adding a property has none to pick yet
+      a.href = consoleUrl(a.dataset.gopen, a.dataset.gopen === '/welcome' ? '' : propertyOf(s), who);
+    });
+  link();
+  api('/api/prefs').then((p) => {
+    who = p.googleAccount || '';
+    if (account) account.value = who;
+    link();
+  });
+  account?.addEventListener('change', async () => {
+    who = (await api('/api/prefs', { method: 'PUT', body: JSON.stringify({ googleAccount: account.value }) })).googleAccount;
+    account.value = who;
+    link();
+  });
   // keep the check marks and the warnings current as things are switched and pasted
   box.addEventListener('change', (e) => {
     const key = e.target.dataset.s;
+    link();
     box.querySelector('[data-gready]').innerHTML = list(readiness(s, S.pages, S.doc), h);
     if (key !== 'googleDns' && key !== 'googleVerify') return;
     e.target.parentElement.querySelector('.gwarn')?.remove();

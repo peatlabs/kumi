@@ -84,8 +84,10 @@ const ask = (fn) => {
 
 app.whenReady().then(async () => {
   // Nothing in the editor or in a previewed site needs camera, location, notifications and the like: say no to all of it.
-  session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
-  session.defaultSession.setPermissionCheckHandler(() => false);
+  // Nothing is granted except writing text to the clipboard, which the Copy buttons need.
+  const allowed = (perm) => perm === 'clipboard-sanitized-write';
+  session.defaultSession.setPermissionRequestHandler((_wc, perm, cb) => cb(allowed(perm)));
+  session.defaultSession.setPermissionCheckHandler((_wc, perm) => allowed(perm));
   await startEditor();
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([

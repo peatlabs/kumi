@@ -1434,7 +1434,10 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   ok(
     'prefs: unknown keys are dropped, bad values fall back to the defaults',
     JSON.stringify(clean({ spellCheck: false, defaultDevice: 'watch', junk: 1 })) ===
-      JSON.stringify({ spellCheck: false, liveAudit: true, defaultDevice: 'desktop' }) && clean({}).spellCheck === DEFAULTS.spellCheck,
+      JSON.stringify({ spellCheck: false, liveAudit: true, defaultDevice: 'desktop', googleAccount: '' }) &&
+      clean({ googleAccount: 'a@b.com' }).googleAccount === 'a@b.com' &&
+      !clean({ googleAccount: 'x&y=1' }).googleAccount &&
+      clean({}).spellCheck === DEFAULTS.spellCheck,
   );
 }
 
@@ -3532,6 +3535,12 @@ fs.rmSync(tmp, { recursive: true, force: true });
     ok(
       'google: site name is written when asked',
       headTags({ ...site, settings: { ...settings, siteNameLd: true } }, site.pages[0], 'Ex').includes('"WebSite"'),
+    );
+    ok(
+      'google: links open the right property and account',
+      G.consoleUrl('/sitemaps', G.propertyOf({ ...settings, googleVerify: '' }), 'a@b.com') ===
+        'https://search.google.com/search-console/sitemaps?resource_id=sc-domain%3Aexample.com&authuser=a%40b.com' &&
+        G.propertyOf(settings) === 'https://example.com/',
     );
     const files = {
       'https://example.com/': `<meta name="google-site-verification" content="${tag}">`,

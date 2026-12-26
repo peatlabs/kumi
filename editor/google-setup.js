@@ -37,3 +37,20 @@ export function addressVariants(address) {
   const path = new URL(address).pathname.replace(/\/*$/, '/');
   return ['https', 'http'].flatMap((p) => hosts.map((h) => `${p}://${h}${path}`));
 }
+
+// The property the buttons should open: a Domain property only when its DNS record was pasted and no tag was.
+export function propertyOf(s) {
+  const base = String(s.siteUrl || '')
+    .trim()
+    .replace(/\/+$/, '');
+  if (!domainOf(base)) return '';
+  return verifyDns(s.googleDns) && !verifyTag(s.googleVerify) ? `sc-domain:${domainOf(base)}` : `${base}/`;
+}
+
+// A Search Console address. resource_id picks the property, authuser picks which signed-in Google account.
+export function consoleUrl(page, property, account) {
+  const u = new URL(`https://search.google.com/search-console${page}`);
+  if (property) u.searchParams.set('resource_id', property);
+  if (account) u.searchParams.set('authuser', account);
+  return u.href;
+}
