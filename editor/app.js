@@ -5412,6 +5412,11 @@ async function boot() {
   });
 
   await openDoc('page:index');
+  // "Settings" on another site in Your sites: that site was just opened, so show its settings now.
+  if (sessionStorage.getItem('kumi.openSettings')) {
+    sessionStorage.removeItem('kumi.openSettings');
+    openSettings('publishing');
+  }
   loadIcons().then(() => S.sel && renderPanel()); // the icon previews in the panel need the drawings
 }
 boot().catch((e) => {

@@ -1505,6 +1505,12 @@ table.tb-grid {
   display: flex;
   gap: 6px;
 }
+.srow .sicon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+}
 .pill {
   font-size: 11px;
   background: var(--accent);

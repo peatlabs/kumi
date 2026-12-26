@@ -18,7 +18,7 @@ npm run build -- ~/Sites/my-site   # build without the editor
 
 ## Sites
 
-You can have as many sites as you like. Click the site name at the top left, then **Your sites**. From there you can create a site, add an existing folder, switch between sites or change a site's folders. If you don't want a site to show in the site menu, choose **Hide from menu**. It stays in **Your sites**, so you can still open it from there.
+You can have as many sites as you like. Click the site name at the top left, then **Your sites**. From there you can create a site, add an existing folder, switch between sites or change a site's folders. If you don't want a site to show in the site menu, click the eye icon. It stays in **Your sites**, so you can still open it from there.
 
 Each site has two folders:
 

@@ -1,4 +1,17 @@
 import { bindFilters, cardsHtml } from './templates-ui.js';
+// Drawings from UIkit's icon set (MIT, YOOtheme GmbH).
+const ICONS = {
+  cog: '<circle cx="10" cy="10" r="3.31"/><path d="M18.49,12.29 L16.2,16.24 C15.32,15.5 14.19,15.28 13.3,15.79 C12.43,16.29 12.05,17.37 12.25,18.5 L7.74,18.5 C7.94,17.37 7.55,16.3 6.68,15.79 C5.8,15.27 4.66,15.49 3.77,16.24 L1.5,12.29 C2.57,11.87 3.32,11 3.32,9.99 C3.31,8.98 2.57,8.12 1.5,7.72 L3.77,3.78 C4.65,4.52 5.79,4.74 6.69,4.23 C7.56,3.72 7.94,2.64 7.74,1.5 L12.26,1.5 C12.07,2.64 12.44,3.71 13.31,4.22 C14.21,4.73 15.34,4.52 16.23,3.79 L18.49,7.71 C17.4,8.12 16.66,8.99 16.67,10.01 C16.67,11.02 17.42,11.88 18.49,12.29 Z"/>',
+  upload:
+    '<line x1="10" y1="15.17" x2="10" y2="3.17"/><polyline points="13.84 6.63 10 2.8 6.16 6.64"/><line x1="3.5" y1="17.5" x2="16.5" y2="17.5"/>',
+  eye: '<circle cx="10" cy="10" r="3.45"/><path d="m19.5,10c-2.4,3.66-5.26,7-9.5,7s-7.1-3.34-9.49-7C2.89,6.34,5.75,3,9.99,3s7.11,3.34,9.5,7Z"/>',
+  eyeSlash:
+    '<path d="m7.56,7.56c.62-.62,1.49-1.01,2.44-1.01,1.91,0,3.45,1.54,3.45,3.45,0,.95-.39,1.82-1.01,2.44"/><path d="m19.5,10c-2.4,3.66-5.26,7-9.5,7s-7.1-3.34-9.49-7C2.89,6.34,5.75,3,9.99,3s7.11,3.34,9.5,7Z"/><line x1="2.5" y1="2.5" x2="17.5" y2="17.5"/>',
+  trash:
+    '<polyline points="6.5 3 6.5 1.5 13.5 1.5 13.5 3"/><polyline points="4.5 4 4.5 18.5 15.5 18.5 15.5 4"/><line x1="8.5" y1="7" x2="8.5" y2="16"/><line x1="11.5" y1="7" x2="11.5" y2="16"/><line x1="2" y1="3.5" x2="18" y2="3.5"/>',
+};
+const iconBtn = (act, ic, label, off = false) =>
+  `<button class="btn small sicon" data-a="${act}" title="${label}" aria-label="${label}" ${off ? 'disabled' : ''}><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">${ICONS[ic]}</svg></button>`;
 // The Sites screen: the list of sites Kumi manages, each with a source folder (what you edit)
 // and an output folder (the built files you upload or push).
 export function openSites({ api, h, toast, dirty, forced = false, onSettings = () => {} }) {
@@ -31,7 +44,16 @@ export function openSites({ api, h, toast, dirty, forced = false, onSettings = (
           (s) => `<div class="srow ${s.id === data.active ? 'on' : ''}" data-id="${h(s.id)}">
       <div class="sinfo"><b>${h(s.name)}</b>${s.id === data.active ? ' <span class="pill">open</span>' : ''}${!s.exists ? ' <span class="pill bad">folder missing</span>' : ''}${s.hidden ? ' <span class="pill">hidden from menu</span>' : ''}
         <small>Edit: ${h(s.source)}</small><small>Build to: ${h(s.output)}</small></div>
-      <div class="sbtn">${s.id === data.active ? '' : `<button class="btn small primary" data-a="open" ${s.exists ? '' : 'disabled'}>Open</button>`}<button class="btn small" data-a="share" title="Save this site as one .kumisite file to open on another computer">Share</button>${s.id === data.active ? '<button class="btn small" data-a="settings" title="Name, publishing and the other settings for the open site">Settings</button>' : ''}<button class="btn small" data-a="hide" title="${s.hidden ? 'List this site in the site menu again' : 'Leave this site out of the site menu. It stays in this list.'}">${s.hidden ? 'Show in menu' : 'Hide from menu'}</button><button class="btn small" data-a="remove">Remove</button></div>
+      <div class="sbtn">${s.id === data.active ? '' : `<button class="btn small primary" data-a="open" ${s.exists ? '' : 'disabled'}>Open</button>`}${iconBtn(
+        'settings',
+        'cog',
+        s.id === data.active ? 'Site settings' : 'Open this site and its settings',
+        !s.exists,
+      )}${iconBtn('share', 'upload', 'Share: save this site as one .kumisite file')}${iconBtn(
+        'hide',
+        s.hidden ? 'eyeSlash' : 'eye',
+        s.hidden ? 'Show in the site menu' : 'Hide from the site menu',
+      )}${iconBtn('remove', 'trash', 'Remove from this list (your files are kept)')}</div>
     </div>`,
         )
         .join('') || '<div class="empty">No sites yet. Create a new site or add a folder you already have.</div>';
@@ -176,8 +198,20 @@ export function openSites({ api, h, toast, dirty, forced = false, onSettings = (
       return draw();
     }
     if (a === 'settings') {
-      close();
-      return onSettings();
+      if (id === data.active) {
+        close();
+        return onSettings();
+      }
+      // Settings belong to the open site, so open this one first and show them after the reload.
+      if (dirty() && !confirm('You have unsaved changes in the open site. Open another site anyway?')) return;
+      try {
+        await api(`/api/sites/${id}/activate`, { method: 'POST' });
+        sessionStorage.setItem('kumi.openSettings', '1');
+        location.reload();
+      } catch (err) {
+        toast(h(err.message), true);
+      }
+      return;
     }
     if (a === 'open') {
       if (dirty() && !confirm('You have unsaved changes in the open site. Open another site anyway?')) return;
