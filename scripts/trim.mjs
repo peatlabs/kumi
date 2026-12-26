@@ -3,6 +3,7 @@
 //   • UIkit's own tests, build scripts and sass sources (the app uses its less files, script sources and icons)
 //   • the app's own tests, docs and lint settings
 //   • Electron's translations except English
+//   • leftovers from the machine that built it: compiled SSH extras (their build files hold that machine's folder paths) and logs
 // Run before signing: signing seals the files, so nothing can be removed afterward.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -71,7 +72,11 @@ if (fs.existsSync(nm)) {
   for (const x of ['tests', 'build', 'src/scss', 'dist/css', 'jsconfig.json', 'eslint.config.mjs', 'pnpm-workspace.yaml', 'composer.json'])
     drop(path.join(uk, x));
   walk(nm);
+  // ssh2 loads these inside try/catch and works without them
+  drop(path.join(nm, 'ssh2/lib/protocol/crypto/build'));
+  drop(path.join(nm, 'cpu-features/build'));
 }
+for (const f of fs.readdirSync(app)) if (f.endsWith('.log')) drop(path.join(app, f));
 for (const x of ['test', 'docs', 'examples', 'eslint.config.js']) drop(path.join(app, x));
 
 // Electron's translations: keep English

@@ -3487,7 +3487,7 @@ fs.rmSync(tmp, { recursive: true, force: true });
 {
   const Sp = await import(pathToFileURL(path.join(ROOT, 'lib/spell.mjs')).href);
   const words = Sp.misspelt(
-    'Write to brian@peatlabs.dev or see https://peatlabs.dev/kumi, github.com/peatlabs and www.peatlabs.dev. Teh end.',
+    'Write to someone@peatlabs.dev or see https://peatlabs.dev/kumi, github.com/peatlabs and www.peatlabs.dev. Teh end.',
     Sp.speller('en'),
   ).map((w) => w.word);
   ok('spell check: email and web addresses are skipped, real mistakes are not', words.join() === 'Teh');
