@@ -1,9 +1,14 @@
 # Add-ons: elements and sources
 
-Kumi already stores its site list in the user data folder (`~/Library/Application Support/Kumi`, which is `KUMI_HOME`). Add-ons live in `library/` inside it, outside `Kumi.app`, so they survive app updates and don't need a new release.
+Kumi stores its site list in its data folder:
+
+- **Mac:** `~/Library/Application Support/Kumi`
+- **Windows:** `%APPDATA%\Kumi` (or `%USERPROFILE%\.kumi` if you run the editor in your browser)
+
+You can also choose another folder with the `KUMI_HOME` setting. Add-ons live in `library/` inside the data folder, not inside the app. That way they stay put when you update Kumi.
 
 ```
-~/Library/Application Support/Kumi/library/
+<Kumi data folder>/library/
   elements/data_table.mjs     an element (shows up in the "add element" picker)
   sources/weather.mjs         a source (provides {{weather.today}} and/or rows)
 ```

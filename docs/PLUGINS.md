@@ -8,6 +8,8 @@ Kumi reads plugins only from its own library folder, never from a site's folder,
 
 ## Where they live
 
+The Kumi data folder is `~/Library/Application Support/Kumi` on a Mac and `%APPDATA%\Kumi` on Windows.
+
 ```
 <Kumi data folder>/library/plugins/<id>/
   plugin.json      who it is

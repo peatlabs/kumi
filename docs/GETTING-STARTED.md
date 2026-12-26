@@ -16,6 +16,8 @@ npm start -- ~/Sites/my-site       # open a site folder (Kumi remembers it)
 npm run build -- ~/Sites/my-site   # build without the editor
 ```
 
+On Windows, write the folder as a Windows path, like `C:\Users\you\Sites\my-site`.
+
 ## Sites
 
 You can have as many sites as you like. Click the site name at the top left, then **Your sites**. From there you can create a site, add an existing folder, switch between sites or change a site's folders. If you don't want a site to show in the site menu, click the eye icon. It stays in **Your sites**, so you can still open it from there.
@@ -25,7 +27,14 @@ Each site has two folders:
 - The **source folder** is what you edit. It holds your pages, media and settings.
 - The **output folder** is the finished site, ready to upload.
 
-Kumi keeps your list of sites in its own data folder, not inside any site. On a Mac that's `~/Library/Application Support/Kumi/sites.json`. On Windows it's in `%APPDATA%\Kumi`. Removing a site only removes it from the list. Your files stay where they are.
+Kumi keeps your list of sites in its own data folder, not inside any site. For the desktop app, that's here:
+
+- **Mac:** `~/Library/Application Support/Kumi/sites.json`
+- **Windows:** `%APPDATA%\Kumi\sites.json`
+
+If you run the editor in your browser on Windows, it uses `%USERPROFILE%\.kumi` instead.
+
+ Removing a site only removes it from the list. Your files stay where they are.
 
 Building never deletes files that Kumi didn't make. That means your output folder can be a git repository. Files like `.git` and `CNAME` are left alone.
 
@@ -37,7 +46,7 @@ Building never deletes files that Kumi didn't make. That means your output folde
 - Click ☆ to save a section or element as a preset. Your presets show up when you add something new.
 - **Site settings** is where you find fonts, tokens, code and tracking, media and publishing.
 - To make the whole site dark, go to Site settings → General and change **Mode**.
-- When you build, Kumi warns you about accessibility problems. Things like missing alt text, skipped heading levels, empty links or more than one H1.
+- When you build your site, Kumi shows a list of any accessibility problems it finds. For example, an image with no description (alt text), a link with no text, or headings that are out of order.
 
 ## Free images
 

@@ -57,7 +57,7 @@ Want to package your own? Use `npm run package` (macOS) or `npm run package:win`
 ```bash
 npm test                          # smoke tests: builds every template and checks the editor's pieces
 npm run lint                      # ESLint
-npm run build -- ~/Sites/my-site  # build a site without the editor
+npm run build -- ~/Sites/my-site  # build a site without the editor (on Windows, use a path like C:\Sites\my-site)
 npm run thumbs                    # retake the template and section pictures
 ```
 
