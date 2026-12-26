@@ -40,6 +40,8 @@ I love making things, but I'm a designer, not a coder. I have been frustrated la
 
 These are the scores for [peatlabs.dev](https://peatlabs.dev), which is built with Kumi, on [PageSpeed Insights](https://pagespeed.web.dev). Mobile and desktop got the same scores (December 2026). Your scores will depend on your images, fonts and anything else you add.
 
+If your scores are lower, you can ask Claude for help through the connector. Run your site through PageSpeed Insights, then give Claude the results or a screenshot. It can fix things like page descriptions, image descriptions and heading order right in Kumi. For things it can't change itself, it can explain what to do.
+
 <img src="docs/images/pagespeed.png" width="606" alt="PageSpeed scores: 100 for Performance, Accessibility, Best Practices and SEO, and 2 of 2 for Agentic Browsing">
 
 ## Getting it running
