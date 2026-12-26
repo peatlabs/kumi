@@ -70,6 +70,7 @@ npm run thumbs                    # retake the template and section pictures
 - [Add-ons](docs/ADD-ONS.md): custom elements and data sources
 - [Plugins](docs/PLUGINS.md): hooks that change what Kumi builds (a plugin can also bring elements and sources)
 - [Multiple languages](docs/LANGUAGES.md): language versions of pages, hreflang and a language switcher (bundled plugin)
+- [Running Kumi on a web server](docs/WEB-SERVER.md): how a web host could offer it inside their admin panel (needs work first)
 - [Security](SECURITY.md) and [third-party software](THIRD-PARTY.md)
 
 ## Contributing
