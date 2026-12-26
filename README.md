@@ -4,7 +4,7 @@
 
 Kumi (組み, "to put together") is a visual page builder for small, fast websites. You stack up sections, rows and elements, and Kumi writes clean [UIkit](https://getuikit.com) code for you. What you end up with is a plain folder of files you can host anywhere. No database, no server to babysit.
 
-![The Kumi editor with a sample site open](docs/images/editor.png)
+![The Kumi editor with the Peat Labs home page open](docs/images/editor.png)
 
 ## Why I made it
 
