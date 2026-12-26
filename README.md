@@ -36,8 +36,6 @@ I love making things, but I'm a designer, not a programmer. I have been frustrat
 **Work with Claude (if you want to)**
 - There's an optional connector that lets Claude read and edit the site you have open in Kumi. It can't publish, but it can build for you, or assist you as much or as little as you want.
 
-![The Style settings](docs/images/style.png)
-
 ## Getting it running
 
 Download the app from the [Releases](https://github.com/peatlabs/kumi/releases) page. There's one for Apple silicon Macs, and two for Windows (x64 and ARM). The Windows apps are lightly tested and not signed, so you may see a SmartScreen warning.
