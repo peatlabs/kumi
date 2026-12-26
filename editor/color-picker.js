@@ -73,7 +73,7 @@ export function closeColorPicker() {
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // anchor: the swatch element. css: the color it shows now. mains: [{ name, varName, css }]. linked: varName it follows, or ''.
-// onChange(value, linkedVar) is called as you drag; onReset() puts the setting back to its default.
+// onChange(value, linkedVar) is called as you drag. onReset() puts the setting back to its default.
 export function openColorPicker({ anchor, css, mains = [], linked = '', resetLabel = 'Reset to default', onChange, onReset }) {
   closeColorPicker();
   const c0 = parseCssColor(css);
@@ -166,7 +166,7 @@ export function openColorPicker({ anchor, css, mains = [], linked = '', resetLab
     st.a = Math.round(clamp01((e.clientX - r.left) / r.width) * 100) / 100;
     emit();
   });
-  // keyboard: arrows nudge (shift = bigger steps)
+  // keyboard: arrows move in small steps (shift = bigger steps)
   area.addEventListener('keydown', (e) => {
     const d = e.shiftKey ? 0.1 : 0.02;
     const k = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, d], ArrowDown: [0, -d] }[e.key];

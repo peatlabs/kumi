@@ -45,7 +45,7 @@ import { openAbout } from '/editor/about-panel.js';
 import '/editor/link-list.js';
 import { bindFilters, cardsHtml, filterAttrs, filterBar, savedCardsHtml, wire } from '/editor/templates-ui.js';
 import { lookById, lookClass, pickerFor, parseLook, lookValue, ROLES } from '/editor/looks.js';
-import { styleHtml, settingsFor, paintWells, parseColor } from '/editor/style-panel.js';
+import { styleHtml, settingsFor, paintWells, parseColor, isChanged } from '/editor/style-panel.js';
 import { openColorPicker, closeColorPicker } from '/editor/color-picker.js';
 import { OV, OV_NEEDS_LOOK, OV_REPLACES, ovKeys, isVarRef } from '/editor/overrides.js';
 const $ = (s, el = document) => el.querySelector(s);
@@ -97,12 +97,22 @@ async function api(path, opts = {}) {
     ...(opts.body && typeof opts.body === 'string' ? { 'Content-Type': 'application/json' } : {}),
     ...(S.siteId ? { 'X-Kumi-Site': S.siteId } : {}),
   };
-  const r = await fetch(path, { ...opts, headers });
+  const r = await fetch(path, { ...opts, headers: { ...headers, ...opts.headers } });
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data.error || r.statusText);
+  if (!r.ok) throw Object.assign(new Error(data.error || r.statusText), { conflict: !!data.conflict });
+  // documents come with a fingerprint, sent back on save so a newer version is never replaced without asking
+  const rev = r.headers.get('X-Kumi-Rev');
+  if (rev) Object.defineProperty(data, '_rev', { value: rev, configurable: true });
   return data;
 }
-const put = (path, body) => api(path, { method: 'PUT', body: JSON.stringify(body) });
+const put = (path, body, base) =>
+  api(path, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+    ...(base ? { headers: { 'X-Kumi-Token': TOKEN, 'X-Kumi-Base': base, ...(S.siteId ? { 'X-Kumi-Site': S.siteId } : {}) } } : {}),
+  });
+// Settings and menus: send what we started from as well, so only what changed here is written.
+const putChanges = (path, base, next) => put(path, { $base: base, $next: next });
 
 document.addEventListener('click', async (e) => {
   if (!e.target.closest('[data-showbuild]')) return;
@@ -237,6 +247,7 @@ function redo() {
   afterHistory();
 }
 function afterHistory() {
+  S.lastCo = null;
   if (S.sel && !find(S.sel)) S.sel = null;
   setDirty(true);
   renderAll();
@@ -407,7 +418,7 @@ function renderStyle() {
   applyStyleSearch();
   if (!S.themeVals) loadThemeVals();
 }
-// Style search: hide the groups with nothing that matches; inside a matching group, hide the rows that don't (unless the group's own name matched).
+// Style search: hide the groups with nothing that matches. Inside a matching group, hide the rows that don't (unless the group's own name matched).
 function applyStyleSearch() {
   const pane = $('#tree .stylepane');
   if (!pane) return;
@@ -483,7 +494,7 @@ function renderTree() {
   // Small header above every row: its layout, a way to pick the row (settings), change the layout, or delete it.
   const rowBar = (n, kids) =>
     `<div class="rowbar ${S.sel === n.id ? 'sel' : ''}" data-rowbar="${n.id}"><button type="button" class="rb-main" data-rowsel="${n.id}"><span><b>Row</b> · ${h(layoutName(kids))}</span></button><button type="button" class="rb-btn" data-relayout="${n.id}" title="Change the columns of this row">Layout</button><button type="button" class="rb-btn rb-del" data-rowdel="${n.id}" title="Delete this row" aria-label="Delete this row">✕</button></div>`;
-  // Children that are items of this element (buttons in a Button, items in an accordion...) live in the right-hand panel, not in the tree, so they don't earn a disclosure triangle.
+  // Children that are items of this element (buttons in a Button, items in an accordion...) are listed in the right-hand panel, not in the tree, so they get no disclosure triangle.
   const shown = (kids) => kids.length > 0;
   // A column with no settings of its own is just a wrapper: it is hidden and the row holds the elements directly.
   // A single column that carries settings (a width, a panel style, a name...) stays visible so those settings can be reached.
@@ -960,7 +971,7 @@ async function pickType(ptype, types, opts = {}) {
   return t;
 }
 
-// Sections go to the layout library; any other element is a preset. Both are site-wide.
+// Sections go to the layout library. Any other element is a preset. Both are site-wide.
 async function savePreset(node) {
   const isSec = node.type === 'section';
   const m = modal(
@@ -1357,7 +1368,7 @@ function select(id, { scroll = false } = {}) {
   renderTree();
   renderPanel();
   postSelect(scroll);
-  // Bring the selected row to the top of the tree; the list stops at its end when it can't go further.
+  // Bring the selected row to the top of the tree. The list stops at its end when it can't go further.
   const tree = $('#tree'),
     row = $('#tree .trow.sel');
   if (tree && row) {
@@ -1641,7 +1652,7 @@ function fieldHtmlInner(node, k, f) {
   }
 }
 
-// Fields with a `group` use it; otherwise a shared key prefix (image_*, title_*) forms a group, and the rest are "General".
+// Fields with a `group` use it. Otherwise a shared key prefix (image_*, title_*) forms a group, and the rest are "General".
 const RARE = /^link_(nofollow|noreferrer)$/;
 function groupFields(entries) {
   const prefix = (k) => (k.includes('_') ? k.split('_')[0] : k === 'link' ? 'link' : '');
@@ -1668,7 +1679,7 @@ function groupFields(entries) {
   };
   return [...groups.values()].sort((a, b) => (RANK[a.name] || 0) - (RANK[b.name] || 0));
 }
-// A setting counts as edited when its saved value differs from what the element starts with; the small × beside its label puts it back.
+// A setting counts as edited when its saved value differs from what the element starts with. The small × beside its label puts it back.
 function isEdited(node, k, f) {
   const v = node.props?.[k];
   if (v === undefined || (Array.isArray(v) && !v.length)) return false;
@@ -1689,7 +1700,7 @@ const secHtml = (title, inner) => `<div class="sec"><div class="sectitle">${h(ti
 // a section that a plugin may leave empty gets no title
 const optionalSec = (title, inner) => (inner.trim() ? secHtml(title, inner) : '');
 function sectionsHtml(node, entries) {
-  // Every group is a card with its title on top; none of them collapse. A lone field in the catch-all group is titled by its own label.
+  // Every group is a card with its title on top, and none of them collapse. A lone field in the catch-all group is titled by its own label.
   return groupFields(entries)
     .map((g) => {
       const solo = g.items.length === 1 && (g.name === 'General' || g.items[0][1].label === g.name);
@@ -1714,7 +1725,7 @@ function parentFieldHtml(ty) {
 }
 async function moveUnder(parent) {
   if (S.kind !== 'page') return;
-  if (S.dirty) await save();
+  if (S.dirty && !(await save())) return;
   const old = S.slug,
     last = old.split('/').pop(),
     to = parent ? `${parent}/${last}` : last;
@@ -1858,15 +1869,15 @@ const PAGE_TYPE_HINT = {
 };
 const pageTypeOf = (slug, pageType) =>
   slug === 'index' ? 'home' : slug === '404' ? 'notfound' : pageType === 'thanks' ? 'thanks' : 'standard';
-// Changes what a page is. The home page is index and the 404 page is 404, so this moves addresses; links and menus follow.
+// Changes what a page is. The home page is index and the 404 page is 404, so this moves addresses. Links and menus are updated to match.
 async function setPageType(slug, type) {
   const cur = pageTypeOf(slug, (S.pages.find((x) => x.slug === slug) || {}).pageType);
   if (cur === type) return false;
-  // Thank-you is a flag on an ordinary page; the address stays as it is.
+  // Thank-you is a flag on an ordinary page. The address stays as it is.
   if ((type === 'thanks' || (type === 'standard' && cur === 'thanks')) && slug !== 'index' && slug !== '404') {
     try {
       const open = S.kind === 'page' && S.slug === slug;
-      if (open && S.dirty) await save();
+      if (open && S.dirty && !(await save())) return;
       const d = open ? S.doc : await api(`/api/doc/page/${encodeURIComponent(slug)}`);
       if (type === 'thanks') d.pageType = 'thanks';
       else delete d.pageType;
@@ -1924,7 +1935,7 @@ async function setPageType(slug, type) {
     changes = [{ from: slug, to: fresh(title(slug)) }];
   }
   try {
-    if (S.kind === 'page' && S.dirty) await save();
+    if (S.kind === 'page' && S.dirty && !(await save())) return;
     if (cur === 'thanks') {
       const d = S.kind === 'page' && S.slug === slug ? S.doc : await api(`/api/doc/page/${encodeURIComponent(slug)}`);
       delete d.pageType;
@@ -2137,7 +2148,7 @@ function ovHtml(node) {
   const keys = ovKeys(node.type).filter((k) => !OV_NEEDS_LOOK.has(k) || effective(node, 'look'));
   if (!keys.length) return '';
   if (!S.themeVals && !S.ovTried) {
-    S.ovTried = true; // the swatches need the real colors; fetch them once, then draw again
+    S.ovTried = true; // the swatches need the real colors, so fetch them once, then draw again
     loadThemeVals().then(() => S.tab === 'overrides' && renderPanel());
   }
   const p = node.props || {},
@@ -2642,8 +2653,12 @@ function setupPanel() {
 }
 
 // modals & pickers
+let modalGuard = null; // asks before a dialog with changes is closed by the ✕, Escape or a click outside
 function modal(title, bodyHtml, { wide = false, buttons = [['Close', 'close']] } = {}) {
-  const m = $('#modal');
+  const old = $('#modal');
+  const m = old.cloneNode(false);
+  old.replaceWith(m);
+  modalGuard = null;
   m.hidden = false;
   m.innerHTML = `<div class="dlg ${wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-label="${h(title)}"><header><span class="grow">${h(title)}</span><button class="btn small" data-close aria-label="Close">✕</button></header><div class="body">${bodyHtml}</div>${buttons.length ? `<footer>${buttons.map(([l, a, cls]) => `<button class="btn ${cls || ''}" data-a="${a}">${h(l)}</button>`).join('')}</footer>` : ''}</div>`;
   m.onclick = (e) => {
@@ -2653,6 +2668,7 @@ function modal(title, bodyHtml, { wide = false, buttons = [['Close', 'close']] }
 }
 const closeModal = () => {
   const m = $('#modal');
+  modalGuard = null;
   m.hidden = true;
   m.innerHTML = '';
   m.onclick = null;
@@ -3039,8 +3055,9 @@ function openSettings(tab = 'site') {
   m.querySelector('.dlg').insertBefore(wrap, body);
   wrap.append(body);
 
-  // Publishing details live in Kumi's site list, not in the site's files, so they are loaded and saved on their own.
+  // Publishing details are kept in Kumi's site list, not in the site's files, so they are loaded and saved on their own.
   const pub = { site: null, publish: null, password: '', output: '', shown: false };
+  let dataBox = null;
   const collectPub = () => {
     if (!pub.shown || !body.querySelector('[name="pmethod"]')) return;
     const r = readPublish(body);
@@ -3089,8 +3106,13 @@ function openSettings(tab = 'site') {
     const foot = m.querySelector('footer');
     if (foot) foot.style.display = tab === 'data' ? 'none' : '';
     if (tab === 'data') {
+      // made once, so unsaved rows stay while you look at another tab
+      if (!dataBox) {
+        dataBox = document.createElement('div');
+        mountDataEditor(dataBox, { api, put, toast, h, S });
+      }
       body.innerHTML = '';
-      mountDataEditor(body, { api, put, toast, h, S });
+      body.appendChild(dataBox);
       return;
     }
     if (tab === 'publishing') {
@@ -3334,6 +3356,20 @@ function openSettings(tab = 'site') {
     };
   };
   draw();
+  // Closing with the ✕, Cancel, Escape or a click outside asks first when something was changed here.
+  const opened = JSON.parse(JSON.stringify(S.settings));
+  const state = () =>
+    JSON.stringify(work.settings, (k, v) => (v === '' || (v && typeof v === 'object' && !Object.keys(v).length) ? undefined : v));
+  const asOpened = state();
+  let pubTouched = false;
+  body.addEventListener('input', () => tab === 'publishing' && (pubTouched = true));
+  modalGuard = () => {
+    collectExtra();
+    if (S.dataDirty && !confirm('A data table has unsaved changes. Close anyway?')) return false;
+    if ((state() !== asOpened || pubTouched) && !confirm('Close without saving your changes?')) return false;
+    S.dataDirty = false;
+    return true;
+  };
 
   // Title format: chips add text where the cursor is (the other-pages field if none was clicked)
   let lastTitleField = null;
@@ -3450,8 +3486,7 @@ function openSettings(tab = 'site') {
       return draw();
     }
     if (e.target === m || e.target.closest('[data-close]') || e.target.dataset.a === 'cancel') {
-      if (S.dataDirty && !confirm('A data table has unsaved changes. Close anyway?')) return;
-      S.dataDirty = false;
+      if (!modalGuard?.()) return;
       return closeModal();
     }
     if (e.target.id === 'addVar') {
@@ -3516,9 +3551,9 @@ function openSettings(tab = 'site') {
     if (e.target.dataset.a === 'save') {
       collectExtra();
       collectPub();
-      S.settings = work.settings;
       try {
-        const r = await put('/api/settings', S.settings);
+        const r = await putChanges('/api/settings', opened, work.settings);
+        S.settings = r.settings;
         // the site list: the label follows the Site title, and publishing details are saved if the tab was opened
         const label = String(S.settings.title || '').trim();
         const site = pub.site || (S.siteId ? { id: S.siteId } : null);
@@ -3577,7 +3612,7 @@ function openSettings(tab = 'site') {
     if (t.dataset.sp === 'home') await setPageType(t.value, 'home');
     else if (t.value) await setPageType(t.value, 'notfound');
     else if (cur) await setPageType('404', 'standard');
-    // the address changes also touched settings (forwarding lines, links); keep this window's copy in step
+    // the address changes also touched settings (forwarding lines, links), so keep this window's copy up to date
     for (const k of Object.keys(S.settings))
       if (JSON.stringify(S.settings[k]) !== JSON.stringify(before[k])) work.settings[k] = S.settings[k];
     draw();
@@ -3716,6 +3751,7 @@ async function inlineEdit(id) {
   }
   if (r.unsafe) return toast("This text uses a layout the inline editor can't keep intact, so edit it in the panel on the right.");
   S.inl = { id, locks: r.locks || [] };
+  S.inline = true;
   // Markdown has no underline, so Cmd-U is off there.
   const html = r.html.replace(/\uE000([\w.-]+)\uE001/g, (_, k) => pillHtml(k));
   // An empty text box starts with a paragraph, so what is typed is a paragraph too
@@ -3739,6 +3775,7 @@ async function inlineEditItem(ref) {
     return toast(`Can't edit here: ${e.message}`, true);
   }
   if (r.unsafe) return toast("This text uses a layout the inline editor can't keep intact, so edit it in the panel on the right.");
+  S.inline = true;
   $('#preview').contentWindow?.postMessage(
     {
       pb: 'edit',
@@ -3763,7 +3800,7 @@ async function nextListItem(id) {
   await refreshPreview();
   await inlineEditItem(`${item.id}:content`);
 }
-// Return at the end of a headline: a text element underneath, ready to type in
+// Return at the end of a headline: add a text element underneath, ready to type in
 async function textAfter(id) {
   const at = find(id);
   if (!at) return refreshPreview();
@@ -3816,7 +3853,7 @@ function inlineSave(id, html) {
     key = INLINE[n.type];
   const md = n.type === 'text' && effective(n, 'format') === 'markdown';
   if (n.type === 'site_title') {
-    // plain text; leaving it unchanged keeps it attached to the Site title setting
+    // plain text. Leaving it unchanged keeps it attached to the Site title setting
     const t = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
     if (!t || (t === String(S.settings.title || '').trim() && !String(n.props?.text || '').trim())) return;
     if (t === String(n.props?.text || '')) return;
@@ -3893,6 +3930,7 @@ let previewTimer;
 // Style panel (left sidebar): live theme editing
 function ensureDraft() {
   if (!S.styleDraft) {
+    S.styleBase = JSON.parse(JSON.stringify(S.settings));
     S.styleDraft = JSON.parse(JSON.stringify(S.settings));
     S.styleDraft.theme ||= {};
   }
@@ -3979,6 +4017,9 @@ const mainColors = () => {
   return Object.fromEntries([...vars].sort((a, b) => rank(a[0]) - rank(b[0])).map((v) => [v[0], names[v[0]] || v[1].replace(/ \(.*/, '')]));
 };
 
+// Whether a theme variable's value differs from its default, which is what shows its reset button
+const styleEdited = (name, value) => isChanged(value, S.themeGroups.flatMap((g) => g.vars).find((v) => v[0] === name)?.[3]);
+
 function setupStyle() {
   const tree = $('#tree');
   tree.addEventListener('change', (e) => {
@@ -4019,7 +4060,7 @@ function setupStyle() {
         x.value = value;
         const row = x.closest('.srow2'),
           sw = row?.querySelector('.sw');
-        row?.classList.add('edited');
+        row?.classList.toggle('edited', styleEdited(name, value));
         if (sw) {
           sw.querySelector('i').style.background = linkVar ? S.themeVals?.[linkVar] || '' : value;
           sw.dataset.link = linkVar ? mains[linkVar] : '';
@@ -4094,8 +4135,8 @@ function setupStyle() {
       if (!d) return;
       readExtra(d);
       try {
-        const r = await put('/api/settings', d);
-        S.settings = d;
+        const r = await putChanges('/api/settings', S.styleBase || S.settings, d);
+        S.settings = r.settings;
         S.styleDraft = null;
         S.liveCss = null;
         S.themeVals = null;
@@ -4144,7 +4185,7 @@ function setupStyle() {
       });
       tree
         .querySelectorAll(`[data-sv="${CSS.escape(t.dataset.sv)}"]`)
-        .forEach((x) => x.closest('.srow2')?.classList.toggle('edited', !!t.value));
+        .forEach((x) => x.closest('.srow2')?.classList.toggle('edited', styleEdited(t.dataset.sv, t.value)));
     } else if (t.id === 'sExtra') readExtra(d);
     else if (t.id === 'sLess') d.customLess = t.value;
     else return;
@@ -4247,8 +4288,10 @@ function schedulePreview(now = false) {
   clearTimeout(previewTimer);
   previewTimer = setTimeout(refreshPreview, now ? 0 : 220);
 }
+let previewSeq = 0;
 async function refreshPreview() {
   const frame = $('#preview');
+  const seq = ++previewSeq;
   try {
     const r = await api(`/api/render?y=${Math.round(S.pvY || 0)}`, {
       method: 'POST',
@@ -4258,6 +4301,7 @@ async function refreshPreview() {
         doc: S.kind === 'page' || S.kind === 'block' ? S.doc : { layout: S.doc.layout },
       }),
     });
+    if (seq !== previewSeq) return;
     // Update in place when only the page body changed (no reload, so no flash and no scroll jump while typing).
     // Anything else (styles, scripts, first load) reloads the frame. The preview is sandboxed, so it does the swap itself, on request.
     const next = new DOMParser().parseFromString(r.html, 'text/html');
@@ -4279,6 +4323,7 @@ async function refreshPreview() {
         method: 'POST',
         body: JSON.stringify({ html: '<!DOCTYPE html>\n' + next.documentElement.outerHTML }),
       });
+      if (seq !== previewSeq) return;
       frame.src = url;
     }
     if (r.warnings?.length) $('#status').title = r.warnings.join('\n');
@@ -4373,7 +4418,7 @@ async function navigateTo(href) {
     });
     closeModal();
     if (a === 'cancel') return;
-    if (a === 'save') await save();
+    if (a === 'save' && !(await save())) return;
   }
   await openDoc(`page:${slug}`);
   if (hash) setTimeout(() => $('#preview').contentWindow.postMessage({ pb: 'goto', hash }, '*'), 500);
@@ -4432,15 +4477,18 @@ async function openHistory() {
   );
 }
 // Unsaved edits are copied to the site's .kumi folder every few seconds, so a crash or power cut doesn't lose them.
-let draftAt = -1;
+let draftAt = -1,
+  autosaveFailed = false;
 async function autosaveDraft() {
   if (!S.dirty || !S.doc || draftAt === S.editN || $('#claudebar')) return;
   const at = S.editN;
   try {
     await api(`/api/draft?${docRef()}`, { method: 'PUT', body: JSON.stringify(S.doc) });
     draftAt = at;
-  } catch {
-    /* try again next time */
+    autosaveFailed = false;
+  } catch (e) {
+    if (!autosaveFailed) toast(`Could not keep a recovery copy: ${e.message}`, true, 6000);
+    autosaveFailed = true; // said once, then it keeps trying
   }
 }
 setInterval(autosaveDraft, 10000);
@@ -4483,26 +4531,37 @@ async function offerDraft() {
 }
 
 // value: page:<address>, header[:<lang>], footer[:<lang>] or block:<id>[:<lang>]. A language is the version of the header, footer or block for that language.
+const docUrl = (kind = S.kind, slug = S.slug, lang = S.docLang) =>
+  `/api/doc/${kind}${kind === 'page' || kind === 'block' ? '/' + encodeURIComponent(slug) : ''}${lang ? `?lang=${encodeURIComponent(lang)}` : ''}`;
+let openSeq = 0;
 async function openDoc(value) {
   const [kind, a, b] = value.split(':');
   const slug = kind === 'page' || kind === 'block' ? a : '';
   const lang = kind === 'block' ? b || '' : kind === 'page' ? '' : a || '';
+  const seq = ++openSeq;
+  const doc = await api(docUrl(kind, slug, lang));
+  if (seq !== openSeq) return; // another document was picked while this one was loading
   S.kind = kind;
   S.slug = slug || kind;
   S.docLang = lang;
-  S.doc = await api(
-    `/api/doc/${kind}${kind === 'page' || kind === 'block' ? '/' + encodeURIComponent(slug) : ''}${lang ? `?lang=${encodeURIComponent(lang)}` : ''}`,
-  );
+  S.doc = doc;
+  S.docRev = doc._rev;
   S.doc.layout ||= [];
   S.reviewSig = S.doc.review ? JSON.stringify(S.doc.layout) : null; // a starter template page: unchanged means not reviewed yet
   S.sel = null;
   S.hist = [];
   S.fut = [];
+  S.inline = false;
   setDirty(false);
   draftAt = -1;
   refreshDocSelect();
   renderAll();
   refreshPreview();
+  if ($('#claudebar')) {
+    // the warning was about the document that was just left
+    $('#claudebar').remove();
+    await applyClaude();
+  }
   offerDraft();
 }
 
@@ -4533,13 +4592,13 @@ async function doSave() {
   if ($('#claudebar')) {
     // Claude changed this page while there were unsaved edits: saving now would silently replace Claude's version
     toast('Claude changed this page while you were editing. Choose “Load Claude’s version” or “Keep mine” in the bar first.', true);
-    return;
+    return false;
   }
   try {
     if (S.kind === 'page' && S.doc.review) {
       if (JSON.stringify(S.doc.layout) === S.reviewSig) {
         await reviewNotice();
-        return;
+        return false;
       }
       delete S.doc.review;
       S.reviewSig = null;
@@ -4550,7 +4609,7 @@ async function doSave() {
       const wanted = S.doc.slug;
       S.doc.slug = oldSlug;
       editsAtSave = S.editN;
-      await put(`/api/doc/page/${encodeURIComponent(oldSlug)}`, S.doc);
+      S.docRev = (await put(`/api/doc/page/${encodeURIComponent(oldSlug)}`, S.doc, S.docRev))._rev;
       if (wanted !== oldSlug) {
         // renaming goes through the addresses logic so links and menus follow and the old address forwards
         try {
@@ -4560,6 +4619,14 @@ async function doSave() {
           });
           S.doc.slug = wanted;
           S.slug = wanted;
+          // moving a page rewrites links, which may include links on this page
+          const fresh = await api(docUrl());
+          S.docRev = fresh._rev;
+          if (S.editN === editsAtSave && JSON.stringify(fresh.layout) !== JSON.stringify(S.doc.layout)) {
+            S.doc = fresh;
+            renderAll();
+            schedulePreview();
+          }
         } catch (e) {
           S.doc.slug = oldSlug;
           throw e;
@@ -4571,22 +4638,23 @@ async function doSave() {
       S.blocks = st.blocks || S.blocks;
     } else if (S.kind === 'block') {
       editsAtSave = S.editN;
-      const r = await put(
-        `/api/doc/block/${encodeURIComponent(S.slug)}${S.docLang ? `?lang=${encodeURIComponent(S.docLang)}` : ''}`,
-        S.doc,
-      );
+      const r = await put(docUrl(), S.doc, S.docRev);
+      S.docRev = r._rev;
       if (r.blocks) S.blocks = r.blocks;
     } else {
       editsAtSave = S.editN;
-      await put(`/api/doc/${S.kind}${S.docLang ? `?lang=${encodeURIComponent(S.docLang)}` : ''}`, S.doc);
+      S.docRev = (await put(docUrl(), S.doc, S.docRev))._rev;
     }
     // anything typed while the save was running is not saved yet, so it stays marked as unsaved
     if (S.editN === editsAtSave) setDirty(false);
     refreshDocSelect();
     toast('Saved');
     auditPanel?.touch();
+    return true;
   } catch (e) {
-    toast(e.message, true);
+    if (e.conflict) claudeBar('This was changed somewhere else while you were editing it.');
+    else toast(e.message, true);
+    return false;
   }
 }
 
@@ -4594,7 +4662,10 @@ let building = false;
 async function buildSite() {
   if (building) return;
   building = true;
-  if (S.dirty) await save();
+  if (S.dirty && !(await save())) {
+    building = false;
+    return;
+  }
   try {
     const r = await api('/api/build', { method: 'POST' });
     const w = r.warnings?.length ? `<br><small>${r.warnings.map(h).join('<br>')}</small>` : '';
@@ -4627,7 +4698,7 @@ function updatePluginBar() {
 
 // boot
 const showAddresses = async () => {
-  if (S.dirty) await save();
+  if (S.dirty && !(await save())) return;
   openAddresses({
     api,
     h,
@@ -4644,7 +4715,7 @@ const showAddresses = async () => {
   });
 };
 const showMenus = async (start) => {
-  if (S.dirty) await save();
+  if (S.dirty && !(await save())) return;
   openMenus({
     start,
     api,
@@ -4664,7 +4735,15 @@ const showMenus = async (start) => {
   });
 };
 const showSites = (forced = false) =>
-  openSites({ api, h, toast, dirty: () => S.dirty, forced, onSettings: () => openSettings('publishing') });
+  openSites({
+    api,
+    h,
+    toast,
+    dirty: () => !!(S.dirty || S.styleDraft || S.typed),
+    leave: () => (S.leaving = true),
+    forced,
+    onSettings: () => openSettings('publishing'),
+  });
 
 // App-wide preferences (not per site). Kept by the server so every site sees the same ones.
 let prefs = { spellCheck: true, liveAudit: true, defaultDevice: 'desktop' };
@@ -4823,9 +4902,10 @@ async function toggleSiteMenu() {
     if (b.dataset.sm === 'about') return openAbout({ api, h }).catch((err) => toast(err.message, true));
     if (b.dataset.sm === 'manage') return showSites();
     if (b.dataset.sm === 'prefs') return openPreferences();
-    if (S.dirty && !confirm('You have unsaved changes in the open site. Open another site anyway?')) return;
+    if ((S.dirty || S.styleDraft || S.typed) && !confirm('You have unsaved changes in the open site. Open another site anyway?')) return;
     try {
       await api(`/api/sites/${id}/activate`, { method: 'POST' });
+      S.leaving = true; // already asked
       location.reload();
     } catch (err) {
       toast(err.message, true);
@@ -4852,6 +4932,8 @@ function escSiteMenu(e) {
 // changes made by Claude (the connector)
 // The connector writes through the server and bumps a counter; the open editor notices and loads the new version.
 // Your own unsaved edits are never replaced without asking, and Claude's change can be undone with Cmd+Z.
+// A window or field that is holding on to part of the page. Changes from outside wait until it is closed.
+const overlayOpen = () => !$('#modal').hidden || !!document.querySelector('#modal2:not([hidden]), #sites-ov, #tbl-ov, .ask-wrap');
 async function syncFromClaude() {
   let r;
   try {
@@ -4863,12 +4945,12 @@ async function syncFromClaude() {
     S.rev = r.n;
     return;
   }
-  if (r.n === S.rev) return;
+  if (r.n === S.rev || overlayOpen() || S.inline) return; // a busy window looks again on the next check
   S.rev = r.n;
-  if (S.dirty) return claudeBar();
   await applyClaude();
 }
-async function applyClaude() {
+// Load what changed on disk. Unsaved edits to the open document are only replaced when you ask for it.
+async function applyClaude({ discard = false } = {}) {
   $('#claudebar')?.remove();
   try {
     const st = await api('/api/state');
@@ -4876,54 +4958,68 @@ async function applyClaude() {
     S.menus = st.menus;
     S.blocks = st.blocks || S.blocks;
     S.media = st.media;
-    if (!S.styleDraft && JSON.stringify(st.settings) !== JSON.stringify(S.settings)) {
-      S.settings = st.settings;
-      S.themeVals = null;
-      S.ovTried = false;
-      S.liveCss = null;
-      $('#preview').dataset.sig = '';
-      if (S.left === 'style') renderStyle();
+    if (JSON.stringify(st.settings) !== JSON.stringify(S.settings)) {
+      S.settings = st.settings; // unsaved Style changes stay: saving writes only what you changed
+      if (!S.styleDraft) {
+        S.themeVals = null;
+        S.ovTried = false;
+        S.liveCss = null;
+        $('#preview').dataset.sig = '';
+        if (S.left === 'style') renderStyle();
+      }
     }
-    if (S.kind === 'page' && !st.pages.some((p) => p.slug === S.slug)) {
+    const gone =
+      (S.kind === 'page' && !st.pages.some((p) => p.slug === S.slug)) ||
+      (S.kind === 'block' && !(st.blocks || []).some((b) => b.id === S.slug));
+    if (gone) {
       refreshDocSelect();
+      if (S.dirty && !discard) return toast('This was deleted somewhere else. Saving creates it again.', true, 8000);
       return openDoc('page:index');
     }
-    if (S.kind === 'block' && !(st.blocks || []).some((b) => b.id === S.slug)) {
-      refreshDocSelect();
-      return openDoc('page:index'); // Claude deleted the block that was open
-    }
-    const fresh = await api(`/api/doc/${S.kind}${S.kind === 'page' || S.kind === 'block' ? '/' + encodeURIComponent(S.slug) : ''}`);
+    const at = `${S.kind}:${S.slug}:${S.docLang}`;
+    const fresh = await api(docUrl());
+    if (at !== `${S.kind}:${S.slug}:${S.docLang}`) return;
     fresh.layout ||= [];
-    if (JSON.stringify(fresh) !== JSON.stringify(S.doc)) {
-      S.hist.push(JSON.stringify(S.doc));
-      if (S.hist.length > 120) S.hist.shift();
-      S.fut = [];
-      S.doc = fresh;
-      if (S.sel && !find(S.sel)) S.sel = null;
-      S.reviewSig = S.doc.review ? JSON.stringify(S.doc.layout) : null;
-      setDirty(false);
-      toast('Claude updated this page. Undo (Cmd or Ctrl+Z) reverses it.');
+    if (fresh._rev !== S.docRev || discard) {
+      if (S.dirty && !discard) return claudeBar();
+      if (JSON.stringify(fresh) !== JSON.stringify(S.doc)) {
+        S.hist.push(JSON.stringify(S.doc));
+        if (S.hist.length > 120) S.hist.shift();
+        S.fut = [];
+        S.doc = fresh;
+        if (S.sel && !find(S.sel)) S.sel = null;
+        S.reviewSig = S.doc.review ? JSON.stringify(S.doc.layout) : null;
+        setDirty(false);
+        toast('Claude updated this page. Undo (Cmd or Ctrl+Z) reverses it.');
+      }
+      S.docRev = fresh._rev;
     }
     refreshDocSelect();
-    renderAll();
+    // don't redraw the panel under a field that is being typed in
+    if (!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) && !document.activeElement?.isContentEditable) renderAll();
     schedulePreview(true);
   } catch (e) {
     toast(`Could not load Claude's changes: ${e.message}`, true);
   }
 }
-function claudeBar() {
+function claudeBar(message = 'Claude changed this page while you have unsaved edits here.') {
   if ($('#claudebar')) return;
   const b = document.createElement('div');
   b.id = 'claudebar';
-  b.innerHTML =
-    '<span>Claude changed this site while you have unsaved edits here.</span><button class="btn small" data-a="load">Load Claude\'s version (discard my edits)</button><button class="btn small" data-a="keep">Keep mine</button>';
-  b.onclick = (e) => {
+  b.innerHTML = `<span>${h(message)}</span><button class="btn small" data-a="load">Load the other version (discard my edits)</button><button class="btn small" data-a="keep">Keep mine</button>`;
+  b.onclick = async (e) => {
     const a = e.target.dataset.a;
     if (a === 'load') {
-      setDirty(false);
       api(`/api/draft?${docRef()}`, { method: 'DELETE' }).catch(() => {});
-      applyClaude();
-    } else if (a === 'keep') b.remove();
+      applyClaude({ discard: true });
+    } else if (a === 'keep') {
+      try {
+        S.docRev = (await api(docUrl()))._rev; // the next save may now replace it
+        b.remove();
+      } catch (err) {
+        toast(err.message, true);
+      }
+    }
   };
   document.body.appendChild(b);
 }
@@ -5192,28 +5288,29 @@ async function boot() {
   };
   const preflightFix = async (fix) => {
     if (fix.type === 'page') {
-      if (S.dirty) await save();
+      if (S.dirty && !(await save())) return;
       if (`${S.kind}:${S.slug}` !== `page:${fix.slug}`) await openDoc(`page:${fix.slug}`);
     } else if (fix.type === 'settings') openSettings(fix.tab || 'site');
     else if (fix.type === 'style') document.querySelector('[data-ltab="style"]')?.click();
     else if (fix.type === 'a11y') auditPanel.open('a11y', { run: true });
     else if (fix.type === 'newpage') newPageFlow();
     else if (fix.type === 'publish') {
-      if (S.dirty) await save();
+      if (S.dirty && !(await save())) return;
       openPublish({ api, h, toast, onPreflight: () => openAudit('pre', true), onSettings: openSettings });
     } else openSettings('publishing');
   };
   // "Accept this word": add it to the site's list of words the spell check allows, and save the settings
   const acceptWords = async (words) => {
+    const before = JSON.parse(JSON.stringify(S.settings));
     const have = String(S.settings.spellIgnore || '')
       .split('\n')
       .map((x) => x.trim())
       .filter(Boolean);
     S.settings.spellIgnore = [...new Set([...have, ...words])].join('\n');
-    await put('/api/settings', S.settings);
+    S.settings = (await putChanges('/api/settings', before, S.settings)).settings;
   };
   const gotoNode = async (slug, kind, id) => {
-    if (S.dirty) await save();
+    if (S.dirty && !(await save())) return;
     const want = kind === 'page' ? `page:${slug}` : kind;
     if (`${S.kind}:${S.slug}` !== (kind === 'page' ? want : `${kind}:${kind}`)) await openDoc(want);
     if (id) select(id, { scroll: true });
@@ -5230,7 +5327,7 @@ async function boot() {
     live: () => prefs.liveAudit,
   });
   const openAudit = async (tab, run) => {
-    if (S.dirty) await save();
+    if (S.dirty && !(await save())) return;
     auditPanel.open(tab, { run });
   };
   $('#preflight').onclick = () =>
@@ -5248,7 +5345,7 @@ async function boot() {
         icon: 'publish',
         label: 'Publish site…',
         run: async () => {
-          if (S.dirty) await save();
+          if (S.dirty && !(await save())) return;
           openPublish({ api, h, toast, onPreflight: () => openAudit('pre', true), onSettings: openSettings });
         },
       },
@@ -5282,6 +5379,8 @@ async function boot() {
 
   window.addEventListener('message', (e) => {
     if (e.source !== $('#preview').contentWindow) return; // only the preview frame may speak here
+    if (e.data?.pb === 'typing') S.typed = true;
+    if (e.data?.pb === 'edited' || e.data?.pb === 'loaded') S.inline = S.typed = false;
     if (e.data?.pb === 'scroll') S.pvY = e.data.y;
     if (e.data?.pb === 'patched') postSelect(false);
     if (e.data?.pb === 'select' && e.data.id && find(e.data.id)) select(e.data.id);
@@ -5367,7 +5466,10 @@ async function boot() {
       !!document.activeElement?.closest?.('[contenteditable="true"]');
     const mod = e.metaKey || e.ctrlKey;
     // With a dialog open, Undo, Copy, Paste, Duplicate and Delete must not act on the page behind it
-    if ((!$('#modal').hidden || $('#modal2')?.hidden === false) && e.key !== 'Escape' && !(mod && e.key === 's')) return;
+    if (overlayOpen() && e.key !== 'Escape') {
+      if (mod && e.key === 's') e.preventDefault();
+      return;
+    }
     if (mod && e.key === 's') {
       e.preventDefault();
       save();
@@ -5401,16 +5503,18 @@ async function boot() {
       change(() => i.list.splice(i.index, 1));
       S.sel = null;
       renderAll();
-    } else if (e.key === 'Escape' && !$('#modal').hidden) closeModal();
-    else if (e.key === 'Escape' && !typing && S.sel && $('#modal2')?.hidden !== false) select(null);
+    } else if (e.key === 'Escape' && !$('#modal').hidden) {
+      if (!modalGuard || modalGuard()) closeModal();
+    } else if (e.key === 'Escape' && !typing && S.sel && !overlayOpen()) select(null);
   });
   window.addEventListener('beforeunload', (e) => {
-    if (S.dirty || S.styleDraft) {
+    if (!S.leaving && (S.dirty || S.styleDraft || S.typed)) {
       e.preventDefault();
       e.returnValue = '';
     }
   });
 
+  window.addEventListener('unhandledrejection', (e) => toast(e.reason?.message || 'Something went wrong.', true, 6000));
   await openDoc('page:index');
   // "Settings" on another site in Your sites: that site was just opened, so show its settings now.
   if (sessionStorage.getItem('kumi.openSettings')) {

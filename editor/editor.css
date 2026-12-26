@@ -4598,7 +4598,7 @@ details.sec > summary .n {
   padding: 0 6px 2px;
 }
 
-/* Second level keeps white text (a touch deeper blue to carry it); items sit one standard gap (12px, like between siblings) below a container's header */
+/* Second level keeps white text (a slightly deeper blue so it reads well). Items sit one standard gap (12px, like between siblings) below a container's header */
 .cbox .cbox {
   --cb: #6a9fe8;
   --cbt: #fff;
@@ -6744,7 +6744,7 @@ a.golink:hover {
   text-decoration: underline;
 }
 
-/* alignment choices shown as little pictures; a setting that needs another one first is greyed with the reason */
+/* alignment choices shown as little pictures; a setting that needs another one first is grayed out with the reason */
 .seg.alignseg button {
   display: inline-flex;
   align-items: center;
@@ -6771,7 +6771,7 @@ a.golink:hover {
   overflow-x: hidden;
 }
 
-/* ---- Layout tree: sections have no frame. A grip and a larger title make the header; a faint wash shows hover and selection ---- */
+/* ---- Layout tree: sections have no frame. A grip and a larger title make the header. A faint wash shows hover and selection ---- */
 .secbox {
   --sw: transparent;
   position: relative;
@@ -7061,7 +7061,7 @@ a.golink:hover {
   }
 }
 
-/* ---- Element hover buttons live inside the card, top right: no border, half-transparent white, rounded bottom-left ---- */
+/* ---- Element hover buttons sit inside the card, top right: no border, half-transparent white, rounded bottom-left ---- */
 .trow:not(.sec) .acts,
 .cbox > .trow:not(.sec) .acts {
   top: 0;

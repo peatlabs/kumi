@@ -125,8 +125,6 @@ function convertValue(v, from, to) {
   return to === 'i' ? esc(toPlain(v)) : toPlain(v); // block or inline -> inline or plain
 }
 
-export const slotsOf = (type) => S[type] || null;
-
 // ---- text <-> list: a Text that is only a bulleted or numbered list becomes a List, and a List becomes list HTML in a Text ----
 const ampEsc = (t) => String(t).replace(/&(?!#?\w+;)/g, '&amp;');
 const mdInline = (t) =>
@@ -193,7 +191,7 @@ function extract(type, props) {
   return out;
 }
 
-// write roles into a new element's props; returns the roles that found no home
+// write roles into a new element's props; returns the roles that had no place to go
 function inject(type, roles, props) {
   const slots = S[type] || {};
   const used = new Set();

@@ -49,7 +49,7 @@ const walk = (dir) => {
   }
 };
 
-// find the app folder (macOS: Kumi.app/Contents/Resources/app; elsewhere: resources/app) and Electron's folders
+// find the app folder (macOS: Kumi.app/Contents/Resources/app, elsewhere: resources/app) and Electron's folders
 const find = (dir, name, depth = 4) => {
   if (depth < 0 || !fs.existsSync(dir)) return null;
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

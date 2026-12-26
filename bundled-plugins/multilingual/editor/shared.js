@@ -62,7 +62,7 @@ export function translationsOf(pages, page, settings) {
   return out;
 }
 
-// Where a translation of this page would live: the language folder in front of the page's own address.
+// The address a translation of this page would have: the language folder in front of the page's own address.
 export function translationSlug(slug, fromCode, toCode, settings) {
   const d = defaultCode(settings);
   let base = slug;

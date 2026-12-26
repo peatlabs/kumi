@@ -1,4 +1,4 @@
-// The list of pages under a link box. Any <input data-pages> gets it; the pages come from the <datalist id="pagelist">.
+// The list of pages under a link box. Any <input data-pages> gets it. The pages come from the <datalist id="pagelist">.
 // (The browser's own list for a datalist cannot be styled and only shows matches for what is already in the box.)
 let pop = null,
   box = null,

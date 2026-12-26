@@ -37,7 +37,7 @@ export const tagSlug = (t) =>
     .replace(/[^\p{L}\p{N}]+/gu, '-')
     .replace(/^-+|-+$/g, '');
 
-// "Print, web ,Print" → [{ slug: 'print', label: 'Print' }, { slug: 'web', label: 'web' }] (first spelling wins)
+// "Print, web ,Print" → [{ slug: 'print', label: 'Print' }, { slug: 'web', label: 'web' }] (the first spelling is kept)
 export const parseTags = (s) => {
   const seen = new Map();
   for (const raw of String(s || '').split(',')) {

@@ -1,5 +1,5 @@
 // The tag box on grid and gallery items, and the dialogs for the site's tag list.
-// The list (name + color per tag, plus how {{tags}} is drawn) lives in S.tags; see editor/tags.js.
+// The list (name + color per tag, plus how {{tags}} is drawn) is in S.tags. See editor/tags.js.
 import { TAG_COLORS, TAG_LOOKS, SEPARATORS, colorById, parseTags, joinTags, tagSlug, tagsLess, normalizeTags } from '/editor/tags.js';
 
 let X = null; // the editor's own helpers, handed over once by app.js
@@ -203,7 +203,7 @@ export async function openTagEdit(slug) {
         if (!name) return X.toast('Give the tag a name.', true);
         const to = tagSlug(name);
         if (to !== slug && reg().tags[to]) return X.toast(`There is already a tag called “${reg().tags[to].name}”.`, true);
-        if (X.S.dirty) await X.save();
+        if (X.S.dirty && !(await X.save())) return;
         const r = await X.api('/api/tags/rewrite', { method: 'POST', body: JSON.stringify({ from: slug, to: name }) });
         X.S.tags = normalizeTags(r.tags);
         X.closeModal();
@@ -211,7 +211,7 @@ export async function openTagEdit(slug) {
         X.toast(r.items ? `Renamed on ${items(r.items)}` : 'Renamed');
       } else if (a === 'del') {
         if (uses && !confirmDelete(m, t.name, uses)) return;
-        if (X.S.dirty) await X.save();
+        if (X.S.dirty && !(await X.save())) return;
         const r = await X.api('/api/tags/rewrite', { method: 'POST', body: JSON.stringify({ from: slug, to: null }) });
         X.S.tags = normalizeTags(r.tags);
         X.closeModal();

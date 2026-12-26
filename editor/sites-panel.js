@@ -14,7 +14,7 @@ const iconBtn = (act, ic, label, off = false) =>
   `<button class="btn small sicon" data-a="${act}" title="${label}" aria-label="${label}" ${off ? 'disabled' : ''}><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">${ICONS[ic]}</svg></button>`;
 // The Sites screen: the list of sites Kumi manages, each with a source folder (what you edit)
 // and an output folder (the built files you upload or push).
-export function openSites({ api, h, toast, dirty, forced = false, onSettings = () => {} }) {
+export function openSites({ api, h, toast, dirty, leave = () => {}, forced = false, onSettings = () => {} }) {
   const ov = document.createElement('div');
   ov.id = 'sites-ov';
   document.body.appendChild(ov);
@@ -151,7 +151,9 @@ export function openSites({ api, h, toast, dirty, forced = false, onSettings = (
         )
           return;
         const r = await api('/api/kumisite/import', { method: 'POST', body: JSON.stringify({ file, folder: dir, name: info.name }) });
+        if (dirty() && !confirm('You have unsaved changes in the open site. Open the new one anyway?')) return load();
         await api(`/api/sites/${r.site.id}/activate`, { method: 'POST' });
+        leave();
         return location.reload();
       } catch (err) {
         toast(h(err.message), false);
@@ -207,6 +209,7 @@ export function openSites({ api, h, toast, dirty, forced = false, onSettings = (
       try {
         await api(`/api/sites/${id}/activate`, { method: 'POST' });
         sessionStorage.setItem('kumi.openSettings', '1');
+        leave();
         location.reload();
       } catch (err) {
         toast(h(err.message), true);
@@ -217,6 +220,7 @@ export function openSites({ api, h, toast, dirty, forced = false, onSettings = (
       if (dirty() && !confirm('You have unsaved changes in the open site. Open another site anyway?')) return;
       try {
         await api(`/api/sites/${id}/activate`, { method: 'POST' });
+        leave();
         location.reload();
       } catch (err) {
         toast(h(err.message), true);
@@ -256,7 +260,9 @@ export function openSites({ api, h, toast, dirty, forced = false, onSettings = (
         body: JSON.stringify({ ...body, create: mode === 'new', template: mode === 'new' ? tplSel : '' }),
       });
       if (!data.active || forced) {
+        if (dirty() && !confirm('You have unsaved changes in the open site. Open the new one anyway?')) return load();
         await api(`/api/sites/${r.site.id}/activate`, { method: 'POST' });
+        leave();
         return location.reload();
       }
       mode = 'list';

@@ -91,7 +91,7 @@ export const OV = {
   look_on: {
     label: 'Active color',
     type: 'color',
-    // a Look reads these; the Look's own role class sits on the list itself, so aim at the list
+    // a Look reads these; the Look's own role class sits on the list itself, so the list is the target
     rules: (v) => [['& [class*="kl-"]', `--kl-on:${v};--kl-dark-on:${v};--kl-accent:${v}`]],
   },
   look_text: {
@@ -140,7 +140,7 @@ export const sizeValue = (v) => {
   const m = /^(\d{0,4}\.?\d{1,4})(px|rem|em|%|vw|vh|ch)?$/.exec(v);
   return m ? `${m[1]}${m[2] || 'px'}` : '';
 };
-// Overrides that stand in for a setting the element already has on its Settings tab: the override wins
+// Overrides that stand in for a setting the element already has on its Settings tab. The override applies instead of the setting
 export const OV_REPLACES = {
   text: { font_size: 'Text size' },
   list: { text: 'Color', font_size: 'Size' },

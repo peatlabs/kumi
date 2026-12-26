@@ -7,9 +7,19 @@ const { addContextMenu } = require('./context-menu.cjs');
 // Keep the list of sites in the app's own data folder (~/Library/Application Support/Kumi).
 process.env.KUMI_HOME = process.env.KUMI_HOME || app.getPath('userData');
 app.setName('Kumi');
+// Proves to the server that a request for the editor page comes from this app's window.
+process.env.KUMI_APP_KEY = require('node:crypto').randomBytes(24).toString('hex');
 
 let win = null,
   port = 0;
+
+// One Kumi at a time: two would write the same files over each other. Opening it again brings the first one forward.
+if (!app.requestSingleInstanceLock()) app.exit(0);
+app.on('second-instance', () => {
+  if (!win) return;
+  if (win.isMinimized()) win.restore();
+  win.focus();
+});
 
 async function startEditor() {
   const root = path.join(__dirname, '..');
@@ -43,6 +53,11 @@ function createWindow() {
     title: 'Kumi',
     backgroundColor: '#20242b',
     webPreferences: { contextIsolation: true, sandbox: true, webviewTag: false },
+  });
+  const editorId = win.webContents.id;
+  session.defaultSession.webRequest.onBeforeSendHeaders({ urls: ['http://127.0.0.1/*'] }, (details, cb) => {
+    const own = details.webContentsId === editorId && details.url.startsWith(`http://127.0.0.1:${port}/`);
+    cb({ requestHeaders: own ? { ...details.requestHeaders, 'X-Kumi-App': process.env.KUMI_APP_KEY } : details.requestHeaders });
   });
   win.loadURL(`http://127.0.0.1:${port}/`);
   addContextMenu(win, Menu);
@@ -140,7 +155,8 @@ app.whenReady().then(async () => {
     ]),
   );
   // Downloads (the Claude extension file) go to Downloads and are shown in the file manager.
-  session.defaultSession.on('will-download', (_e, item) => {
+  session.defaultSession.on('will-download', (e, item, contents) => {
+    if (contents !== win?.webContents) return e.preventDefault(); // only the editor may save files
     const dest = path.join(app.getPath('downloads'), item.getFilename());
     item.setSavePath(dest);
     item.once('done', (_ev, state) => {

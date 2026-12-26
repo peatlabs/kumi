@@ -1,4 +1,4 @@
-// The Style panel (design variables that lives in the left sidebar, plus the "what affects this element" lookup
+// The Style panel (design variables that live in the left sidebar, plus the "what affects this element" lookup
 // used by the hover tooltips in the preview.
 
 import { fontChoices, sameStack, leadingFamilies } from './fontstacks.js';
@@ -7,6 +7,15 @@ let FONTS = []; // the font menu for the open site (set by styleHtml, used again
 const WEIGHT_ALIAS = { normal: '400', bold: '700' };
 const shortDefault = (label) => String(label).match(/\((\d{3})\)/)?.[1] || label; // "Regular (400)" → "400"
 const defaultFontLabel = (val) => FONTS.find((c) => sameStack(c.value, val))?.label || '';
+
+// A saved value counts as a change only when it differs from the default: "#ffffff" is the same as "#fff".
+const plainValue = (v) =>
+  String(WEIGHT_ALIAS[v] || v)
+    .toLowerCase()
+    .replace(/\s+/g, '')
+    .replace(/#([0-9a-f])([0-9a-f])([0-9a-f])(?![0-9a-f])/g, '#$1$1$2$2$3$3')
+    .replace(/(^|[(,])0\./g, '$1.');
+export const isChanged = (value, dflt) => !!value && plainValue(value) !== plainValue(dflt ?? '');
 
 // A menu for a setting with a fixed set of choices (fonts, weights, text transform, underline)
 const selectField = (h, name, type, opts, cur, val) => {
@@ -59,7 +68,7 @@ const row = (h, th, [name, label, type, dflt, opts], vals = {}, mains = {}, sub 
   } else if (type === 'select' || type === 'font') ctl = selectField(h, name, type, opts, cur, val);
   else
     ctl = `<input class="ghost" data-sv="${h(name)}" value="${h(cur)}" placeholder="${h(val || dflt)}" aria-label="${h(text)}" spellcheck="false" autocomplete="off">`;
-  return `<div class="srow2${cur ? ' edited' : ''}${mirror ? ' mirror' : ''}" data-var="${h(name)}" data-sub="${h(sub)}">
+  return `<div class="srow2${isChanged(cur, dflt) ? ' edited' : ''}${mirror ? ' mirror' : ''}" data-var="${h(name)}" data-sub="${h(sub)}">
   <label>${h(text)}${hint ? `<span class="info" title="${h(hint[2])}">i</span>` : ''}${name === '@global-primary-background' ? `<button type="button" class="linkbtn${linked ? ' on' : ''}" data-linkprimary title="${linked ? 'Link color is linked to Primary. Click to unlink.' : 'Make the link color follow Primary'}" aria-pressed="${linked}"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 013.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 014.5 9l1-1"/></svg></button>` : ''}${mirror ? `<small class="lk">also in ${h(mirror)}</small>` : ''}</label>
   <button type="button" class="rx" data-sreset="${h(name)}" title="Reset to default" aria-label="Reset ${h(text)}">×</button>
   <div class="row2">${ctl}</div></div>`;

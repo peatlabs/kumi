@@ -157,7 +157,7 @@ export const lookValue = (id, role) => (id ? (role && role !== 'primary' ? `${id
 
 // Every Look color is worked out from the site's own colors: the filled part follows the Look's role (Theme → color roles).
 // The colors that change with the role: the filled (active) part, its text, and the accent line. A Look is written once with
-// these as custom properties (falling back to Primary); a role is a tiny class that sets them. Dark areas use their own colors.
+// these as custom properties (falling back to Primary). A role is a tiny class that sets them. Dark areas use their own colors.
 const PRIMARY = {
   on: '@button-primary-background',
   onText: '@button-primary-color',
@@ -168,7 +168,7 @@ const ROLE_COLORS = {
   default: { on: '@global-emphasis-color', onText: '@global-background', accent: '@global-emphasis-color' },
   muted: { on: '@global-muted-color', onText: '@global-muted-background', accent: '@global-muted-color' },
 };
-// The same on dark pages and dark sections (Theme colors for dark areas); the text stays near-black unless that role's text is set.
+// The same on dark pages and dark sections (Theme colors for dark areas). The text stays near-black unless that role's text is set.
 const darkText = (r) => `if((@role-${r}-dark-text = auto), #1a1a1a, @role-${r}-dark-text)`;
 const DARK_PRIMARY = {
   on: '@role-primary-dark',

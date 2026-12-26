@@ -316,7 +316,7 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
     const run = (st) => hooks.run('preflight.checks', [], { site: st, pages: st.pages }).find((g) => g.id === 'languages')?.items || [];
     const items = run(site);
     const by = (id) => items.find((i) => i.id === id);
-    // site: index/fr/ar tied (complete); about/fr-about tied (no Arabic); lonely has none
+    // site: index/fr/ar tied (complete), about/fr-about tied (no Arabic), lonely has none
     ok(
       'languages: Preflight lists pages missing a language version',
       /lonely/.test(by('ml-missing-fr')?.detail || '') &&
@@ -685,7 +685,7 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   ok('speed fixes: switched off changes nothing', off.enabled === false && fs.readFileSync(path.join(dir, 'index.html'), 'utf8') === page);
 }
 
-// 6f. Unused UIkit CSS is removed; used, dynamic and non-UIkit rules stay.
+// 6f. Unused UIkit CSS is removed. Used, dynamic and non-UIkit rules stay.
 {
   const { purgeCss } = await import(pathToFileURL(path.join(ROOT, 'lib/csspurge.mjs')));
   const css =
@@ -769,7 +769,7 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
     ov.creditRequired('by') && ov.creditRequired('by-sa') && !ov.creditRequired('cc0') && !ov.creditRequired('pdm'),
   );
   ok(
-    'private addresses are recognised',
+    'private addresses are recognized',
     ['127.0.0.1', '10.1.2.3', '192.168.0.9', '172.20.0.1', '169.254.1.1', '::1', 'fd00::1', '::ffff:10.0.0.1'].every(ov.isPrivateAddress) &&
       !ov.isPrivateAddress('93.184.216.34'),
   );
@@ -1188,7 +1188,7 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   const cu = run({ icon_color: 'custom', icon_custom_color: '#ff0000' });
   const bad = run({ icon_color: 'custom', icon_custom_color: 'red;position:fixed' });
   ok(
-    'list: icon size, circle button style and colour (named or custom, unsafe colour dropped)',
+    'list: icon size, circle button style and color (named or custom, unsafe color dropped)',
     /uk-icon-button/.test(st) &&
       /uk-text-primary/.test(st) &&
       /ratio: 1\.5/.test(st) &&
@@ -1772,7 +1772,7 @@ fs.rmSync(tmp, { recursive: true, force: true });
   );
   const kind = (code) => SERVICES.find(([re, , k]) => (k === 'tracker' || k === 'light') && re.test(code))?.[2];
   ok(
-    'settings: analytics snippets are recognised',
+    'settings: analytics snippets are recognized',
     kind('<script async src="https://www.googletagmanager.com/gtag/js?id=G-1"></script>') === 'tracker' &&
       kind('<script data-goatcounter="https://x.goatcounter.com/count" src="https://gc.zgo.at/count.js"></script>') === 'light' &&
       kind('<script>console.log(1)</script>') === undefined,
@@ -1959,7 +1959,7 @@ fs.rmSync(tmp, { recursive: true, force: true });
   );
 }
 
-// Template packs: install from a .kumipack into the library, with a tab of their own; refuse anything unsafe
+// Template packs: install from a .kumipack into the library, with a tab of their own, and refuse anything unsafe
 {
   const P = await import(pathToFileURL(path.join(ROOT, 'lib/packs.mjs')));
   const { zipFolder } = await import(pathToFileURL(path.join(ROOT, 'lib/zip.mjs')));
@@ -3441,7 +3441,7 @@ fs.rmSync(tmp, { recursive: true, force: true });
     S.redirectRules(on).includes('https://example.com%{REQUEST_URI}') &&
       S.redirectRules({ ...on, siteUrl: 'https://www.example.com' }).includes('https://www.example.com%{REQUEST_URI}'),
   );
-  // needs a font to pack up; the project ships none, so borrow one from the computer when it has one
+  // needs a font to pack up; the project includes none, so borrow one from the computer when it has one
   const sample = ['/System/Library/Fonts/Supplemental/Impact.ttf', 'C:/Windows/Fonts/arial.ttf'].find((f) => fs.existsSync(f));
   if (sample) {
     const F = await import(pathToFileURL(path.join(ROOT, 'lib/cardfonts.mjs')).href);

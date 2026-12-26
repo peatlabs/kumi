@@ -245,7 +245,7 @@ export async function openA11y({ api, h, getState, goto, headless = false, onPro
             const k = `${it.rule}|${it.shared}|${it.targetKey}`;
             if (seenShared.has(k)) continue;
             seenShared.add(k);
-          } // the header/footer repeat on every page: list once
+          } // the header/footer repeat on every page, so list them once
           const slug = it.shared ? it.shared : pg.slug;
           all.push({
             ...it,

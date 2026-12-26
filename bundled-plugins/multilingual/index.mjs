@@ -1,4 +1,4 @@
-// Multiple languages for a site. Each language version is its own page; pages that translate each other share a "group".
+// Multiple languages for a site. Each language version is its own page. Pages that translate each other share a "group".
 // Addresses use language folders (fr/about) through the ordinary page address, so nothing special is needed to publish them.
 // Nothing changes for a site until a language is added in Site settings → Languages.
 import { languagesOf, isMulti, pageLang, defaultCode, dirOf, nameOf, translationsOf } from './editor/shared.js';

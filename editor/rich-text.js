@@ -3,7 +3,7 @@
 const BLOCKS = /<(p|ul|ol|h[1-6]|div|blockquote|table|figure)[\s>]/i;
 let lastTab = 'visual';
 
-// Curated UIkit classes for the Style menu. scope 'span' wraps the selected text; scope 'block' styles the paragraph.
+// Curated UIkit classes for the Style menu. scope 'span' wraps the selected text. Scope 'block' styles the paragraph.
 // Items in one group replace each other (you can't be both Badge and Label).
 const STYLES = [
   {
@@ -139,7 +139,7 @@ const displayHtml = (s = '', inline = false) => {
     .join('');
 };
 
-// Two neighbouring spans with exactly the same classes become one.
+// Two neighboring spans with exactly the same classes become one.
 function mergeSpans(root) {
   root.querySelectorAll('span[class]').forEach((el) => {
     let n = el.nextSibling;
@@ -524,7 +524,7 @@ export function mountRich(root, { pickMedia, mdTools = null, vars = () => [], pi
       if (!s.rangeCount) return;
       let r = s.getRangeAt(0);
       const flip = (el) => {
-        // toggle: all there → remove; otherwise swap out the group's others and add
+        // toggle: all there → remove. Otherwise swap out the group's others and add
         if (classes.every((c) => el.classList.contains(c))) el.classList.remove(...classes);
         else {
           el.classList.remove(...gc);
@@ -554,7 +554,7 @@ export function mountRich(root, { pickMedia, mdTools = null, vars = () => [], pi
         else if (r.collapsed) return say('Select some text first.');
         else {
           const ps = pieces(r);
-          // text that already sits alone in a styled span reuses that span; the rest gets a new one
+          // text that already sits alone in a styled span reuses that span. The rest gets a new one
           const host = (t) =>
             t.parentNode.nodeName === 'SPAN' && t.parentNode.classList.length && t.parentNode.childNodes.length === 1 ? t.parentNode : null;
           const allHave = ps.length && ps.every((t) => host(t) && classes.every((c) => host(t).classList.contains(c)));

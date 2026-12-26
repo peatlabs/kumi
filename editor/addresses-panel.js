@@ -1,4 +1,4 @@
-// Page addresses: where each page lives on the site. "services/branding" is a page inside a services folder.
+// Page addresses: the address of each page on the site. "services/branding" is a page inside a services folder.
 const SLUG_OK = /^[a-z0-9]+(?:[-_][a-z0-9]+)*(?:\/[a-z0-9]+(?:[-_][a-z0-9]+)*)*$/;
 const RESERVED = new Set(['media', 'css', 'js', 'fonts', 'static', 'node_modules', 'dist', 'index']);
 
@@ -116,7 +116,10 @@ export function openAddresses({ api, h, toast, pages, menus, settings, onSaved }
     if (a === 'save') {
       try {
         if (style !== (settings.urlStyle === 'flat' ? 'flat' : 'folders'))
-          await api('/api/settings', { method: 'PUT', body: JSON.stringify({ ...settings, urlStyle: style }) });
+          await api('/api/settings', {
+            method: 'PUT',
+            body: JSON.stringify({ $base: settings, $next: { ...settings, urlStyle: style } }),
+          });
         const r = changed().length
           ? await api('/api/addresses', {
               method: 'POST',

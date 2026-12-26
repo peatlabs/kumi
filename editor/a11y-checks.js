@@ -1,5 +1,5 @@
-// Cheap accessibility checks that run on the layout tree itself (no rendering): returns Map(nodeId → [message, …]).
-// The full scan (axe-core) catches much more, but these show up live while you build.
+// Quick accessibility checks that run on the layout tree itself (no rendering): returns Map(nodeId → [message, …]).
+// The full scan (axe-core) catches much more, but these show up right away while you build.
 const VAGUE = /^(click here|here|read more|more|learn more|link|this|go)$/i;
 
 export function checkTree(layout, kind = 'page') {

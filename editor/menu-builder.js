@@ -33,6 +33,7 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved, sta
   const work = {};
   for (const [k, v] of Object.entries(menus || {})) work[k] = normalise(JSON.parse(JSON.stringify(v)));
   if (!Object.keys(work).length) work.main = [];
+  const opened = JSON.parse(JSON.stringify(work)); // saving writes only the menus that were changed here
   let cur = start && work[start.menu] ? start.menu : Object.keys(work)[0];
   let sel = null; // { item, list }
   let openTop = null; // the top-level item whose dropdown is being edited
@@ -42,7 +43,7 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved, sta
     naming = false,
     drag = null,
     dirty = false;
-  // Alignment lives on the header's navbar element(s) that use the menu (props.align). Loaded once, written back on save.
+  // Alignment is stored on the header's navbar element(s) that use the menu (props.align). Loaded once, written back on save.
   let header = null;
   const align = {};
   const navbars = (name) => {
@@ -127,7 +128,7 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved, sta
       drag.list.splice(drag.i, 1);
     }
     if (idx < 0 || idx > list.length) idx = list.length;
-    // dropdowns live on top-level items only: dropping a dropdown item into a cell drops its dropdown
+    // only top-level items have dropdowns, so dropping a dropdown item into a cell drops its dropdown
     if (list !== bar() && item.dropdown) delete item.dropdown;
     list.splice(idx, 0, item);
     sel = { item, list };
@@ -552,7 +553,9 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved, sta
       const out = {};
       for (const [k, v] of Object.entries(work)) out[k] = clean(v);
       try {
-        await api('/api/menus', { method: 'PUT', body: JSON.stringify(out) });
+        const base = {};
+        for (const [k, v] of Object.entries(opened)) base[k] = clean(JSON.parse(JSON.stringify(v)));
+        const saved = await api('/api/menus', { method: 'PUT', body: JSON.stringify({ $base: base, $next: out }) });
         if (header && (migrated || Object.keys(align).length)) {
           for (const [name, v] of Object.entries(align))
             navbars(name).forEach((n) => {
@@ -563,7 +566,7 @@ export function openMenus({ api, h, toast, menus, pages, pickMedia, onSaved, sta
         }
         dirty = false;
         ov.remove();
-        onSaved(out);
+        onSaved(saved.menus);
         toast('Menus saved');
       } catch (err) {
         toast(err.message, true);

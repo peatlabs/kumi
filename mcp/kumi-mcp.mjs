@@ -35,6 +35,8 @@ const base = () => {
 };
 const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
 
+// The site Claude looked at. Writes name it, so they are refused if another site has been opened since.
+let siteId = null;
 async function api(p, opts = {}) {
   let r;
   try {
@@ -43,6 +45,7 @@ async function api(p, opts = {}) {
       headers: {
         'X-Kumi-Source': 'mcp',
         'X-Kumi-Token': running().token || '',
+        ...(siteId ? { 'X-Kumi-Site': siteId } : {}),
         ...(opts.body ? { 'Content-Type': 'application/json' } : {}),
       },
     });
@@ -50,6 +53,8 @@ async function api(p, opts = {}) {
     throw new Error('Kumi is not running. Open the Kumi app (with a site open), then try again.');
   }
   const data = await r.json().catch(() => ({}));
+  if (r.status === 409 && /switched/.test(data.error || ''))
+    throw new Error('Another site was opened in Kumi, so nothing was changed. Call kumi_status to see which site is open now.');
   if (!r.ok) throw new Error(data.error || `${r.status} ${r.statusText}`);
   return data;
 }
@@ -61,6 +66,7 @@ async function state() {
   const st = await api('/api/state');
   if (st.noSite) throw new Error('No site is open in Kumi. Open or create a site first.');
   schemaCache = st.schema;
+  siteId ||= st.sites?.active || null;
   return st;
 }
 const schema = async () => schemaCache || (await state()).schema;
@@ -184,6 +190,7 @@ const TOOLS = [
     description: 'Show which site is open in Kumi, its pages, menus and media files. Start here.',
     inputSchema: { type: 'object', properties: {} },
     async run() {
+      siteId = null; // from here on, changes go to the site that is open now
       const st = await state();
       return J({
         site: st.sites?.sites?.find((s) => s.id === st.sites.active)?.name || st.sitePath,

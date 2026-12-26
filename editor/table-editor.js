@@ -2,7 +2,7 @@
 // Data model (props.data): { rows, cols, cells[r][c], rowStyle[r], colStyle[c] }
 //   cell = { t: ''|'text'|'icon'|'text_icon'|'image'|'button', text, icon, pos, image, alt, link, btn, btnsmall,
 //            style:{size,bold,italic,align,valign,color,bg,nowrap,width,transform}, cs, rs, cover }
-// A merged cell keeps cs/rs on its top-left cell; the cells it covers are { cover: true }.
+// A merged cell keeps cs/rs on its top-left cell. The cells it covers are { cover: true }.
 
 const ICONS =
   'album arrow-down arrow-left arrow-right arrow-up bag ban bell bolt bookmark calendar camera cart check chevron-down chevron-left chevron-right chevron-up clock close cloud-download cloud-upload code cog comment copy credit-card database desktop download expand eye file file-pdf file-text folder future git-branch grid happy heart history home image info laptop link link-external list location lock mail menu minus minus-circle more nut pencil phone play plus plus-circle print question refresh search server settings star tag thumbnails trash triangle-down triangle-up unlock upload user users video-camera warning world'.split(

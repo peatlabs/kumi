@@ -31,7 +31,7 @@ export function addressVariants(address) {
   const host = hostOf(address);
   if (!host) return [];
   const bare = host.replace(/^www\./, '');
-  // blog.example.com has no www form; example.com, example.co.uk and www.example.com do
+  // blog.example.com has no www form. example.com, example.co.uk and www.example.com do
   const main = host !== bare || bare.split('.').length === 2 || /\.(co|com|org|net|ac|gov)\.[a-z]{2}$/.test(bare);
   const hosts = main ? [bare, `www.${bare}`] : [host];
   const path = new URL(address).pathname.replace(/\/*$/, '/');

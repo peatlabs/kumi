@@ -199,7 +199,12 @@ export function mountDataEditor(el, { api, put, toast, h, S }) {
     if (!n) return;
     const [head, ...body] = grid;
     try {
-      await put(`/api/data/${n}`, { columns: head, rows: body.map((r) => head.map((_, i) => r[i] ?? '')) });
+      const exists = tables.some((t) => t.name === n);
+      if (exists && !confirm(`Replace the table “${n}” with this file? The old one goes to the site’s trash folder.`)) return;
+      await put(`/api/data/${n}${exists ? '?replace=1' : ''}`, {
+        columns: head,
+        rows: body.map((r) => head.map((_, i) => r[i] ?? '')),
+      });
       await loadList(n);
       toast(`Imported “${h(n)}”`);
     } catch (err) {
@@ -230,7 +235,7 @@ export function mountDataEditor(el, { api, put, toast, h, S }) {
       const colsText = await askText('New table', 'Column names, separated by commas', 'name,value');
       if (!colsText) return;
       try {
-        await put(`/api/data/${n}`, {
+        await put(`/api/data/${n}?new=1`, {
           columns: colsText
             .split(',')
             .map((x) => x.trim())

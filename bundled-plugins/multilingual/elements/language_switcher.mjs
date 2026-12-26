@@ -31,7 +31,7 @@ export default (kit) => ({
     const here = pageLang(ctx.page || {}, s);
     const tr = translationsOf(ctx.site.pages, ctx.page || {}, s);
     const link = (l) => {
-      // the translation of this page, else the home page of that language; no page at all means no link
+      // the translation of this page, else the home page of that language. No page at all means no link
       const target =
         tr[l.code] ||
         homeOf(ctx.site.pages, l.code, s) ||

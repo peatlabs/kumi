@@ -50,7 +50,7 @@ import { listSites, addSite, updateSite, removeSite, activate, initActive, getSi
 import * as publisher from './lib/publish.mjs';
 import { schemaForClient } from './lib/elements.mjs';
 import { compileTheme, compileThemeWithValues, THEME_GROUPS, STYLE_LAYOUT, OVERRIDE_COLOR_VARS } from './lib/styles.mjs';
-import { build, stage } from './build.mjs';
+import { build, stage, dropStage } from './build.mjs';
 import { runSpeed } from './lib/audit.mjs';
 import { measurePage } from './lib/measure.mjs';
 import { runLiveAudit, fileUrl } from './lib/liveaudit.mjs';
@@ -125,6 +125,44 @@ const readBody = (req) =>
 const saveCtx = (req, kind, slug, lang) => ({ kind, slug, lang, by: byOf(req), pages: () => loadSite().pages });
 const byOf = (req) => (req.headers['x-kumi-source'] === 'mcp' ? 'claude' : 'you'); // edits made through the Claude connector are marked in History
 const json = async (req) => JSON.parse((await readBody(req)).toString() || '{}');
+
+// A short fingerprint of a document as the editor was given it. The editor sends it back when it saves, so a save that
+// would silently replace somebody else's change (another window, the Claude connector) is refused.
+const revOf = (doc) =>
+  crypto
+    .createHash('sha1')
+    .update(JSON.stringify({ ...doc, stale: undefined, translated: undefined }))
+    .digest('hex');
+const sendDoc = (res, doc, body = doc) => {
+  res.setHeader('X-Kumi-Rev', revOf(doc));
+  return send(res, 200, body);
+};
+const outdated = (req, res, doc) => {
+  const base = req.headers['x-kumi-base'];
+  if (!base || base === revOf(doc)) return false;
+  send(res, 409, { conflict: true, error: 'This was changed somewhere else since you opened it, so it was not saved.' });
+  return true;
+};
+
+// Save only what the editor changed. It sends the copy it started from ($base) and its new copy ($next), and anything
+// it did not touch keeps what is on disk now. A plain body (the connector) is written as it is.
+const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+function mergeChanges(current, base, next) {
+  const out = { ...current };
+  for (const k of new Set([...Object.keys(base), ...Object.keys(next)])) {
+    if (JSON.stringify(base[k]) === JSON.stringify(next[k])) continue;
+    if (isMap(out[k]) && isMap(next[k])) out[k] = mergeChanges(out[k], isMap(base[k]) ? base[k] : {}, next[k]);
+    else if (next[k] === undefined) delete out[k];
+    else out[k] = next[k];
+  }
+  return out;
+}
+const mergeBody = (file, body) => (body?.$next ? mergeChanges(readJson(file, {}), body.$base || {}, body.$next) : body);
+
+// Saved elements that every site can use. They live with Kumi's own data, not inside the app.
+const GLOBAL_PRESETS = path.join(HOME, 'presets.json');
+const OLD_GLOBAL_PRESETS = path.join(ROOT, 'presets.json');
+const globalPresets = () => readJson(fs.existsSync(GLOBAL_PRESETS) ? GLOBAL_PRESETS : OLD_GLOBAL_PRESETS, []);
 
 // Only allow simple file names / slugs — keeps all writes inside site/.
 const safeSlug = (s) =>
@@ -242,7 +280,7 @@ const PREVIEW_SCRIPT = `<style id="pb-style">[data-start-hidden]{outline:1px das
     if(n)sw(n,shared);else{bar.style.display='none';cur=null;clr();}});
   document.addEventListener('submit',function(e){e.preventDefault()},true);
   document.addEventListener('dblclick',function(ev){var ie=ev.target.closest('[data-pb-ie]');if(ie&&!ev.target.closest('[contenteditable]')){parent.postMessage({pb:'dblclick',ie:ie.getAttribute('data-pb-ie')},'*');return;}var sh=ev.target.closest('[data-pb-shared]');if(sh&&!ev.target.closest('[data-pb-id]')){parent.postMessage({pb:'shared',kind:sh.getAttribute('data-pb-shared')},'*');return;}var t=ev.target.closest('[data-pb-id]');if(t&&!ev.target.closest('[contenteditable]'))parent.postMessage({pb:'dblclick',id:t.getAttribute('data-pb-id')},'*');},true);
-  function edit(id,html,ul,line,next){var e=document.querySelector(id.indexOf(':')>0?'[data-pb-ie="'+id+'"]':'[data-pb-id="'+id+'"]');if(!e)return;bar.style.display='none';if(html!=null)e.innerHTML=html;var init=e.innerHTML;e.addEventListener('keydown',function(k){if((k.metaKey||k.ctrlKey)&&!k.shiftKey&&!k.altKey){var c=k.key.toLowerCase();if(c==='b'||c==='i'||c==='u'){k.preventDefault();if(c!=='u'||ul)document.execCommand(c==='b'?'bold':c==='i'?'italic':'underline');}}});e.setAttribute('contenteditable','true');e.style.outline='2px solid #1e87f0';e.style.cursor='text';e.focus();var r=document.createRange(),blank=e.children.length===1&&e.firstChild.tagName==='P'&&!e.textContent;r.selectNodeContents(blank?e.firstChild:e);r.collapse(blank);var s=getSelection();s.removeAllRanges();s.addRange(r);
+  function edit(id,html,ul,line,next){var e=document.querySelector(id.indexOf(':')>0?'[data-pb-ie="'+id+'"]':'[data-pb-id="'+id+'"]');if(!e)return;bar.style.display='none';if(html!=null)e.innerHTML=html;var init=e.innerHTML;e.addEventListener('keydown',function(k){if((k.metaKey||k.ctrlKey)&&!k.shiftKey&&!k.altKey){var c=k.key.toLowerCase();if(c==='b'||c==='i'||c==='u'){k.preventDefault();if(c!=='u'||ul)document.execCommand(c==='b'?'bold':c==='i'?'italic':'underline');}}});e.setAttribute('contenteditable','true');e.addEventListener('input',function(){parent.postMessage({pb:'typing'},'*')},{once:true});e.style.outline='2px solid #1e87f0';e.style.cursor='text';e.focus();var r=document.createRange(),blank=e.children.length===1&&e.firstChild.tagName==='P'&&!e.textContent;r.selectNodeContents(blank?e.firstChild:e);r.collapse(blank);var s=getSelection();s.removeAllRanges();s.addRange(r);
     var done=false,more=false;function fin(save){if(done)return;done=true;e.removeAttribute('contenteditable');e.style.outline='';e.style.cursor='';parent.postMessage({pb:'edited',id:id,next:more,html:save&&e.innerHTML!==init?e.innerHTML:null},'*');}
     // In a list, Return after the last character asks for a new item below
     function atEnd(){var s=getSelection();if(!s.rangeCount||!s.isCollapsed)return false;var rest=s.getRangeAt(0).cloneRange();rest.setEndAfter(e.lastChild||e);return !rest.toString().trim()}
@@ -272,7 +310,7 @@ const PREVIEW_SCRIPT = `<style id="pb-style">[data-start-hidden]{outline:1px das
 })();
 </script>`;
 
-// Ask the user for a folder: Electron supplies a native dialog; otherwise macOS's own chooser via AppleScript.
+// Ask the user for a folder: Electron supplies a native dialog. Otherwise macOS's own chooser via AppleScript.
 async function pickFolder(prompt = 'Choose a folder') {
   if (globalThis.__kumiPickFolder) return globalThis.__kumiPickFolder(prompt);
   if (process.platform !== 'darwin') return null;
@@ -324,13 +362,25 @@ const EDITOR_CSP = () =>
 const previewHost = (req) => String(req.headers.host || '') === `${PREVIEW_HOST}:${PORT}`;
 const PREVIEWS = new Map(); // pages waiting to be shown in the preview frame (kept in memory, newest few)
 // The editor page puts this in its own address (?k=…). A reload asks for that address again, without a referrer, and shows it
-// to the server as proof it is the editor reloading; a page of a site never sees it.
+// to the server as proof it is the editor reloading. A page of a site never sees it.
 const RELOAD_KEY = crypto.randomBytes(16).toString('hex');
 const TOKEN = crypto.randomBytes(24).toString('hex'); // proves a request comes from the editor page this server handed out
 const hasToken = (req, url) =>
   req.headers['x-kumi-token'] === TOKEN || (url.pathname === '/kumi.mcpb' && url.searchParams.get('t') === TOKEN);
 const sameOrigin = (req) =>
   LOCAL_HOST.test(req.headers.host || '') && (!req.headers.origin || req.headers.origin === `http://${req.headers.host}`);
+
+// A site's own pages and scripts may come from someone else (a shared site, a pack). Everything the server sends apart from
+// the editor's own files is sandboxed, so the browser gives it an origin of its own: it cannot call the API or read the
+// editor page. Its web fonts are then "cross origin" requests, which is the one thing it is allowed to ask for that way.
+const EDITOR_PATHS = /^\/($|editor($|\/)|api\/|plugin-assets\/|vendor\/|template-thumbs\/|kumi\.mcpb$)/;
+const SITE_SANDBOX = 'sandbox allow-scripts allow-forms allow-popups allow-modals';
+const sandboxFont = (req, url) =>
+  req.method === 'GET' &&
+  req.headers.origin === 'null' &&
+  LOCAL_HOST.test(req.headers.host || '') &&
+  !EDITOR_PATHS.test(url.pathname) &&
+  /\.(woff2?|ttf|otf)$/i.test(url.pathname);
 
 // The picture of a starter template (made by `npm run thumbs`), or '' when there is none yet.
 const templateThumb = (kind, id) =>
@@ -416,6 +466,7 @@ const THUMB = { html: '' };
 async function captureThumb() {
   const { BrowserWindow } = createRequire(import.meta.url)('electron');
   const win = new BrowserWindow({ show: false, width: 1200, height: 900, webPreferences: { sandbox: true, backgroundThrottling: false } });
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   try {
     await win.loadURL(`http://127.0.0.1:${PORT}/live/__thumb`);
     await new Promise((r) => setTimeout(r, 900)); // let fonts and images arrive
@@ -434,7 +485,9 @@ const server = http.createServer(async (req, res) => {
       // (The cleaned-up path is tested, so "/media/../api/state" can't slip through.)
       if (!['GET', 'HEAD'].includes(req.method) || !PREVIEW_PATHS.test(url.pathname) || req.url.includes('..'))
         return send(res, 403, { error: "The preview can only read the site's files." });
-    } else if (!sameOrigin(req)) return send(res, 403, { error: 'Requests from other websites are not allowed.' });
+    } else if (sandboxFont(req, url)) res.setHeader('Access-Control-Allow-Origin', 'null');
+    else if (!sameOrigin(req)) return send(res, 403, { error: 'Requests from other websites are not allowed.' });
+    if (!previewHost(req) && !EDITOR_PATHS.test(url.pathname)) res.setHeader('Content-Security-Policy', SITE_SANDBOX);
     let p = url.pathname;
     let m;
     if (!previewHost(req) && (p.startsWith('/api/') || p === '/kumi.mcpb') && !hasToken(req, url))
@@ -469,7 +522,7 @@ const server = http.createServer(async (req, res) => {
       const pm = dec.match(/^\/([^/]*?)(?:\.html)?$/);
       if (pm && !/^\/(css|js|fonts|media|static|content)\//.test(sub) && !/\.[a-z0-9]{2,5}$/i.test(pm[1])) {
         const site = loadSite();
-        // The home page may carry a custom file name (settings.homeFile); it is served as the home page
+        // The home page may carry a custom file name (settings.homeFile), and it is served as the home page
         const home = homeFileOf(site.settings);
         const slug = !pm[1] || (home && pm[1] === home) ? 'index' : pm[1];
         const page = site.pages.find((x) => x.slug === slug);
@@ -477,6 +530,9 @@ const server = http.createServer(async (req, res) => {
         const out = renderPage(site, page, { editor: false, root: '/live/' });
         return send(res, 200, out.html, 'text/html; charset=utf-8');
       }
+      // Only the site's files go on to the routes below. The token was checked against the address as it arrived,
+      // so /live must never turn into an API address.
+      if (!/^\/(css|js|fonts|media|static)\//.test(sub)) return send(res, 404, 'Not found', 'text/plain');
       p = sub; // assets: /live/css/…, /live/js/… share the normal routes below
     }
 
@@ -753,8 +809,12 @@ const server = http.createServer(async (req, res) => {
         electron: !!process.versions.electron,
         script: path.join(ROOT, 'mcp/kumi-mcp.mjs'),
       });
-    if (req.method !== 'GET' && p.startsWith('/api/') && req.headers['x-kumi-source'] === 'mcp')
-      REV = { n: REV.n + 1, by: 'claude', what: `${req.method} ${p}` };
+    if (req.method !== 'GET' && p.startsWith('/api/') && req.headers['x-kumi-source'] === 'mcp') {
+      const what = `${req.method} ${p}`;
+      res.on('finish', () => {
+        if (res.statusCode < 400) REV = { n: REV.n + 1, by: 'claude', what };
+      });
+    }
     // A window that was opened for another site must never write into the one that is open now.
     if (
       req.method !== 'GET' &&
@@ -803,7 +863,7 @@ const server = http.createServer(async (req, res) => {
         fonts: listDir('fonts', FONT_EXT),
         presets: {
           site: migratePresets(readJson(path.join(SITE, 'presets.json'), [])),
-          global: migratePresets(readJson(path.join(ROOT, 'presets.json'), [])),
+          global: migratePresets(globalPresets()),
         },
         layouts: readJson(path.join(SITE, 'layouts.json'), []),
         library,
@@ -828,10 +888,14 @@ const server = http.createServer(async (req, res) => {
     }
     if ((m = p.match(/^\/api\/doc\/block\/([a-z0-9-]+)$/)) && BLOCK_ID.test(m[1])) {
       const id = m[1];
+      const blockView = (bid, lang) => {
+        const b = migrateDoc(readBlock(SITE, bid) || { layout: [] });
+        return lang ? variantDoc(b, lang) : b;
+      };
       if (req.method === 'GET') {
         const b = readBlock(SITE, id);
         if (!b) return send(res, 404, { error: 'That block does not exist.' });
-        return send(res, 200, langOf(url) ? variantDoc(migrateDoc(b), langOf(url)) : migrateDoc(b));
+        return sendDoc(res, blockView(id, langOf(url)));
       }
       if (req.method === 'DELETE' && langOf(url)) {
         const old = readBlock(SITE, id);
@@ -842,6 +906,7 @@ const server = http.createServer(async (req, res) => {
         const doc = await json(req);
         const old = readBlock(SITE, id);
         const lang = langOf(url);
+        if (old && outdated(req, res, blockView(id, lang))) return;
         const saved = hooks.run('doc.save', doc, saveCtx(req, 'block', id, lang));
         if (loopsIn(loadSite().blocks, id, doc.layout).length)
           return send(res, 400, { error: 'A block can’t contain itself, directly or through another block.' });
@@ -857,7 +922,8 @@ const server = http.createServer(async (req, res) => {
           lang && old?.i18n?.[lang] ? JSON.stringify(variantDoc(old, lang), null, 2) + '\n' : lang ? '' : null,
         );
         writeBlock(SITE, next);
-        return send(res, 200, { ok: true, blocks: blockList(loadSite()) });
+        history.clearDraft(SITE, history.keyFor('block', id, lang));
+        return sendDoc(res, blockView(id, lang), { ok: true, blocks: blockList(loadSite()) });
       }
       if (req.method === 'DELETE') {
         const used = blockList(loadSite()).find((b) => b.id === id)?.uses || [];
@@ -904,16 +970,18 @@ const server = http.createServer(async (req, res) => {
       const [, kind, slugRaw] = m;
       const file = kind === 'page' ? pagePath(safeSlug(decodeURIComponent(slugRaw || ''))) : path.join(SITE, 'partials', `${kind}.json`);
       const lang = kind === 'page' ? '' : langOf(url);
-      if (req.method === 'GET') {
+      const view = () => {
         const base = migrateDoc(readJson(file, { layout: [] }));
-        return send(res, 200, lang ? variantDoc(base, lang) : base);
-      }
+        return lang ? variantDoc(base, lang) : base;
+      };
+      if (req.method === 'GET') return sendDoc(res, view());
       if (req.method === 'DELETE' && lang) {
         writeJson(file, withoutVariant(readJson(file, { layout: [] }), lang)); // back to the default version
         return send(res, 200, { ok: true });
       }
       if (req.method === 'PUT') {
         let doc = await json(req);
+        if (fs.existsSync(file) && outdated(req, res, view())) return;
         if (lang) {
           doc = hooks.run('doc.save', doc, saveCtx(req, kind, '', lang));
           const was = readJson(file, { layout: [] });
@@ -929,24 +997,26 @@ const server = http.createServer(async (req, res) => {
             );
           history.clearDraft(SITE, history.keyFor(kind, '', lang));
           writeJson(file, stored);
-          return send(res, 200, { ok: true });
+          return sendDoc(res, view(), { ok: true });
         }
         if (kind !== 'page') doc = keepVariants(readJson(file, null), doc);
         if (kind === 'page') {
           const urlSlug = safeSlug(decodeURIComponent(slugRaw || ''));
           // a page that doesn't exist yet gets the same address rules as "New page"
           if (!fs.existsSync(file) && badNewAddress(urlSlug)) return send(res, 400, { error: badNewAddress(urlSlug) });
-          doc.slug = urlSlug; // the file name and the slug inside must agree; renaming goes through Manage page addresses
+          doc.slug = urlSlug; // the file name and the slug inside must agree. Renaming goes through Manage page addresses
         }
         doc = hooks.run('doc.save', doc, saveCtx(req, kind, kind === 'page' ? doc.slug : '', ''));
         history.snapshot(SITE, history.keyFor(kind, kind === 'page' ? doc.slug : ''), file, byOf(req), JSON.stringify(doc, null, 2) + '\n');
         history.clearDraft(SITE, history.keyFor(kind, kind === 'page' ? doc.slug : ''));
         writeJson(file, doc);
-        return send(res, 200, { ok: true });
+        return sendDoc(res, view(), { ok: true });
       }
       if (req.method === 'DELETE' && kind === 'page') {
         if (file === pagePath('index')) return send(res, 400, { error: 'The home page cannot be deleted.' });
+        const slug = safeSlug(decodeURIComponent(slugRaw || ''));
         toTrash(SITE, file);
+        history.clearDraft(SITE, history.keyFor('page', slug)); // or a new page at this address would be offered it
         return send(res, 200, { ok: true });
       }
     }
@@ -988,19 +1058,21 @@ const server = http.createServer(async (req, res) => {
       }
     }
     if (p === '/api/settings' && req.method === 'PUT') {
-      const body = await json(req);
-      writeJson(path.join(SITE, 'settings.json'), body);
+      const file = path.join(SITE, 'settings.json');
+      const settings = mergeBody(file, await json(req));
+      writeJson(file, settings);
       try {
-        await compileTheme(body);
-        return send(res, 200, { ok: true });
+        await compileTheme(settings);
+        return send(res, 200, { ok: true, settings });
       } catch (e) {
-        return send(res, 200, { ok: true, lessError: `${e.message} (line ${e.line ?? '?'})` });
+        return send(res, 200, { ok: true, settings, lessError: `${e.message} (line ${e.line ?? '?'})` });
       }
     }
     if (p === '/api/presets' && req.method === 'PUT') {
       const { site, global } = await json(req);
       writeJson(path.join(SITE, 'presets.json'), site || []);
-      writeJson(path.join(ROOT, 'presets.json'), global || []);
+      fs.mkdirSync(HOME, { recursive: true });
+      writeJson(GLOBAL_PRESETS, global || []);
       return send(res, 200, { ok: true });
     }
     if (p === '/api/layouts' && req.method === 'PUT') {
@@ -1013,6 +1085,9 @@ const server = http.createServer(async (req, res) => {
         if (req.method === 'GET') return send(res, 200, readTable(SITE, m[1]));
         if (req.method === 'PUT') {
           const b = await json(req);
+          const exists = listTables(SITE).some((t) => t.name === m[1]);
+          if (exists && url.searchParams.get('new') === '1') return send(res, 409, { error: `A table called “${m[1]}” already exists.` });
+          if (exists && url.searchParams.get('replace') === '1') deleteTable(SITE, m[1]); // moves it to the trash folder
           return send(res, 200, { ok: true, warnings: writeTable(SITE, m[1], b) });
         }
         if (req.method === 'DELETE') {
@@ -1067,8 +1142,10 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p === '/api/menus' && req.method === 'PUT') {
-      writeJson(path.join(SITE, 'menus.json'), await json(req));
-      return send(res, 200, { ok: true });
+      const file = path.join(SITE, 'menus.json');
+      const menus = mergeBody(file, await json(req));
+      writeJson(file, menus);
+      return send(res, 200, { ok: true, menus });
     }
 
     if (p === '/api/render' && req.method === 'POST') {
@@ -1158,7 +1235,7 @@ const server = http.createServer(async (req, res) => {
           AUDIT.error = e.message;
         } finally {
           if (token) AUDIT_SITES.delete(token);
-          if (st) fs.rmSync(st.dist, { recursive: true, force: true });
+          if (st) dropStage(st.dist);
           AUDIT.running = false;
           AUDIT.done = true;
         }
@@ -1243,7 +1320,7 @@ const server = http.createServer(async (req, res) => {
         } catch (e) {
           LIVE.error = e.message;
         } finally {
-          if (st) fs.rmSync(st.dist, { recursive: true, force: true });
+          if (st) dropStage(st.dist);
           LIVE.running = false;
           LIVE.done = true;
         }
@@ -1397,7 +1474,7 @@ const server = http.createServer(async (req, res) => {
       } catch (e) {
         return send(res, 500, { error: e.message });
       } finally {
-        if (st && st.dist) fs.rmSync(st.dist, { recursive: true, force: true });
+        if (st && st.dist) dropStage(st.dist);
       }
     }
     // "Don't remind me again" on a Preflight reminder
@@ -1449,7 +1526,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p === '/api/media' && req.method === 'POST') {
-      const name = safeFile(url.searchParams.get('name'));
+      const name = safeFile(url.searchParams.get('name')).replace(/ +/g, '-');
       if (!IMG_EXT.test(name)) return send(res, 400, { error: 'Unsupported file type.' });
       fs.mkdirSync(path.join(SITE, 'media'), { recursive: true });
       fs.writeFileSync(path.join(SITE, 'media', name), await readBody(req));
@@ -1547,7 +1624,10 @@ const server = http.createServer(async (req, res) => {
       } catch {
         /* no referrer */
       }
+      // In the desktop app only its own window knows this key, so another program or user account can't ask for the page.
+      const appKey = process.env.KUMI_APP_KEY;
       if (
+        (appKey && req.headers['x-kumi-app'] !== appKey) ||
         (dest && dest !== 'document') ||
         (how && how !== 'none' && !(how === 'same-origin' && (fromEditor || url.searchParams.get('k') === RELOAD_KEY)))
       )

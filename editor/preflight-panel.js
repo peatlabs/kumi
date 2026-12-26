@@ -1,4 +1,4 @@
-// Preflight: a checklist of what to settle before the site goes live. It only reports; it never blocks Publish.
+// Preflight: a checklist of what to settle before the site goes live. It only reports. It never blocks Publish.
 const DOT = { ok: '✓', warn: '!', bad: '✕' };
 const LABEL = { bad: 'Fix first', warn: 'Worth a look', ok: 'Fine' };
 

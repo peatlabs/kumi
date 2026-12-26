@@ -34,11 +34,11 @@ const count = (arr) => {
   return [...m];
 };
 
-// Search box and chips above a grid of templates. Pages get "Page type" and "Style"; sites get "Style".
+// Search box and chips above a grid of templates. Pages get "Page type" and "Style". Sites get "Style".
 export function filterBar(list) {
   const types = count(list.map((t) => t.type).filter(Boolean)).sort((a, b) => a[0].localeCompare(b[0]));
   const tags = count(list.flatMap((t) => t.tags || [])).sort((a, b) => a[0].localeCompare(b[0]));
-  // templates installed from a pack can name their own tab; Kumi's own then sit on "Built in"
+  // templates installed from a pack can name their own tab. Kumi's own then sit on "Built in"
   const tabs = count(list.map((t) => t.tab || (list.some((x) => x.tab) ? 'Built in' : '')).filter(Boolean));
   if (list.length < 4 && tabs.length < 2) return '';
   return `<div class="tfilter">${chips('', 'tab', tabs, 'ttabs')}${list.length > 8 ? '<input type="search" class="tq" placeholder="Search templates" aria-label="Search templates">' : ''}${chips('Page type', 'type', types)}${chips('Style', 'tag', tags)}<div class="tnone" hidden>Nothing matches. Try another chip or clear the search.</div></div>`;

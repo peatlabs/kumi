@@ -189,7 +189,7 @@ export default (kumi) => {
           if (rev) S.doc.machineTranslated = false;
           if (up) S.doc.sourceHash = '@now';
         });
-        await kumi.save();
+        if (!(await kumi.save())) return;
         await openDoc(S.kind === 'page' ? `page:${S.slug}` : docValue(S.kind, S.docLang));
         S.pages = (await api('/api/state')).pages;
         kumi.renderPanel();
@@ -199,13 +199,21 @@ export default (kumi) => {
   });
 
   // A new language version of the open page: a copy in the language folder, tied to this page
+  let creating = false;
   const createTranslation = async (code) => {
-    if (S.kind !== 'page') return;
+    if (S.kind !== 'page' || creating) return;
     const s = S.settings;
+    creating = true;
     try {
-      if (!S.doc.group) change(() => (S.doc.group = `g${stamp()}${stamp()}`));
-      await kumi.save();
       const slug = translationSlug(S.slug, pageLang(S.doc, s), code, s);
+      if (S.pages.some((p) => p.slug === slug))
+        return toast(
+          `A page already exists at “${slug}”. Move or delete it first, then create the ${nameOf(code, s)} version.`,
+          true,
+          8000,
+        );
+      if (!S.doc.group) change(() => (S.doc.group = `g${stamp()}${stamp()}`));
+      if (!(await kumi.save())) return;
       const copy = { ...JSON.parse(JSON.stringify(S.doc)), slug, lang: code === defaultCode(s) ? '' : code };
       delete copy.review;
       delete copy.machineTranslated;
@@ -218,6 +226,8 @@ export default (kumi) => {
       toast(`Created ${nameOf(code, s)} version: ${slug}`);
     } catch (err) {
       toast(err.message, true);
+    } finally {
+      creating = false;
     }
   };
   kumi.pageTools({

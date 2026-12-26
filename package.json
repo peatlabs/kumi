@@ -1,6 +1,6 @@
 {
   "name": "kumi",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "private": true,
   "repository": {
     "type": "git",
@@ -25,7 +25,7 @@
   "scripts": {
     "start": "node server.mjs",
     "build": "node build.mjs",
-    "test": "node test/smoke.mjs",
+    "test": "node test/smoke.mjs && node test/fixes-server.mjs && node test/fixes-build.mjs && node test/fixes-editor.mjs",
     "app": "electron .",
     "package": "electron-packager . Kumi --platform=darwin --arch=arm64 --out=release --overwrite --icon=electron/icon.icns --no-asar --prune=true --ignore='^/(release|dist|site|sites|\\.claude|\\.git|.*\\.zip)' && node scripts/trim.mjs release/Kumi-darwin-arm64 && codesign --force --deep --sign - release/Kumi-darwin-arm64/Kumi.app",
     "package:win": "node scripts/package.mjs win32",

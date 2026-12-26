@@ -1,4 +1,4 @@
-// Compiles site/ into a static website in dist/.  Run directly (`npm run build`) or via the editor.
+// Compiles a site folder into a static website.  Run directly (`npm run build`) or via the editor.
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -19,6 +19,7 @@ import { loadLibrary } from './lib/plugins.mjs';
 import * as hooks from './lib/hooks.mjs';
 import { extraFiles, fromSiteTop, isNotFound, sitePath, oldHtmlSlugs } from './lib/seo.mjs';
 import { checkLinks } from './lib/linkcheck.mjs';
+import { inside } from './lib/paths.mjs';
 import { processImages } from './lib/images.mjs';
 
 // Copy the freshly built files into the output folder. Only files Kumi wrote before are ever deleted,
@@ -37,20 +38,22 @@ function syncOutput(stage, out) {
     /* first build: no manifest yet */
   }
   fs.mkdirSync(out, { recursive: true });
+  // Old files go first. A file that only changed the case of its name is then written again under the new spelling.
+  // The manifest may come from another computer, so its slashes are read either way.
+  const keep = new Set(files.map((f) => f.split(path.sep).join('/')));
+  for (const f of old) {
+    const rel = String(f).replace(/\\/g, '/');
+    const t = !keep.has(rel) && inside(out, rel); // a copied site's manifest must not reach outside the output folder
+    if (t) fs.rmSync(t, { force: true });
+  }
   for (const f of files) {
     const to = path.join(out, f),
       from = path.join(stage, f);
     fs.mkdirSync(path.dirname(to), { recursive: true });
     if (!fs.existsSync(to) || !fs.readFileSync(to).equals(fs.readFileSync(from))) fs.copyFileSync(from, to); // unchanged files keep their timestamp
   }
-  const keep = new Set(files);
-  const inside = (f) => {
-    const t = path.resolve(out, f);
-    return t.startsWith(path.resolve(out) + path.sep);
-  }; // a copied site's manifest must not reach outside the output folder
-  for (const f of old) if (!keep.has(f) && inside(f)) fs.rmSync(path.join(out, f), { force: true });
   fs.mkdirSync(path.dirname(mf), { recursive: true });
-  fs.writeFileSync(mf, JSON.stringify({ built: new Date().toISOString(), files }, null, 2));
+  fs.writeFileSync(mf, JSON.stringify({ built: new Date().toISOString(), files: [...keep] }, null, 2));
   return files;
 }
 
@@ -72,6 +75,16 @@ export function dropLinksTo(node, slugs) {
   return node;
 }
 
+// Remove the temporary build folder. A virus scanner on Windows can hold a file for a moment, so it tries again,
+// and a folder that still can't be removed must not fail a finished build.
+export function dropStage(dir) {
+  try {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  } catch (e) {
+    console.warn(`Couldn't remove the temporary folder ${dir}: ${e.message}`);
+  }
+}
+
 // Symlinks, .DS_Store and .git are never copied into a build.
 const plainFile = (src) => !fs.lstatSync(src).isSymbolicLink() && !['.DS_Store', '.git'].includes(path.basename(src));
 
@@ -82,7 +95,7 @@ export async function stage(opts = {}) {
   try {
     return await stageInto(dist, opts);
   } catch (e) {
-    fs.rmSync(dist, { recursive: true, force: true }); // a failed build must not leave a copy of the site in the temp folder
+    dropStage(dist); // a failed build must not leave a copy of the site in the temp folder
     throw e;
   }
 }
@@ -135,31 +148,43 @@ async function stageInto(dist, { quick = false } = {}) {
             : flat
               ? `${slug}.html`
               : `${slug}/index.html`;
+    const target = inside(dist, out);
+    if (!target) {
+      warnings.push(`${page.slug}: this page address points outside the site, so the page was left out.`);
+      continue;
+    }
     const depth = out.split('/').length - 1;
     const { html, warnings: w, lint } = renderPage(site, page, { root: '../'.repeat(depth) });
     rendered.push({ page, html, lint });
     if (page.review)
       warnings.push(`${page.slug}: this page is still an unedited starter template (open it, read it and edit it before you publish).`);
     warnings.push(...w.map((x) => `${page.slug}: ${x}`), ...lint.map((x) => `${page.slug} (accessibility): ${x}`));
-    fs.mkdirSync(path.dirname(path.join(dist, out)), { recursive: true });
-    fs.writeFileSync(path.join(dist, out), html);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, html);
     written.push(out);
   }
   const extra = site.settings.localRun ? {} : hooks.run('files.extra', extraFiles(site, warnings), { site, warnings });
   for (const [file, text] of Object.entries(extra)) {
     // sitemap, robots, redirects, security headers
-    if (written.includes(file)) continue;
-    fs.mkdirSync(path.dirname(path.join(dist, file)), { recursive: true });
-    fs.writeFileSync(path.join(dist, file), text);
+    const target = inside(dist, file);
+    if (written.includes(file) || !target) continue;
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, text);
     if (file.endsWith('.html')) written.push(file);
   }
-  checkLinks(dist, warnings);
+  const home = homeFileOf(site.settings);
+  if (home && home !== 'index' && !site.settings.localRun)
+    warnings.push(
+      `The home page is saved as ${home}.html, so there is no index.html. Most web servers will not show it at your site address.`,
+    );
+  if (quick) checkLinks(dist, warnings);
   warnings.push(...hooks.takeErrors());
   if (quick) return { dist, site, warnings, written, rendered, drafts };
   await generateFavicons(SITE, site.settings, dist, warnings);
   await generateShareCards(SITE, site, dist, warnings);
   const uikit = await trimUikit(dist, site.settings, warnings);
   const images = await processImages(dist, SITE, site.settings, warnings);
+  checkLinks(dist, warnings); // after the image step, which renames and leaves out files
   const fixes = await speedFixes(dist, site.settings);
   fixes.css = purgeUikitCss(dist, site.settings);
   const speed = await optimize(dist, site.settings, warnings, { oldHtml: oldHtmlSlugs(site) });
@@ -179,7 +204,7 @@ export async function build() {
   try {
     return await finish({ dist, warnings, written, uikit, speed, images, fixes });
   } finally {
-    fs.rmSync(dist, { recursive: true, force: true });
+    dropStage(dist);
   }
 }
 async function finish({ dist, warnings, written, uikit, speed, images, fixes }) {

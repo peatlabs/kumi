@@ -177,7 +177,7 @@ const opt = (title, desc, control, dep = '') =>
   `<div class="sopt" ${dep ? `data-dep="${dep}"` : ''}><div class="st"><b>${title}</b>${desc ? `<small>${desc}</small>` : ''}</div>${control}</div>`;
 const field = (label, control, hint = '') =>
   `<div class="field"><label class="lbl">${label}</label>${control}${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
-// A color field: a color well beside the text box (the text can still hold any CSS color; blank means none)
+// A color field: a color well beside the text box (the text can still hold any CSS color, and blank means none)
 const colorField = (key, value, placeholder, h) => {
   const v = String(value || '');
   const hex = /^#[0-9a-f]{6}$/i.test(v) ? v : /^#[0-9a-f]{3}$/i.test(v) ? '#' + [...v.slice(1)].map((c) => c + c).join('') : '#000000';
