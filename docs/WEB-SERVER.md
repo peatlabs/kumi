@@ -15,26 +15,16 @@ If a host would rather have one install for everyone, they would need to write t
 ## What a host would need to do
 
 - **Only let the right person in.** Kumi trusts anyone who can reach it. The only way in should be through the admin panel, for the signed-in owner of that copy. This includes other accounts on the same server, which must not be able to connect to it. Never put it on a public address.
-- **Keep each account to its own files.** Users can type folder paths, and plugins are code that runs on the server. A separate system account or a container for each copy takes care of this.
-- **Change how Kumi is reached.** It only listens on the server itself (`127.0.0.1`) and refuses requests sent to any other address. The page preview uses a `preview.localhost` address, which would not work over the internet. Please don't just remove these checks. Replace them with checks that do the same job.
+- **Keep each account separate.** Each user should only be able to get to their own files. This matters because users can type in folder paths, and plugins can run code on the server. Giving each copy its own system account or container takes care of this.
+- **Change how Kumi is reached.** It only listens on the server itself (`127.0.0.1`) and refuses requests sent to any other address. The page preview uses a `preview.localhost` address, which would not work over the internet. We strongly recommend you not remove these checks. Replace them with checks that do the same job.
 - **Store publishing passwords.** This is only needed if users publish somewhere else, like SFTP or S3. Saving passwords needs the desktop app, so a host would need another safe place to keep them.
 
-Some things need the desktop app, so they would be missing or need more work. These include the file and folder pickers, the speed test and the pictures of saved layouts. Kumi on Linux has not been tested.
+Some things need the desktop app, so they would be missing or need more work. These include the file and folder pickers, the speed test and the pictures of saved layouts.
+
+Most web servers run Linux. The part of Kumi you would put on a server runs on Node.js, which works on Linux. Its automated tests have passed there, but nobody has tried using Kumi on a Linux server yet.
 
 Kumi doesn't use PHP, but it is still a program that can change a site, so treat it that way.
 
-## A simple way for one person
-
-If you only want to reach your own Kumi on your own server, you can use an SSH tunnel. Nothing is opened to the public.
-
-On the server, run `npm start`. On your computer, run this, using your own user name and server:
-
-```bash
-ssh -L 4000:127.0.0.1:4000 you@your-server.example.com
-```
-
-Then open http://localhost:4000 in your browser. Keep the port number the same on both ends. I haven't tested this.
-
 ## One more thing
 
-Kumi is open source under the [Apache 2.0](../LICENSE) license, so you can build on it. If you share a changed version, please give it a different name. See [TRADEMARK](../TRADEMARK.md).
+Kumi is open source under the [Apache 2.0](../LICENSE) license, so you can build on it. If you adapt it for a web server and it's still recognizably Kumi, you're welcome to keep the name. Please say that it has been changed. See [TRADEMARK](../TRADEMARK.md).
