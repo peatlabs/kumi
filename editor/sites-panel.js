@@ -29,9 +29,9 @@ export function openSites({ api, h, toast, dirty, forced = false, onSettings = (
       data.sites
         .map(
           (s) => `<div class="srow ${s.id === data.active ? 'on' : ''}" data-id="${h(s.id)}">
-      <div class="sinfo"><b>${h(s.name)}</b>${s.id === data.active ? ' <span class="pill">open</span>' : ''}${!s.exists ? ' <span class="pill bad">folder missing</span>' : ''}
+      <div class="sinfo"><b>${h(s.name)}</b>${s.id === data.active ? ' <span class="pill">open</span>' : ''}${!s.exists ? ' <span class="pill bad">folder missing</span>' : ''}${s.hidden ? ' <span class="pill">hidden from menu</span>' : ''}
         <small>Edit: ${h(s.source)}</small><small>Build to: ${h(s.output)}</small></div>
-      <div class="sbtn">${s.id === data.active ? '' : `<button class="btn small primary" data-a="open" ${s.exists ? '' : 'disabled'}>Open</button>`}<button class="btn small" data-a="share" title="Save this site as one .kumisite file to open on another computer">Share</button>${s.id === data.active ? '<button class="btn small" data-a="settings" title="Name, publishing and the other settings for the open site">Settings</button>' : ''}<button class="btn small" data-a="remove">Remove</button></div>
+      <div class="sbtn">${s.id === data.active ? '' : `<button class="btn small primary" data-a="open" ${s.exists ? '' : 'disabled'}>Open</button>`}<button class="btn small" data-a="share" title="Save this site as one .kumisite file to open on another computer">Share</button>${s.id === data.active ? '<button class="btn small" data-a="settings" title="Name, publishing and the other settings for the open site">Settings</button>' : ''}<button class="btn small" data-a="hide" title="${s.hidden ? 'List this site in the site menu again' : 'Leave this site out of the site menu. It stays in this list.'}">${s.hidden ? 'Show in menu' : 'Hide from menu'}</button><button class="btn small" data-a="remove">Remove</button></div>
     </div>`,
         )
         .join('') || '<div class="empty">No sites yet. Create a new site or add a folder you already have.</div>';
@@ -187,6 +187,16 @@ export function openSites({ api, h, toast, dirty, forced = false, onSettings = (
       } catch (err) {
         toast(h(err.message), true);
       }
+    }
+    if (a === 'hide') {
+      const s = data.sites.find((x) => x.id === id);
+      try {
+        await api(`/api/sites/${id}`, { method: 'PUT', body: JSON.stringify({ hidden: !s.hidden }) });
+        await load();
+      } catch (err) {
+        toast(h(err.message), true);
+      }
+      return;
     }
     if (a === 'remove') {
       const s = data.sites.find((x) => x.id === id);

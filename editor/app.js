@@ -4797,6 +4797,7 @@ async function toggleSiteMenu() {
   m.setAttribute('role', 'menu');
   m.innerHTML =
     data.sites
+      .filter((x) => !x.hidden || x.id === data.active) // hidden sites stay out, but the open one is always listed
       .map(
         (x) =>
           `<div class="srow3 ${x.id === data.active ? 'cur' : ''}" data-id="${h(x.id)}"><button class="nm" data-sm="open" role="menuitem" ${x.exists ? '' : 'disabled'}>${h(x.name)}${x.exists ? '' : '<small>folder missing</small>'}</button></div>`,
