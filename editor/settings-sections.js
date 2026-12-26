@@ -80,6 +80,7 @@ export const GROUPS = [
       ['general', 'General', 'sliders'],
       ['pages', 'Pages and addresses', 'sitemap'],
       ['search', 'Search and sharing', 'share'],
+      ['google', 'Google Search', 'search'],
       ['performance', 'Performance', 'bolt'],
     ],
   },
@@ -102,6 +103,7 @@ export const GROUPS = [
   },
 ];
 import { EXT } from './plugin-ui.js';
+import { renderGoogle } from './google-search.js';
 const SECTION_IDS_BASE = GROUPS.flatMap((g) => g.items.map((i) => i[0]));
 export const sectionIds = () => [...SECTION_IDS_BASE, ...EXT.sections.map((x) => x.id)];
 // Old tab names, so every link into the window (Preflight, the audits, Manage sites) still lands in the right place
@@ -115,6 +117,7 @@ const KEYWORDS = {
   pages: 'address url web address domain https folders pretty urls redirects redirect 404 home page file name slug',
   search:
     'seo google search engine title format browser tab description share image social facebook sharing noindex sitemap robots structured data schema business',
+  google: 'google search console verify verification sitemap submit index indexing dns txt domain property webmaster',
   performance:
     'speed fast optimise optimize compress images quality resize webp purge css unused uikit trim minify inline render-blocking stylesheet',
   publishing: 'publish upload ftp sftp server host password zip github deploy connection folder remote',
@@ -562,6 +565,10 @@ const SECTIONS = {
         ),
       ].join(''),
     })}`;
+  },
+
+  google({ s, S, h }) {
+    return renderGoogle({ s, S, h, card, opt, sw, field });
   },
 
   performance({ s, h }) {

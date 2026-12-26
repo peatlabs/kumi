@@ -8296,3 +8296,35 @@ input[data-pages] {
   white-space: nowrap;
   color: var(--muted);
 }
+
+/* Site settings → Google Search */
+.gchecks {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+}
+.gchecks li {
+  display: flex;
+  gap: 8px;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.gchecks li > span {
+  flex: none;
+  width: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+.gchecks li.ok > span {
+  color: #1e7a44;
+}
+.gchecks li.no > span {
+  color: var(--danger);
+}
+.gchecks small {
+  display: block;
+  color: var(--muted);
+}
+.sin .hint.gwarn {
+  color: var(--danger);
+}

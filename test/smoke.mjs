@@ -3510,6 +3510,52 @@ fs.rmSync(tmp, { recursive: true, force: true });
   const T = await import(pathToFileURL(path.join(ROOT, 'lib/styles.mjs')).href);
   const css = await T.compileTheme({}, []);
   {
+    const G = await import('../editor/google-setup.js');
+    const { checkGoogle } = await import('../lib/googlesearch.mjs');
+    const { headTags } = await import('../lib/seo.mjs');
+    const tag = 'abcDEF123_-abcDEF123_-abcDEF123';
+    ok(
+      'google: takes the whole tag or only the code',
+      G.verifyTag(`<meta name="google-site-verification" content="${tag}" />`) === tag && G.verifyTag(tag) === tag,
+    );
+    ok('google: rubbish is not a tag or a record', !G.verifyTag('"><script>') && !G.verifyDns('v=spf1 -all'));
+    ok(
+      'google: four ways to type a main domain, two for a subdomain',
+      G.addressVariants('https://www.example.com').length === 4 && G.addressVariants('https://blog.example.com').length === 2,
+    );
+    const settings = { siteUrl: 'https://example.com', googleVerify: tag, googleDns: `google-site-verification=${tag}`, title: 'Ex' };
+    const site = { settings, pages: [{ slug: 'index' }, { slug: 'about' }] };
+    ok(
+      'google: the tag is on the home page only',
+      headTags(site, site.pages[0], 'Ex').includes(tag) && !headTags(site, site.pages[1], 'Ex').includes(tag),
+    );
+    ok(
+      'google: site name is written when asked',
+      headTags({ ...site, settings: { ...settings, siteNameLd: true } }, site.pages[0], 'Ex').includes('"WebSite"'),
+    );
+    const files = {
+      'https://example.com/': `<meta name="google-site-verification" content="${tag}">`,
+      'https://example.com/sitemap.xml': '<urlset></urlset>',
+      'https://example.com/robots.txt': 'User-agent: *\nAllow: /',
+    };
+    const get = async (u) => {
+      const end = u.startsWith('http://www.') ? u : u.replace(/^http:/, 'https:').replace('//www.', '//');
+      return { status: 200, ok: true, url: end, text: async () => files[end] || '' };
+    };
+    const { checks } = await checkGoogle(settings, { get, txt: async () => [[settings.googleDns]] });
+    ok(
+      'google: an address that does not forward is reported',
+      checks
+        .filter((c) => !c.ok)
+        .map((c) => c.title)
+        .join() === 'http://www.example.com/',
+    );
+    ok(
+      'google: finds the tag, DNS record, sitemap and robots',
+      ['tag', 'dns', 'sitemap', 'robots'].every((id) => checks.find((c) => c.id === id)?.ok),
+    );
+  }
+  {
     const { oldHtmlSlugs, oldHtmlRules, extraFiles } = await import('../lib/seo.mjs');
     const settings = { siteUrl: 'https://example.com', urlStyle: 'folders', prettyUrls: true, redirectHtml: true };
     const site = { settings, pages: [{ slug: 'index' }, { slug: 'kumi' }, { slug: '404' }, { slug: 'docs/start' }] };

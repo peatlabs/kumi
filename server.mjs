@@ -1,4 +1,5 @@
 // Local editor server:  npm start  →  http://localhost:4000
+import { checkGoogle } from './lib/googlesearch.mjs';
 import { exportSite, inspect as inspectKumisite, unpack as unpackKumisite } from './lib/kumisite.mjs';
 import { buildDataScripts, listTables, readTable, writeTable, deleteTable } from './lib/data.mjs';
 import http from 'node:http';
@@ -792,6 +793,8 @@ const server = http.createServer(async (req, res) => {
             draft: !!x.draft,
             lang: x.lang || '',
             group: x.group || '',
+            noindex: !!x.noindex,
+            description: x.description || '',
           })),
           { site },
         ),
@@ -1260,6 +1263,12 @@ const server = http.createServer(async (req, res) => {
       } catch (e) {
         return send(res, 200, { error: e.message });
       }
+    }
+
+    // Google Search setup: looks at this site's own published address (never signs in to Google)
+    if (p === '/api/google/check' && req.method === 'POST') {
+      const { siteUrl, googleVerify, googleDns } = await json(req).catch(() => ({}));
+      return send(res, 200, await checkGoogle({ siteUrl, googleVerify, googleDns }));
     }
 
     // Preflight: checks the site as it would be built, never changes anything

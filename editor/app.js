@@ -26,6 +26,7 @@ import {
   useText,
   useTitle,
 } from '/editor/settings-sections.js';
+import { wireGoogle as wireSearchConsole } from '/editor/google-search.js';
 import { pageTitleText, fillTokens, plainTitle } from '/editor/title-format.js';
 import { EXT, loadPluginUi } from '/editor/plugin-ui.js';
 import { openPublish } from '/editor/publish-panel.js';
@@ -3107,6 +3108,7 @@ function openSettings(tab = 'site') {
     if (tab === 'fonts') wireFonts();
     if (tab === 'tokens') loadTokenInfo();
     if (tab === 'search') wireShareCard(body, work.settings, api);
+    if (tab === 'google') wireSearchConsole(body.querySelector('.sin'), work.settings, api, h, S);
     const ext = EXT.sections.find((x) => x.id === tab);
     if (ext?.bind) ext.bind(body.querySelector('.sin'), { s, S, h, redraw: draw });
     syncDeps();
