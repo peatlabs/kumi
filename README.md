@@ -8,7 +8,7 @@ Kumi is in beta, so expect bugs or issues. It's a work in progress, so new versi
 
 ## Why I made it
 
-I love making things, but I'm a designer, not a programmer. I have been frustrated lately with having to keep up with lots of software updates with various CMS solutions, and with all the PHP issues going on, I decided it was time to try something different. What if I built a page builder that made creating the site easy, but compiled and published standard HTML files with only CSS and JS files along with them? Then, since I was familiar with YOOtheme's UIkit framework, I decided to use that. The result is Kumi, a free site building tool that makes flat file websites.
+I love making things, but I'm a designer, not a coder. I have been frustrated lately with having to keep up with lots of software updates with various CMS solutions, and with all the PHP issues going on, I decided it was time to try something different. What if I built a page builder that made creating the site easy, but compiled and published standard HTML files with only CSS and JS files along with them? Then, since I was familiar with YOOtheme's UIkit framework, I decided to use that. The result is Kumi, a free site building tool that makes flat file websites.
 
 ## What it does
 
