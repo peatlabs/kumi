@@ -79,6 +79,10 @@ I chose UIkit because I was already familiar with the structure and classes. I a
 
 Maybe you only use Bootstrap, or you'd like Tailwind CSS. Kumi can't do that right now. It's tightly tied to YOOtheme's UIkit framework. Changing it would take a lot of work, but it isn't out of the question. The app itself could stay as it is, with a framework choice for each site. Each element would need a new version for that framework, and so would the style settings. Some things, like sliders, might work differently or need extra code.
 
+## No affiliate links
+
+Kumi has no affiliate links and gets no kickbacks. The outside services it connects to or suggests are only there to make things easier. None of them pay us anything.
+
 ## Documentation
 
 - [Getting started](docs/GETTING-STARTED.md): installing, sites, the command line

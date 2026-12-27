@@ -10,4 +10,17 @@ Each site has a publish method: site menu → Settings → Publish. **Publish…
 
 Other hosts work through the methods above. GitHub Pages, GitLab Pages, Cloudflare Pages and Vercel all publish a git repository, so use **GitHub / git** and connect the repository to the host once. Dropbox and Google Drive no longer serve websites, so they can't be used.
 
+## Don't have a host?
+
+Netlify has a free plan and is an easy place to start.
+
+1. Make a free account at [netlify.com](https://www.netlify.com).
+2. In your Netlify account, [make a personal access token](https://app.netlify.com/user/applications) and copy it.
+3. In Kumi, open Settings → Publish, choose **Netlify** and paste in the token. Leave the site name empty.
+4. Save the settings, then click Publish.
+
+Your site gets an address ending in netlify.app. You can add your own domain in Netlify later. The free plan has a monthly limit and each publish uses some of it, so check [Netlify's pricing page](https://www.netlify.com/pricing/).
+
+Kumi has no affiliate links and gets no kickbacks. We don't get any money for suggesting Netlify or any other service.
+
 Images are compressed and resized at build time (Site settings → Images), so you can drop in full-size originals.

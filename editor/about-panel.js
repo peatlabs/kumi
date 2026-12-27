@@ -20,6 +20,7 @@ export async function openAbout({ api, h }) {
   ov.innerHTML = `<div class="sites-win about-win" role="dialog" aria-modal="true" aria-label="About Kumi"><header><b>About Kumi</b><span class="grow"></span><button class="btn small" data-a="close">✕</button></header>
     <div class="sbody">
       <p><b>Kumi ${h(info.version)}</b>, a visual page builder that compiles to a static site. Released under the ${h(info.license)} license.</p>
+      <p>Kumi has no affiliate links and gets no kickbacks. The outside services it connects to or suggests are only there to make things easier. None of them pay us anything.</p>
       <p>Kumi is built with open-source software. Thank you to everyone who makes and maintains it.</p>
       <table class="about-table"><thead><tr><th>Package</th><th>Version</th><th>License</th><th></th></tr></thead><tbody>${rows}</tbody></table>
       <pre class="about-lic" hidden></pre>

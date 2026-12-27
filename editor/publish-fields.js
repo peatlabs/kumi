@@ -31,6 +31,17 @@ export function publishFieldsHtml(p, h) {
     desc: 'Where Publish site… sends the build.',
     body: `<input type="hidden" name="pmethod" value="${h(p.method || 'none')}"><div class="mtiles">${tiles}</div><div class="hint" id="pmhint" data-hints='${h(JSON.stringify(hints))}'>${h(hints[p.method] || '')}</div>`,
   })}
+    <details class="nohost pub-nohost"><summary>Don’t have a host?</summary>
+      <p>Netlify has a free plan and is an easy place to start.</p>
+      <ol>
+        <li>Make a free account at <a href="https://www.netlify.com" target="_blank" rel="noopener">netlify.com</a>.</li>
+        <li>In your Netlify account, <a href="https://app.netlify.com/user/applications" target="_blank" rel="noopener">make a personal access token</a> and copy it.</li>
+        <li>Choose Netlify above and paste in the token. Leave the site name empty.</li>
+        <li>Save these settings, then click Publish.</li>
+      </ol>
+      <p>Your site gets an address ending in netlify.app. You can add your own domain in Netlify later. The free plan has a monthly limit and each publish uses some of it, so check <a href="https://www.netlify.com/pricing/" target="_blank" rel="noopener">Netlify’s pricing page</a>.</p>
+      <p class="hint">Kumi doesn’t get any money for suggesting Netlify or any other service.</p>
+    </details>
     <div class="pub-zip">${card({
       ic: 'file',
       title: 'Zip file',
@@ -96,6 +107,8 @@ export function syncPublishFields(root) {
   const sel = q(root, 'pmethod');
   if (!sel) return;
   const m = sel.value;
+  // help for people without a host, until they've chosen another one
+  root.querySelector('.pub-nohost').style.display = m === 'none' || m === 'netlify' ? '' : 'none';
   root.querySelector('.pub-zip').style.display = m === 'zip' ? '' : 'none';
   root.querySelector('.pub-remote').style.display = m === 'sftp' || m === 'ftp' || m === 's3' ? '' : 'none';
   root.querySelector('.pub-netlify').style.display = m === 'netlify' ? '' : 'none';

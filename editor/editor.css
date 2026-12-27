@@ -8339,3 +8339,24 @@ input[data-pages] {
   margin: 8px 0;
   padding-left: 20px;
 }
+
+/* "Don't have a host?" help in the Publish panel */
+details.nohost {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  font-size: 13px;
+  line-height: 1.5;
+}
+details.nohost > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+details.nohost ol {
+  padding-left: 20px;
+}
+details.nohost a {
+  color: var(--accent);
+}
