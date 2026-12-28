@@ -5,7 +5,7 @@ import os from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { restructure } from './lib/localrun.mjs';
 import { ROOT, SITE, DIST, loadSite, renderPage, homeFileOf, folderSlugs, siteOverrideVars } from './lib/render.mjs';
-import { initActive } from './lib/sites.mjs';
+import { useForBuild } from './lib/sites.mjs';
 import { compileTheme } from './lib/styles.mjs';
 import { buildDataScripts } from './lib/data.mjs';
 import { optimize } from './lib/optimize.mjs';
@@ -219,9 +219,11 @@ async function finish({ dist, warnings, written, uikit, speed, images, fixes }) 
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  initActive(process.argv[2] && !process.argv[2].startsWith('-') ? process.argv[2] : null);
-  loadLibrary()
-    .then(build)
+  const arg = process.argv[2] && !process.argv[2].startsWith('-') ? process.argv[2] : null;
+  Promise.resolve()
+    .then(() => useForBuild(arg))
+    .then(loadLibrary)
+    .then(() => build())
     .then((r) => {
       console.log(`Built ${r.pages.length} page(s) → ${r.dist}`);
       r.warnings.forEach((w) => console.warn('warning:', w));

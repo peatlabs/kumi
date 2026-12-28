@@ -99,6 +99,7 @@ async function api(path, opts = {}) {
   };
   const r = await fetch(path, { ...opts, headers: { ...headers, ...opts.headers } });
   const data = await r.json().catch(() => ({}));
+  if (data.moved) setTimeout(() => siteMoved(data.error)); // after whatever message the caller shows
   if (!r.ok) throw Object.assign(new Error(data.error || r.statusText), { conflict: !!data.conflict });
   // documents come with a fingerprint, sent back on save so a newer version is never replaced without asking
   const rev = r.headers.get('X-Kumi-Rev');
@@ -132,6 +133,24 @@ function toast(msg, bad = false, ms = 3500, html = false) {
   clearTimeout(toast.t);
   toast.t = setTimeout(() => (t.hidden = true), ms);
 }
+
+// Another tab or program opened a different site. Offer the ways out here: the app window has no reload button.
+function siteMoved(msg) {
+  const back = `<button type="button" class="toastundo" data-toastback>Stay on this site</button>`;
+  toast(`${h(msg)} ${back}<button type="button" class="toastundo" data-toastreload>Reload</button>`, true, 600000, true);
+}
+$('#toast').addEventListener('click', async (e) => {
+  if (e.target.closest('[data-toastreload]')) return location.reload();
+  if (!e.target.closest('[data-toastback]')) return;
+  try {
+    await api(`/api/sites/${S.siteId}/activate`, { method: 'POST' });
+    $('#preview').dataset.sig = ''; // it may be showing the other site
+    refreshPreview();
+    toast('This site is open again. Save to keep your changes.');
+  } catch (err) {
+    toast(err.message, true);
+  }
+});
 
 // A message with an Undo button; `undo` runs if it is clicked before the message goes away
 function undoToast(msg, undo) {

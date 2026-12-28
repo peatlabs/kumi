@@ -8128,6 +8128,10 @@ a.golink:hover {
   font: inherit;
   cursor: pointer;
 }
+#toast.bad .toastundo {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.7);
+}
 #toast .toastundo:hover {
   background: rgba(255, 255, 255, 0.12);
 }

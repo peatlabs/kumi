@@ -823,7 +823,7 @@ const server = http.createServer(async (req, res) => {
       !/^\/api\/(sites|pick-folder|render|theme-preview)/.test(p) &&
       req.headers['x-kumi-site'] !== listSites().active
     ) {
-      return send(res, 409, { error: 'The open site was switched in another window or tab, so nothing was saved here. Reload this page.' });
+      return send(res, 409, { error: 'Kumi switched to another site somewhere else, so nothing was saved.', moved: true });
     }
     if (p.startsWith('/api/') && !SITE && p !== '/api/state')
       return send(res, 409, { error: 'No site is open. Add or choose a site first.' });
