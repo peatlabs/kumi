@@ -85,6 +85,7 @@ export const LOOKS = [
     name: 'Pill switch',
     note: 'A rounded track with a raised pill under the active choice, like Apple’s product pages.',
     base: 'subnav-pill',
+    baseRole: 'default', // the raised pill is white until another color role is chosen
     groups: ['switcher', 'menu', 'filter', 'subnav'],
     css: (c) => `
       display: flex; flex-wrap: nowrap; width: fit-content; max-width: 100%; overflow-x: auto; margin-left: 0; padding: 4px; border-radius: 999px; background: ${c.track};
@@ -93,7 +94,8 @@ export const LOOKS = [
       > * { padding-left: 0; flex: none; }
       > * > a { text-decoration: none; padding: 9px 22px; border-radius: 999px; background: transparent; color: ${c.text}; font-weight: 500; text-transform: none; white-space: nowrap; transition: background .2s, color .2s; }
       > * > a:hover { text-decoration: none; background: transparent; color: ${c.hover}; }
-      > .uk-active > a { background: ${c.raised}; color: ${c.raisedText}; box-shadow: 0 1px 3px fade(#000, 22%); }`,
+      > .uk-active > a { background: ${c.raised}; color: ${c.raisedText}; box-shadow: 0 1px 3px fade(#000, 22%); }
+      ${c.filled}`,
   },
   {
     id: 'segmented',
@@ -143,6 +145,8 @@ export const PLAIN = {
 
 // A Look is drawn in one of the site's color roles. Primary is what Looks always used; the others swap the "on" colors.
 // A list remembers its Look and role as one text: `pill-soft` (Primary) or `pill-soft@secondary`.
+// A Look with `baseRole` starts in that role instead, so its plain form is `pill-switch` (white) and Primary is `pill-switch@primary`.
+export const baseRole = (id) => LOOKS.find((l) => l.id === id)?.baseRole || 'primary';
 export const ROLES = [
   ['primary', 'Primary'],
   ['secondary', 'Secondary'],
@@ -151,9 +155,9 @@ export const ROLES = [
 ];
 export const parseLook = (v) => {
   const [id, role = ''] = String(v || '').split('@');
-  return { id, role: ROLES.some(([r]) => r === role) && role !== 'primary' ? role : '' };
+  return { id, role: ROLES.some(([r]) => r === role) && role !== baseRole(id) ? role : '' };
 };
-export const lookValue = (id, role) => (id ? (role && role !== 'primary' ? `${id}@${role}` : id) : '');
+export const lookValue = (id, role) => (id ? (role && role !== baseRole(id) ? `${id}@${role}` : id) : '');
 
 // Every Look color is worked out from the site's own colors: the filled part follows the Look's role (Theme → color roles).
 // The colors that change with the role: the filled (active) part, its text, and the accent line. A Look is written once with
@@ -179,7 +183,11 @@ const DARK_ROLES = {
   default: { on: '#fff', onText: '#1a1a1a' },
   muted: { on: '#fff', onText: '#1a1a1a' },
 };
+// The active pill of a Look that starts white (Pill switch), once a color role is chosen. On dark areas it takes the colors
+// of that role's button, so it matches the buttons on the page.
+const filled = (sel, bg, text) => `&${sel} > .uk-active > a { background: ${bg}; color: ${text}; }`;
 const lightColors = () => ({
+  filled: filled('.kl-fill', `var(--kl-on, ${PRIMARY.on})`, `var(--kl-on-text, ${PRIMARY.onText})`),
   text: '@global-muted-color',
   hover: '@global-emphasis-color',
   tint: 'fade(@global-emphasis-color, 6%)',
@@ -196,6 +204,11 @@ const lightColors = () => ({
 const COLORS = {
   light: lightColors(),
   dark: {
+    filled: [
+      filled('.kl-fill', '@inverse-button-primary-background', '@inverse-button-primary-color'),
+      filled('.kl-fill.kl-r-secondary', '@inverse-button-secondary-background', '@inverse-button-secondary-color'),
+      filled('.kl-fill.kl-r-muted', '#fff', '#1a1a1a'),
+    ].join('\n      '),
     text: '@inverse-global-muted-color',
     hover: '@inverse-global-emphasis-color',
     tint: 'fade(#fff, 10%)',
@@ -237,7 +250,9 @@ export const looksFor = (group) => LOOKS.filter((l) => l.groups.includes(group))
 // The class a list gets for a Look, only when the Look still exists and builds on the style the element uses.
 export const lookClass = (v, style) => {
   const l = lookById(v);
-  return l && l.base === style ? `kl-${l.id}${parseLook(v).role ? ` kl-r-${parseLook(v).role}` : ''}` : '';
+  if (!l || l.base !== style) return '';
+  const { role } = parseLook(v);
+  return `kl-${l.id}${role ? ` kl-r-${role}` : ''}${role && l.baseRole ? ' kl-fill' : ''}`;
 };
 // Add the Look's class to the first list (<ul class="...">) in some markup.
 export const withLook = (html, id, style) => {

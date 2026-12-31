@@ -54,7 +54,7 @@ import { build, stage, dropStage } from './build.mjs';
 import { runSpeed } from './lib/audit.mjs';
 import { measurePage } from './lib/measure.mjs';
 import { runLiveAudit, fileUrl } from './lib/liveaudit.mjs';
-import { siteBase } from './lib/seo.mjs';
+import { siteBase, pageUrl } from './lib/seo.mjs';
 import { mediaUsage } from './lib/mediausage.mjs';
 import { analyze, MANUAL } from './lib/preflight.mjs';
 import { reveal } from './lib/reveal.mjs';
@@ -187,12 +187,32 @@ function listMedia() {
 
 function serveFile(res, file) {
   if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return send(res, 404, 'Not found', 'text/plain');
-  res.writeHead(200, {
+  const size = fs.statSync(file).size;
+  const headers = {
     'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
     'Cache-Control': 'no-store',
-  });
+    'Accept-Ranges': 'bytes',
+  };
+  // Safari only plays video and audio from a server that can send one part of a file ("bytes=0-1", "bytes=500-", "bytes=-500")
+  const range = /^bytes=(\d*)-(\d*)$/.exec(res.req.headers.range || '');
+  let start = 0,
+    end = size - 1,
+    status = 200;
+  if (range && (range[1] || range[2])) {
+    start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+    if (range[1] && range[2]) end = Math.min(end, Number(range[2]));
+    if (start > end) {
+      res.writeHead(416, { 'Content-Range': `bytes */${size}` });
+      return res.end();
+    }
+    status = 206;
+    headers['Content-Range'] = `bytes ${start}-${end}/${size}`;
+  }
+  headers['Content-Length'] = end - start + 1;
+  res.writeHead(status, headers);
+  if (res.req.method === 'HEAD' || !size) return res.end();
   // stream.pipeline closes the file when the browser stops the download (a plain pipe left it open)
-  pipeline(fs.createReadStream(file), res, () => {});
+  pipeline(fs.createReadStream(file, { start, end }), res, () => {});
 }
 const within = (base, rel) => {
   const f = path.join(base, decodeURIComponent(rel));
@@ -1198,9 +1218,13 @@ const server = http.createServer(async (req, res) => {
         try {
           job.log.push('Building the site…');
           await build();
+          // taken before the upload, so anything edited while it runs counts as not published yet
+          const hash = publisher.sourceHash(st);
           const r = await publisher.publish(st, opts, (l) => job.log.push(l));
           job.message = r.message;
           if (r.update) updateSite(st.id, { publish: { ...st.publish, ...r.update } }); // e.g. the Netlify site that was just created
+          // a zip still has to be uploaded by hand, so it doesn't count as published
+          if (st.publish?.method !== 'zip') publisher.recordSource({ ...st, publish: { ...st.publish, ...r.update } }, hash);
         } catch (e) {
           job.error = e.message;
         }
@@ -1210,6 +1234,14 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true });
     }
     if (p === '/api/publish/status' && req.method === 'GET') return send(res, 200, PUBLISH);
+    // Where the Live button goes: the page's public address, only if nothing has changed since the last publish
+    if (p === '/api/publish/live' && req.method === 'GET') {
+      const site = loadSite();
+      const page = site.pages.find((x) => x.slug === url.searchParams.get('page'));
+      const address = page ? pageUrl(site, page) : '';
+      const state = publisher.sourceState(getSite(listSites().active));
+      return send(res, 200, { state, url: state === 'live' ? address : '', hasAddress: !!siteBase(site.settings) });
+    }
 
     if (p === '/api/audit/speed' && req.method === 'POST') {
       if (!process.versions.electron) return send(res, 200, { unavailable: true });

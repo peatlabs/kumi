@@ -111,6 +111,7 @@ export async function openPublish({ api, h, toast, onPreflight, onSettings, zipN
       if (s.done) {
         clearInterval(timer);
         if (!s.error) toast(s.message);
+        document.dispatchEvent(new CustomEvent('kumi:published'));
       }
     }, 500);
   };

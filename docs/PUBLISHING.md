@@ -24,3 +24,15 @@ Your site gets an address ending in netlify.app. You can add your own domain in 
 Kumi has no affiliate links and gets no kickbacks. We don't get any money for suggesting Netlify or any other service.
 
 Images are compressed and resized at build time (Site settings → Images), so you can drop in full-size originals.
+
+## The Live button
+
+The button next to Save opens your page in a new tab. It shows **Preview** when it opens the copy on your computer.
+
+It shows **Live**, with a green dot, when it opens your real website. That happens when all of these are true:
+
+- You published from Kumi, using anything except a zip file.
+- Nothing has changed since then.
+- Your website address is filled in under Site settings.
+
+Hold Option (Alt on Windows) and click to open the copy on your computer instead. Kumi can't see changes made on your web server by other tools.

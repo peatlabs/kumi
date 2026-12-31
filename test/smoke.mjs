@@ -1133,6 +1133,30 @@ ok('add-on library', /data_table/.test(names) && /broken/.test(names), names.sli
   );
   const d = run({});
   ok('switcher: default still stacks, with no select', !/<select|uk-visible@/.test(d.html) && !d.c.hasSwitcherSelect);
+  {
+    const step = (id, props) => ({ id, type: 'process_item', props, children: [] });
+    const node = {
+      id: 'pc',
+      type: 'process',
+      props: {},
+      children: [step('a', { title: 'A', separator: 'plus' }), step('b', { title: 'B' })],
+    };
+    const ctx = {
+      items: (n) => n.children.map((c) => ({ ...c.props, _node: c })),
+      itemChildren: () => '',
+      editor: false,
+    };
+    const simple = ELEMENTS.process.render({ style: 'simple', separator: 'chevron', stack_below: 'm' }, ctx, node);
+    ok(
+      'process: separators sit between steps, and math signs are read aloud',
+      /^<ol /.test(simple) && simple.match(/tm-process-sep/g).length === 1 && />plus</.test(simple),
+    );
+    const bar = ELEMENTS.process.render({ style: 'chevron', colors: 'shades', text_position: 'alternate' }, ctx, node);
+    ok(
+      'process: the chevron bar shades and numbers its steps',
+      /--tm-shade:0.45/.test(bar) && />2<\/span>/.test(bar) && !/tm-process-sep/.test(bar),
+    );
+  }
 }
 
 // Column vertical alignment

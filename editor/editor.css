@@ -180,126 +180,6 @@ textarea.mono {
 .pane-head .grow {
   flex: 1;
 }
-.trow {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 8px 5px 0;
-  cursor: pointer;
-  position: relative;
-  user-select: none;
-}
-.trow .tw {
-  width: 16px;
-  text-align: center;
-  color: var(--muted);
-  flex: none;
-}
-.trow .ti {
-  width: 18px;
-  text-align: center;
-  color: #8a909c;
-  flex: none;
-}
-.trow .tt {
-  flex: none;
-}
-.trow .tm {
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex: 1;
-  min-width: 0;
-}
-.trow.sec {
-  margin: 6px 0 0;
-  padding: 8px 10px 4px 6px;
-}
-.trow.sec .tt {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
-}
-.trow.cont {
-  margin-right: 8px;
-  color: var(--muted);
-  font-size: 12px;
-}
-.trow.el {
-  margin-right: 8px;
-  margin-left: 10px;
-  border: 1px solid var(--line);
-  background: #fff;
-  font-size: 12.5px;
-  padding: 8px 8px 8px 8px;
-  margin-top: -1px;
-}
-/* the open/close arrow of an element sits in the margin beside the card, so it takes no room inside it */
-.trow.el .tw {
-  position: absolute;
-  left: -12px;
-  top: 50%;
-  width: 14px;
-  transform: translateY(-50%);
-  font-size: 11px;
-}
-.trow.el.item .tt {
-  font-weight: 400;
-}
-.trow:hover {
-  background: #f3f6fa;
-}
-.trow.el:hover {
-  background: #f1f4f8;
-}
-.trow.sel,
-.trow.el.sel {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-}
-.trow .acts {
-  display: none;
-  gap: 2px;
-  flex: none;
-}
-.trow:hover .acts {
-  display: flex;
-}
-.trow .acts button {
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  border-radius: 3px;
-  padding: 1px 5px;
-  color: var(--muted);
-  font-size: 13px;
-}
-.trow .acts button:hover {
-  background: #dde3ec;
-  color: var(--text);
-}
-.trow.drop-before::before,
-.trow.drop-after::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: var(--accent);
-}
-.trow.drop-before::before {
-  top: -1px;
-}
-.trow.drop-after::after {
-  bottom: -1px;
-}
-.trow.drop-inside {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-  background: var(--accent-soft);
-}
 .gap {
   height: 8px;
   position: relative;
@@ -787,76 +667,8 @@ table.lib td.r {
 #toast a {
   color: #8cc4ff;
 }
-
-.secbox {
-  border: 1px solid #d5d9e0;
-  border-radius: 5px;
-  margin: 0 8px;
-  padding: 0 0 8px;
-  background: #fbfcfd;
-}
-.secbox:has(> .trow.sec.sel) {
-  border-color: var(--accent);
-}
-.trow.sec {
-  margin: 0;
-  border-radius: 5px 5px 0 0;
-}
-.trow.el {
-  border-radius: 4px;
-}
-.trow.cont {
-  border-radius: 4px;
-}
-.trow.sel,
-.trow:hover {
-  border-radius: 4px;
-}
-.trow.drop-inside {
-  border-radius: 4px;
-}
 .secbox .gap {
   margin: 0 4px;
-}
-
-.rowgrid {
-  display: grid;
-  gap: 4px;
-  margin: 4px 8px;
-  padding: 4px;
-  border: 1px dashed #cdd3dc;
-  border-radius: 4px;
-  cursor: pointer;
-}
-.rowgrid.sel {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-.colcell {
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: #fff;
-  padding: 2px;
-}
-.colcell.sel {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-.colcell .trow.el {
-  margin: 2px 0;
-  padding: 6px 4px 6px 0;
-  border-color: #edf0f4;
-}
-.colcell .trow .tm,
-.colcell .trow .acts,
-.colcell .trow .tw {
-  display: none;
-}
-.colcell .trow .tt {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .colcell .gap {
   margin: 0;
@@ -942,31 +754,6 @@ body.resizing #preview {
 }
 .layouts .bars {
 }
-
-.kids {
-  margin-left: 14px;
-  padding-left: 6px;
-  border-left: 1px solid #cfd8e6;
-}
-.kids.d1 {
-  border-color: #cbe3d4;
-}
-.kids.d2 {
-  border-color: #ecd9b8;
-}
-.kids.d3 {
-  border-color: #dcc9e6;
-}
-.trow.item {
-  background: #f4f7fb;
-  border: 1px solid #dbe3ee;
-  border-radius: 4px;
-  margin: 3px 8px 3px 0;
-}
-.trow.item .ti {
-  color: var(--accent);
-}
-.trow .eye,
 .eye {
   border: 0;
   background: transparent;
@@ -975,14 +762,6 @@ body.resizing #preview {
   font-size: 13px;
   padding: 1px 4px;
   border-radius: 3px;
-}
-.trow .eye {
-  visibility: hidden;
-  flex: none;
-}
-.trow:hover .eye,
-.trow .eye.on {
-  visibility: visible;
 }
 .eye:hover {
   color: var(--text);
@@ -994,10 +773,6 @@ body.resizing #preview {
   margin-right: 4px;
   font-size: 16px;
 }
-.trow.hid {
-  opacity: 0.65;
-}
-.trow.hid .tt,
 .irow.hid .il {
   text-decoration: line-through;
   text-decoration-color: var(--danger);
@@ -2023,42 +1798,6 @@ tm-more[inline]::before {
   border: 0;
 }
 
-/* Row action buttons sit on top of the row's text (fading it) instead of pushing out past the sidebar edge */
-.trow {
-  --rb: #fff;
-}
-.trow:hover {
-  --rb: #f3f6fa;
-}
-.trow.el:hover {
-  --rb: #f1f4f8;
-}
-.trow.item {
-  --rb: #f4f7fb;
-}
-.trow.sel,
-.trow.el.sel {
-  --rb: var(--accent-soft);
-}
-.trow .acts {
-  position: absolute;
-  right: 2px;
-  top: 50%;
-  transform: translateY(-50%);
-  padding: 2px 2px 2px 22px;
-  background: linear-gradient(90deg, transparent, var(--rb) 20px);
-  border-radius: 0 4px 4px 0;
-}
-.trow.sec {
-  --rb: #fbfcfd;
-}
-.trow.sec:hover {
-  --rb: #f3f6fa;
-}
-.trow.sec.sel {
-  --rb: var(--accent-soft);
-}
-
 /* Style panel: label on the left, field beside it (fonts and long values keep the label on top) */
 .srow2 {
   display: grid;
@@ -2076,183 +1815,6 @@ tm-more[inline]::before {
 }
 .srow2.stack > label {
   margin-bottom: 2px;
-}
-
-/* Tree, refined cards */
-.trow .tg-blue {
-  background: #e8f2fd;
-  color: #1a62b3;
-}
-.trow .tg-teal {
-  background: #e1f5ee;
-  color: #0f6e56;
-}
-.trow .tg-purple {
-  background: #eeedfe;
-  color: #534ab7;
-}
-.trow .tg-amber {
-  background: #faeeda;
-  color: #854f0b;
-}
-.trow .tg-coral {
-  background: #faece7;
-  color: #993c1d;
-}
-.trow.el,
-.trow.cont,
-.trow.item {
-  align-items: flex-start;
-  gap: 7px;
-  padding: 7px 8px 7px 4px;
-  border-radius: 5px;
-  margin-top: 4px;
-  margin-bottom: 0;
-  line-height: 1.3;
-}
-.trow.el {
-  border: 1px solid #e3e7ed;
-  box-shadow: 0 1px 0 rgba(20, 30, 50, 0.03);
-}
-.trow.cont {
-  color: inherit;
-  font-size: 12.5px;
-  border: 1px solid #e3e7ed;
-  background: #fff;
-  margin-left: 10px;
-}
-.trow.item {
-  margin-left: 0;
-}
-.trow .ti {
-  width: 26px;
-  height: 26px;
-  border-radius: 5px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-}
-.trow .tw {
-  width: 14px;
-  margin-top: 5px;
-}
-.trow .tb {
-  flex: 1;
-  min-width: 0;
-  display: block;
-}
-.trow .tt {
-  display: block;
-  flex: none;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.trow .tm {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  white-space: normal;
-  text-overflow: clip;
-  font-size: 11.5px;
-  line-height: 1.3;
-  margin-top: 1px;
-  overflow-wrap: anywhere;
-  flex: none;
-}
-#tree.noprev .trow.el .tm,
-#tree.noprev .trow.cont .tm,
-#tree.noprev .trow.item .tm {
-  display: none;
-}
-.trow.el.sel,
-.trow.cont.sel,
-.trow.item.sel {
-  box-shadow: 0 0 0 1px var(--accent);
-}
-.trow .acts {
-  top: 4px;
-  transform: none;
-  right: 4px;
-  padding: 1px 2px;
-  background: #fff;
-  border: 1px solid #e3e7ed;
-  border-radius: 4px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-}
-.trow .eye {
-  position: absolute;
-  right: 4px;
-  bottom: 2px;
-}
-.trow:hover .acts + .eye {
-  visibility: hidden;
-}
-.trow.hid .eye.on {
-  visibility: visible;
-}
-.trow.sec {
-  padding: 8px 10px 6px 8px;
-  align-items: center;
-}
-.trow.sec .tb {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-}
-.trow.sec .tm {
-  display: inline;
-  font-size: 11px;
-  text-transform: capitalize;
-}
-.secbox {
-  overflow: visible;
-  background: #f7f9fb;
-}
-.rowgrid {
-  gap: 5px;
-  background: transparent;
-}
-.colcell {
-  padding: 4px;
-}
-.colh {
-  font-size: 10px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--muted);
-  padding: 1px 3px 3px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.colcell .trow.el,
-.colcell .trow.cont {
-  margin: 3px 0 0;
-  padding: 5px 5px 5px 4px;
-  gap: 5px;
-}
-.colcell .trow .tm,
-.colcell .trow .tw {
-  display: none;
-}
-.colcell .trow .acts {
-  display: none;
-}
-.colcell .trow:hover .acts {
-  display: flex;
-}
-.colcell .trow .tt {
-  white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
-  font-size: 12px;
-}
-.colcell .trow .ti {
-  width: 22px;
-  height: 22px;
-  font-size: 12px;
 }
 .gap button {
   left: 8px;
@@ -2333,105 +1895,6 @@ button.libcard:hover {
 .libcard .wf {
   max-height: 90px;
 }
-
-/* Tree columns: each cell adapts to its own width (beside, then stacked, then icon only) */
-.colcell {
-  container-type: inline-size;
-}
-@container (max-width: 112px) {
-  .colcell .trow.el,
-  .colcell .trow.cont {
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 3px;
-    padding: 6px 3px;
-  }
-  .colcell .trow .ti {
-    width: 26px;
-    height: 26px;
-    font-size: 14px;
-  }
-  .colcell .trow .tb {
-    width: 100%;
-  }
-}
-@container (max-width: 58px) {
-  .colcell .trow .tb {
-    display: none;
-  }
-  .colcell .trow.el,
-  .colcell .trow.cont {
-    padding: 5px 2px;
-  }
-}
-.rowbar {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  margin: 6px 4px -2px;
-  padding: 1px 2px;
-  border-radius: 4px;
-  font-size: 11px;
-  color: var(--muted);
-}
-.rowbar:hover,
-.rowbar.sel {
-  background: #eef2f7;
-}
-.rowbar.sel {
-  box-shadow: 0 0 0 1px var(--accent) inset;
-}
-.rowbar button {
-  border: 0;
-  background: transparent;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  border-radius: 3px;
-}
-.rowbar .rb-main {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 4px;
-  text-align: left;
-  min-width: 0;
-}
-.rowbar .bars {
-  display: flex;
-  gap: 2px;
-  width: 34px;
-  height: 8px;
-  flex: none;
-}
-.rowbar .bars i {
-  background: #c9d6e6;
-  border-radius: 1px;
-}
-.rowbar span {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.rowbar .rb-btn {
-  padding: 3px 6px;
-  opacity: 0;
-}
-.rowbar:hover .rb-btn,
-.rowbar.sel .rb-btn {
-  opacity: 1;
-}
-.rowbar .rb-btn:hover {
-  background: #dfe7f1;
-  color: #1e5bb8;
-}
-.rowbar .rb-del:hover {
-  background: #fde8e6;
-  color: #c0392b;
-}
 .layouts.compact {
   grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
 }
@@ -2445,23 +1908,6 @@ button.libcard:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-}
-@container (max-width: 96px) {
-  .colcell .colh .cn {
-    display: none;
-  }
-  .colcell .colh .cw::before {
-    content: none;
-  }
-  .colcell .colh {
-    text-align: center;
-  }
-  .colh .cw {
-    font-size: 10px;
-  }
-}
-.colh .cw::before {
-  content: ' · ';
 }
 
 /* Rich text: Style menu, class bar, and a rough preview of the UIkit classes */
@@ -2619,29 +2065,6 @@ button.libcard:hover {
 }
 .rte-area .uk-margin-medium-bottom {
   margin-bottom: 1.5em;
-}
-
-/* Tree: no guide line or indent down the left of nested rows (more room for the cards), and a bigger expand triangle */
-.kids,
-.kids.d1,
-.kids.d2,
-.kids.d3 {
-  margin-left: 0;
-  padding-left: 0;
-  border-left: 0;
-}
-.trow .tw {
-  font-size: 17px;
-  line-height: 1;
-  width: 18px;
-  margin-top: 3px;
-  cursor: pointer;
-}
-.trow.sec .tw {
-  margin-top: 0;
-}
-.trow.sec .ti:empty {
-  display: none;
 }
 
 /* accessibility scan */
@@ -3417,63 +2840,6 @@ input.switch:checked::after {
 }
 .srow2 {
   grid-template-columns: minmax(90px, 44%) minmax(0, 1fr);
-}
-.trow.multi,
-.trow.el.multi {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-}
-.trow.dragging {
-  opacity: 0.55;
-}
-
-/* ---- Layout tree: clearer levels (section header bar, dashed column cells, accent rail for items) ---- */
-.secbox {
-  overflow: hidden;
-  border-color: #d5d9e0;
-  background: #fff;
-}
-.trow.sec {
-  background: #f1f3f6;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 6px;
-}
-.trow.sec:hover {
-  background: #e9edf2;
-}
-.trow.sec.sel {
-  background: var(--accent-soft);
-}
-.colcell {
-  border: 1px dashed #cdd3dc;
-  background: #f6f7f9;
-}
-.colcell .trow.el {
-  background: #fff;
-}
-.trow.item {
-  background: var(--accent-soft);
-  border-color: #bcd7f7;
-}
-.trow.item.sel {
-  border-color: var(--accent);
-}
-.trow.item + .kids,
-.trow.el + .kids {
-  border-left-color: #cfd8e6;
-}
-.trow.item + .kids {
-  border-left: 1px solid #8fbdf2;
-}
-.trow.el.item {
-  margin-left: 10px;
-}
-.colcell .trow .tw {
-  display: block;
-  width: 14px;
-}
-.colcell .trow .tw:empty {
-  display: none;
 }
 
 /* Add-element picker: icon + name */
@@ -4345,29 +3711,6 @@ input.switch:checked::after {
   gap: 4px;
 }
 
-/* A row gets its own frame in the layout tree, like a section does, so it is clear what belongs to it. */
-.rowbox {
-  margin: 6px 6px 8px;
-  padding: 2px 4px 6px;
-  border: 1px solid #c9d4e3;
-  border-radius: 5px;
-  background: #f4f7fb;
-}
-.rowbox.sel {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-.rowbox > .rowbar {
-  margin: 2px 0 4px;
-}
-.rowbox > .rowgrid {
-  margin: 4px 0 0;
-}
-.rowbox .rowbar:hover,
-.rowbox .rowbar.sel {
-  background: #e6edf6;
-}
-
 #modal2 {
   position: fixed;
   inset: 0;
@@ -4397,96 +3740,11 @@ details.sec > summary .n {
   color: var(--muted);
   font-weight: 400;
 }
-
-/* ---- Layout tree, tighter: elements use the row's own inset, and an open container becomes a blue box holding its items ---- */
-.rowbox {
-  padding: 2px 6px 6px;
-  border-color: #9fb0c7;
-}
-.rowbox .trow.el,
-.rowbox .trow.cont,
-.rowbox .trow.item {
-  margin-left: 0;
-  margin-right: 0;
-}
-.trow.el.item {
-  margin-left: 0;
-}
-.kids,
-.kids.d1,
-.kids.d2,
-.kids.d3 {
-  border: 0;
-}
-.trow.item {
-  background: #fff;
-  border-color: #e3e7ed;
-}
-.trow.item.sel {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-.trow.item + .kids {
-  border-left: 0;
-}
-.cbox {
-  border: 1.5px solid #2f7de1;
-  border-radius: 5px;
-  background: #f2f8ff;
-  margin-top: 4px;
-  padding-bottom: 4px;
-}
-.cbox > .trow {
-  margin: -1px -1px 0;
-  border-radius: 5px 5px 0 0;
-  background: #2f7de1;
-  border-color: #2f7de1;
-  box-shadow: none;
-  --rb: #2f7de1;
-}
-.cbox > .trow:hover {
-  background: #2570cf;
-  --rb: #2570cf;
-}
-.cbox > .trow.sel {
-  background: #1b5fba;
-  border-color: #1b5fba;
-  box-shadow: none;
-}
-.cbox > .trow .tt,
-.cbox > .trow .tw {
-  color: #fff;
-}
-.cbox > .trow .tm {
-  color: rgba(255, 255, 255, 0.8);
-}
-.cbox > .trow .ti {
-  background: rgba(255, 255, 255, 0.2);
-  color: #fff;
-}
-.cbox > .kids {
-  padding: 0 6px 2px 16px;
-}
 .cbox > .kids .gap {
   margin: 0;
 }
-.cbox > .kids .trow.el,
-.cbox > .kids .trow.cont,
-.cbox > .kids .trow.item {
-  margin-left: 0;
-  margin-right: 0;
-}
-.cbox.sel {
-  box-shadow: 0 0 0 1px #1b5fba;
-}
-.cbox .cbox {
-  margin-top: 4px;
-}
 
 /* Drag and drop: a clear target line, taller strips between rows while dragging */
-#tree.dnd .gap {
-  height: 12px;
-}
 #tree.dnd .colcell .gap {
   height: auto;
 }
@@ -4510,135 +3768,8 @@ details.sec > summary .n {
 .gap.empty.drop-on::after {
   display: none;
 }
-.trow.drop-before::before,
-.trow.drop-after::after {
-  height: 3px;
-  border-radius: 2px;
-  left: 2px;
-  right: 2px;
-  z-index: 4;
-}
-.trow.drop-inside {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-  background: var(--accent-soft);
-}
-.cbox > .trow.drop-inside {
-  background: #1b5fba;
-  outline-color: #fff;
-}
-.secbox.drop-before {
-  box-shadow: 0 -4px 0 var(--accent);
-}
-.secbox.drop-after {
-  box-shadow: 0 4px 0 var(--accent);
-}
-.trow.dragging {
-  opacity: 0.5;
-}
-
-/* Open containers: each nested level is a lighter blue, and the items sit at the same inset as the box's own sides */
-.cbox {
-  --cb: #2f7de1;
-  --cbt: #fff;
-  --cbm: rgba(255, 255, 255, 0.8);
-  --cbi: rgba(255, 255, 255, 0.2);
-  border-color: var(--cb);
-  background: color-mix(in srgb, var(--cb) 7%, #fff);
-}
-.cbox .cbox {
-  --cb: #7eaeee;
-  --cbt: #0b2a52;
-  --cbm: rgba(11, 42, 82, 0.7);
-  --cbi: rgba(255, 255, 255, 0.45);
-}
-.cbox .cbox .cbox {
-  --cb: #b4d1f6;
-  --cbt: #0b2a52;
-  --cbm: rgba(11, 42, 82, 0.7);
-  --cbi: rgba(255, 255, 255, 0.55);
-}
-.cbox .cbox .cbox .cbox {
-  --cb: #d3e4fa;
-  --cbt: #0b2a52;
-  --cbm: rgba(11, 42, 82, 0.7);
-  --cbi: rgba(255, 255, 255, 0.6);
-}
-.cbox > .trow {
-  background: var(--cb);
-  border-color: var(--cb);
-  --rb: var(--cb);
-}
-.cbox > .trow:hover {
-  background: color-mix(in srgb, var(--cb) 85%, #1b5fba);
-  --rb: color-mix(in srgb, var(--cb) 85%, #1b5fba);
-}
-.cbox > .trow.sel {
-  background: color-mix(in srgb, var(--cb) 45%, #2f7de1);
-  border-color: color-mix(in srgb, var(--cb) 45%, #2f7de1);
-}
-.cbox > .trow .tt,
-.cbox > .trow .tw {
-  color: var(--cbt);
-}
-.cbox > .trow .tm {
-  color: var(--cbm);
-}
-.cbox > .trow .ti {
-  background: var(--cbi);
-  color: var(--cbt);
-}
-.cbox > .trow.drop-inside {
-  background: color-mix(in srgb, var(--cb) 50%, #1b5fba);
-}
-.cbox.sel {
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cb) 50%, #1b5fba);
-}
-.cbox > .kids {
-  padding: 0 6px 2px;
-}
-
-/* Second level keeps white text (a slightly deeper blue so it reads well). Items sit one standard gap (12px, like between siblings) below a container's header */
-.cbox .cbox {
-  --cb: #6a9fe8;
-  --cbt: #fff;
-  --cbm: rgba(255, 255, 255, 0.85);
-  --cbi: rgba(255, 255, 255, 0.2);
-}
-.cbox > .kids {
-  padding-top: 8px;
-}
 
 /* Hover buttons: a small tab, flush right, hanging a little above the element's top edge */
-.trow:not(.sec) .acts {
-  left: auto;
-  right: -1px;
-  top: -14px;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 0;
-  padding: 0 2px;
-  height: 26px;
-  width: auto;
-  border: 1px solid #4a86e8;
-  border-radius: 3px 3px 0 0;
-  background: #fff;
-  box-shadow: 0 -1px 4px rgba(40, 80, 160, 0.15);
-  cursor: grab;
-  z-index: 5;
-}
-.trow:not(.sec) .acts button {
-  cursor: pointer;
-  font-size: 14px;
-  padding: 2px 6px;
-  color: #4a5260;
-}
-.trow:not(.sec) .acts:active {
-  cursor: grabbing;
-}
-.cbox > .trow:not(.sec) .acts {
-  right: -1px;
-}
 .ibtn.on {
   background: var(--accent-soft);
   color: var(--accent);
@@ -5091,94 +4222,10 @@ details.sec > summary .n {
 }
 
 /* ---- Quieter chrome: tighter margins, hairline borders ---- */
-.rowbox {
-  margin: 4px 4px 5px;
-  padding: 1px 3px 4px;
-}
-.rowbox > .rowbar {
-  margin: 1px 0 3px;
-}
-.rowbar {
-  margin: 4px 3px -2px;
-}
-.rowgrid {
-  gap: 4px;
-}
-.colcell {
-  padding: 3px;
-}
-.colcell .trow.el,
-.colcell .trow.cont {
-  margin: 2px 0 0;
-  padding: 4px 4px 4px 3px;
-}
-.trow.sec {
-  padding-bottom: 4px;
-}
-.trow.el.item {
-  margin-left: 8px;
-}
 
 /* ---- Selection: a tinted header and a dark dashed outline, instead of a solid blue bar ---- */
 :root {
   --sel-line: #1b4f9c;
-}
-.cbox,
-.cbox .cbox,
-.cbox .cbox .cbox,
-.cbox .cbox .cbox .cbox {
-  --cb: #2f7de1;
-  --cbt: #1d2a3d;
-  --cbm: #5d6878;
-  --cbi: rgba(47, 125, 225, 0.14);
-  border: 1px solid color-mix(in srgb, var(--cb) 45%, #fff);
-  border-radius: 5px;
-}
-.cbox > .trow,
-.cbox > .trow:hover,
-.cbox > .trow.sel,
-.cbox > .trow.drop-inside {
-  border-color: transparent;
-  box-shadow: none;
-}
-.cbox > .trow {
-  background: color-mix(in srgb, var(--cb) 9%, #fff);
-  --rb: color-mix(in srgb, var(--cb) 9%, #fff);
-}
-.cbox > .trow:hover {
-  background: color-mix(in srgb, var(--cb) 15%, #fff);
-  --rb: color-mix(in srgb, var(--cb) 15%, #fff);
-}
-.cbox > .trow.sel {
-  --cbt: #1d2a3d;
-  --cbm: #5d6878;
-  --cbi: rgba(47, 125, 225, 0.14);
-  background: color-mix(in srgb, var(--cb) 18%, #fff);
-  --rb: color-mix(in srgb, var(--cb) 18%, #fff);
-}
-.cbox.sel {
-  border: 1px dashed var(--sel-line);
-  box-shadow: none;
-}
-.trow.el.sel,
-.trow.cont.sel,
-.trow.item.sel {
-  border: 1px dashed var(--sel-line);
-  box-shadow: none;
-  background: color-mix(in srgb, var(--accent) 9%, #fff);
-}
-.secbox:has(> .trow.sec.sel) {
-  border: 1px dashed var(--sel-line);
-}
-.trow.sec.sel {
-  background: color-mix(in srgb, var(--accent) 10%, #fff);
-}
-.rowbox.sel {
-  border: 1px dashed var(--sel-line);
-  background: color-mix(in srgb, var(--accent) 6%, #fff);
-}
-.rowbar.sel {
-  box-shadow: none;
 }
 
 /* The Layout/Style switch and the toolbar under it stay solid while the tree scrolls behind them */
@@ -6770,90 +5817,6 @@ a.golink:hover {
 #panel {
   overflow-x: hidden;
 }
-
-/* ---- Layout tree: sections have no frame. A grip and a larger title make the header. A faint wash shows hover and selection ---- */
-.secbox {
-  --sw: transparent;
-  position: relative;
-  border: 0;
-  border-radius: 4px;
-  margin: 0 6px 0 4px;
-  padding: 0 0 8px;
-  background: var(--sw);
-  overflow: visible;
-}
-.secbox ~ .secbox {
-  margin-top: 22px;
-}
-.secbox ~ .secbox::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -12px;
-  border-top: 1px solid var(--line);
-}
-.secbox:hover {
-  --sw: #f1f3f6;
-}
-.secbox:has(> .trow.sec.sel) {
-  --sw: color-mix(in srgb, var(--accent) 4%, #fff);
-  border: 0;
-}
-.secbox:has(> .trow.sec.sel):hover {
-  --sw: color-mix(in srgb, var(--accent) 7%, #f1f3f6);
-}
-.trow.sec,
-.trow.sec:hover,
-.trow.sec.sel {
-  --rb: var(--sw);
-  background: transparent;
-  border: 0;
-  padding: 10px 8px 8px 2px;
-  gap: 6px;
-  border-radius: 4px;
-}
-.trow.sec .tw {
-  display: none;
-}
-.trow.sec .ti,
-.trow.sec .ti:empty {
-  display: block;
-  width: 18px;
-  color: #9aa1ad;
-  cursor: grab;
-}
-.trow.sec .tt {
-  font-size: 13px;
-  letter-spacing: 0.6px;
-}
-.trow.sec.sel .tt,
-.trow.sec.sel .ti {
-  color: var(--accent);
-}
-.secbox .kids {
-  margin-left: 4px;
-}
-.secbox .rowgrid {
-  background: #fff;
-}
-
-/* ---- Tree, round two: add bubble, row header, library button, footer ---- */
-.trow.sec {
-  align-items: center;
-}
-.trow.sec .tb {
-  align-items: center;
-}
-.trow.sec .ti {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 18px;
-}
-.trow .ti {
-  align-self: center;
-}
 .gap {
   container-type: inline-size;
 }
@@ -6909,16 +5872,6 @@ a.golink:hover {
   .gap .short {
     display: inline;
   }
-}
-.rowbar .rb-main span {
-  font-size: 11px;
-  color: var(--muted);
-}
-.rowbar .rb-main b {
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text);
 }
 .lhead {
   display: flex;
@@ -7059,20 +6012,6 @@ a.golink:hover {
   .colcell .gap:not(.empty) button .short {
     display: none;
   }
-}
-
-/* ---- Element hover buttons sit inside the card, top right: no border, half-transparent white, rounded bottom-left ---- */
-.trow:not(.sec) .acts,
-.cbox > .trow:not(.sec) .acts {
-  top: 0;
-  right: 0;
-  height: auto;
-  padding: 3px 4px 3px 6px;
-  border: 0;
-  border-radius: 0 3px 0 8px;
-  background: rgba(255, 255, 255, 0.5);
-  box-shadow: none;
-  cursor: default;
 }
 
 /* ---- Add bubbles: they hang a little past the left edge, wait a moment before showing (so skimming down the column doesn't trigger them), and the top one is tight ---- */
@@ -8363,4 +7302,465 @@ details.nohost ol {
 }
 details.nohost a {
   color: var(--accent);
+}
+
+/* The Live button when it goes to the real website: everything is published */
+#openLive.real::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: #32d583;
+}
+
+/* ---- Element panel: blue section headers that open and close ---- */
+#panel .fields > .sec > .sectitle {
+  padding: 9px 14px;
+  background: #e8f2fd;
+  color: #0f5fb4;
+  font-size: 11px;
+}
+#panel .fields > .sec > button.sectitle {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+#panel button.sectitle::before {
+  content: '';
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  margin-top: -2px;
+}
+#panel .sec.closed > button.sectitle::before {
+  transform: rotate(-45deg);
+  margin-top: 0;
+}
+#panel button.sectitle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+#panel .secsum {
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #566070;
+}
+#panel .fields > .sec > .sectitle + .secbody {
+  padding-top: 8px;
+}
+#panel .sec.closed > .secbody {
+  display: none;
+}
+#panel .fields > .sec {
+  min-width: 0;
+}
+#panel .secname {
+  flex: none;
+}
+#panel .secsum {
+  flex: 0 1 auto;
+}
+
+/* ---- The layout tree ----
+   Layers, from the back: a grey row, a light blue column with a dotted edge, then white elements.
+   A container looks like any element until it is opened, and its items make one list inside it.
+   Solid blue edges are only for what is selected. A thin blue edge marks the container you are inside. */
+#tree {
+  position: relative;
+}
+.secbox ~ .secbox {
+  margin-top: 8px;
+}
+.trow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  cursor: pointer;
+  user-select: none;
+  line-height: 1.3;
+}
+.trow .tb {
+  flex: 1;
+  min-width: 0;
+}
+.trow .tt {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.trow .tm {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 1px;
+  color: #5a6272;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+#tree.noprev .trow.el .tm,
+#tree.noprev .trow.item .tm {
+  display: none;
+}
+.trow .tn {
+  flex: none;
+  color: #5a6272;
+  font-size: 11.5px;
+}
+.trow .ti {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  background: #eceff3;
+  color: #3d4554;
+  font-size: 13px;
+}
+
+/* sections: a band from edge to edge */
+.trow.sec {
+  padding: 8px 8px 8px 4px;
+  gap: 6px;
+  background: #e4e7ed;
+  border: 3px solid #e4e7ed;
+}
+.trow.sec .ti {
+  width: 18px;
+  height: 18px;
+  background: none;
+  color: #7b8290;
+  cursor: grab;
+}
+.trow.sec .tb {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.trow.sec .tt {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+.trow.sec .tm {
+  display: inline;
+  margin: 0;
+  text-transform: capitalize;
+}
+.trow.sec.sel,
+.trow.sec.multi {
+  background: #e8f1fd;
+  border-color: #1d5fd0;
+}
+
+/* rows */
+.rowbox {
+  margin: 2px 3px;
+  padding: 0 4px 12px;
+  background: #e6e9ee;
+  border: 1px solid #cfd4dd;
+  border-radius: 8px;
+}
+.rowbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 0;
+  font-size: 11.5px;
+  color: #5a6272;
+}
+.rowbar button {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 3px;
+}
+.rowbar .rb-main {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 6px 4px 3px;
+  text-align: left;
+}
+.rowbar .rb-main b {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.rowbar .rb-btn {
+  padding: 3px 6px;
+  opacity: 0.5;
+}
+.rowbar:hover .rb-btn,
+.rowbar.sel .rb-btn {
+  opacity: 1;
+}
+.rowbar .rb-btn:hover {
+  background: #fff;
+  color: #1e5bb8;
+}
+.rowbar .rb-del:hover {
+  color: #c0392b;
+}
+
+/* columns, one under the other */
+.colcell {
+  min-width: 0;
+  padding: 0 5px 14px;
+  background: #f1f6fe;
+  border: 1px dashed #8fb0e3;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.colcell + .colcell {
+  margin-top: 14px;
+}
+.colh {
+  display: flex;
+  gap: 6px;
+  padding: 7px 2px 1px;
+  color: #33528a;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.colh .cw {
+  font-weight: 400;
+}
+
+/* elements, and containers (which look the same while closed) */
+.trow.el,
+.cbox {
+  margin-top: 6px;
+  background: #fff;
+  border: 1px solid #cdd2db;
+  border-radius: 6px;
+}
+.trow.el {
+  min-height: 38px;
+  padding: 7px 8px;
+  font-size: 12.5px;
+}
+.cbox > .trow.el {
+  margin: 0;
+  min-height: 36px;
+  border: 0;
+  background: transparent;
+}
+.cbox > .kids {
+  display: none;
+  padding: 0 6px;
+}
+.cbox.open > .kids {
+  display: block;
+}
+.cbox.open {
+  padding-bottom: 10px;
+}
+.cbox.open > .kids.list {
+  padding: 0;
+}
+
+/* the items of a container: one list, divided by lines */
+.cbox.item {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid #cdd2db;
+  border-radius: 0;
+  padding: 0;
+}
+.trow.item {
+  min-height: 32px;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+.trow.item .tt {
+  font-weight: 700;
+}
+.cbox.item.open > .kids {
+  padding: 0 6px 8px 18px;
+}
+.cbox.item .kids .trow.el {
+  min-height: 30px;
+  padding: 4px 7px;
+  font-size: 12px;
+}
+.cbox.item .kids .trow.el:not(.cbox > .trow),
+.cbox.item .kids .cbox:not(.item) {
+  background: #f6f7f9;
+}
+.cbox.item .kids .trow .ti {
+  width: 17px;
+  height: 17px;
+  background: #fff;
+  font-size: 11px;
+}
+.kids.list > .gap {
+  height: 8px;
+  margin: -4px 0;
+  z-index: 2;
+}
+.cbox.open:has(> .kids.list) {
+  padding-bottom: 0;
+}
+
+/* selected, and the containers around the selection */
+.cbox.par {
+  border-color: #1d5fd0;
+}
+.cbox.par > .trow .tt,
+.cbox.par > .trow .ti {
+  color: #1d5fd0;
+}
+.trow.el.sel,
+.trow.el.multi,
+.cbox.sel,
+.cbox.multi,
+.cbox.item.sel,
+.cbox.item.multi,
+.colcell.sel,
+.rowbox.sel {
+  border: 3px solid #1d5fd0;
+}
+.trow.el.sel,
+.trow.el.multi {
+  padding: 5px 6px;
+}
+.cbox > .trow.el.sel,
+.cbox > .trow.el.multi {
+  border: 0;
+  padding: 5px 6px;
+}
+.cbox.item .kids .trow.el.sel:not(.cbox > .trow),
+.cbox.item .kids .trow.el.multi:not(.cbox > .trow) {
+  padding: 2px 5px;
+}
+.trow.item.sel,
+.trow.item.multi {
+  border: 0;
+}
+.cbox.item.sel,
+.cbox.item.multi {
+  border-radius: 4px;
+}
+.trow.item.sel:not(.cbox > .trow),
+.trow.item.multi:not(.cbox > .trow) {
+  border: 3px solid #1d5fd0;
+}
+.colcell.sel {
+  padding: 0 3px 12px;
+}
+.rowbox.sel {
+  padding: 0 2px 10px;
+}
+
+/* dragging */
+.trow.dragging,
+.trow.multi.dragging {
+  opacity: 0.45;
+}
+.dest {
+  outline: 2px solid #d9560b;
+  outline-offset: 1px;
+}
+.dropmark {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 24px;
+  margin-top: -12px;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: #fdeee3;
+  border: 2px solid #d9560b;
+  border-radius: 6px;
+  color: #8a3405;
+  font-size: 11.5px;
+  font-weight: 600;
+  pointer-events: none;
+  z-index: 9;
+}
+
+/* the buttons on a row: inside it, top right */
+.trow .acts {
+  display: none;
+  position: absolute;
+  top: 0;
+  right: 0;
+  gap: 0;
+  align-items: center;
+  padding: 3px 4px 3px 6px;
+  background: #fff;
+  border-radius: 0 4px 0 8px;
+  z-index: 5;
+}
+.trow.sec .acts {
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+}
+.trow:hover .acts {
+  display: flex;
+}
+.trow .acts button {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 3px;
+  padding: 2px 6px;
+  color: #4a5260;
+  font-size: 14px;
+}
+.trow .acts button:hover {
+  background: #dde3ec;
+  color: var(--text);
+}
+.trow .eye {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  visibility: hidden;
+}
+.trow:hover .eye,
+.trow .eye.on {
+  visibility: visible;
+}
+.trow:hover .acts + .eye:not(.on) {
+  visibility: hidden;
+}
+.trow.hid {
+  opacity: 0.65;
+}
+.trow.hid .tt {
+  text-decoration: line-through;
+  text-decoration-color: var(--danger);
 }

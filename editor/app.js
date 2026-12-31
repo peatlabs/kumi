@@ -44,7 +44,7 @@ import { cropImage } from '/editor/crop.js';
 import { openAbout } from '/editor/about-panel.js';
 import '/editor/link-list.js';
 import { bindFilters, cardsHtml, filterAttrs, filterBar, savedCardsHtml, wire } from '/editor/templates-ui.js';
-import { lookById, lookClass, pickerFor, parseLook, lookValue, ROLES } from '/editor/looks.js';
+import { lookById, lookClass, pickerFor, parseLook, lookValue, baseRole, ROLES } from '/editor/looks.js';
 import { styleHtml, settingsFor, paintWells, parseColor, isChanged } from '/editor/style-panel.js';
 import { openColorPicker, closeColorPicker } from '/editor/color-picker.js';
 import { OV, OV_NEEDS_LOOK, OV_REPLACES, ovKeys, isVarRef } from '/editor/overrides.js';
@@ -77,7 +77,6 @@ const S = {
   dirty: false,
   hist: [],
   fut: [],
-  collapsed: new Set(),
   expanded: new Set(),
   tab: 'content',
   multi: new Set(),
@@ -272,8 +271,34 @@ function afterHistory() {
   renderAll();
   schedulePreview();
 }
+const livePageSlug = () => (S.kind === 'page' ? S.slug : 'index');
+let LIVE = { slug: '', url: '', state: 'never', hasAddress: false };
+let liveAsk = 0;
+async function refreshLive() {
+  const slug = livePageSlug(),
+    ask = ++liveAsk;
+  const r = await api(`/api/publish/live?page=${encodeURIComponent(slug || '')}`).catch(() => null);
+  if (ask === liveAsk) LIVE = { url: '', state: 'never', hasAddress: false, ...r, slug }; // no answer: the local copy
+  paintLive();
+}
+function paintLive() {
+  const b = $('#openLive');
+  const real = !!LIVE.url && LIVE.slug === livePageSlug() && !S.dirty && !S.styleDraft;
+  b.classList.toggle('real', real);
+  b.querySelector('.tl').textContent = real ? 'Live' : 'Preview';
+  const why =
+    LIVE.state === 'never'
+      ? ' Publish once from Kumi and this button can open your website.'
+      : LIVE.state === 'live' && !LIVE.hasAddress
+        ? ' To open your website, add its address in Site settings.'
+        : ' You have changes that aren’t published.';
+  b.title = real
+    ? 'Open this page on your website. Option-click (Alt-click on Windows) for the copy on this computer.'
+    : `Open the saved page from this computer, as it will be built.${why}`;
+}
 function setDirty(v) {
   S.dirty = v;
+  queueMicrotask(v ? paintLive : refreshLive); // after the caller has finished changing S
   if (v) S.editN = (S.editN || 0) + 1; // counts edits, so a save can tell whether anything changed while it was running
   const el = $('#status'),
     sd = !!S.styleDraft; // Style changes have their own Save (left sidebar) and also count
@@ -352,6 +377,7 @@ const ICON = {
   menu: '≣',
   html: '‹›',
   switcher: '⊟',
+  process: '»',
   slideshow: '▶',
   gallery: '▦',
   hotspots: '◎',
@@ -365,7 +391,8 @@ const ICON = {
   modal: '❐',
   progress: '▬',
 };
-const icon = (t) => ICON[t] || '▫';
+// Elements with no character of their own use the line icon from the Add window (elSvg, below).
+const icon = (t) => ICON[t] || (EL_SVG[t] ? elSvg(t) : '▫');
 // 16px line icons for the "Add to" picker
 const EL_SVG = {
   headline: '<path d="M3 3v10M13 3v10M3 8h10"/>',
@@ -389,6 +416,7 @@ const EL_SVG = {
     '<rect x="2" y="2.5" width="12" height="3.5" rx="1"/><rect x="2" y="7.5" width="12" height="3.5" rx="1"/><path d="M2.5 13h11"/>',
   grid: '<rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/>',
   switcher: '<path d="M2 6V3.5h4V6M6 6V3.5h4V6"/><rect x="2" y="6" width="12" height="7.5" rx="1.2"/>',
+  process: '<path d="M2 4.5L5.5 8 2 11.5M6.5 4.5L10 8l-3.5 3.5M11 4.5L14.5 8 11 11.5"/>',
   description_list: '<path d="M2 4h4M8 4h6M2 8h4M8 8h6M2 12h4M8 12h6"/>',
   table: '<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2 7h12M7 3v10"/>',
   table_builder: '<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2 6.5h12M2 9.8h12M6.5 3v10M10 3v10"/>',
@@ -409,22 +437,6 @@ const EL_SVG = {
 const elSvg = (t) =>
   `<svg class="elico" viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EL_SVG[t] || '<rect x="3" y="3" width="10" height="10" rx="2"/>'}</svg>`;
 // color of an element's icon chip in the tree: by kind of element
-// columns that add up to more than one line wrap, like the page does (six 1/3 columns are two rows of three)
-function wrapCols(kids, fr) {
-  const m = String(kids[0]?.props?.width_medium || '').match(/^(\d+)-(\d+)$/);
-  const per = m ? Math.round(+m[2] / +m[1]) : 0;
-  if (per > 1 && kids.length > per) return `repeat(${Math.min(per, 4)},minmax(0,1fr))`;
-  // equal columns that fill a line wrap onto a second line before they get too narrow to read
-  if (kids.length >= 3 && per === kids.length) return 'repeat(auto-fit,minmax(60px,1fr))';
-  return fr.join(' ');
-}
-const MEDIA = new Set(['image', 'video', 'gallery', 'slideshow', 'slider', 'overlay', 'overlay_slider', 'icon']);
-const tone = (n) => {
-  if (MEDIA.has(n.type)) return 'teal';
-  const g = def(n.type).group;
-  return g === 'multiple' ? 'purple' : g === 'navigation' ? 'amber' : g === 'layout' ? 'coral' : 'blue';
-};
-
 const leftTabs = () =>
   `<div class="lhead"><div class="ltabs"><button data-ltab="layout" class="${S.left === 'layout' ? 'on' : ''}">Layout</button><button data-ltab="style" class="${S.left === 'style' ? 'on' : ''}">Style${S.styleDraft ? ' •' : ''}</button></div><button type="button" class="btn small" id="libBtn" title="Library: saved pages, sections and presets">Library</button></div>`;
 function renderStyle() {
@@ -509,87 +521,72 @@ function renderTree() {
       : empty
         ? `<div class="gap empty" data-gap="${parentId || ''}" data-index="${index}"><button type="button"><i>+</i><span>Empty: click to ${(parentType === 'column' ? addLabelShort(parentType) : addLabel(parentType)).toLowerCase()}</span></button></div>`
         : `<div class="gap${parentType === 'root' && index === 0 ? ' top' : ''}" data-gap="${parentId || ''}" data-index="${index}"><button tabindex="-1" aria-label="${addLabel(parentType)}"><i>+</i><span class="long">${addLabel(parentType)}</span><span class="short">${addLabelShort(parentType)}</span></button></div>`;
-  // A row with a single column is just a wrapper: hide it and show the column's elements directly.
-  // Small header above every row: its layout, a way to pick the row (settings), change the layout, or delete it.
+  // Small header above every row: a way to pick the row (settings), change its columns, or delete it.
   const rowBar = (n, kids) =>
-    `<div class="rowbar ${S.sel === n.id ? 'sel' : ''}" data-rowbar="${n.id}"><button type="button" class="rb-main" data-rowsel="${n.id}"><span><b>Row</b> · ${h(layoutName(kids))}</span></button><button type="button" class="rb-btn" data-relayout="${n.id}" title="Change the columns of this row">Layout</button><button type="button" class="rb-btn rb-del" data-rowdel="${n.id}" title="Delete this row" aria-label="Delete this row">✕</button></div>`;
-  // Children that are items of this element (buttons in a Button, items in an accordion...) are listed in the right-hand panel, not in the tree, so they get no disclosure triangle.
-  const shown = (kids) => kids.length > 0;
-  // A column with no settings of its own is just a wrapper: it is hidden and the row holds the elements directly.
-  // A single column that carries settings (a width, a panel style, a name...) stays visible so those settings can be reached.
-  const plainCol = (c) =>
-    c.type === 'column' &&
-    Object.entries(c.props || {}).every(([k, v]) => v === '' || v == null || v === false || (k.startsWith('width') && v === '1-1'));
-  const flat = (n) => n.type === 'row' && (n.children || []).length === 1 && plainCol(n.children[0]);
-  const walk = (list, depth, parentType, parentId) => {
+    `<div class="rowbar ${S.sel === n.id ? 'sel' : ''}" data-rowbar="${n.id}"><button type="button" class="rb-main" data-rowsel="${n.id}"><b>Row</b><span>${h(layoutName(kids))}</span></button><button type="button" class="rb-btn" data-relayout="${n.id}" title="Change the columns of this row">Layout</button><button type="button" class="rb-btn rb-del" data-rowdel="${n.id}" title="Delete this row" aria-label="Delete this row">✕</button></div>`;
+  const around = new Set(S.sel && find(S.sel) ? ancestors(S.sel).map((a) => a.id) : []);
+  const many = (count, word) => `${count} ${word}${count > 1 ? 's' : ''}`;
+  const walk = (list, parentType, parentId) => {
     if (parentType === 'root') rows.push(gap(null, 0, 'root', !list.length));
     list.forEach((n, i) => {
       const d = def(n.type);
       const kids = n.children || [];
-      const open = d.item ? S.expanded.has(n.id) : n.type === 'section' || !S.collapsed.has(n.id); // sections always show what is inside
-      if (flat(n)) {
-        const col = kids[0];
-        rows.push(`<div class="rowbox ${S.sel === n.id ? 'sel' : ''}">`, rowBar(n, kids));
-        if (!(col.children || []).length) rows.push(gap(col.id, 0, 'column', true));
-        else if (!S.collapsed.has(col.id)) {
-          rows.push(gap(col.id, 0, 'column'));
-          walk(col.children, depth, 'column', col.id);
-        }
-        rows.push('</div>');
-        rows.push(gap(parentId, i + 1, parentType)); // so another row can be added after this one
-        return;
-      }
       if (n.type === 'row') {
-        const fr = kids.map((c) => {
-          const m = String(c.props?.width_medium || '').match(/^(\d+)-(\d+)$/);
-          return `minmax(0,${m ? (m[1] / m[2]).toFixed(3) : 1}fr)`;
-        });
         rows.push(`<div class="rowbox ${S.sel === n.id ? 'sel' : ''}">`, rowBar(n, kids));
-        rows.push(
-          // a row inside a column stacks its columns, which keeps deep nesting readable in the narrow sidebar
-          `<div class="rowgrid ${S.sel === n.id ? 'sel' : ''}${parentType === 'column' ? ' nested' : ''}" data-rowid="${n.id}" style="grid-template-columns:${parentType === 'column' ? 'minmax(0,1fr)' : wrapCols(kids, fr)}">`,
-        );
-        kids.forEach((col) => {
+        rows.push(`<div class="rowgrid" data-rowid="${n.id}">`);
+        kids.forEach((col, c) => {
           const wm = String(col.props?.width_medium || '').replace('-', '/');
           rows.push(`<div class="colcell ${S.sel === col.id ? 'sel' : ''}" data-colid="${col.id}">`);
           rows.push(
-            `<div class="colh"><span class="cn">${h(col.props?.name || `Column ${kids.indexOf(col) + 1}`)}</span>${wm ? `<span class="cw">${h(wm)}</span>` : ''}</div>`,
+            `<div class="colh"><span class="cn">${h(col.props?.name || `Column ${c + 1}`)}</span>${wm && wm !== '1/1' ? `<span class="cw">${h(wm)}</span>` : ''}</div>`,
           );
           rows.push(gap(col.id, 0, 'column', !(col.children || []).length));
-          walk(col.children || [], depth + 1, 'column', col.id);
+          walk(col.children || [], 'column', col.id);
           rows.push('</div>');
         });
         rows.push('</div>', '</div>');
         rows.push(gap(parentId, i + 1, parentType));
         return;
       }
-      const kind = n.type === 'section' ? 'sec' : isContainer(n.type) && !d.item ? 'cont' : 'el';
+      const isSec = n.type === 'section';
+      const isItem = !!d.item;
+      const holds = !isSec && isContainer(n.type); // it has something to open
+      const open = holds && S.expanded.has(n.id); // closed until asked for, so it looks like any other element
+      const kind = isSec ? 'sec' : isItem ? 'item' : 'el';
       let label = n.props?.name || d.title,
-        meta = n.props?.name ? d.title : snippet(n);
-      if (n.type === 'row') {
-        label = n.props?.name || 'Row';
-        meta = `${kids.length} columns`;
-      }
+        meta = n.props?.name ? d.title : snippet(n),
+        count = '';
       if (n.type === 'column') {
         const sib = find(n.id)?.list || [];
         label = n.props?.name || `Column ${sib.indexOf(n) + 1}`;
         meta = n.props?.width_medium ? n.props.width_medium.replace('-', '/') : '';
       }
-      if (n.type === 'section') {
-        meta = n.props?.style ? String(n.props.style) : 'No style';
-        rows.push(`<div class="secbox st-${h(n.props?.style || 'none')}">`);
-      }
-      if (d.item) {
+      if (isSec) meta = n.props?.style ? String(n.props.style) : 'No style';
+      else if (isItem) {
         label = itemLabel(n, (find(n.id)?.list || []).indexOf(n));
-        meta = !isContainer(n.type) ? snippet(n) : kids.length ? `${kids.length} element${kids.length > 1 ? 's' : ''}` : 'empty';
+        const own = String(n.props?.content || '')
+          .replace(/<[^>]+>/g, ' ')
+          .trim()
+          .slice(0, 60); // a process step can hold just its own text
+        meta = holds ? '' : snippet(n);
+        if (holds) count = kids.length ? many(kids.length, 'element') : own ? '' : 'empty';
+        if (holds && !kids.length) meta = own;
+      } else if (holds) {
+        meta = n.props?.name ? d.title : '';
+        count = kids.length ? many(kids.length, kids.every((k) => def(k.type).item) ? 'item' : 'element') : 'empty';
       }
+      if (isItem && meta.trim() === label.trim()) meta = '';
       const hid = !!n.props?.hidden;
-      const boxed = n.type !== 'section' && open && (kids.length || d.item) && isContainer(n.type);
-      if (boxed) rows.push(`<div class="cbox ${S.sel === n.id ? 'sel' : ''}">`);
-      rows.push(`<div class="trow ${kind} ${d.item ? 'item' : ''} ${S.sel === n.id ? 'sel' : ''} ${S.multi.has(n.id) ? 'multi' : ''} ${hid ? 'hid' : ''}" data-id="${n.id}" draggable="true">
-        <span class="tw" data-act="toggle">${kind === 'sec' ? '' : shown(kids) || (d.item && isContainer(n.type)) ? (open ? '▾' : '▸') : ''}</span>
-        <span class="ti ${kind === 'sec' ? 'grip' : 'tg-' + (d.item ? 'purple' : tone(n))}" ${kind === 'sec' ? 'title="Drag to move this section"' : d.item && isContainer(n.type) ? 'title="This item\'s content is elements"' : ''}>${kind === 'sec' ? GRIP_SVG : d.item && isContainer(n.type) ? '⊞' : icon(n.type)}</span>
+      const marks = `${S.sel === n.id ? 'sel' : ''} ${S.multi.has(n.id) ? 'multi' : ''}`;
+      if (isSec) rows.push(`<div class="secbox st-${h(n.props?.style || 'none')}">`);
+      // every item gets the same frame, so all item lists look alike
+      const framed = holds || isItem;
+      if (framed)
+        rows.push(`<div class="cbox ${isItem ? 'item' : ''} ${open ? 'open' : ''} ${around.has(n.id) && !isItem ? 'par' : ''} ${marks}">`);
+      rows.push(`<div class="trow ${kind} ${marks} ${hid ? 'hid' : ''}" data-id="${n.id}" draggable="true"${holds ? ` aria-expanded="${open}"` : ''}>
+        ${isItem ? '' : `<span class="ti ${isSec ? 'grip' : ''}" ${isSec ? 'title="Drag to move this section"' : ''}>${isSec ? GRIP_SVG : icon(n.type)}</span>`}
         <span class="tb"><b class="tt">${h(label)}</b>${meta ? `<span class="tm">${h(meta)}</span>` : ''}</span>
+        ${count ? `<span class="tn">${h(count)}</span>` : ''}
         <span class="acts">
           <button data-act="edit" title="Edit">✎</button>
           ${isContainer(n.type) ? `<button data-act="add" title="${addLabel(n.type)}" aria-label="${addLabel(n.type)}">+</button>` : ''}
@@ -598,19 +595,20 @@ function renderTree() {
           <button data-act="preset" title="Save to library">☆</button>
           <button data-act="del" title="Delete" aria-label="Delete">✕</button>
         </span>${a11y.has(n.id) ? `<span class="a11y-chip" title="${h(a11y.get(n.id).join('\n'))}">!</span>` : ''}<button class="eye ${hid ? 'on' : ''}" data-act="hide" title="${hid ? 'Hidden: click to show' : 'Hide'}">◉</button></div>`);
-      if (open && (kids.length || d.item)) {
-        rows.push(`<div class="kids d${depth % 4}">`);
-        if (d.item && !kids.length) rows.push(gap(n.id, 0, n.type));
-        if (n.type === 'section' && kids.length) rows.push(gap(n.id, 0, 'section')); // a row can also go before the first one
-        walk(kids, depth + 1, n.type, n.id);
+      if (holds || kids.length) {
+        // a closed container still has its contents in the page, so dragging over it can open it
+        rows.push(`<div class="kids ${kids.length && kids.every((k) => def(k.type).item) ? 'list' : ''}">`);
+        if (holds && !kids.length) rows.push(gap(n.id, 0, n.type));
+        if (isSec && kids.length) rows.push(gap(n.id, 0, 'section')); // a row can also go before the first one
+        walk(kids, n.type, n.id);
         rows.push('</div>');
       }
-      if (boxed) rows.push('</div>');
-      if (n.type === 'section') rows.push('</div>');
+      if (framed) rows.push('</div>');
+      if (isSec) rows.push('</div>');
       rows.push(gap(parentId, i + 1, parentType));
     });
   };
-  walk(root(), 0, 'root', null);
+  walk(root(), 'root', null);
   el.classList.toggle('noprev', localStorage.getItem('pb-treeprev') === '0');
   const live = following();
   const showText = localStorage.getItem('pb-treeprev') !== '0';
@@ -625,11 +623,6 @@ function nodeActions(e) {
   const id = rowEl.dataset.id;
   const act = e.target.closest('[data-act]')?.dataset.act;
   const info = find(id);
-  if (act === 'toggle') {
-    const set = def(info.node.type).item ? S.expanded : S.collapsed;
-    set.has(id) ? set.delete(id) : set.add(id);
-    return renderTree();
-  }
   if (act === 'hide') return toggleHide(id);
   if (act === 'del') {
     if (!confirmDelete(info.node)) return;
@@ -647,6 +640,14 @@ function nodeActions(e) {
   if (act === 'add') return addInto(id);
   if (act === 'preset') return savePreset(info.node);
   if (e.metaKey || e.ctrlKey || e.shiftKey) return pickMany(id, e.shiftKey);
+  // A container opens when clicked, and closes when clicked again.
+  if (info.node.type !== 'section' && isContainer(info.node.type)) {
+    if (S.sel === id && !S.multi.size && S.expanded.has(id)) {
+      S.expanded.delete(id);
+      return renderTree();
+    }
+    S.expanded.add(id);
+  }
   select(id, { scroll: true });
 }
 
@@ -779,7 +780,7 @@ async function addInto(parentId, index) {
     const list = parent ? (parent.children ||= []) : root();
     list.splice(index ?? list.length, 0, node);
   });
-  S.collapsed.delete(parentId);
+  if (parentId) S.expanded.add(parentId);
   select(node.id, { scroll: true });
 }
 
@@ -1233,28 +1234,36 @@ function setupDnd() {
     e.dataTransfer.setData('text/plain', r.dataset.id);
     setTimeout(() => tree.classList.add('dnd'), 0);
   });
-  const MARKS = '.drop-before,.drop-after,.drop-inside,.drop-on';
-  const clear = () =>
-    tree.querySelectorAll(MARKS).forEach((x) => x.classList.remove('drop-before', 'drop-after', 'drop-inside', 'drop-on'));
+  // One orange bar says where the drop will go, in words, and the container it goes into is outlined.
+  let opening = null;
+  const clear = () => {
+    tree.querySelectorAll('.dest').forEach((x) => x.classList.remove('dest'));
+    tree.querySelector('.dropmark')?.remove();
+  };
+  const stopOpening = () => {
+    clearTimeout(opening?.timer);
+    opening = null;
+  };
   const listOf = (parentId) => (parentId ? find(parentId)?.node.children : root());
   const typeOf = (parentId) => (parentId ? find(parentId)?.node.type : 'root');
   // Dropping on a row of the tree: top and bottom edges place beside it, the middle places inside (containers only).
-  const rowTarget = (e, r, dragged) => {
+  const rowTarget = (e, r, dragged, beside = false) => {
     const t = find(r.dataset.id);
     if (!t) return null;
     if (dragged.some((x) => r.dataset.id === x.node.id || contains(x.node, r.dataset.id))) return null;
     const b = r.getBoundingClientRect();
     const y = (e.clientY - b.top) / b.height;
-    const box = r.closest('.cbox, .secbox') || r;
+    const box = r.closest('.cbox, .secbox');
+    const own = box?.querySelector(':scope > .trow') === r ? box : r;
     const isSec = t.node.type === 'section';
-    const canIn = dragged.every((x) => canContain(t.node.type, x.node.type, t.node.id));
+    const canIn = !beside && dragged.every((x) => canContain(t.node.type, x.node.type, t.node.id));
     let z;
     if (isSec && dragged.some((x) => x.node.type !== 'section')) z = canIn ? 'inside' : null;
     else if (isSec) z = y < 0.5 ? 'before' : 'after';
     else if (canIn) z = y < 0.25 ? 'before' : y > 0.75 ? 'after' : 'inside';
     else z = y < 0.5 ? 'before' : 'after';
     if (!z) return null;
-    const open = !!r.nextElementSibling?.classList.contains('kids');
+    const open = own !== r && own.classList.contains('open');
     let first = false;
     if (z === 'after' && open && canIn) {
       z = 'inside';
@@ -1262,7 +1271,7 @@ function setupDnd() {
     } // under an open container's header means "at its start"
     const parentType = z === 'inside' ? t.node.type : t.parent ? t.parent.type : 'root';
     if (!dragged.every((x) => canContain(parentType, x.node.type, z === 'inside' ? t.node.id : t.parent?.id))) return null;
-    return { mark: isSec && z !== 'inside' ? box : r, z, kind: 'row', t, first };
+    return { mark: own, z, kind: 'row', t, first };
   };
   // Dropping on one of the thin "+" strips between rows, or on an empty column.
   const gapTarget = (g, dragged) => {
@@ -1276,6 +1285,13 @@ function setupDnd() {
     if (!S.drag) return null;
     const dragged = S.drag.ids.map((id) => find(id)).filter(Boolean);
     if (!dragged.length) return null;
+    // The strip along the bottom of an open container puts things after it.
+    const open = e.target.closest?.('.cbox.open');
+    if (open && e.clientY > open.getBoundingClientRect().bottom - 10) {
+      const head = open.querySelector(':scope > .trow');
+      const d = rowTarget({ clientY: head.getBoundingClientRect().bottom + 1000 }, head, dragged, true);
+      if (d) return { ...d, dragged };
+    }
     const r = e.target.closest?.('.trow');
     if (r && r.dataset.id) {
       const d = rowTarget(e, r, dragged);
@@ -1316,27 +1332,82 @@ function setupDnd() {
     if (e.clientY < b.top + edge) tree.scrollTop -= Math.ceil((b.top + edge - e.clientY) / 3);
     else if (e.clientY > b.bottom - edge) tree.scrollTop += Math.ceil((e.clientY - (b.bottom - edge)) / 3);
   };
+  const nameOf = (n) => {
+    const f = find(n.id);
+    if (n.type === 'column') return `Column ${f.index + 1}`;
+    if (def(n.type).item) return itemLabel(n, f.index);
+    const name = n.props?.name || def(n.type).title;
+    return name.length > 24 ? `${name.slice(0, 23)}…` : name;
+  };
+  const show = (d) => {
+    let words, y;
+    const box = d.mark.getBoundingClientRect();
+    let into; // the container that receives the drop
+    if (d.kind === 'gap') {
+      const list = listOf(d.parentId) || [];
+      const parent = d.parentId && find(d.parentId)?.node;
+      words = d.index > 0 ? `below ${nameOf(list[d.index - 1])}` : list.length ? `above ${nameOf(list[0])}` : `in ${nameOf(parent)}`;
+      if (parent && list.length) words += `, in ${nameOf(parent)}`;
+      y = box.top + box.height / 2;
+      into = d.mark.closest('.colcell, .cbox, .secbox');
+    } else if (d.z === 'inside') {
+      words = `inside ${nameOf(d.t.node)}`;
+      const head = d.mark.querySelector(':scope > .trow') || d.mark;
+      y = head.getBoundingClientRect().bottom;
+      into = d.mark;
+    } else {
+      words = `${d.z === 'before' ? 'above' : 'below'} ${nameOf(d.t.node)}`;
+      if (d.t.parent) words += `, in ${nameOf(d.t.parent)}`;
+      y = d.z === 'before' ? box.top - 3 : box.bottom + 3;
+      into = d.mark.parentElement.closest('.colcell, .cbox, .secbox');
+    }
+    into?.classList.add('dest');
+    const t = tree.getBoundingClientRect();
+    const mark = document.createElement('div');
+    mark.className = 'dropmark';
+    mark.textContent = `Drop here: ${words}`;
+    mark.style.top = `${y - t.top + tree.scrollTop}px`;
+    tree.append(mark);
+  };
   tree.addEventListener('dragover', (e) => {
     autoscroll(e);
     const d = target(e);
     clear();
+    // resting over a closed container opens it
+    const shut = d && d.kind === 'row' && d.z === 'inside' && d.mark.matches('.cbox:not(.open)') ? d.mark : null;
+    if (shut !== (opening?.box || null)) {
+      stopOpening();
+      if (shut)
+        opening = {
+          box: shut,
+          timer: setTimeout(() => {
+            shut.classList.add('open');
+            S.expanded.add(shut.querySelector(':scope > .trow').dataset.id);
+          }, 700),
+        };
+    }
     if (!d) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
-    d.mark.classList.add(`drop-${d.z}`);
+    show(d);
   });
   tree.addEventListener('dragleave', (e) => {
-    if (!tree.contains(e.relatedTarget)) clear();
+    if (!tree.contains(e.relatedTarget)) {
+      clear();
+      stopOpening();
+    }
   });
   tree.addEventListener('dragend', () => {
     S.drag = null;
     tree.classList.remove('dnd');
     clear();
+    stopOpening();
     tree.querySelectorAll('.dragging').forEach((x) => x.classList.remove('dragging'));
   });
   tree.addEventListener('drop', (e) => {
     const d = target(e);
     clear();
+    stopOpening();
     tree.classList.remove('dnd');
     if (!d) return;
     e.preventDefault();
@@ -1368,6 +1439,28 @@ function setupDnd() {
   });
 }
 
+// The row, column or element in the tree that stands for this id.
+const treeRow = (id) => id && document.querySelector(`#tree [data-id="${id}"], #tree [data-colid="${id}"], #tree [data-rowbar="${id}"]`);
+// Where a row is now, if it can be seen. The Layout / Style bar sticks to the top of the list, so the view starts below it.
+function treeRowTop(id) {
+  const tree = $('#tree'),
+    r = treeRow(id)?.getBoundingClientRect();
+  if (!tree || !r || !r.height) return null;
+  const t = tree.getBoundingClientRect();
+  const stuck = Math.max(t.top, ...[...tree.querySelectorAll('.lhead, .treebar')].map((e) => e.getBoundingClientRect().bottom));
+  return r.top >= stuck && r.top < t.bottom - Math.min(r.height, 60) ? r.top : null;
+}
+// Keep the list still: a row that could already be seen stays where it was, and one that was out of view moves to the middle.
+function keepRowInView(id, before) {
+  const tree = $('#tree'),
+    row = treeRow(id);
+  if (!tree || !row) return;
+  const r = row.getBoundingClientRect(),
+    t = tree.getBoundingClientRect();
+  if (before != null) tree.scrollTop += r.top - before;
+  else tree.scrollTop += r.top - t.top - Math.max(0, (t.height - r.height) / 2);
+}
+
 // settings panel
 function select(id, { scroll = false } = {}) {
   S.multi.clear();
@@ -1377,25 +1470,17 @@ function select(id, { scroll = false } = {}) {
   // Reveal the selection in the tree: open every collapsed parent.
   for (let p = id && find(id)?.parent; p; p = find(p.id)?.parent) {
     S.expanded.add(p.id);
-    S.collapsed.delete(p.id);
   }
   if (id && find(id) && def(find(id).node.type).item) S.expanded.add(id); // selecting an item opens it
   // Accordion behavior for items (switcher / accordion items): opening the one that holds the selection closes its siblings.
   for (let n = id && find(id); n; n = n.parent && find(n.parent.id)) {
     if (def(n.node.type).item) for (const sib of n.list) if (sib.id !== n.node.id) S.expanded.delete(sib.id);
   }
+  const before = treeRowTop(id);
   renderTree();
   renderPanel();
   postSelect(scroll);
-  // Bring the selected row to the top of the tree. The list stops at its end when it can't go further.
-  const tree = $('#tree'),
-    row = $('#tree .trow.sel');
-  if (tree && row) {
-    // the Layout / Style bar (and the tree's own title bar) stick to the top of this list: stop just below them, not under them
-    const top = tree.getBoundingClientRect().top;
-    const stuck = Math.max(0, ...[...tree.querySelectorAll('.ltabs, .treebar')].map((e) => e.getBoundingClientRect().bottom - top));
-    tree.scrollTop += row.getBoundingClientRect().top - top - stuck - 14;
-  }
+  keepRowInView(id, before);
 }
 // Hotspots: while "Edit positions" is on, the markers in the preview can be dragged
 function setHotspotEdit(id) {
@@ -1575,8 +1660,15 @@ const alignSeg = (k, f, v, h) => {
 function fieldHtml(node, k, f) {
   const html = fieldHtmlInner(node, k, f);
   if (!f.dimIf) return html;
-  const met = Object.entries(f.dimIf).every(([dk, dv]) => (dv === '*' ? !!effective(node, dk) : effective(node, dk) === dv));
-  return met ? html : `<div class="dimmed" title="${h(f.dimNote || '')}">${html}<div class="dimnote">${h(f.dimNote || '')}</div></div>`;
+  // a value that starts with ! means "any value but this one"
+  const met = Object.entries(f.dimIf).every(([dk, dv]) => {
+    const cur = effective(node, dk);
+    return dv === '*' ? !!cur : String(dv).startsWith('!') ? cur !== dv.slice(1) : cur === dv;
+  });
+  // dimmed switches are turned off for the keyboard too
+  return met
+    ? html
+    : `<div class="dimmed" title="${h(f.dimNote || '')}">${html.replace('class="switch"', 'class="switch" disabled')}<div class="dimnote">${h(f.dimNote || '')}</div></div>`;
 }
 function fieldHtmlInner(node, k, f) {
   if (node.type === 'image' && k === 'src' && !f._plain) {
@@ -1598,7 +1690,7 @@ function fieldHtmlInner(node, k, f) {
       lk = effective(node, pk.look);
     const l = lk && lookClass(lk, cur) ? lookById(lk) : null;
     const name = l ? l.name : f.options.find(([, v]) => pk.toBase(v) === cur)?.[0] || cur;
-    const role = l ? parseLook(lk).role || 'primary' : '';
+    const role = l ? parseLook(lk).role || baseRole(l.id) : '';
     const roleRow = l
       ? `<div class="field row"><label class="lbl"><span>Look colors</span></label><div class="ctl"><select data-lookrole="${pk.look}">${ROLES.map(([r, n]) => `<option value="${r}"${r === role ? ' selected' : ''}>${n}</option>`).join('')}</select></div></div>`
       : '';
@@ -1619,7 +1711,13 @@ function fieldHtmlInner(node, k, f) {
     case 'select': {
       const opts = f.options;
       if (k === 'box_align' || k === 'text_align') return `<div class="field">${lbl}${alignSeg(k, f, v, h)}${hintDiv(f)}</div>`;
-      if (opts.length >= 2 && opts.length <= 4 && opts.every(([l]) => String(l).length <= 11)) {
+      // buttons only where the choices are directions; everything with words is a drop-down
+      if (
+        opts.length >= 2 &&
+        opts.length <= 4 &&
+        opts.some(([l]) => /^(left|right|center)$/i.test(l)) &&
+        opts.every(([l]) => String(l).length <= 11)
+      ) {
         return `<div class="field">${lbl}<div class="seg" data-segk="${k}">${opts.map(([l, val]) => `<button type="button" data-seg="${h(val)}" class="${String(v) === String(val) ? 'on' : ''}">${h(l)}</button>`).join('')}</div>${hintDiv(f)}</div>`;
       }
       return row(
@@ -1687,6 +1785,12 @@ function groupFields(entries) {
     groups.get(name).items.push([k, f]);
   }
   const RANK = {
+    Type: -6,
+    'Text alignment': -5,
+    Spacing: -4,
+    Placement: -3,
+    Color: -2,
+    More: 6,
     Identity: 1,
     Attributes: 2,
     'Custom CSS': 3,
@@ -1718,13 +1822,58 @@ function fieldWithReset(node, k, f) {
 const secHtml = (title, inner) => `<div class="sec"><div class="sectitle">${h(title)}</div><div class="secbody">${inner}</div></div>`;
 // a section that a plugin may leave empty gets no title
 const optionalSec = (title, inner) => (inner.trim() ? secHtml(title, inner) : '');
+// Sections of the element panel open and close. Kumi remembers which ones you leave open.
+const FOLD_KEY = 'kumi.panelSections';
+const STARTS_CLOSED = new Set(['Text alignment', 'Placement', 'Color', 'More']);
+const folds = () => {
+  try {
+    return JSON.parse(localStorage.getItem(FOLD_KEY)) || {};
+  } catch {
+    return {};
+  }
+};
+const isOpen = (name) => folds()[name] ?? !STARTS_CLOSED.has(name);
+document.addEventListener('click', (e) => {
+  const head = e.target.closest('[data-fold]');
+  if (!head) return;
+  const sec = head.closest('.sec');
+  const open = sec.classList.toggle('closed') === false;
+  head.setAttribute('aria-expanded', open);
+  localStorage.setItem(FOLD_KEY, JSON.stringify({ ...folds(), [head.dataset.fold]: open }));
+});
+// What a section is set to, shown on its header
+function sectionSummary(node, name, items) {
+  const chosen = (k, f) => (f.options || []).find(([, v]) => String(v) === String(effective(node, k)))?.[0];
+  const parts = [];
+  for (const [k, f] of items) {
+    if (!visible(node, f) || pickerFor(node.type, k)) continue;
+    const v = effective(node, k);
+    if (name === 'Spacing' && v === 'default') continue;
+    if (name === 'More' ? !isEdited(node, k, f) : (v === '' && k !== 'text_align' && k !== 'color') || f.type === 'checkbox') continue;
+    if (name === 'More') parts.push(f.label);
+    else if (k === 'margin_top') parts.push(`${chosen(k, f)} above`);
+    else if (k === 'margin_bottom') parts.push(`${chosen(k, f)} below`);
+    else if (name === 'Spacing' && k === 'line_above') parts.push('line above');
+    else if (k === 'box_align' && !effective(node, 'box_width')) continue;
+    else if (k === 'box_width_from') continue;
+    else if (f.type === 'select') parts.push(chosen(k, f));
+    else if (f.type === 'color') parts.push(v);
+  }
+  const text = parts.filter(Boolean).slice(0, 2).join(', ').replace(', None below', ', none below');
+  if (text) return text;
+  if (name === 'Placement') return 'Full width';
+  if (name === 'More') return 'Nothing set';
+  return name === 'Color' || name === 'Spacing' ? 'Default' : '';
+}
 function sectionsHtml(node, entries) {
-  // Every group is a card with its title on top, and none of them collapse. A lone field in the catch-all group is titled by its own label.
+  // Every group is a card with its title on top. A lone field in the catch-all group is titled by its own label.
   return groupFields(entries)
     .map((g) => {
       const solo = g.items.length === 1 && (g.name === 'General' || g.items[0][1].label === g.name);
       const title = solo && g.items[0][1].label ? g.items[0][1].label : g.name;
-      return secHtml(title, g.items.map(([k, f]) => fieldWithReset(node, k, solo ? { ...f, label: '' } : f)).join(''));
+      const open = isOpen(title);
+      const body = g.items.map(([k, f]) => fieldWithReset(node, k, solo ? { ...f, label: '' } : f)).join('');
+      return `<div class="sec fold${open ? '' : ' closed'}"><button type="button" class="sectitle" data-fold="${h(title)}" aria-expanded="${open}"><span class="secname">${h(title)}</span><span class="secsum">${h(sectionSummary(node, g.name, g.items))}</span></button><div class="secbody">${body}</div></div>`;
     })
     .join('');
 }
@@ -2112,7 +2261,7 @@ function renderPanel() {
           ? 'Header'
           : 'Footer';
   const title = par ? `${def(par.type).title} item` : ['section', 'row', 'column'].includes(node.type) ? d.title : `${d.title} element`;
-  el.innerHTML = `<div class="pane-top"><span class="ptitle">${h(title)}</span><button type="button" class="crumb" id="toParent" data-up="${up ? h(up.id) : ''}" title="Back to ${h(upName)} (Esc leaves the element)">‹ ${h(upName)}</button></div><div class="pane-head">${
+  el.innerHTML = `<div class="pane-top"><button type="button" class="crumb" id="toParent" data-up="${up ? h(up.id) : ''}" title="Back to ${h(upName)} (Esc leaves the element)">‹ ${h(upName)}</button><span class="ptitle">${h(title)}</span></div><div class="pane-head">${
     par
       ? `<span class="grow">${h(itemLabel(node, info.index))}</span>`
       : `<span class="grow namebox"><input class="elname" data-k="name" value="${h(node.props?.name || '')}" placeholder="${h(d.title)}" aria-label="Element name" title="Name this element (shown in the layout tree)"></span>`
@@ -3782,7 +3931,7 @@ async function inlineEditItem(ref) {
   const info = find(id);
   if (!info) return;
   const n = info.node;
-  const rich = n.type === 'accordion_item' && key === 'content';
+  const rich = (n.type === 'accordion_item' || n.type === 'process_item') && key === 'content';
   select(id);
   let r;
   try {
@@ -3847,7 +3996,7 @@ function inlineSaveItem(ref, html) {
   const info = find(id);
   if (!info) return;
   const n = info.node;
-  const rich = n.type === 'accordion_item' && key === 'content';
+  const rich = (n.type === 'accordion_item' || n.type === 'process_item') && key === 'content';
   html = html.replace(/<span class="pb-var"[^>]*?data-var="([^"]*)"[^>]*>[^<]*<\/span>/g, (_, k) => `{{${k}}}`);
   let v = html.replace(/&nbsp;/g, ' ');
   v = rich
@@ -5374,7 +5523,17 @@ async function boot() {
   $('#save').onclick = save;
   $('#revert').onclick = revertDoc;
   $('#history').onclick = openHistory;
-  $('#openLive').onclick = () => window.open(`/live/${S.kind === 'page' ? S.slug : 'index'}.html`, 'pb-live');
+  // Live goes to the real website when everything is published, and to the copy on this computer when it isn't.
+  // Option-click (Alt-click on Windows) always opens the local copy.
+  $('#openLive').onclick = (e) => {
+    const slug = livePageSlug();
+    if (LIVE.url && LIVE.slug === slug && !S.dirty && !S.styleDraft && !e.altKey) window.open(LIVE.url, '_blank', 'noopener');
+    else window.open(`/live/${slug}.html`, 'pb-live');
+  };
+  $('#openLive').onmouseenter = $('#openLive').onfocus = refreshLive;
+  window.addEventListener('focus', refreshLive);
+  document.addEventListener('kumi:published', refreshLive);
+  refreshLive();
   $('#openSettings').onclick = () => openSettings();
   // any "Go there now" link in a message opens that section of Site settings
   document.addEventListener('click', (e) => {

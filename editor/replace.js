@@ -61,6 +61,7 @@ const S = {
     text: ['content', 'p'],
     link: ['link', 'v'],
   },
+  process_item: { title: ['title', 'p'], text: ['content', 'h'] },
   switcher_item: { title: ['title', 'p'], text: ['subtitle', 'p'] },
   description_list_item: { title: ['title', 'p'], text: ['content', 'h'] },
   nav_item: { title: ['label', 'p'], link: ['link', 'v'] },

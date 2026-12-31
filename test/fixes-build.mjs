@@ -150,4 +150,11 @@ await check('publish: a saved password is tied to its server', async () => {
     assert.throws(() => checkTarget('a', { ...p, ...other }), /different server/);
 });
 
+await check("css: UIkit's own pictures are built into the stylesheet", async () => {
+  const { compileTheme } = await import('../lib/styles.mjs');
+  const css = await compileTheme({});
+  assert.doesNotMatch(css, /url\(["']?\.\.\/\.\.\/images/);
+  assert.match(css, /\.uk-select:not\(\[multiple\]\):not\(\[size\]\)\s*\{[^}]*url\(["']?data:image\/svg\+xml/);
+});
+
 fs.rmSync(tmp, { recursive: true, force: true });
