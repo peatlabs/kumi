@@ -22,6 +22,22 @@ import { checkLinks } from './lib/linkcheck.mjs';
 import { inside } from './lib/paths.mjs';
 import { processImages } from './lib/images.mjs';
 
+// A copied or cloned site can carry links. Writing or deleting through one would change files elsewhere on this computer,
+// so any link on the way from root to rel is removed (the link itself, never what it points at).
+function dropLinks(root, rel) {
+  let at = root;
+  for (const part of rel.split(/[\\/]/).filter(Boolean)) {
+    at = path.join(at, part);
+    let st;
+    try {
+      st = fs.lstatSync(at);
+    } catch {
+      return;
+    }
+    if (st.isSymbolicLink()) return fs.unlinkSync(at);
+  }
+}
+
 // Copy the freshly built files into the output folder. Only files Kumi wrote before are ever deleted,
 // so the output can safely be a git repository or a folder with other files (.git, CNAME, ...).
 function syncOutput(stage, out) {
@@ -44,14 +60,19 @@ function syncOutput(stage, out) {
   for (const f of old) {
     const rel = String(f).replace(/\\/g, '/');
     const t = !keep.has(rel) && inside(out, rel); // a copied site's manifest must not reach outside the output folder
-    if (t) fs.rmSync(t, { force: true });
+    if (t) {
+      dropLinks(out, rel);
+      fs.rmSync(t, { force: true });
+    }
   }
   for (const f of files) {
     const to = path.join(out, f),
       from = path.join(stage, f);
+    dropLinks(out, f);
     fs.mkdirSync(path.dirname(to), { recursive: true });
     if (!fs.existsSync(to) || !fs.readFileSync(to).equals(fs.readFileSync(from))) fs.copyFileSync(from, to); // unchanged files keep their timestamp
   }
+  dropLinks(SITE, '.kumi/manifest.json');
   fs.mkdirSync(path.dirname(mf), { recursive: true });
   fs.writeFileSync(mf, JSON.stringify({ built: new Date().toISOString(), files: [...keep] }, null, 2));
   return files;

@@ -44,9 +44,14 @@ export async function refreshStatsButton() {
 // Says plainly whether a key is saved for the code in the box, since the key itself is never shown again
 export async function showKeyState(box) {
   const input = box.querySelector('[data-s="statsCode"]');
-  const code = input.value.trim();
+  // the same tidying the server does, so a pasted address isn't shown doubled
+  const typed = input.value.trim();
+  const code = typed
+    .replace(/^https?:\/\//i, '')
+    .replace(/\.goatcounter\.com.*$/i, '')
+    .toLowerCase();
   const saved = !!code && (await api(`/api/stats/status?code=${encodeURIComponent(code)}`)).hasKey;
-  if (input.value.trim() !== code) return; // typed on while it was being looked up
+  if (input.value.trim() !== typed) return; // typed on while it was being looked up
   const state = box.querySelector('[data-statstate]');
   state.hidden = false;
   state.classList.toggle('on', saved);

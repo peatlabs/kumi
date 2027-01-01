@@ -297,9 +297,7 @@ table.lib td.r {
 .libfoot {
   margin-top: 12px;
 }
-.tree-add {
-  margin: 12px;
-}
+
 .empty {
   color: var(--muted);
   padding: 16px 12px;
@@ -562,21 +560,7 @@ table.lib td.r {
   align-items: center;
   margin-bottom: 6px;
 }
-.theme-row {
-  display: grid;
-  grid-template-columns: 1.2fr 1.4fr;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 6px;
-}
-.theme-row .nm small {
-  color: var(--muted);
-  display: block;
-  font:
-    11px ui-monospace,
-    Menlo,
-    monospace;
-}
+
 .media-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
@@ -1337,16 +1321,7 @@ table.tb-grid {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.pubset {
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: 8px 12px;
-  margin: 12px 0;
-}
-.pubset legend {
-  font-weight: 600;
-  padding: 0 6px;
-}
+
 .pubfiles {
   margin: 4px 0 10px;
   padding-left: 18px;
@@ -2316,17 +2291,7 @@ a.btn.primary {
 .tabs.icons svg {
   display: block;
 }
-.tabname {
-  padding: 10px 14px 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+
 .fields {
   gap: 10px;
 }
@@ -2718,22 +2683,7 @@ input.switch:checked::after {
 .treebar .tbtitle {
   font-weight: 600;
 }
-.ibtn {
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  background: transparent;
-  border-radius: 4px;
-  color: var(--muted);
-  cursor: pointer;
-  padding: 0;
-}
-.ibtn:hover {
-  background: var(--bg);
-  color: var(--text);
-}
+
 .stylepane {
   padding: 10px 12px 70px;
   display: grid;
@@ -2869,32 +2819,6 @@ input.switch:checked::after {
 #pk .empty {
   padding: 18px 4px;
   color: var(--muted);
-}
-
-.ifw {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  display: block;
-}
-.ifw .refname {
-  display: none;
-  position: absolute;
-  inset: 1px 6px 1px 8px;
-  align-items: center;
-  font-size: 12px;
-  color: var(--text, #222);
-  pointer-events: none;
-  background: #fff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ifw.isref input:not(:focus) {
-  color: transparent;
-}
-.ifw.isref input:not(:focus) + .refname {
-  display: flex;
 }
 
 /* Top bar: four groups, spread across */
@@ -3082,9 +3006,7 @@ input.switch:checked::after {
   #topbar select {
     width: 110px;
   }
-  #modeSw button {
-    padding: 5px 8px;
-  }
+
   #topbar {
     gap: 8px;
   }
@@ -3703,11 +3625,6 @@ input.switch:checked::after {
   font-size: 12px;
 }
 
-.mb-al {
-  display: inline-flex;
-  gap: 2px;
-  margin-right: 6px;
-}
 .mb-bar {
   gap: 4px;
 }
@@ -3749,32 +3666,8 @@ details.sec > summary .n {
 #tree.dnd .colcell .gap {
   height: auto;
 }
-.gap.drop-on::after {
-  content: '';
-  position: absolute;
-  left: 4px;
-  right: 4px;
-  top: 50%;
-  height: 3px;
-  margin-top: -1.5px;
-  background: var(--accent);
-  border-radius: 2px;
-  z-index: 4;
-}
-.gap.empty.drop-on {
-  background: var(--accent-soft);
-  border-radius: 5px;
-  outline: 2px solid var(--accent);
-}
-.gap.empty.drop-on::after {
-  display: none;
-}
 
 /* Hover buttons: a small tab, flush right, hanging a little above the element's top edge */
-.ibtn.on {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
 
 /* Text prompt (replaces window.prompt, which the desktop app doesn't have) */
 .ask-wrap {
@@ -4330,28 +4223,11 @@ details.sec > summary .n {
   background: var(--accent-soft);
 }
 
-.pane-crumb {
-  padding: 6px 12px 0;
-}
-.pane-crumb button {
-  background: none;
-  border: 0;
-  padding: 0;
-  font: inherit;
-  font-size: 12px;
-  color: var(--accent, #1e87f0);
-  cursor: pointer;
-}
-.pane-crumb button:hover {
-  text-decoration: underline;
-}
-
 /* ---- Right panel refresh: off-white sidebar, white bordered fields, flat sections with black caps titles, word tabs ---- */
 #panel {
   --pline: #d6d9de;
   background: #f4f5f7;
 }
-#panel .pane-crumb,
 #panel .pane-head {
   background: #f4f5f7;
 }
@@ -4855,31 +4731,6 @@ input.switch:checked::after {
   margin-top: 6px;
 }
 
-.au-state {
-  display: inline-block;
-  padding: 2px 9px;
-  border-radius: 99px;
-  font-size: 12px;
-  font-weight: 600;
-  margin-right: 4px;
-}
-.au-state.ok {
-  background: #e3f4e8;
-  color: #17692f;
-}
-.au-state.warn {
-  background: #fff3d6;
-  color: #8a5a00;
-}
-.au-state.bad {
-  background: #fde8e6;
-  color: #a8281c;
-}
-.au-none,
-.au-busy {
-  color: #6b7280;
-  font-size: 13px;
-}
 .au-score {
   display: inline-block;
   min-width: 34px;
@@ -4943,9 +4794,7 @@ input.switch:checked::after {
   opacity: 0.5;
   cursor: default;
 }
-.au-mini {
-  font-size: 11px;
-}
+
 /* The floating audit panel */
 #auditPanel {
   position: fixed;
@@ -5925,7 +5774,6 @@ a.golink:hover {
 #panel {
   background: var(--pane);
 }
-#panel .pane-crumb,
 #panel .pane-head,
 #panel .tabs.words {
   background: var(--pane);
@@ -6057,11 +5905,6 @@ a.golink:hover {
   left: 4px;
 }
 
-.stylesearch {
-  width: 100%;
-  box-sizing: border-box;
-  margin: 0 0 8px;
-}
 .stylepane details.sg[hidden],
 .stylepane .srow2[hidden] {
   display: none;

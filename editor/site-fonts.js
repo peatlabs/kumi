@@ -217,17 +217,20 @@ export function pickFont({ s, h, api, token, gfList, title, none = false, same =
     );
   q.focus();
   return new Promise((done) => {
-    const close = (v) => {
-      watch.disconnect();
-      m.remove();
-      done(v);
-    };
-    m.addEventListener('keydown', (e) => {
+    // heard on the window and first, so Escape closes this and never the Settings window underneath
+    const onEscape = (e) => {
       if (e.key !== 'Escape') return;
       e.stopPropagation();
       e.preventDefault();
       close(null);
-    });
+    };
+    window.addEventListener('keydown', onEscape, true);
+    const close = (v) => {
+      window.removeEventListener('keydown', onEscape, true);
+      watch.disconnect();
+      m.remove();
+      done(v);
+    };
     m.addEventListener('click', (e) => {
       e.stopPropagation();
       if (e.target === m || e.target.closest('[data-close]')) return close(null);

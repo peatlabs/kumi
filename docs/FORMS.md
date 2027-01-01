@@ -25,4 +25,4 @@ A form sends what visitors type to the service you chose. Name that service in y
 
 ## Google Forms and other embeds
 
-Paste the embed code into an **HTML** element instead. Not built in: file uploads, conditional fields, multi-step forms, automatic replies and CAPTCHA.
+Paste the embed code into an **HTML** element instead. Not built in: file uploads, conditional fields, multi-step forms, automatic replies. A CAPTCHA is built in for Web3Forms only (hCaptcha, in the Form's settings).

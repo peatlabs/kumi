@@ -249,18 +249,20 @@ const canCopy = (info) => {
   return false;
 };
 const isContainer = (type) => accepts(type).length > 0;
+// An item's place among the items, not counting a Switcher's button spots (the number shown for an untitled item)
+const itemIndex = (info) => info.list.filter((c) => !def(c.type).slot).indexOf(info.node);
 // What an Add button adds, in words: sections at the top, rows or elements inside a section, an element (or a nested row) inside a column, "Item" inside things made of items
-function addLabel(parentType) {
+function addLabel(parentType, id) {
   if (parentType === 'root') return 'Add Section';
   if (parentType === 'section') return 'Add Row or Element';
-  const kinds = accepts(parentType);
+  const kinds = accepts(parentType, id);
   if (kinds.length && kinds.every((t) => def(t).item)) return 'Add Item';
   if (parentType === 'column' && kinds.includes('row')) return 'Add Element or Nested Row';
-  if (parentType === 'switcher_item') return 'Add Element or Row';
+  if (parentType === 'switcher_item' && kinds.includes('row')) return 'Add Element or Row';
   return 'Add Element';
 }
 // The same, for a bubble too narrow for the long wording
-const addLabelShort = (parentType) => (addLabel(parentType).includes(' or ') ? 'Add Element' : addLabel(parentType));
+const addLabelShort = (parentType, id) => (addLabel(parentType, id).includes(' or ') ? 'Add Element' : addLabel(parentType, id));
 
 function makeNode(type, props = {}) {
   const d = def(type);
@@ -354,7 +356,8 @@ function paintLive() {
 }
 function setDirty(v) {
   S.dirty = v;
-  queueMicrotask(v ? paintLive : refreshLive); // after the caller has finished changing S
+  // after the caller has finished changing S. A Style change only repaints: asking the server reads the whole site.
+  queueMicrotask(v || S.styleDraft ? paintLive : refreshLive);
   if (v) S.editN = (S.editN || 0) + 1; // counts edits, so a save can tell whether anything changed while it was running
   const el = $('#status'),
     sd = !!S.styleDraft; // Style changes are saved by the same Save button and also count
@@ -591,8 +594,8 @@ function drawTree() {
     !accepts(parentType).length
       ? ''
       : empty
-        ? `<div class="gap empty" data-gap="${parentId || ''}" data-index="${index}"><button type="button"><i>+</i><span>Empty: click to ${(parentType === 'column' ? addLabelShort(parentType) : addLabel(parentType)).toLowerCase()}</span></button></div>`
-        : `<div class="gap${parentType === 'root' && index === 0 ? ' top' : ''}" data-gap="${parentId || ''}" data-index="${index}"><button tabindex="-1" aria-label="${addLabel(parentType)}"><i>+</i><span class="long">${addLabel(parentType)}</span><span class="short">${addLabelShort(parentType)}</span></button></div>`;
+        ? `<div class="gap empty" data-gap="${parentId || ''}" data-index="${index}"><button type="button"><i>+</i><span>Empty: click to ${(parentType === 'column' ? addLabelShort : addLabel)(parentType, parentId).toLowerCase()}</span></button></div>`
+        : `<div class="gap${parentType === 'root' && index === 0 ? ' top' : ''}" data-gap="${parentId || ''}" data-index="${index}"><button tabindex="-1" aria-label="${addLabel(parentType, parentId)}"><i>+</i><span class="long">${addLabel(parentType, parentId)}</span><span class="short">${addLabelShort(parentType, parentId)}</span></button></div>`;
   // Small header above every row: a way to pick the row (settings), change its columns, or delete it.
   const rowBar = (n, kids) =>
     `<div class="rowbar ${S.sel === n.id ? 'sel' : ''}" data-rowbar="${n.id}"><button type="button" class="rb-main" data-rowsel="${n.id}"><b>Row</b><span>${h(layoutName(kids))}</span></button><button type="button" class="rb-btn" data-relayout="${n.id}" title="Change the columns of this row">Layout</button><button type="button" class="rb-btn rb-del" data-rowdel="${n.id}" title="Delete this row" aria-label="Delete this row">✕</button></div>`;
@@ -664,7 +667,7 @@ function drawTree() {
         ${count ? `<span class="tn">${h(count)}</span>` : ''}
         <span class="acts">
           <button data-act="edit" title="Edit">✎</button>
-          ${isContainer(n.type) ? `<button data-act="add" title="${addLabel(n.type)}" aria-label="${addLabel(n.type)}">+</button>` : ''}
+          ${isContainer(n.type) ? `<button data-act="add" title="${addLabel(n.type, n.id)}" aria-label="${addLabel(n.type, n.id)}">+</button>` : ''}
           ${d.slot ? '' : '<button data-act="dup" title="Duplicate">⧉</button>'}
           ${canReplace(n.type, S.schema) ? '<button data-act="replace" title="Replace with another element">' + REFRESH_SVG + '</button>' : ''}
           ${d.slot ? '' : '<button data-act="preset" title="Save to library">☆</button><button data-act="del" title="Delete" aria-label="Delete">✕</button>'}
@@ -792,9 +795,12 @@ function multiAction(a) {
     return renderAll();
   }
   if (a === 'del') {
-    if (!confirm(`Delete ${ids.length} elements?`)) return;
+    // a Switcher's button spots are not deleted, only what is inside them
+    const doomed = ids.filter((id) => !def(find(id).node.type).slot);
+    if (!doomed.length) return toast('The button spots are switched off in the Switcher’s settings.', true);
+    if (!confirm(`Delete ${doomed.length} element${doomed.length === 1 ? '' : 's'}?`)) return;
     change(() => {
-      for (const id of [...ids].reverse()) {
+      for (const id of [...doomed].reverse()) {
         const i = find(id);
         i.list.splice(i.index, 1);
       }
@@ -1332,7 +1338,8 @@ function setupDnd() {
     const box = r.closest('.cbox, .secbox');
     const own = box?.querySelector(':scope > .trow') === r ? box : r;
     const isSec = t.node.type === 'section';
-    const canIn = !beside && dragged.every((x) => canContain(t.node.type, x.node.type, t.node.id, x.node));
+    const twoRows = t.node.type === 'switcher_item' && dragged.filter((x) => x.node.type === 'row').length > 1;
+    const canIn = !beside && !twoRows && dragged.every((x) => canContain(t.node.type, x.node.type, t.node.id, x.node));
     let z;
     if (isSec && dragged.some((x) => x.node.type !== 'section')) z = canIn ? 'inside' : null;
     else if (isSec) z = y < 0.5 ? 'before' : 'after';
@@ -1411,7 +1418,7 @@ function setupDnd() {
   const nameOf = (n) => {
     const f = find(n.id);
     if (n.type === 'column') return `Column ${f.index + 1}`;
-    if (def(n.type).item) return itemLabel(n, f.index);
+    if (def(n.type).item) return itemLabel(n, itemIndex(f));
     const name = n.props?.name || def(n.type).title;
     return name.length > 24 ? `${name.slice(0, 23)}…` : name;
   };
@@ -2340,9 +2347,9 @@ function renderPanel() {
   const title = par ? `${def(par.type).title} item` : ['section', 'row', 'column'].includes(node.type) ? d.title : `${d.title} element`;
   el.innerHTML = `<div class="pane-top"><button type="button" class="crumb" id="toParent" data-up="${up ? h(up.id) : ''}" title="Back to ${h(upName)} (Esc leaves the element)">‹ ${h(upName)}</button><span class="ptitle">${h(title)}</span></div><div class="pane-head">${
     par
-      ? `<span class="grow">${h(itemLabel(node, info.index))}</span>`
+      ? `<span class="grow">${h(itemLabel(node, itemIndex(info)))}</span>`
       : `<span class="grow namebox"><input class="elname" data-k="name" value="${h(node.props?.name || '')}" placeholder="${h(d.title)}" aria-label="Element name" title="Name this element (shown in the layout tree)"></span>`
-  }<button class="eye big ${node.props?.hidden ? 'on' : ''}" data-hide title="${node.props?.hidden ? 'Hidden: click to show' : 'Hide'}">◉</button><button class="btn small" id="presetBtn" title="Save this and everything inside it as a preset">☆ Preset</button></div>
+  }<button class="eye big ${node.props?.hidden ? 'on' : ''}" data-hide title="${node.props?.hidden ? 'Hidden: click to show' : 'Hide'}">◉</button>${d.slot ? '' : '<button class="btn small" id="presetBtn" title="Save this and everything inside it as a preset">☆ Preset</button>'}</div>
     ${tabs.length > 1 ? tabsHtml(tabs, S.tab, 'data-tab') : ''}
     <div class="fields">${node.type === 'row' && S.tab === 'settings' ? `<div class="layoutbox">${layoutBars((node.children || []).map((c) => c.props?.width_medium || '1-1'))}<small>${layoutName(node.children || [])}</small><button class="btn small" id="changeLayout">CHANGE</button></div>` : ''}${
       sectionsHtml(
@@ -3581,6 +3588,12 @@ function openSettings(tab = 'site') {
       S.gfList = v;
     },
   };
+  // The file is gone as soon as it is removed, so the saved settings forget it too (also when Settings is then cancelled)
+  const removeFontFile = async (file) => {
+    S.fontFiles = (await api(`/api/fonts/${encodeURIComponent(file)}`, { method: 'DELETE' })).fonts;
+    const without = (s) => (s.fonts || []).filter((x) => x.file !== file);
+    for (const s of [work.settings, opened, S.settings]) s.fonts = without(s);
+  };
   const wireFonts = () => {
     wireSiteFonts(body, {
       s: work.settings,
@@ -3595,10 +3608,7 @@ function openSettings(tab = 'site') {
       },
       toast,
       addLocalFonts,
-      removeFile: async (file) => {
-        S.fontFiles = (await api(`/api/fonts/${encodeURIComponent(file)}`, { method: 'DELETE' })).fonts;
-        work.settings.fonts = work.settings.fonts.filter((x) => x.file !== file);
-      },
+      removeFile: (file) => removeFontFile(file),
     });
     wireGoogle();
     const up = async (files) => {
@@ -3785,8 +3795,7 @@ function openSettings(tab = 'site') {
     const fd = e.target.closest('[data-fdel]');
     if (fd) {
       if (!confirm(`Delete font file ${fd.dataset.fdel}?`)) return;
-      S.fontFiles = (await api(`/api/fonts/${encodeURIComponent(fd.dataset.fdel)}`, { method: 'DELETE' })).fonts;
-      work.settings.fonts = work.settings.fonts.filter((x) => x.file !== fd.dataset.fdel);
+      await removeFontFile(fd.dataset.fdel);
       return draw();
     }
     const sa = e.target.closest('[data-snadd]');
@@ -3828,6 +3837,7 @@ function openSettings(tab = 'site') {
         const r = await putChanges('/api/settings', opened, work.settings);
         S.settings = r.settings;
         refreshStatsButton();
+        refreshLive();
         // the site list: the label follows the Site title, and publishing details are saved if the tab was opened
         const label = String(S.settings.title || '').trim();
         const site = pub.site || (S.siteId ? { id: S.siteId } : null);
@@ -4860,6 +4870,7 @@ async function saveStyle() {
       $('#preview').dataset.sig = '';
     }
     if (r.lessError) {
+      setDirty(S.dirty);
       S.left = 'style'; // the message is shown at the bottom of the Style panel
       renderTree();
       $('#styleErr').textContent = r.lessError;

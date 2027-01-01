@@ -255,9 +255,12 @@ export function convertNode(node, toType, { schema, makeNode }) {
       inject(toItem, roles, ip).forEach((r) => lost.add(r));
       const n = makeNode(toItem, ip);
       if (item?.children?.length) {
-        if (schema[toItem]?.accepts?.length && schema[fromItem]?.accepts?.length)
-          n.children = item.children; // switcher panel -> switcher panel
-        else dropped += item.children.length;
+        if (schema[toItem]?.accepts?.length && schema[fromItem]?.accepts?.length) {
+          // switcher panel -> switcher panel. What the new item can't hold (a Row in a Process step) is left out
+          const holds = schema[toItem].accepts;
+          n.children = item.children.filter((c) => holds.includes('*') || holds.includes(c.type));
+          dropped += item.children.length - n.children.length;
+        } else dropped += item.children.length;
       }
       made.push(n);
     }

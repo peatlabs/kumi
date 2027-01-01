@@ -3864,5 +3864,57 @@ fs.rmSync(tmp, { recursive: true, force: true });
   ok('safety: CSV cells stay data and are never run', !ran && window.DATA.t[0].a === 'x";alert(1)//');
 }
 
+{
+  const T = await import(pathToFileURL(path.join(ROOT, 'lib/trash.mjs')).href);
+  const dir = fs.mkdtempSync(path.join(tmp, 'trash-'));
+  const old = new Date(Date.now() - 400 * 86400e3);
+  for (const n of ['a.txt', 'b.txt']) {
+    fs.writeFileSync(path.join(dir, n), n);
+    fs.utimesSync(path.join(dir, n), old, old);
+  }
+  T.toTrash(dir, path.join(dir, 'a.txt'));
+  T.toTrash(dir, path.join(dir, 'b.txt'));
+  ok('trash: an old file that was just deleted is kept', fs.readdirSync(path.join(dir, '.kumi/trash')).length === 2);
+  const Sf = await import(pathToFileURL(path.join(ROOT, 'lib/safe.mjs')).href);
+  ok(
+    'safety: a disguised javascript link is noticed, code shown as text is not',
+    Sf.hasActiveCode('<a href="java&#115;cript:a()">x</a>') && !Sf.hasActiveCode('<code>&lt;script&gt;</code>'),
+  );
+  if (process.platform !== 'win32') {
+    const site = path.join(tmp, 'linked-site');
+    fs.cpSync(path.join(tpl, fs.readdirSync(tpl)[0]), site, { recursive: true });
+    fs.mkdirSync(path.join(site, 'pages'), { recursive: true });
+    fs.writeFileSync(path.join(site, 'pages/intro.json'), JSON.stringify({ slug: 'content/intro', title: 'Intro', layout: [] }));
+    const st = JSON.parse(fs.readFileSync(path.join(site, 'settings.json'), 'utf8'));
+    fs.writeFileSync(path.join(site, 'settings.json'), JSON.stringify({ ...st, localRun: true }));
+    const victim = path.join(tmp, 'victim.txt');
+    fs.writeFileSync(victim, 'keep me');
+    fs.mkdirSync(path.join(site, 'dist/js'), { recursive: true });
+    fs.rmSync(path.join(site, 'dist/js/uikit.min.js'), { force: true });
+    fs.symlinkSync(victim, path.join(site, 'dist/js/uikit.min.js'));
+    fs.mkdirSync(path.join(site, 'data'), { recursive: true });
+    fs.symlinkSync(victim, path.join(site, 'data/secret.csv'));
+    execFileSync(process.execPath, [path.join(ROOT, 'build.mjs'), site], { env: { ...process.env, KUMI_HOME: home }, stdio: 'pipe' });
+    ok('build: a link in the output is replaced, not written through', fs.readFileSync(victim, 'utf8') === 'keep me');
+    ok(
+      'build: a data file linked from outside is not published',
+      !fs.existsSync(path.join(site, 'dist/content/site-assets/js/data-secret.js')),
+    );
+    ok('local run: a page folder named content builds', fs.existsSync(path.join(site, 'dist/content/content/intro.html')));
+  }
+}
+
+{
+  const Sf = await import(pathToFileURL(path.join(ROOT, 'lib/safe.mjs')).href);
+  const { ELEMENTS: E } = await import(pathToFileURL(path.join(ROOT, 'lib/elements.mjs')).href);
+  const p = Sf.cleanProps(E.headline, { ...E.headline.defaults, title_element: ['script'], class: ['a"b'] });
+  ok('safety: a list where a choice belongs is reset', !Array.isArray(p.title_element) && p.class === '', JSON.stringify(p));
+  ok('safety: print and back buttons still work', !Sf.unsafeUrl('javascript:window.print()') && Sf.unsafeUrl('javascript:print();x()'));
+  ok('safety: a ">" inside a quoted value hides nothing', Sf.hasActiveCode('<img alt=">" src=x onerror=a()>'));
+  const St = await import(pathToFileURL(path.join(ROOT, 'lib/styles.mjs')).href);
+  const css = await St.compileTheme({ theme: { '@tm-btn-default-border-width': '3 px', '@tm-btn-primary-border-width': 'thin' } });
+  ok('styles: an odd border thickness never breaks the theme', css.includes('border-width: 3px'));
+}
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

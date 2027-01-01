@@ -27,6 +27,7 @@ I love making things, but I'm a designer, not a coder. I have been frustrated la
 - Use Google Fonts (linked or locally downloaded), add your own font files or enter a link to Adobe Fonts
 
 **Check before you publish**
+- Visitor statistics inside Kumi, with a free [GoatCounter](https://www.goatcounter.com) account. No cookies
 - Preflight looks for any issues before publishing. Titles, descriptions, links, images, accessibility basics, spelling, leftover placeholder text and more. Click a problem and it takes you right there
 - Run an accessibility scan and a speed test, on your built site or the live one
 - A Google Search setup assistant walks you through Search Console, checks your live site and hands you what to paste. Nothing extra gets tracked

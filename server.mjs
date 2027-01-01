@@ -1224,8 +1224,9 @@ const server = http.createServer(async (req, res) => {
       }
     }
     if (p === '/api/publish/run' && req.method === 'POST') {
-      if (PUBLISH.running) return send(res, 409, { error: 'A publish is already running.' });
       const opts0 = await json(req);
+      // checked after the request is read, with nothing awaited until the job is marked as running
+      if (PUBLISH.running || BUILDING) return send(res, 409, { error: 'A build or publish is already running.' });
       const st0 = getSite(listSites().active);
       const st = opts0.zipNow ? { ...st0, publish: { method: 'zip' } } : st0;
       const opts = { deleteRemoved: !!st?.publish?.deleteRemoved, ...opts0 }; // the Publishing setting is the default
