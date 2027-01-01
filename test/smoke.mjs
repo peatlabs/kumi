@@ -2161,11 +2161,13 @@ fs.rmSync(tmp, { recursive: true, force: true });
   const used = await compileTheme({ theme: {} }, ['@global-primary-background', '@global-background']);
   const flat = used.replace(/\s+/g, ' ');
   ok('overrides: nothing is added to the theme when no override links to a color', !/--kv-/.test(plain));
+  const dim = /\.uk-light[^{]*\{[^}]*--kv-global-primary-background: /;
   ok(
-    'overrides: a linked color is defined for light areas, with a dark-area value',
-    /:root \{ --kv-global-primary-background: #1e87f0;/.test(flat) &&
-      /\.uk-light[^{]*\{[^}]*--kv-global-primary-background: #[0-9a-f]+/.test(flat),
+    'overrides: a linked Primary color stays the picked color, in dark areas too',
+    /:root \{ --kv-global-primary-background: #1e87f0;/.test(flat) && !dim.test(flat),
   );
+  const own = await compileTheme({ theme: { '@role-primary-dark': '#abcdef' } }, ['@global-primary-background']);
+  ok('overrides: a site with its own dark-area Primary uses it there', dim.test(own.replace(/\s+/g, ' ')));
 }
 
 // Looks: navigation designs that follow the site's settings, stored by name only
@@ -2218,6 +2220,77 @@ fs.rmSync(tmp, { recursive: true, force: true });
       siteObj.pages.find((p) => p.slug === 'index'),
       {},
     ).html;
+    {
+      const withRow = siteObj.pages.find((p) => p.slug === 'index');
+      const col = (id, text) => ({
+        id,
+        type: 'column',
+        props: { width_medium: '1-2' },
+        children: [{ id: id + 't', type: 'text', props: { content: text } }],
+      });
+      const layout = JSON.parse(JSON.stringify(withRow.layout));
+      layout[0].children[0].children[0].children = [
+        {
+          id: 'rw',
+          type: 'switcher',
+          props: {},
+          children: [
+            {
+              id: 'rwa',
+              type: 'switcher_item',
+              props: { title: 'A' },
+              children: [{ id: 'rwr', type: 'row', props: {}, children: [col('rwc1', 'left side'), col('rwc2', 'right side')] }],
+            },
+          ],
+        },
+      ];
+      const out = renderPage(siteObj, { ...withRow, layout }, {}).html;
+      const panel = out.slice(out.indexOf('<ul id="sw-rw"'), out.indexOf('right side'));
+      ok(
+        'switcher: Same height is off unless it is switched on',
+        !out.includes('tm-sw-even') &&
+          renderPage(
+            siteObj,
+            {
+              ...withRow,
+              layout: JSON.parse(
+                JSON.stringify(layout).replace(
+                  '"id":"rw","type":"switcher","props":{}',
+                  '"id":"rw","type":"switcher","props":{"equal_height":true}',
+                ),
+              ),
+            },
+            {},
+          ).html.includes('uk-switcher tm-sw-even'),
+      );
+      const withSpots = (on) => {
+        const l = JSON.parse(JSON.stringify(layout));
+        const sw = l[0].children[0].children[0].children[0];
+        sw.props = { style: 'selector', nav_position: 'left', slots: on };
+        sw.children = [
+          { id: 'ab', type: 'switcher_above', props: {}, children: [{ id: 'abt', type: 'text', props: { content: 'words above' } }] },
+          ...sw.children,
+          { id: 'be', type: 'switcher_below', props: {}, children: [{ id: 'bet', type: 'text', props: { content: 'words below' } }] },
+        ];
+        return renderPage(siteObj, { ...withRow, layout: l }, {}).html;
+      };
+      const spots = withSpots(true);
+      const at = (t) => spots.indexOf(t);
+      ok(
+        'switcher: content above and below sits around the buttons, and is not an item',
+        at('words above') > -1 &&
+          at('words above') < at('tm-nav-selector') &&
+          at('words below') > at('tm-nav-selector') &&
+          at('words below') < at('<ul id="sw-rw"') &&
+          (spots.slice(at('<ul id="sw-rw"')).match(/<li tabindex="0">/g) || []).length === 1,
+      );
+      ok('switcher: the spots draw nothing when switched off', !withSpots(false).includes('words above'));
+      ok(
+        'switcher: a Row inside an item draws its columns, with no container of its own',
+        panel.includes('uk-grid') && panel.includes('uk-width-1-2@m') && !panel.includes('uk-container'),
+        panel,
+      );
+    }
     ok(
       'looks: a switcher and a menu carry their Look class',
       /uk-subnav-pill[^"]*kl-pill-soft/.test(html) && /uk-subnav-pill[^"]*kl-pill-outline/.test(html),
@@ -3680,6 +3753,115 @@ fs.rmSync(tmp, { recursive: true, force: true });
   const out = fs.readFileSync(path.join(d, 'css', fs.readdirSync(path.join(d, 'css'))[0]), 'utf8');
   ok('UIkit notice: kept in the minified stylesheet', out.startsWith(N.UIKIT_NOTICE), out.slice(0, 80));
   fs.rmSync(d, { recursive: true, force: true });
+}
+
+{
+  const St = await import(pathToFileURL(path.join(ROOT, 'lib/stats.mjs')).href);
+  const s = { statsCode: 'https://MySite.goatcounter.com/' };
+  ok(
+    'stats: the code is taken from a pasted address, and junk adds nothing',
+    St.statsCode(s) === 'mysite' &&
+      St.countScript(s).includes('https://mysite.goatcounter.com/count') &&
+      !St.countScript({ statsCode: 'a"b' }),
+  );
+  ok(
+    'stats: a site with its own GoatCounter snippet is not counted twice',
+    !St.countScript({ ...s, headCode: '<script data-goatcounter="x">' }),
+  );
+  const html = St.countClicks('<a class="uk-button uk-button-primary" href="/d">Get <b>it</b> &amp; go</a> <a href="/x">plain</a>');
+  ok(
+    'stats: button links are marked for click counting, other links are not',
+    html.includes('<a data-goatcounter-click="Get it &amp; go" class') && html.includes('<a href="/x">plain'),
+    html,
+  );
+  const now = Date.parse('2027-01-10T12:00:00Z');
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url, o) => {
+    const u = new URL(url);
+    if (u.host !== 'mysite.goatcounter.com' || o.headers.Authorization !== 'Bearer k') throw new Error('wrong place');
+    const what = u.pathname.split('/stats/')[1];
+    const body =
+      what === 'total'
+        ? { total: 12, total_events: 2, stats: [{ day: '2027-01-10', daily: 12 }] }
+        : what === 'hits'
+          ? {
+              hits: [
+                { path: '/', title: 'Home', count: 9, event: false },
+                { path: 'Download', count: 2, event: true, stats: [{ day: '2027-01-10', daily: 2 }] },
+              ],
+            }
+          : { stats: [{ name: '', count: 4 }] };
+    return { ok: true, status: 200, json: async () => body };
+  };
+  try {
+    const r = await St.report('mysite', 'k', 7, now);
+    ok(
+      'stats: clicks are kept apart from visitors and pages',
+      r.visitors === 10 &&
+        r.clickTotal === 2 &&
+        r.daily.length === 7 &&
+        r.daily[6][1] === 10 &&
+        r.pages.length === 1 &&
+        r.clicks[0][0] === 'Download' &&
+        r.sources[0][0] === 'Direct or unknown',
+      JSON.stringify(r),
+    );
+  } finally {
+    globalThis.fetch = real;
+  }
+}
+
+{
+  const Sf = await import(pathToFileURL(path.join(ROOT, 'lib/safe.mjs')).href);
+  const { ELEMENTS: E } = await import(pathToFileURL(path.join(ROOT, 'lib/elements.mjs')).href);
+  ok(
+    'safety: code addresses are refused, ordinary ones and pictures are not',
+    ['javascript:x()', ' JaVa\tScript:x', 'vbscript:x', 'data:text/html,<b>'].every(Sf.unsafeUrl) &&
+      !['/about', 'https://a.b', 'mailto:a@b.c', 'data:image/png;base64,AA', '#top'].some(Sf.unsafeUrl),
+  );
+  ok(
+    'safety: captions keep plain formatting and nothing else',
+    Sf.captionHtml('<b>Hi</b><br><img src=x onerror=a()>') === '<b>Hi</b><br>&lt;img src=x onerror=a()&gt;',
+  );
+  const p = Sf.cleanProps(E.headline, { ...E.headline.defaults, title_element: 'script', class: 'a" onclick="x' });
+  ok(
+    'safety: a made-up tag name and a broken class box are cleaned',
+    p.title_element !== 'script' && p.class === 'a onclickx',
+    JSON.stringify(p),
+  );
+  ok(
+    'safety: code inside page content is noticed',
+    Sf.hasActiveCode([{ props: { content: '<img src=x onerror=a()>' } }]) &&
+      !Sf.hasActiveCode([{ props: { content: '<p>Turn on = yes, see the <a href="/x">guide</a></p>' } }]),
+  );
+  const M = await import(pathToFileURL(path.join(ROOT, 'lib/menus.mjs')).href);
+  const evil = '"><script>a()</script>';
+  const items = [
+    { label: evil, href: 'javascript:a()', button: evil },
+    {
+      label: 'b',
+      dropdown: {
+        cols: 1,
+        cells: [
+          [
+            { type: 'image', src: 'javascript:a()', alt: evil },
+            { type: 'heading', label: evil },
+          ],
+        ],
+      },
+    },
+  ];
+  const ctx = { url: (u) => (Sf.unsafeUrl(u) ? '#' : u) };
+  const menus = ['navbar', 'nav', 'subnav'].map((k) => M.renderMenu(ctx, items, k, null)).join('');
+  ok('safety: menu labels, links and pictures cannot add code', !menus.includes('<script') && !menus.includes('javascript:'), menus);
+  const D = await import(pathToFileURL(path.join(ROOT, 'lib/data.mjs')).href);
+  const dir = fs.mkdtempSync(path.join(tmp, 'csv-'));
+  fs.mkdirSync(path.join(dir, 'data'));
+  fs.writeFileSync(path.join(dir, 'data/t.csv'), 'a,b\n"x"";alert(1)//","</script><script>alert(2)"\n');
+  const window = {};
+  let ran = 0;
+  new Function('window', 'alert', D.buildDataScripts(dir).t.js)(window, () => ran++);
+  ok('safety: CSV cells stay data and are never run', !ran && window.DATA.t[0].a === 'x";alert(1)//');
 }
 
 console.log(failed ? `\n${failed} failed` : '\nall passed');

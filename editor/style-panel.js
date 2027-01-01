@@ -169,7 +169,7 @@ export function styleHtml(S, h, draft, openGroups) {
     <details class="sg" data-g="Custom Less" ${openGroups.has('Custom Less') ? 'open' : ''}><summary>Custom Less</summary><button type="button" class="lessgrow" id="sLessGrow" aria-pressed="false">Expand</button><textarea class="mono" rows="8" id="sLess" placeholder="Rules added after UIkit">${h(s.customLess || '')}</textarea></details>
     <div class="err" id="styleErr"></div>
     </div>
-    <div class="stylefoot"><span id="styleState">${draft ? 'Unsaved style changes' : 'Style saved'}</span><span class="grow"></span><button class="btn small" id="styleRevert" ${draft ? '' : 'disabled'}>Revert</button><button class="btn small primary" id="styleSave" ${draft ? '' : 'disabled'}>Save style</button></div>`;
+    <div class="stylefoot"><span id="styleState">${draft ? 'Unsaved style changes: Save is at the top' : 'Style saved'}</span><span class="grow"></span><button class="btn small" id="styleRevert" ${draft ? '' : 'disabled'}>Revert</button></div>`;
 }
 
 // which settings affect which element
@@ -193,7 +193,7 @@ const HEADING = [
   'L:@global-emphasis-color',
   'D:@inverse-global-emphasis-color',
 ];
-const BUTTON = ['@button-*', 'D:@inverse-button-*'];
+const BUTTON = ['@button-*', '@tm-btn-*', 'D:@inverse-button-*', 'D:@tm-inv-btn-*'];
 const CARD = ['@card-*', '@global-gutter'];
 const LAYOUT = ['@container-*', '@global-gutter'];
 const NAV = ['@navbar-*', '@tm-nav-line-*', '@navbar-dropdown-*', 'D:@inverse-navbar-*', '@base-heading-font-family'];

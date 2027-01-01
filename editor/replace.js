@@ -240,7 +240,8 @@ export function convertNode(node, toType, { schema, makeNode }) {
 
   const rolesOfSource = [];
   if (fromItem) {
-    const items = node.children || [];
+    const items = (node.children || []).filter((c) => schema[c.type]?.item);
+    dropped += (node.children || []).filter((c) => schema[c.type]?.slot).reduce((t, c) => t + (c.children?.length || 0), 0);
     for (const it of items) rolesOfSource.push({ item: it, roles: extract(it.type, it.props) });
   } else rolesOfSource.push({ item: null, roles: extract(from, node.props) });
   if (!fromItem && !S[from]) dropped += (node.children || []).length; // table, navbar...: their insides do not carry

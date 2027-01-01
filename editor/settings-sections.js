@@ -44,6 +44,7 @@ const I = {
   git: '<circle cx="4.5" cy="4" r="1.6"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="11.5" cy="6.5" r="1.6"/><path d="M4.5 5.6v4.8M11.5 8.1c0 2-2 2.4-5.4 3"/>',
 };
 import { installedFamilies, FALLBACKS } from './fontstacks.js';
+import { siteFontRoles, familyList } from './site-fonts.js';
 
 // Font sets: named choices for the Style tab's font menus
 function fontSetsHtml(s, h) {
@@ -97,6 +98,7 @@ export const GROUPS = [
       ['fonts', 'Fonts', 'type'],
       ['tokens', 'Tokens', 'braces'],
       ['code', 'Code', 'code'],
+      ['stats', 'Statistics', 'search'],
       ['media', 'Media', 'image'],
       ['data', 'Data', 'table'],
     ],
@@ -104,6 +106,7 @@ export const GROUPS = [
 ];
 import { EXT } from './plugin-ui.js';
 import { renderGoogle } from './google-search.js';
+import { statsSettingsHtml } from './stats-panel.js';
 const SECTION_IDS_BASE = GROUPS.flatMap((g) => g.items.map((i) => i[0]));
 export const sectionIds = () => [...SECTION_IDS_BASE, ...EXT.sections.map((x) => x.id)];
 // Old tab names, so every link into the window (Preflight, the audits, Manage sites) still lands in the right place
@@ -125,6 +128,7 @@ const KEYWORDS = {
   fonts: 'font fonts typeface adobe google bunny typekit woff2 upload web fonts preload',
   tokens: 'token tokens variable variables placeholder company name phone email {{ }}',
   code: 'code snippet snippets script analytics tracking goatcounter plausible google analytics chat widget head body verification',
+  stats: 'statistics stats visitors analytics goatcounter counting clicks api key',
   media: 'media pictures images photos files library openverse free images credit credits',
   data: 'data tables csv json spreadsheet database',
 };
@@ -692,22 +696,19 @@ const SECTIONS = {
     })}`;
   },
 
-  fonts({ s, h }) {
+  fonts({ s, h, openFonts }) {
     const fonts = s.fonts || [];
-    const rows = fonts
-      .map(
-        (
-          f,
-          i,
-        ) => `<div class="frow"><div class="fnm"><span class="aa" style="font-family:'${h(f.family)}',system-ui;${f.style === 'italic' ? 'font-style:italic;' : ''}font-weight:${h(String(f.weight).split(' ')[0] || 400)}">Aa</span><span class="ff" title="${h(f.file)}">${h(f.file)}</span>${f.source ? `<span class="fsrc" title="${h(f.license || 'License not found')}">${h(f.source)}${f.license ? ` · ${h(f.license)}` : ''}</span>` : ''}</div>
-          <input data-fn="${i}:family" value="${h(f.family)}" placeholder="Family name">
-          <input data-fn="${i}:weight" value="${h(f.weight)}" title="One weight (400) or a range for variable fonts (300 700)" placeholder="400">
-          <select data-fn="${i}:style"><option ${f.style !== 'italic' ? 'selected' : ''}>normal</option><option ${f.style === 'italic' ? 'selected' : ''}>italic</option></select>
+    const row = (f) => {
+      const i = fonts.indexOf(f);
+      return `<div class="frow"><div class="fnm"><span class="ff" title="${h(f.file)}">${h(f.file)}</span>${f.source ? `<span class="fsrc" title="${h(f.license || 'License not found')}">${h(f.license || f.source)}</span>` : ''}</div>
+          <input data-fn="${i}:family" value="${h(f.family)}" placeholder="Family name" aria-label="Family name">
+          <input data-fn="${i}:weight" value="${h(f.weight)}" title="One weight (400) or a range for variable fonts (300 700)" placeholder="400" aria-label="Weight">
+          <select data-fn="${i}:style" aria-label="Style"><option ${f.style !== 'italic' ? 'selected' : ''}>normal</option><option ${f.style === 'italic' ? 'selected' : ''}>italic</option></select>
           <label class="pre" title="Preload this font for faster first paint"><input type="checkbox" class="switch" data-fn="${i}:preload" ${f.preload ? 'checked' : ''}> preload</label>
-          <button class="btn small danger" data-fdel="${h(f.file)}" title="Delete this font file">✕</button></div>`,
-      )
-      .join('');
-    const fams = new Set(fonts.map((f) => f.family));
+          <button class="btn small danger" data-fdel="${h(f.file)}" title="Delete this font file">✕</button></div>`;
+    };
+    const fileRows = (files) =>
+      `<div class="frow fhead"><span>File</span><span>Family name</span><span>Weight</span><span>Style</span><span></span><span></span></div>${files.map(row).join('')}`;
     const services = (s.fontServices || [])
       .map(
         (x, i) =>
@@ -722,30 +723,33 @@ const SECTIONS = {
       )
       .join('');
     return `
-    <h3 class="sh">Fonts</h3><p class="slead">Font files you upload load from your own site, so visitors never contact another company. In the Style tab you choose fonts from a menu: the fonts below, your font sets, or system fonts.</p>
+    <h3 class="sh">Fonts</h3><p class="slead">Choose the fonts for your site. Fonts saved in your site are served by your own site, so visitors never contact another company.</p>
     ${card({
       ic: 'type',
-      title: 'Google Fonts',
-      desc: 'Pick a font by name. Load it from Google, or download it and serve it from your own site.',
+      title: 'Site fonts',
+      desc: 'Visitors get the first font they can. The Style tab uses these too.',
+      body: siteFontRoles(s, h),
+    })}
+    ${card({
+      ic: 'type',
+      title: 'Saved in this site',
+      desc: 'Open a font to see its files.',
+      body: familyList(s, h, openFonts, fileRows),
+    })}
+    <h4 class="sfmore">More</h4>
+    ${fold({
+      ic: 'file',
+      title: 'Upload font files',
+      desc: 'For a font you bought or made.',
+      body: `<div class="dropzone" id="fdz">Drop font files here or <label style="color:var(--accent);cursor:pointer;text-decoration:underline">browse<input type="file" id="fupl" multiple hidden accept=".woff2,.woff,.ttf,.otf"></label><div class="hint" style="margin-top:4px">.woff2 is best; .woff, .ttf and .otf also work. Files with the same family name become one family.</div></div>`,
+    })}
+    ${fold({
+      ic: 'type',
+      title: 'Google Fonts, with more choices',
+      desc: 'Choose weights and languages, or load a font from Google instead of saving it.',
       body: `<div id="gfp"><div class="gfbar"><input type="search" id="gfq" placeholder="Search Google Fonts" aria-label="Search Google Fonts"><select id="gfc" aria-label="Kind of font"><option value="">All kinds</option><option>Sans Serif</option><option>Serif</option><option>Display</option><option>Handwriting</option><option>Monospace</option></select></div><div id="gfres" class="gfres"></div><div id="gfsel" class="gfsel" hidden></div><div class="hint tkmsg" id="gfmsg"></div></div>`,
     })}
-    ${card({
-      ic: 'type',
-      title: 'Your fonts',
-      desc: fonts.length
-        ? `${fonts.length} file${fonts.length === 1 ? '' : 's'}, ${fams.size} ${fams.size === 1 ? 'family' : 'families'}`
-        : 'No font files yet.',
-      body: `<div class="dropzone" id="fdz">Drop font files here or <label style="color:var(--accent);cursor:pointer;text-decoration:underline">browse<input type="file" id="fupl" multiple hidden accept=".woff2,.woff,.ttf,.otf"></label><div class="hint" style="margin-top:4px">.woff2 is best; .woff, .ttf and .otf also work. Files with the same family name become one family.</div></div>
-        ${fonts.length ? `<div class="frow fhead"><span>File</span><span>Family name</span><span>Weight</span><span>Style</span><span></span><span></span></div>${rows}` : ''}`,
-    })}
-    ${card({
-      ic: 'type',
-      title: 'Font sets',
-      desc: 'A named choice for the Style tab: one or two fonts, plus a system font to fall back on if they cannot load.',
-      right: '<button class="btn small" id="addFontSet" type="button">+ Add font set</button>',
-      body: fontSetsHtml(s, h),
-    })}
-    ${card({
+    ${fold({
       ic: 'cloud',
       title: 'Web font services',
       desc: 'Adobe Fonts, Google Fonts or Bunny Fonts. Kumi reads the fonts in the link and offers them in the Style tab like installed ones.',
@@ -753,7 +757,14 @@ const SECTIONS = {
         <div class="fsadd"><textarea id="fsin" rows="2" placeholder="Paste the link from the service, for example: <link rel=&quot;stylesheet&quot; href=&quot;https://use.typekit.net/abc1234.css&quot;>"></textarea><button class="btn small primary" id="fsadd" type="button">Add</button></div>
         <div class="hint tkmsg" id="fsmsg"></div>
         <div class="hint" style="margin-top:6px">These services load fonts from another company, so each visitor’s address is shared with them. If that matters for your site, upload font files above instead. Preflight lists any service you use.</div>`,
-    })}`;
+    })}    ${fold({
+      ic: 'type',
+      title: 'Font sets',
+      desc: 'A named choice for the Style tab: one or two fonts, plus a system font to fall back on if they cannot load.',
+      body: fontSetsHtml(s, h) + '<button class="btn small" id="addFontSet" type="button">+ Add font set</button>',
+      open: !!(s.fontSets || []).length,
+    })}
+`;
   },
 
   tokens({ s, h }) {
@@ -814,6 +825,8 @@ const SECTIONS = {
     }
     <div class="sadd"><button class="btn primary" data-snadd="blank">${icon('plus', 14)} Custom snippet</button><button class="btn" data-snadd="goatcounter">GoatCounter</button><button class="btn" data-snadd="plausible">Plausible</button></div>`;
   },
+
+  stats: ({ s, h }) => statsSettingsHtml(s, { card, field, opt, sw, h }),
 
   media({ s, h, mediaHtml }) {
     return `

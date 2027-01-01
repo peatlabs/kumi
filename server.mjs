@@ -47,6 +47,8 @@ import { BLOCK_ID, blockSlug, blockUsage, deleteBlock, loopsIn, readBlock, write
 import { writeTags, tagUsage, tagsWithUsed, rewriteTag } from './lib/tagsite.mjs';
 import { renderCard, CARD_LAYOUTS } from './lib/sharecard.mjs';
 import { listSites, addSite, updateSite, removeSite, activate, initActive, getSite, HOME } from './lib/sites.mjs';
+import * as stats from './lib/stats.mjs';
+const statsSeen = new Map(); // GoatCounter code -> has it counted anything (asked at most every ten minutes)
 import * as publisher from './lib/publish.mjs';
 import { schemaForClient } from './lib/elements.mjs';
 import { compileTheme, compileThemeWithValues, THEME_GROUPS, STYLE_LAYOUT, OVERRIDE_COLOR_VARS } from './lib/styles.mjs';
@@ -228,7 +230,7 @@ const within = (base, rel) => {
 };
 
 let ICONS_CACHE = null;
-const PREVIEW_SCRIPT = `<style id="pb-style">[data-start-hidden]{outline:1px dashed #9aa4b2;outline-offset:-1px;background-image:repeating-linear-gradient(135deg,rgba(154,164,178,.12) 0 6px,transparent 6px 12px)}[data-pb-id]{cursor:default}[data-pb-pick]{cursor:pointer}[data-pb-pick]:hover{outline:2px dashed #1e87f0;outline-offset:-3px}[data-pb-id].pb-hover{outline:1px dashed #1e87f0;outline-offset:-1px}[data-pb-shared].pb-hover{outline:1px dashed #1e87f0;outline-offset:-1px}[data-pb-id].pb-sel,[data-pb-item].pb-sel{outline:2px solid #1e87f0!important;outline-offset:-2px}.pb-hsedit .tm-hs-dot{opacity:.4;cursor:default}.pb-hsedit .tm-hs-dot:active{cursor:grabbing}.pb-hsedit .tm-hs-pop{display:none!important}
+const PREVIEW_SCRIPT = `<style id="pb-style">[data-start-hidden]{outline:1px dashed #9aa4b2;outline-offset:-1px;background-image:repeating-linear-gradient(135deg,rgba(154,164,178,.12) 0 6px,transparent 6px 12px)}[data-pb-id]{cursor:default}[data-pb-pick]{cursor:pointer}[data-pb-pick]:hover{outline:2px dashed #1e87f0;outline-offset:-3px}[data-pb-id].pb-hover{outline:1px dashed #1e87f0;outline-offset:-1px}[data-pb-shared].pb-hover{outline:1px dashed #1e87f0;outline-offset:-1px}[data-pb-id].pb-sel,[data-pb-item].pb-sel{outline:2px solid #1e87f0!important;outline-offset:-2px}.pb-hsedit .tm-hs-dot{opacity:.4;cursor:default}.pb-hsedit .tm-hs-dot:active{cursor:grabbing}.pb-hsedit .tm-hs-pop{display:none!important}[data-pb-id].pb-sel>.tm-ed-pop,[data-pb-id]:has(.pb-sel)>.tm-ed-pop{display:flex}
 #pb-bar{position:absolute;z-index:99999;display:none;background:#fff;border-radius:4px 4px 0 0;box-shadow:0 1px 6px rgba(0,0,0,.35);font:12px/1 -apple-system,sans-serif;white-space:nowrap;overflow:hidden}
 #pb-add{position:absolute;z-index:99998;display:none;width:24px;height:24px;margin:0;padding:0;border:1.5px solid #1e87f0;border-radius:50%;background:#fff;color:#1e87f0;font:400 18px/1 -apple-system,sans-serif;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.3)}#pb-add:hover{background:#1e87f0;color:#fff}
 #pb-bar b{display:inline-block;vertical-align:top;padding:7px 8px;background:#1e87f0;color:#fff;font-weight:600}
@@ -256,6 +258,7 @@ const PREVIEW_SCRIPT = `<style id="pb-style">[data-start-hidden]{outline:1px das
   document.addEventListener('click',function(ev){
     if(inUi(ev.target))return;
     if(ev.target.closest('[contenteditable]'))return;
+    if(ev.target.closest('button[data-pb-popclose]')||ev.target.matches('.tm-ed-pop')){mark(null);bar.style.display=add.style.display='none';parent.postMessage({pb:'deselect'},'*');ev.preventDefault();ev.stopPropagation();return;}
     var ae=ev.target.closest('[data-pb-addinto]');if(ae){parent.postMessage({pb:'addinto',id:ae.getAttribute('data-pb-addinto')},'*');ev.preventDefault();ev.stopPropagation();return;}
     var pk=ev.target.closest('[data-pb-pick]');if(pk){var pe=pk.closest('[data-pb-id]');if(pe){parent.postMessage({pb:'select',id:pe.getAttribute('data-pb-id')},'*');parent.postMessage({pb:'pick',id:pe.getAttribute('data-pb-id'),key:pk.getAttribute('data-pb-pick')},'*');ev.preventDefault();ev.stopPropagation();return;}}
     var t=ev.target.closest('[data-pb-id]'), it=ev.target.closest('[data-pb-item]');
@@ -272,6 +275,7 @@ const PREVIEW_SCRIPT = `<style id="pb-style">[data-start-hidden]{outline:1px das
     }
     ev.preventDefault();ev.stopPropagation();
   },true);
+  document.addEventListener('keydown',function(ev){if(ev.key!=='Escape'||ev.target.closest('[contenteditable]'))return;var x=[].find.call(document.querySelectorAll('button[data-pb-popclose]'),function(b){return b.offsetWidth});if(x)x.click();});
   document.addEventListener('keydown',function(ev){if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches&&ev.target.matches('[data-pb-pick]')){ev.preventDefault();ev.target.click();}});
   var hsd=null;   // Hotspots: while "Edit positions" is on, a marker can be dragged over its picture
   document.addEventListener('pointerdown',function(ev){
@@ -313,6 +317,7 @@ const PREVIEW_SCRIPT = `<style id="pb-style">[data-start-hidden]{outline:1px das
   document.addEventListener('mouseleave',function(){parent.postMessage({pb:'hover',id:null},'*');});
   // The preview runs sandboxed (no access to the editor), so the editor asks it to do these things by message.
   function keepSw(frag){document.querySelectorAll('ul.uk-switcher[id]').forEach(function(panel){var idx=-1;[].forEach.call(panel.children,function(c,i){if(idx<0&&c.classList.contains('uk-active'))idx=i;});var np=frag.getElementById(panel.id);if(idx<0||!np||idx>=np.children.length)return;[].forEach.call(np.children,function(c,i){c.classList.toggle('uk-active',i===idx)});var navs=frag.querySelectorAll('[uk-tab],[uk-switcher]');for(var j=0;j<navs.length;j++){var a=navs[j].getAttribute('uk-tab')||navs[j].getAttribute('uk-switcher')||'';if(a.indexOf('connect: #'+panel.id)>-1){[].forEach.call(navs[j].children,function(c,i){c.classList.toggle('uk-active',i===idx)});break;}}});}
+  var hold=0;
   var sT=0;window.addEventListener('scroll',function(){if(cur&&bar.style.display!=='none')posAdd(cur);clearTimeout(sT);sT=setTimeout(function(){parent.postMessage({pb:'scroll',y:scrollY},'*')},120)},{passive:true});
   window.addEventListener('message',function(ev){var m=ev.data;if(!m)return;
     if(m.pb==='css'){var st=document.getElementById('kumi-live');if(!st){st=document.createElement('style');st.id='kumi-live';var lk=document.querySelector('link[href*="css/theme.css"]');if(lk)lk.replaceWith(st);else document.head.prepend(st);}st.textContent=m.css;return;}
@@ -323,10 +328,20 @@ const PREVIEW_SCRIPT = `<style id="pb-style">[data-start-hidden]{outline:1px das
       else{de.removeAttribute('data-hs-edit');hs.textContent='';}
       return;}
     if(m.pb==='goto'){var g=document.getElementById(m.hash);if(g)g.scrollIntoView({behavior:m.smooth?'smooth':'auto'});return;}
-    if(m.pb==='patch'){var t=document.createElement('template');t.innerHTML=m.html;keepSw(t.content);var first=null;[].slice.call(document.body.children).forEach(function(n){if(n.tagName==='SCRIPT'){first=first||n;}else if(n!==bar&&n!==add&&n.id!=='pb-style')n.remove();});[].slice.call(t.content.childNodes).forEach(function(n){document.body.insertBefore(document.importNode(n,true),first);});parent.postMessage({pb:'patched'},'*');return;}
+    if(m.pb==='patch'){var t=document.createElement('template');t.innerHTML=m.html;keepSw(t.content);
+      // Entrance animations play on a full load only. Replaying them on every change hides the content and looks like a jump.
+      [].forEach.call(t.content.querySelectorAll('[uk-scrollspy]'),function(n){n.removeAttribute('uk-scrollspy')});
+      var pc=document.getElementById('kumi-page-css');if(!pc){pc=document.createElement('style');pc.id='kumi-page-css';document.head.appendChild(pc);}pc.textContent=m.css||'';
+      // Hold the page's height while its content is swapped, so the view stays where it is while pictures load again
+      var at=scrollY;document.body.style.minHeight=document.body.offsetHeight+'px';clearTimeout(hold);hold=setTimeout(function(){document.body.style.minHeight='';if(cur&&cur.isConnected&&bar.style.display!=='none')place(cur);},800);
+      setTimeout(function(){scrollTo({top:at,behavior:'instant'})},0);var first=null;[].slice.call(document.body.children).forEach(function(n){if(n.tagName==='SCRIPT'){first=first||n;}else if(n!==bar&&n!==add&&n.id!=='pb-style')n.remove();});[].slice.call(t.content.childNodes).forEach(function(n){document.body.insertBefore(document.importNode(n,true),first);});parent.postMessage({pb:'patched'},'*');return;}
   });
-  window.addEventListener('message',function(ev){if(ev.data&&ev.data.pb==='follow'){follow=!!ev.data.on;return;}if(ev.data&&ev.data.pb==='edit'){edit(ev.data.id,ev.data.html,ev.data.ul,ev.data.line,ev.data.next);return;}if(ev.data&&ev.data.pb==='select'){mark(ev.data.id);var e=document.querySelector('[data-pb-id="'+ev.data.id+'"]')||document.querySelector('[data-pb-item="'+ev.data.id+'"]');if(e&&ev.data.scroll){var r=e.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)e.scrollIntoView({block:'center',behavior:'smooth'});}}});
-  window.addEventListener('load',function(){var y=window.__pbScroll;if(y)scrollTo(0,y);parent.postMessage({pb:'loaded'},'*');});
+  window.addEventListener('message',function(ev){if(ev.data&&ev.data.pb==='follow'){follow=!!ev.data.on;return;}if(ev.data&&ev.data.pb==='edit'){edit(ev.data.id,ev.data.html,ev.data.ul,ev.data.line,ev.data.next);return;}if(ev.data&&ev.data.pb==='select'){mark(ev.data.id);var e=document.querySelector('[data-pb-id="'+ev.data.id+'"]')||document.querySelector('[data-pb-item="'+ev.data.id+'"]');if(e&&ev.data.scroll){var r=e.getBoundingClientRect(),seen=Math.min(r.bottom,innerHeight)-Math.max(r.top,0);
+      // Only move when less than half of what could be shown is on screen. Something taller than the view starts at its top.
+      if(seen<Math.min(r.height,innerHeight)/2)e.scrollIntoView({block:r.height>innerHeight?'start':'center',behavior:'smooth'});}}});
+  // Back to where you were at once. A smooth scroll here would run down from the top after every reload.
+  function back(){var y=window.__pbScroll;if(y)scrollTo({top:y,behavior:'instant'});}
+  back();window.addEventListener('load',function(){back();parent.postMessage({pb:'loaded'},'*');});
 })();
 </script>`;
 
@@ -439,6 +454,7 @@ async function googleCatalog() {
     throw e;
   }
 }
+const GF_SAMPLES = new Map(); // picker samples, kept while Kumi is open
 const fetchBytes = async (url, { max = 3e6, text = false } = {}) => {
   const r = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(20000), headers: { 'User-Agent': FONT_UA } });
   if (!r.ok) throw new Error(`${new URL(url).hostname} answered ${r.status}`);
@@ -1072,7 +1088,8 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/theme-preview' && req.method === 'POST') {
       // compile unsaved style settings for the live preview
       try {
-        return send(res, 200, await compileThemeWithValues(await json(req)));
+        // The same override colors as css/theme.css, or an element using a site color loses it in the live preview
+        return send(res, 200, await compileThemeWithValues(await json(req), [], OVERRIDE_COLOR_VARS()));
       } catch (e) {
         return send(res, 200, { error: `${e.message} (line ${e.line ?? '?'})` });
       }
@@ -1234,6 +1251,54 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true });
     }
     if (p === '/api/publish/status' && req.method === 'GET') return send(res, 200, PUBLISH);
+    if (p.startsWith('/api/stats')) {
+      const id = listSites().active;
+      const settings = loadSite().settings;
+      if (p === '/api/stats/key' && req.method === 'POST') {
+        const body = await json(req);
+        const code = stats.statsCode({ statsCode: body.code });
+        const key = String(body.key || '').trim();
+        if (!code) return send(res, 400, { error: 'Type your GoatCounter site code first.' });
+        if (!/^[\x21-\x7e]{10,200}$/.test(key)) return send(res, 400, { error: 'Paste the whole API key.' });
+        try {
+          await stats.checkKey(code, key);
+          await publisher.setStatsKey(id, code, key);
+        } catch (e) {
+          return send(res, 400, { error: e.message });
+        }
+        statsSeen.clear();
+        return send(res, 200, { ok: true });
+      }
+      if (p === '/api/stats/key' && req.method === 'DELETE') {
+        await publisher.deleteSecret(id, 'stats');
+        statsSeen.clear();
+        return send(res, 200, { ok: true });
+      }
+      const code = stats.statsCode({ statsCode: url.searchParams.get('code') ?? settings.statsCode });
+      const key = await publisher.getStatsKey(id, code);
+      if (p === '/api/stats/status') {
+        // The button shows once there is a key and the site is live: published from Kumi, or already counting visits
+        let show = !!key && publisher.sourceState(getSite(id)) !== 'never';
+        if (key && !show) {
+          const seen = statsSeen.get(code);
+          if (seen && Date.now() - seen.at < 600000) show = seen.yes;
+          else {
+            show = await stats.hasVisits(code, key).catch(() => false);
+            statsSeen.set(code, { yes: show, at: Date.now() });
+          }
+        }
+        return send(res, 200, { hasKey: !!key, show });
+      }
+      if (p === '/api/stats' && req.method === 'GET') {
+        if (!key) return send(res, 400, { error: 'Connect GoatCounter first, in Site settings under Statistics.' });
+        const days = [7, 30, 90].includes(+url.searchParams.get('days')) ? +url.searchParams.get('days') : 30;
+        try {
+          return send(res, 200, { ...(await stats.report(code, key, days)), code });
+        } catch (e) {
+          return send(res, 502, { error: e.message });
+        }
+      }
+    }
     // Where the Live button goes: the page's public address, only if nothing has changed since the last publish
     if (p === '/api/publish/live' && req.method === 'GET') {
       const site = loadSite();
@@ -1421,6 +1486,28 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { fonts: await googleCatalog() });
       } catch {
         return send(res, 502, { error: 'Couldn’t reach Google Fonts. Check your internet connection, or paste a link instead.' });
+      }
+    }
+    // A few letters of a Google font, so the picker can show it. Fetched here because the editor page talks only to Kumi.
+    if (p === '/api/googlefonts/sample' && req.method === 'GET') {
+      const family = url.searchParams.get('family') || '';
+      if (!FAMILY_NAME.test(family)) return send(res, 400, { error: 'That doesn’t look like a Google Fonts family name.' });
+      try {
+        if (!GF_SAMPLES.has(family)) {
+          const text = [...new Set(family + ' AaBbCcGg0123')].join('');
+          const css = await fetchBytes(
+            `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}&text=${encodeURIComponent(text)}`,
+            {
+              text: true,
+            },
+          );
+          const src = css.match(/url\((https:\/\/fonts\.gstatic\.com\/[^)\s]+)\)/)?.[1];
+          if (!src) throw new Error('No sample');
+          GF_SAMPLES.set(family, await fetchBytes(src, { max: 3e5 }));
+        }
+        return send(res, 200, GF_SAMPLES.get(family), 'font/woff2');
+      } catch {
+        return send(res, 502, { error: 'Couldn’t get a sample from Google Fonts.' });
       }
     }
     // Download a family from Google Fonts into the site's fonts folder, with its license

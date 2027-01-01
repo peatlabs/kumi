@@ -3,6 +3,7 @@ import { mountDataEditor } from '/editor/data-editor.js';
 import { openTableEditor, blankData } from '/editor/table-editor.js';
 import { openSites } from '/editor/sites-panel.js';
 import { installedFamilies } from '/editor/fontstacks.js';
+import { wireSiteFonts } from '/editor/site-fonts.js';
 import {
   publishFieldsHtml,
   syncPublishFields,
@@ -42,6 +43,7 @@ import { richField, mountRich } from '/editor/rich-text.js';
 import { askText } from '/editor/ask.js';
 import { cropImage } from '/editor/crop.js';
 import { openAbout } from '/editor/about-panel.js';
+import { initStats, refreshStatsButton, showKeyState } from '/editor/stats-panel.js';
 import '/editor/link-list.js';
 import { bindFilters, cardsHtml, filterAttrs, filterBar, savedCardsHtml, wire } from '/editor/templates-ui.js';
 import { lookById, lookClass, pickerFor, parseLook, lookValue, baseRole, ROLES } from '/editor/looks.js';
@@ -190,14 +192,62 @@ const inForm = (id) => {
   for (let r = id && find(id); r; r = r.parent && find(r.parent.id)) if (r.node.type === 'form') return true;
   return false;
 };
-const accepts = (type, id) => {
+// A Switcher item can hold one Row, to set things side by side. Nothing inside that Row can hold another.
+const inItemRow = (id) => {
+  for (let r = id && find(id); r; r = r.parent && find(r.parent.id))
+    if (r.node.type === 'row' && r.parent?.type === 'switcher_item') return true;
+  return false;
+};
+const hasRow = (node) => (node.children || []).some((c) => c.type === 'row' || hasRow(c));
+// May this node (no node: a new Row) go into the parent with this id?
+const rowRule = (parentType, id, node) => {
+  const isRow = !node || node.type === 'row';
+  const inner = !!node && hasRow(node);
+  if ((isRow || inner) && inItemRow(id)) return false;
+  if (parentType !== 'switcher_item') return true;
+  if (inner) return false;
+  return !isRow || !(find(id)?.node.children || []).some((c) => c.type === 'row' && c.id !== node?.id);
+};
+// A Switcher's "Above buttons" and "Below buttons" spots show only while the switch is on and the buttons are at a side
+const slotsOn = (sw) => !!sw.props?.slots && ['left', 'right'].includes(effective(sw, 'nav_position'));
+// Adds the two spots, keeps them first and last, and drops empty ones that are not in use
+function syncSlots(list) {
+  for (const n of list || []) {
+    if (n.type === 'switcher') {
+      const kids = (n.children ||= []);
+      const on = slotsOn(n);
+      const spot = (type) => kids.find((c) => c.type === type) || (on ? makeNode(type) : null);
+      const keep = (s) => (s && (on || s.children?.length) ? [s] : []);
+      const above = spot('switcher_above'),
+        below = spot('switcher_below');
+      n.children = [...keep(above), ...kids.filter((c) => !def(c.type).slot), ...keep(below)];
+    }
+    syncSlots(n.children);
+  }
+}
+const baseAccepts = (type, id) => {
   if (type === 'root') return ['section'];
-  const own = def(type).accepts;
+  const own = def(type).accepts.filter((t) => !def(t).slot);
   if (!own.length || !id || !inForm(id)) return own;
   const fields = Object.keys(S.schema).filter((t) => S.schema[t].inForm);
   return [...own.filter((t) => t !== 'form'), ...fields.filter((t) => !own.includes(t))];
 };
-const canContain = (parentType, childType, id) => accepts(parentType, id).includes(childType);
+const accepts = (type, id) => {
+  const list = baseAccepts(type, id);
+  return id && list.includes('row') && !rowRule(type, id) ? list.filter((t) => t !== 'row') : list;
+};
+// With the node itself, an existing Row can still be moved around inside its own item
+const canContain = (parentType, childType, id, node) =>
+  node
+    ? baseAccepts(parentType, id).includes(childType) && (!id || rowRule(parentType, id, node))
+    : accepts(parentType, id).includes(childType);
+// A copy goes next to the original, which an item's single Row has no room for
+const canCopy = (info) => {
+  if (def(info.node.type).slot) return false;
+  if (info.node.type !== 'row' || info.parent?.type !== 'switcher_item') return true;
+  toast('A Switcher item can hold one Row.', true);
+  return false;
+};
 const isContainer = (type) => accepts(type).length > 0;
 // What an Add button adds, in words: sections at the top, rows or elements inside a section, an element (or a nested row) inside a column, "Item" inside things made of items
 function addLabel(parentType) {
@@ -205,7 +255,8 @@ function addLabel(parentType) {
   if (parentType === 'section') return 'Add Row or Element';
   const kinds = accepts(parentType);
   if (kinds.length && kinds.every((t) => def(t).item)) return 'Add Item';
-  if (parentType === 'column') return 'Add Element or Nested Row';
+  if (parentType === 'column' && kinds.includes('row')) return 'Add Element or Nested Row';
+  if (parentType === 'switcher_item') return 'Add Element or Row';
   return 'Add Element';
 }
 // The same, for a bubble too narrow for the long wording
@@ -231,6 +282,10 @@ function contains(node, id) {
 const CONTAINERS = new Set(['section', 'row', 'column']);
 const leafCount = (n) => (n.children || []).reduce((t, c) => t + (CONTAINERS.has(c.type) ? leafCount(c) : 1), 0);
 function confirmDelete(node) {
+  if (def(node.type).slot) {
+    toast('Turn off “Add content above and below the buttons” to remove this spot.', true);
+    return false;
+  }
   if (!CONTAINERS.has(node.type) || !(node.children || []).length) return true;
   const n = leafCount(node);
   const what = node.type;
@@ -248,6 +303,7 @@ function change(fn, coalesce) {
   S.lastCo = coalesce || null;
   S.lastCoAt = now;
   fn();
+  syncSlots(S.doc?.layout);
   setDirty(true);
   renderTree();
   schedulePreview();
@@ -301,9 +357,13 @@ function setDirty(v) {
   queueMicrotask(v ? paintLive : refreshLive); // after the caller has finished changing S
   if (v) S.editN = (S.editN || 0) + 1; // counts edits, so a save can tell whether anything changed while it was running
   const el = $('#status'),
-    sd = !!S.styleDraft; // Style changes have their own Save (left sidebar) and also count
+    sd = !!S.styleDraft; // Style changes are saved by the same Save button and also count
   el.textContent = v ? '● Unsaved' : sd ? '● Unsaved style' : 'Saved';
-  el.title = v ? 'You have unsaved changes' : sd ? 'You have unsaved Style changes: open the Style tab and press Save or Revert' : '';
+  el.title = v
+    ? 'You have unsaved changes'
+    : sd
+      ? 'You have unsaved Style changes: press Save, or Revert at the bottom of the Style tab'
+      : '';
   el.className = v || sd ? 'dirty' : '';
   const rv = $('#revert');
   if (rv) rv.hidden = !v;
@@ -509,7 +569,19 @@ async function loadThemeVals() {
 }
 const following = () => localStorage.getItem('pb-follow') === '1';
 const sendFollow = () => $('#preview').contentWindow?.postMessage({ pb: 'follow', on: following() }, '*');
+// Layout and Style share one scrolling list, so each remembers its own place
+const leftScroll = {};
+let leftShown = '';
 function renderTree() {
+  const el = $('#tree'),
+    from = leftShown;
+  leftShown = S.left;
+  if (!from || from === S.left) return drawTree();
+  leftScroll[from] = el.scrollTop;
+  drawTree();
+  el.scrollTop = leftScroll[S.left] || 0;
+}
+function drawTree() {
   if (S.left === 'style') return renderStyle();
   const el = $('#tree');
   const title = S.kind === 'page' ? 'Layout' : S.kind === 'block' ? 'Block' : S.kind === 'header' ? 'Header' : 'Footer';
@@ -528,9 +600,12 @@ function renderTree() {
   const many = (count, word) => `${count} ${word}${count > 1 ? 's' : ''}`;
   const walk = (list, parentType, parentId) => {
     if (parentType === 'root') rows.push(gap(null, 0, 'root', !list.length));
+    const owner = parentType === 'switcher' && find(parentId)?.node;
     list.forEach((n, i) => {
       const d = def(n.type);
+      if (d.slot && !(owner && slotsOn(owner))) return;
       const kids = n.children || [];
+      const itemKids = kids.filter((k) => !def(k.type).slot);
       if (n.type === 'row') {
         rows.push(`<div class="rowbox ${S.sel === n.id ? 'sel' : ''}">`, rowBar(n, kids));
         rows.push(`<div class="rowgrid" data-rowid="${n.id}">`);
@@ -563,7 +638,7 @@ function renderTree() {
       }
       if (isSec) meta = n.props?.style ? String(n.props.style) : 'No style';
       else if (isItem) {
-        label = itemLabel(n, (find(n.id)?.list || []).indexOf(n));
+        label = itemLabel(n, (find(n.id)?.list || []).filter((x) => !def(x.type).slot).indexOf(n));
         const own = String(n.props?.content || '')
           .replace(/<[^>]+>/g, ' ')
           .trim()
@@ -573,7 +648,7 @@ function renderTree() {
         if (holds && !kids.length) meta = own;
       } else if (holds) {
         meta = n.props?.name ? d.title : '';
-        count = kids.length ? many(kids.length, kids.every((k) => def(k.type).item) ? 'item' : 'element') : 'empty';
+        count = itemKids.length ? many(itemKids.length, itemKids.every((k) => def(k.type).item) ? 'item' : 'element') : 'empty';
       }
       if (isItem && meta.trim() === label.trim()) meta = '';
       const hid = !!n.props?.hidden;
@@ -583,21 +658,20 @@ function renderTree() {
       const framed = holds || isItem;
       if (framed)
         rows.push(`<div class="cbox ${isItem ? 'item' : ''} ${open ? 'open' : ''} ${around.has(n.id) && !isItem ? 'par' : ''} ${marks}">`);
-      rows.push(`<div class="trow ${kind} ${marks} ${hid ? 'hid' : ''}" data-id="${n.id}" draggable="true"${holds ? ` aria-expanded="${open}"` : ''}>
+      rows.push(`<div class="trow ${kind} ${marks} ${hid ? 'hid' : ''}" data-id="${n.id}" draggable="${!d.slot}"${holds ? ` aria-expanded="${open}"` : ''}>
         ${isItem ? '' : `<span class="ti ${isSec ? 'grip' : ''}" ${isSec ? 'title="Drag to move this section"' : ''}>${isSec ? GRIP_SVG : icon(n.type)}</span>`}
         <span class="tb"><b class="tt">${h(label)}</b>${meta ? `<span class="tm">${h(meta)}</span>` : ''}</span>
         ${count ? `<span class="tn">${h(count)}</span>` : ''}
         <span class="acts">
           <button data-act="edit" title="Edit">✎</button>
           ${isContainer(n.type) ? `<button data-act="add" title="${addLabel(n.type)}" aria-label="${addLabel(n.type)}">+</button>` : ''}
-          <button data-act="dup" title="Duplicate">⧉</button>
+          ${d.slot ? '' : '<button data-act="dup" title="Duplicate">⧉</button>'}
           ${canReplace(n.type, S.schema) ? '<button data-act="replace" title="Replace with another element">' + REFRESH_SVG + '</button>' : ''}
-          <button data-act="preset" title="Save to library">☆</button>
-          <button data-act="del" title="Delete" aria-label="Delete">✕</button>
+          ${d.slot ? '' : '<button data-act="preset" title="Save to library">☆</button><button data-act="del" title="Delete" aria-label="Delete">✕</button>'}
         </span>${a11y.has(n.id) ? `<span class="a11y-chip" title="${h(a11y.get(n.id).join('\n'))}">!</span>` : ''}<button class="eye ${hid ? 'on' : ''}" data-act="hide" title="${hid ? 'Hidden: click to show' : 'Hide'}">◉</button></div>`);
       if (holds || kids.length) {
         // a closed container still has its contents in the page, so dragging over it can open it
-        rows.push(`<div class="kids ${kids.length && kids.every((k) => def(k.type).item) ? 'list' : ''}">`);
+        rows.push(`<div class="kids ${itemKids.length && itemKids.every((k) => def(k.type).item) ? 'list' : ''}">`);
         if (holds && !kids.length) rows.push(gap(n.id, 0, n.type));
         if (isSec && kids.length) rows.push(gap(n.id, 0, 'section')); // a row can also go before the first one
         walk(kids, n.type, n.id);
@@ -631,6 +705,7 @@ function nodeActions(e) {
     return renderAll();
   }
   if (act === 'dup') {
+    if (!canCopy(info)) return;
     const copy = cloneNode(info.node);
     change(() => info.list.splice(info.index + 1, 0, copy));
     return select(copy.id);
@@ -710,7 +785,7 @@ function multiAction(a) {
     change(() => {
       for (const id of [...ids].reverse()) {
         const i = find(id);
-        i.list.splice(i.index + 1, 0, cloneNode(i.node));
+        if (canCopy(i)) i.list.splice(i.index + 1, 0, cloneNode(i.node));
       }
     });
     S.multi.clear();
@@ -776,6 +851,7 @@ async function addInto(parentId, index) {
     else node = type === 'row' ? await makeRow(ws) : makeNode(type);
   }
   if (!node) return;
+  if (parentId && hasRow(node) && !rowRule(ptype, parentId, node)) return toast('That has a Row in it, which cannot go here.', true);
   change(() => {
     const list = parent ? (parent.children ||= []) : root();
     list.splice(index ?? list.length, 0, node);
@@ -1256,7 +1332,7 @@ function setupDnd() {
     const box = r.closest('.cbox, .secbox');
     const own = box?.querySelector(':scope > .trow') === r ? box : r;
     const isSec = t.node.type === 'section';
-    const canIn = !beside && dragged.every((x) => canContain(t.node.type, x.node.type, t.node.id));
+    const canIn = !beside && dragged.every((x) => canContain(t.node.type, x.node.type, t.node.id, x.node));
     let z;
     if (isSec && dragged.some((x) => x.node.type !== 'section')) z = canIn ? 'inside' : null;
     else if (isSec) z = y < 0.5 ? 'before' : 'after';
@@ -1270,14 +1346,14 @@ function setupDnd() {
       first = true;
     } // under an open container's header means "at its start"
     const parentType = z === 'inside' ? t.node.type : t.parent ? t.parent.type : 'root';
-    if (!dragged.every((x) => canContain(parentType, x.node.type, z === 'inside' ? t.node.id : t.parent?.id))) return null;
+    if (!dragged.every((x) => canContain(parentType, x.node.type, z === 'inside' ? t.node.id : t.parent?.id, x.node))) return null;
     return { mark: own, z, kind: 'row', t, first };
   };
   // Dropping on one of the thin "+" strips between rows, or on an empty column.
   const gapTarget = (g, dragged) => {
     const parentId = g.dataset.gap || null;
     const pt = typeOf(parentId);
-    if (!pt || !dragged.every((x) => canContain(pt, x.node.type, parentId))) return null;
+    if (!pt || !dragged.every((x) => canContain(pt, x.node.type, parentId, x.node))) return null;
     if (parentId && dragged.some((x) => parentId === x.node.id || contains(x.node, parentId))) return null;
     return { mark: g, z: 'on', kind: 'gap', parentId, index: +g.dataset.index };
   };
@@ -1448,7 +1524,8 @@ function treeRowTop(id) {
   if (!tree || !r || !r.height) return null;
   const t = tree.getBoundingClientRect();
   const stuck = Math.max(t.top, ...[...tree.querySelectorAll('.lhead, .treebar')].map((e) => e.getBoundingClientRect().bottom));
-  return r.top >= stuck && r.top < t.bottom - Math.min(r.height, 60) ? r.top : null;
+  // any part of it showing counts: clicking a row at the edge of the list must not move the list
+  return r.bottom > stuck + 8 && r.top < t.bottom - 8 ? r.top : null;
 }
 // Keep the list still: a row that could already be seen stays where it was, and one that was out of view moves to the middle.
 function keepRowInView(id, before) {
@@ -2237,7 +2314,7 @@ function renderPanel() {
   const node = info.node;
   const d = def(node.type);
   // A row nested in a column fills that column, so it has no container width or alignment of its own
-  const nestedRow = node.type === 'row' && find(node.id)?.parent?.type === 'column';
+  const nestedRow = node.type === 'row' && ['column', 'switcher_item'].includes(find(node.id)?.parent?.type);
   const entries = Object.entries(d.fields).filter(
     ([k, f]) => visible(node, f) && !(nestedRow && (k === 'width' || k === 'block_align')) && !(k === 'name' && !d.item),
   ); // the name box at the top is the one place to name an element
@@ -2274,13 +2351,13 @@ function renderPanel() {
       ) ||
       (hasItems && S.tab === 'content'
         ? ''
-        : S.tab === 'overrides' && ovKeys(node.type).length
+        : d.slot || (S.tab === 'overrides' && ovKeys(node.type).length)
           ? ''
           : '<div class="hint">No settings.</div>')
     }
     ${hasItems && S.tab === 'content' ? secHtml('Items', itemsHtml(node, d)) : ''}
     ${S.tab === 'overrides' && !d.item ? ovHtml(node) + styleLinksHtml(node, info) : ''}
-    ${d.item && isContainer(node.type) && S.tab === 'content' ? secHtml('Elements in this item', contentHtml(node)) : ''}</div>
+    ${(d.item || d.slot) && isContainer(node.type) && S.tab === 'content' ? secHtml(d.slot ? 'Elements in this spot' : 'Elements in this item', contentHtml(node)) : ''}</div>
     ${pageListHtml()}`;
   mountRich(el, {
     pickMedia,
@@ -2407,7 +2484,7 @@ function isDarkColor(c) {
 }
 
 function itemsHtml(node, d) {
-  const kids = node.children || [];
+  const kids = (node.children || []).filter((c) => !def(c.type).slot);
   const t = def(d.accepts[0]).title.toLowerCase();
   return `<div class="field"><div class="itemlist" data-parent="${node.id}">${kids.map((c, i) => `<div class="irow ${c.props?.hidden ? 'hid' : ''}" draggable="true" data-iid="${c.id}"><span class="grip" title="Drag to reorder">⠿</span><span class="il">${h(itemLabel(c, i))}</span><span class="ia"><button data-iact="hide" class="eye ${c.props?.hidden ? 'on' : ''}" title="Hide">◉</button><button data-iact="dup" title="Duplicate">⧉</button><button data-iact="del" title="Delete">✕</button></span></div>`).join('') || '<div class="hint">No items yet.</div>'}</div><button class="btn" id="addItem" style="margin-top:8px">+ Add ${h(t)}</button></div>`;
 }
@@ -3292,12 +3369,14 @@ function openSettings(tab = 'site') {
       S,
       h,
       openSn,
+      openFonts: new Set([...body.querySelectorAll('.sffam[open]')].map((d) => d.dataset.fam)),
       mediaHtml: tab === 'media' ? `<div class="mg-wrap">${mediaGrid(false)}</div>` : '',
     });
     if (tab === 'media') wireMedia(body, null);
     if (tab === 'fonts') wireFonts();
     if (tab === 'tokens') loadTokenInfo();
     if (tab === 'search') wireShareCard(body, work.settings, api);
+    if (tab === 'stats') showKeyState(body.querySelector('.sin')).catch(() => {});
     if (tab === 'google') wireSearchConsole(body.querySelector('.sin'), work.settings, api, h, S);
     const ext = EXT.sections.find((x) => x.id === tab);
     if (ext?.bind) ext.bind(body.querySelector('.sin'), { s, S, h, redraw: draw });
@@ -3494,7 +3573,33 @@ function openSettings(tab = 'site') {
       }
     }
   };
+  const gfList = {
+    get list() {
+      return S.gfList;
+    },
+    set list(v) {
+      S.gfList = v;
+    },
+  };
   const wireFonts = () => {
+    wireSiteFonts(body, {
+      s: work.settings,
+      h,
+      api,
+      token: TOKEN,
+      gfList,
+      draw: () => {
+        const at = body.scrollTop;
+        draw();
+        body.scrollTop = at;
+      },
+      toast,
+      addLocalFonts,
+      removeFile: async (file) => {
+        S.fontFiles = (await api(`/api/fonts/${encodeURIComponent(file)}`, { method: 'DELETE' })).fonts;
+        work.settings.fonts = work.settings.fonts.filter((x) => x.file !== file);
+      },
+    });
     wireGoogle();
     const up = async (files) => {
       for (const file of files) {
@@ -3722,6 +3827,7 @@ function openSettings(tab = 'site') {
       try {
         const r = await putChanges('/api/settings', opened, work.settings);
         S.settings = r.settings;
+        refreshStatsButton();
         // the site list: the label follows the Site title, and publishing details are saved if the tab was opened
         const label = String(S.settings.title || '').trim();
         const site = pub.site || (S.siteId ? { id: S.siteId } : null);
@@ -4107,8 +4213,8 @@ function ensureDraft() {
 function styleChanged() {
   const f = $('#tree');
   const st = f.querySelector('#styleState');
-  if (st) st.textContent = 'Unsaved style changes';
-  f.querySelectorAll('#styleSave, #styleRevert').forEach((b) => (b.disabled = false));
+  if (st) st.textContent = 'Unsaved style changes: Save is at the top';
+  f.querySelectorAll('#styleRevert').forEach((b) => (b.disabled = false));
   const tab = f.querySelector('[data-ltab=style]');
   if (tab && !tab.textContent.includes('•')) tab.textContent = 'Style •';
   setDirty(S.dirty);
@@ -4298,31 +4404,6 @@ function setupStyle() {
       styleChanged();
       return;
     }
-    if (e.target.id === 'styleSave') {
-      const d = S.styleDraft;
-      if (!d) return;
-      readExtra(d);
-      try {
-        const r = await putChanges('/api/settings', S.styleBase || S.settings, d);
-        S.settings = r.settings;
-        S.styleDraft = null;
-        S.liveCss = null;
-        S.themeVals = null;
-        S.ovTried = false;
-        $('#preview').dataset.sig = '';
-        if (r.lessError) {
-          renderStyle();
-          $('#styleErr').textContent = r.lessError;
-          return toast('Saved, but the Less has an error.', true, 6000);
-        }
-        toast('Style saved');
-        setDirty(S.dirty);
-        renderStyle();
-        schedulePreview(true);
-      } catch (err) {
-        toast(err.message, true);
-      }
-    }
     if (e.target.id === 'styleRevert') {
       if (!confirm('Discard your unsaved style changes?')) return;
       S.styleDraft = null;
@@ -4477,13 +4558,18 @@ async function refreshPreview() {
       .map((x) => x.outerHTML)
       .filter((x) => !x.includes('__pbScroll'))
       .join('');
-    const sig = next.head.innerHTML + '\u0000' + scripts;
+    // Element styles, the title and the description change while editing. They are left out of the comparison,
+    // because a reload for each one makes the preview jump.
+    const pageCss = next.getElementById('kumi-page-css')?.textContent || '';
+    const head = next.head.cloneNode(true);
+    head.querySelectorAll('#kumi-page-css, title, meta[name="description"]').forEach((n) => n.remove());
+    const sig = head.innerHTML.replace(/\n\s*(?=\n)/g, '') + '\u0000' + scripts;
     if (S.pvLoaded && frame.dataset.sig === sig) {
       const html = [...next.body.children]
         .filter((n) => n.tagName !== 'SCRIPT' && n.id !== 'pb-style')
         .map((n) => n.outerHTML)
         .join('');
-      frame.contentWindow.postMessage({ pb: 'patch', html }, '*');
+      frame.contentWindow.postMessage({ pb: 'patch', html, css: pageCss }, '*');
     } else {
       frame.dataset.sig = sig;
       S.pvLoaded = false;
@@ -4746,6 +4832,51 @@ async function reviewNotice() {
     };
   });
   closeModal();
+}
+
+// The Save button and ⌘S: the open page (or header, footer, block) and any unsaved Style changes, in one go.
+async function saveAll() {
+  const style = !!S.styleDraft;
+  if (S.dirty || !style) await save();
+  if (style) await saveStyle();
+}
+let styleSaving = false;
+async function saveStyle() {
+  const d = S.styleDraft;
+  if (!d || styleSaving) return;
+  styleSaving = true;
+  if ($('#sExtra')) readExtra(d); // only while the Style tab is showing: its box is not on the page otherwise
+  const sent = JSON.stringify(d);
+  try {
+    const r = await putChanges('/api/settings', S.styleBase || S.settings, JSON.parse(sent));
+    S.settings = r.settings;
+    if (JSON.stringify(d) !== sent) {
+      S.styleBase = JSON.parse(sent); // changed again while saving: those changes are still unsaved
+    } else {
+      S.styleDraft = null;
+      S.liveCss = null;
+      S.themeVals = null;
+      S.ovTried = false;
+      $('#preview').dataset.sig = '';
+    }
+    if (r.lessError) {
+      S.left = 'style'; // the message is shown at the bottom of the Style panel
+      renderTree();
+      $('#styleErr').textContent = r.lessError;
+      return toast('Saved, but the Less has an error.', true, 6000);
+    }
+    toast('Saved');
+    setDirty(S.dirty);
+    renderTree();
+    if (!S.styleDraft) {
+      if (S.left !== 'style') loadThemeVals();
+      schedulePreview(true);
+    }
+  } catch (err) {
+    toast(err.message, true);
+  } finally {
+    styleSaving = false;
+  }
 }
 
 // Saves run one at a time: a second Save (or Build) while one is in flight waits its turn, and sees the page address the first one set.
@@ -5520,7 +5651,7 @@ async function boot() {
     ]);
   $('#undo').onclick = undo;
   $('#redo').onclick = redo;
-  $('#save').onclick = save;
+  $('#save').onclick = saveAll;
   $('#revert').onclick = revertDoc;
   $('#history').onclick = openHistory;
   // Live goes to the real website when everything is published, and to the copy on this computer when it isn't.
@@ -5535,6 +5666,7 @@ async function boot() {
   document.addEventListener('kumi:published', refreshLive);
   refreshLive();
   $('#openSettings').onclick = () => openSettings();
+  initStats({ api, modal });
   // any "Go there now" link in a message opens that section of Site settings
   document.addEventListener('click', (e) => {
     const a = e.target.closest('[data-gosettings]');
@@ -5562,6 +5694,7 @@ async function boot() {
     if (e.data?.pb === 'scroll') S.pvY = e.data.y;
     if (e.data?.pb === 'patched') postSelect(false);
     if (e.data?.pb === 'select' && e.data.id && find(e.data.id)) select(e.data.id);
+    if (e.data?.pb === 'deselect') select(null); // a pop-up in the preview was closed
     if (e.data?.pb === 'loaded') {
       S.pvLoaded = true;
       sendFollow();
@@ -5623,6 +5756,7 @@ async function boot() {
       if (e.data.act === 'select') INLINE[info.node.type] || info.node.type === 'table_builder' ? inlineEdit(id) : select(id);
       else if (e.data.act === 'tree') select(id, { scroll: true });
       else if (e.data.act === 'dup') {
+        if (!canCopy(info)) return;
         const c = cloneNode(info.node);
         change(() => info.list.splice(info.index + 1, 0, c));
         select(c.id);
@@ -5650,7 +5784,7 @@ async function boot() {
     }
     if (mod && e.key === 's') {
       e.preventDefault();
-      save();
+      saveAll();
     } else if (mod && e.key === 'z' && !typing) {
       e.preventDefault();
       e.shiftKey ? redo() : undo();
@@ -5662,8 +5796,8 @@ async function boot() {
       const n = cloneNode(JSON.parse(S.clip));
       const t = S.sel && find(S.sel);
       change(() => {
-        if (t && canContain(t.node.type, n.type, t.node.id)) (t.node.children ||= []).push(n);
-        else if (t && canContain(t.parent ? t.parent.type : 'root', n.type, t.parent?.id)) t.list.splice(t.index + 1, 0, n);
+        if (t && canContain(t.node.type, n.type, t.node.id, n)) (t.node.children ||= []).push(n);
+        else if (t && canContain(t.parent ? t.parent.type : 'root', n.type, t.parent?.id, n)) t.list.splice(t.index + 1, 0, n);
         else if (n.type === 'section') root().push(n);
         else return toast('Nowhere to paste that here.', true);
       });
@@ -5671,6 +5805,7 @@ async function boot() {
     } else if (mod && e.key === 'd' && !typing && S.sel) {
       e.preventDefault();
       const i = find(S.sel);
+      if (!canCopy(i)) return;
       const c = cloneNode(i.node);
       change(() => i.list.splice(i.index + 1, 0, c));
       select(c.id);

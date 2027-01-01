@@ -109,7 +109,26 @@ const getDoc = async (target) => {
   d.layout ||= [];
   return d;
 };
-const saveDoc = (target, doc) => put(docUrl(target), doc);
+// A Switcher item can hold one Row, and nothing inside that Row can hold another (the editor has the same rule).
+function checkRows(nodes, inRow = false, parent = null) {
+  let rows = 0;
+  const spots = new Set(); // one "Above buttons" and one "Below buttons" spot in a Switcher
+  for (const n of nodes || []) {
+    if (n.type === 'switcher_above' || n.type === 'switcher_below') {
+      if (spots.has(n.type)) throw new Error(`A Switcher can have only one "${n.type}".`);
+      spots.add(n.type);
+    }
+    if (n.type === 'row') {
+      if (inRow) throw new Error('A Row inside a Switcher item cannot hold another Row.');
+      if (parent === 'switcher_item' && ++rows > 1) throw new Error('A Switcher item can hold only one Row.');
+    }
+    checkRows(n.children, inRow || (n.type === 'row' && parent === 'switcher_item'), n.type);
+  }
+}
+const saveDoc = (target, doc) => {
+  checkRows(doc.layout);
+  return put(docUrl(target), doc);
+};
 
 function find(list, id, parent = null) {
   for (let i = 0; i < list.length; i++) {
